@@ -32,6 +32,14 @@
              editorial rhythm of this layout. #}
           <div class="mi-ings">{{ meal.ingredients|join("  ·  ") }}</div>
           {% endif %}
+          {% if meal.steps %}
+          <div class="steps-block">
+            <div class="steps-label">طريقة التحضير</div>
+            <ol class="steps">
+              {% for step in meal.steps %}<li>{{ step }}</li>{% endfor %}
+            </ol>
+          </div>
+          {% endif %}
           {% if meal.tip %}
           <div class="mi-tip"><strong>نصيحة</strong> — {{ meal.tip }}</div>
           {% endif %}

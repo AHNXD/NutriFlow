@@ -42,16 +42,22 @@ def _meal_view(meal: dict) -> dict:
 
     # `custom_ingredients` being an explicit empty list means "this meal has
     # no ingredient list", which is different from it being absent (fall
-    # back to the recipe's). Only `None` triggers the fallback.
+    # back to the recipe's). Only `None` triggers the fallback. Same rule
+    # for `custom_steps`.
     ingredients = meal.get("custom_ingredients")
     if ingredients is None:
         ingredients = recipe.get("ingredients") or []
+
+    steps = meal.get("custom_steps")
+    if steps is None:
+        steps = recipe.get("steps") or []
 
     return {
         "label": label,
         "badge": badge,
         "name": meal.get("custom_name") or recipe.get("name") or "—",
         "ingredients": [_ingredient_line(ing) for ing in ingredients if ing],
+        "steps": [str(s).strip() for s in steps if str(s).strip()],
         "image_url": recipe.get("image_url"),
         "tip": recipe.get("tip"),
     }

@@ -111,6 +111,11 @@
         {% endfor %}
       </ul>
       {% endif %}
+      {% if drink.steps %}
+      <ol class="steps">
+        {% for step in drink.steps %}<li>{{ step }}</li>{% endfor %}
+      </ol>
+      {% endif %}
     </div>
     {% else %}
     <p class="no-content">لا توجد مشروبات مساعدة مضافة لهذه الخطة.</p>

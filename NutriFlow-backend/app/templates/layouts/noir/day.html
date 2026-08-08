@@ -37,6 +37,14 @@
           {% endfor %}
         </ul>
         {% endif %}
+        {% if meal.steps %}
+        <div class="steps-block">
+          <div class="steps-label">طريقة التحضير</div>
+          <ol class="steps">
+            {% for step in meal.steps %}<li>{{ step }}</li>{% endfor %}
+          </ol>
+        </div>
+        {% endif %}
         {% if meal.tip %}
         <div class="meal-tip"><strong>نصيحة</strong> — {{ meal.tip }}</div>
         {% endif %}

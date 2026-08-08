@@ -124,6 +124,11 @@
         {% for ing in drink.ingredients %}{% if not loop.first %}  ·  {% endif %}{{ ing.item }}{% if ing.amount %} — {{ ing.amount }} {{ ing.unit or "" }}{% endif %}{% endfor %}
       </div>
       {% endif %}
+      {% if drink.steps %}
+      <ol class="steps">
+        {% for step in drink.steps %}<li>{{ step }}</li>{% endfor %}
+      </ol>
+      {% endif %}
     </div>
     {% else %}
     <p class="no-content">لا توجد مشروبات مساعدة مضافة لهذه الخطة.</p>
