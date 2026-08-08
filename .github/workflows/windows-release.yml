@@ -1,0 +1,110 @@
+# Builds the Windows desktop release on a Windows runner.
+#
+# Flutter cannot cross-compile Windows from macOS or Linux — `flutter build
+# windows` refuses with "only supported on Windows hosts" — so without a
+# Windows PC this workflow is the way to get a build.
+#
+# Run it from the Actions tab ("Run workflow"). It produces a downloadable
+# zip containing the whole Release folder.
+name: Windows release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # windows-latest already ships Visual Studio 2022 with the C++ desktop
+      # workload, which is what the Flutter Windows toolchain needs.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show toolchain
+        run: flutter --version
+
+      - name: Install dependencies
+        working-directory: nutri_flow
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: nutri_flow
+        run: flutter analyze
+
+      - name: Test
+        working-directory: nutri_flow
+        run: flutter test
+
+      # The config is compiled into the binary, exactly as for the Android
+      # build. These come from repository secrets rather than the repo — see
+      # the README. The anon key is not a secret in the cryptographic sense
+      # (it ends up inside the shipped binary either way), this just keeps it
+      # out of the git history.
+      - name: Write build config
+        working-directory: nutri_flow
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PDF_SERVICE_URL: ${{ secrets.PDF_SERVICE_URL }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::SUPABASE_URL and SUPABASE_ANON_KEY repository secrets are required."
+            echo "::error::Without them the app builds but opens on the 'setup required' screen."
+            exit 1
+          fi
+          mkdir -p env
+          cat > env/prod.json <<EOF
+          {
+            "SUPABASE_URL": "$SUPABASE_URL",
+            "SUPABASE_ANON_KEY": "$SUPABASE_ANON_KEY",
+            "PDF_SERVICE_URL": "$PDF_SERVICE_URL"
+          }
+          EOF
+
+      - name: Build
+        working-directory: nutri_flow
+        run: flutter build windows --release --dart-define-from-file=env/prod.json
+
+      # A Windows Flutter app is not a single .exe: the executable needs the
+      # DLLs and the `data` folder sitting next to it, so the whole Release
+      # directory is the deliverable. Staging it under a named folder means
+      # the downloaded zip extracts to a tidy `NutriFlow\` rather than
+      # scattering loose DLLs wherever the tester unzips it.
+      - name: Stage the deliverable
+        shell: bash
+        run: |
+          mkdir -p staging
+          cp -r nutri_flow/build/windows/x64/runner/Release staging/NutriFlow
+          cat > staging/NutriFlow/"اقرأني.txt" <<'EOF'
+          NutriFlow — نسخة تجريبية لويندوز
+          ==================================
+
+          التشغيل
+          -------
+          افتح NutriFlow.exe الموجود في هذا المجلد.
+
+          عند أول تشغيل قد تظهر رسالة من ويندوز:
+          "Windows protected your PC"
+          اضغط "More info" ثم "Run anyway" — سببها أن النسخة غير موقّعة
+          رقمياً، وليست مشكلة في البرنامج.
+
+          ملاحظات مهمة
+          -----------
+          • لا تنقل NutriFlow.exe وحده خارج هذا المجلد؛ البرنامج يحتاج
+            بقية الملفات ومجلد data الموجودين بجانبه.
+          • أول تصدير لملف PDF قد يستغرق من ٣٠ إلى ٦٠ ثانية لأن خدمة
+            التصدير تستيقظ من وضع السكون. التصديرات التالية تكون سريعة.
+          • البرنامج يحتاج اتصال إنترنت.
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NutriFlow-windows
+          path: staging/
+          if-no-files-found: error
