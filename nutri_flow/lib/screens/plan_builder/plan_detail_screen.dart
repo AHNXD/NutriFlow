@@ -29,10 +29,15 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   /// Design and colour are two independent choices (`pdf_layout` / `theme`),
   /// so they are picked together in one sheet — the layout miniatures are
   /// drawn in the selected palette, which only makes sense side by side.
-  Future<void> _pickPdfStyle(String currentLayout, String currentTheme) async {
+  Future<void> _pickPdfStyle(
+    String currentLayout,
+    String currentTheme,
+    bool currentWatermark,
+  ) async {
     final notifier = ref.read(planDetailProvider(widget.planId).notifier);
     var layout = currentLayout;
     var theme = currentTheme;
+    var watermark = currentWatermark;
 
     final saved = await showDialog<bool>(
       context: context,
@@ -56,6 +61,19 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
                     selected: theme,
                     onChanged: (id) => setDialogState(() => theme = id),
                   ),
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: watermark,
+                    onChanged: (v) => setDialogState(() => watermark = v),
+                    title: const Text('ختم الشعار على الصفحات'),
+                    subtitle: const Text(
+                      'يظهر شعارك بشكل خفيف خلف محتوى الصفحات لتوثيق الملكية. '
+                      'أوقفه إذا لم تتناسب ألوانه مع التصميم — يبقى الشعار على '
+                      'صفحة الغلاف في الحالتين.',
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -77,6 +95,9 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
     if (saved != true) return;
     if (layout != currentLayout) await notifier.updatePdfLayout(layout);
     if (theme != currentTheme) await notifier.updateTheme(theme);
+    if (watermark != currentWatermark) {
+      await notifier.updateLogoWatermark(watermark);
+    }
   }
 
   Future<void> _exportPdf() async {
@@ -145,8 +166,11 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
               actions: [
                 IconButton(
                   tooltip: 'شكل ملف PDF',
-                  onPressed: () =>
-                      _pickPdfStyle(state.plan.pdfLayout, state.plan.theme),
+                  onPressed: () => _pickPdfStyle(
+                    state.plan.pdfLayout,
+                    state.plan.theme,
+                    state.plan.logoWatermark,
+                  ),
                   icon: const Icon(Icons.palette_outlined),
                 ),
                 IconButton(

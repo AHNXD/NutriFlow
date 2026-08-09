@@ -629,3 +629,42 @@
 .drink-card .steps {
   margin-top: 7px;
 }
+
+/* ---------- Sub-recipe (an ingredient that is itself a preparation) ---------- */
+.sub-recipe {
+  margin: 4px 0 6px 0;
+  padding: 6px 9px 6px 8px;
+  background: var(--soft);
+  border-right: 2px solid var(--tint);
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #4a5450;
+}
+
+.sub-ings {
+  font-weight: 600;
+}
+
+.sub-steps {
+  counter-reset: substep;
+  list-style: none;
+  margin: 4px 0 0 0;
+  padding: 0;
+}
+
+.sub-steps li {
+  position: relative;
+  padding-right: 15px;
+  margin-bottom: 1px;
+}
+
+.sub-steps li::before {
+  counter-increment: substep;
+  content: counter(substep);
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-weight: 800;
+  color: var(--primary);
+}

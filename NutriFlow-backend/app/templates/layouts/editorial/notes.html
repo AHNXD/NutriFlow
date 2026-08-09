@@ -1,6 +1,7 @@
 <!-- صفحة التعليمات (الصيام + الملاحظات العامة) -->
 {% if plan.fasting_hours or plan.fasting_notes or plan.general_notes %}
 <div class="page numbered">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   <div class="page-header">
     <div class="hdr-row">
       <div class="hdr-titles">
@@ -35,6 +36,7 @@
 
 <!-- صفحة المسموحات والممنوعات -->
 <div class="page numbered">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   <div class="page-header">
     <div class="hdr-row">
       <div class="hdr-titles">
@@ -75,6 +77,7 @@
 
 <!-- صفحة المكملات والمشروبات -->
 <div class="page numbered">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   <div class="page-header">
     <div class="hdr-row">
       <div class="hdr-titles">
@@ -119,14 +122,27 @@
         {{ drink.name }}
         {% if drink.timing %}<span class="drink-timing">{{ drink.timing }}</span>{% endif %}
       </div>
-      {% if drink.ingredients %}
+      {% if drink.ingredient_views %}
       <div class="mi-ings">
-        {% for ing in drink.ingredients %}{% if not loop.first %}  ·  {% endif %}{{ ing.item }}{% if ing.amount %} — {{ ing.amount }} {{ ing.unit or "" }}{% endif %}{% endfor %}
+        {{ drink.ingredient_views|map(attribute="line")|join("  ·  ") }}
       </div>
       {% endif %}
-      {% if drink.steps %}
+      {% for ing in drink.ingredient_views if ing.has_sub %}
+      <div class="sub-recipe">
+        <span class="sub-for">{{ ing.line }}</span>
+        {% if ing.sub_ingredients %}
+        <span class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</span>
+        {% endif %}
+        {% if ing.sub_steps %}
+        <ol class="sub-steps">
+          {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if drink.step_views %}
       <ol class="steps">
-        {% for step in drink.steps %}<li>{{ step }}</li>{% endfor %}
+        {% for step in drink.step_views %}<li>{{ step }}</li>{% endfor %}
       </ol>
       {% endif %}
     </div>
@@ -140,11 +156,8 @@
 <div class="page closing">
   <div class="closing-inner">
     <div class="closing-kicker">NUTRIFLOW</div>
-    <div class="closing-text">
-      كل خطوة
-      <span class="light">تقرّبك من هدفك</span>
-    </div>
-    <div class="closing-sub">الاستمرارية أهم من الكمال. لا مقارنة بأحد — المقارنة الوحيدة هي مع الأمس.</div>
+    <div class="closing-text">{{ closing.text }}</div>
+    {% if closing.sub %}<div class="closing-sub">{{ closing.sub }}</div>{% endif %}
     {% if dietitian.name %}
     <div class="closing-signature">{{ dietitian.name }}</div>
     {% endif %}

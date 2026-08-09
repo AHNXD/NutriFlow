@@ -44,12 +44,22 @@ def _photo(name: str) -> str | None:
 
 
 def _logo() -> str | None:
+    """Prefers a genuinely transparent PNG (written by the snippet in the
+    README's preview notes) so the covers are checked against the real case
+    — a clinic logo with an alpha channel, which is what exposed the
+    JPEG-flattens-alpha-to-black bug."""
+    transparent = OUT_DIR / "transparent-logo.png"
+    if transparent.exists():
+        return transparent.as_uri()
     logo = REPO_ROOT / "logo_no_background.jpeg"
     return logo.as_uri() if logo.exists() else None
 
 
-def _ing(item: str, amount=None, unit: str = "") -> dict:
-    return {"item": item, "amount": amount, "unit": unit}
+def _ing(item: str, amount=None, unit: str = "", sub: dict | None = None) -> dict:
+    ing = {"item": item, "amount": amount, "unit": unit}
+    if sub:
+        ing["sub"] = sub
+    return ing
 
 
 SAMPLE_MEALS = [
@@ -97,7 +107,25 @@ SAMPLE_MEALS = [
                 _ing("صدر دجاج", 150, "غرام"),
                 _ing("أرز بسمتي مطبوخ", 100, "غرام"),
                 _ing("كوسا وجزر", 100, "غرام"),
-                _ing("ليمون", 0.5, "حبة"),
+                # An ingredient that is a preparation in its own right.
+                _ing(
+                    "صوص المايونيز الخفيف",
+                    2,
+                    "ملعقة",
+                    sub={
+                        "ingredients": [
+                            _ing("زبادي يوناني", 3, "ملاعق"),
+                            _ing("مايونيز لايت", 1, "ملعقة"),
+                            _ing("ثوم مهروس", 1, "فص"),
+                            _ing("عصير ليمون", 1, "ملعقة صغيرة"),
+                        ],
+                        "steps": [
+                            "يُخلط الزبادي مع المايونيز حتى يتجانس.",
+                            "يُضاف الثوم والليمون ويُحرّك جيدًا.",
+                            "يُحفظ في الثلاجة حتى وقت التقديم.",
+                        ],
+                    },
+                ),
             ],
         },
     },
@@ -139,7 +167,12 @@ SAMPLE_MEALS = [
 ]
 
 
-def build_context(layout_id: str, theme_id: str) -> dict:
+def build_context(
+    layout_id: str,
+    theme_id: str,
+    closing: str | None = None,
+    watermark: bool = True,
+) -> dict:
     days = [
         {
             "day_number": 1,
@@ -173,6 +206,8 @@ def build_context(layout_id: str, theme_id: str) -> dict:
             ),
             "theme": theme_id,
             "pdf_layout": layout_id,
+            "closing_message": closing,
+            "logo_watermark": watermark,
         },
         "dietitian": {"name": "عيادة سارة العتيبي للتغذية", "logo_url": _logo()},
         "days": days,
@@ -256,6 +291,14 @@ def main() -> None:
     parser.add_argument("--layout", help="render a single layout id")
     parser.add_argument("--theme", default="emerald")
     parser.add_argument("--all-themes", action="store_true")
+    parser.add_argument(
+        "--no-watermark", action="store_true", help="render with the stamp off"
+    )
+    parser.add_argument(
+        "--closing",
+        help="closing-page message, as if picked from the tips bank "
+        "(omit to render the built-in default)",
+    )
     args = parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -265,7 +308,7 @@ def main() -> None:
     for layout_id in layout_ids:
         for theme_id in theme_ids:
             name = f"{layout_id}-{theme_id}.pdf"
-            pdf = render_plan_pdf(build_context(layout_id, theme_id))
+            pdf = render_plan_pdf(build_context(layout_id, theme_id, args.closing, not args.no_watermark))
             (OUT_DIR / name).write_bytes(pdf)
             print(f"{OUT_DIR / name}  ({len(pdf) // 1024} KB)")
 

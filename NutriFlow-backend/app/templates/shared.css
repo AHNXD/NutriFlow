@@ -89,6 +89,11 @@ h3 {
 .page {
   page-break-after: always;
   position: relative;
+  /* Not just for painting order: giving .page a z-index makes it a
+     stacking context, which is what keeps .watermark's negative layer
+     behind the page's text but in front of the page background. Without
+     it the watermark can fall behind the body background and vanish. */
+  z-index: 0;
   min-height: 297mm; /* the full A4 sheet — see the @page note above */
 }
 
@@ -99,6 +104,22 @@ h3 {
 .page.numbered {
   page: content;
   min-height: 286mm; /* 297mm sheet − 11mm page-number strip */
+}
+
+/* Ownership stamp on the content pages — the dietitian's logo, faint.
+   Painted *over* the content, not behind it: behind, the opaque white meal
+   cards cover most of the page and the stamp only showed in the gutters,
+   which defeats the point. Opacity is low enough to read straight through.
+   Centred with a transform rather than offsets: an absolutely positioned
+   box with both `left` and `right` set does not stretch in WeasyPrint. */
+.watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 360px;
+  opacity: 0.08;
+  z-index: 2;
 }
 
 /* ============================================================

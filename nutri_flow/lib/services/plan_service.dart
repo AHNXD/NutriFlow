@@ -64,6 +64,30 @@ class PlanService {
     return Plan.fromMap(row);
   }
 
+  /// Empty text clears it, restoring the PDF's default closing message.
+  Future<Plan> updateClosingMessage(String planId, String? message) async {
+    final value = (message == null || message.trim().isEmpty)
+        ? null
+        : message.trim();
+    final row = await _client
+        .from('plans')
+        .update({'closing_message': value})
+        .eq('id', planId)
+        .select()
+        .single();
+    return Plan.fromMap(row);
+  }
+
+  Future<Plan> updateLogoWatermark(String planId, bool enabled) async {
+    final row = await _client
+        .from('plans')
+        .update({'logo_watermark': enabled})
+        .eq('id', planId)
+        .select()
+        .single();
+    return Plan.fromMap(row);
+  }
+
   Future<List<PlanDay>> fetchPlanDays(String planId) async {
     final rows = await _client
         .from('plan_days')

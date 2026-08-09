@@ -31,6 +31,33 @@ def _ingredient_line(ing: dict) -> str:
     return f"{item} — {amount} {unit}".strip()
 
 
+def _steps(raw) -> list[str]:
+    return [str(s).strip() for s in (raw or []) if str(s).strip()]
+
+
+def _ingredient_view(ing: dict) -> dict:
+    """One ingredient line, plus the sub-recipe it may carry.
+
+    An ingredient can be a preparation in its own right — the mayonnaise in
+    a shawarma — in which case the app stores its ingredients and method
+    under a `sub` key (see models/ingredient.dart). Only one level deep, so
+    a template never has to recurse.
+    """
+    sub = ing.get("sub")
+    sub = sub if isinstance(sub, dict) else {}
+    sub_ingredients = [
+        _ingredient_line(i) for i in (sub.get("ingredients") or []) if i
+    ]
+    sub_steps = _steps(sub.get("steps"))
+
+    return {
+        "line": _ingredient_line(ing),
+        "sub_ingredients": sub_ingredients,
+        "sub_steps": sub_steps,
+        "has_sub": bool(sub_ingredients or sub_steps),
+    }
+
+
 def _meal_view(meal: dict) -> dict:
     """Flattens one plan_meal (which may draw its name/ingredients either
     from a linked bank recipe or from per-plan overrides) into the handful
@@ -56,17 +83,39 @@ def _meal_view(meal: dict) -> dict:
         "label": label,
         "badge": badge,
         "name": meal.get("custom_name") or recipe.get("name") or "—",
-        "ingredients": [_ingredient_line(ing) for ing in ingredients if ing],
-        "steps": [str(s).strip() for s in steps if str(s).strip()],
+        "ingredients": [_ingredient_view(ing) for ing in ingredients if ing],
+        "steps": _steps(steps),
         "image_url": recipe.get("image_url"),
         "tip": recipe.get("tip"),
     }
 
 
+# Closing page copy used when a plan has no `closing_message` of its own.
+# Deliberately not second-person: the patient may be a man or a woman, and
+# Arabic marks gender on verbs (see the note at the top of shared.css).
+DEFAULT_CLOSING_TEXT = "كل خطوة تقرّبك من هدفك"
+DEFAULT_CLOSING_SUB = "الاستمرارية أهم من الكمال"
+
+
+def _closing_view(plan: dict) -> dict:
+    """The last page's message. The dietitian sets it per plan by picking a
+    tip from the bank — its text is copied into `plans.closing_message`, the
+    same snapshot approach as `plan_days.motivational_text`, so editing or
+    deleting the tip later cannot rewrite a plan that was already issued.
+
+    A chosen message stands alone: pairing someone's own words with an
+    unrelated stock second line reads like a mistake.
+    """
+    chosen = (plan.get("closing_message") or "").strip()
+    if chosen:
+        return {"text": chosen, "sub": None}
+    return {"text": DEFAULT_CLOSING_TEXT, "sub": DEFAULT_CLOSING_SUB}
+
+
 def _build_view_model(context: dict) -> dict:
     """Adds the derived, template-facing values to the raw data graph coming
     from the repository: the resolved design and palette, the normalized
-    meals, and the cover's at-a-glance counts.
+    meals, the closing message, and the cover's at-a-glance counts.
 
     Design and palette are two independent columns on the plan and both
     fall back to their defaults when absent — which is also what happens on
@@ -78,12 +127,28 @@ def _build_view_model(context: dict) -> dict:
         day["meal_views"] = [_meal_view(meal) for meal in (day.get("meals") or [])]
 
     drinks = context.get("drinks") or []
+    for drink in drinks:
+        drink["ingredient_views"] = [
+            _ingredient_view(ing) for ing in (drink.get("ingredients") or []) if ing
+        ]
+        drink["step_views"] = _steps(drink.get("steps"))
+
     supplements = context.get("supplements") or []
 
     return {
         **context,
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
+        "closing": _closing_view(plan),
+        # The dietitian's mark, stamped faintly behind the content pages as
+        # a record of who produced the plan. Opt-out per plan: a logo whose
+        # colours fight a particular design can be left on the cover only.
+        # Absent logo => nothing to stamp, whatever the flag says.
+        "watermark": (
+            (context.get("dietitian") or {}).get("logo_url")
+            if plan.get("logo_watermark", True)
+            else None
+        ),
         "stats": {
             "days": len(days),
             "meals": sum(len(day["meal_views"]) for day in days),

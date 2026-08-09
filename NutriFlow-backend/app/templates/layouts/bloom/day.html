@@ -1,4 +1,5 @@
 <div class="page numbered">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   <div class="page-header">
     <div class="hdr-row">
       <div class="hdr-mark">
@@ -34,8 +35,22 @@
         <div class="meal-name">{{ meal.name }}</div>
         {% if meal.ingredients %}
         <ul class="ingredients">
-          {% for line in meal.ingredients %}
-          <li>{{ line }}</li>
+          {% for ing in meal.ingredients %}
+          <li>
+            {{ ing.line }}
+            {% if ing.has_sub %}
+            <div class="sub-recipe">
+              {% if ing.sub_ingredients %}
+              <div class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</div>
+              {% endif %}
+              {% if ing.sub_steps %}
+              <ol class="sub-steps">
+                {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
+              </ol>
+              {% endif %}
+            </div>
+            {% endif %}
+          </li>
           {% endfor %}
         </ul>
         {% endif %}

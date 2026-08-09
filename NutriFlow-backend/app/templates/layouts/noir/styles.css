@@ -50,6 +50,10 @@ body {
   height: 66px;
   margin: 0 auto 16px auto;
   border-radius: 50%;
+  /* White disc, unlike the other layouts' bare containers: this cover is
+     dark, and a logo with a transparent background is usually dark artwork
+     — on bare noir it would all but disappear. */
+  background: #fff;
   border: 1px solid rgba(255, 255, 255, 0.3);
   overflow: hidden;
   text-align: center;
@@ -507,4 +511,42 @@ body {
 
 .drink-card .steps {
   margin-top: 7px;
+}
+
+/* ---------- Sub-recipe (an ingredient that is itself a preparation) ---------- */
+.sub-recipe {
+  margin: 4px 0 6px 0;
+  padding: 6px 9px 6px 8px;
+  background: var(--soft);
+  border-right: 2px solid var(--tint);
+  font-size: 10px;
+  line-height: 1.5;
+  color: #49525b;
+}
+
+.sub-ings {
+  font-weight: 600;
+}
+
+.sub-steps {
+  counter-reset: substep;
+  list-style: none;
+  margin: 4px 0 0 0;
+  padding: 0;
+}
+
+.sub-steps li {
+  position: relative;
+  padding-right: 15px;
+  margin-bottom: 1px;
+}
+
+.sub-steps li::before {
+  counter-increment: substep;
+  content: counter(substep);
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-weight: 800;
+  color: var(--dark);
 }

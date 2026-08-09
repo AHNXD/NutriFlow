@@ -1,4 +1,5 @@
 <div class="page numbered">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   <div class="ghost-num">{{ day.day_number }}</div>
 
   <div class="page-header">
@@ -30,7 +31,22 @@
           {% if meal.ingredients %}
           {# Inline, middot-separated — a bulleted block would break the
              editorial rhythm of this layout. #}
-          <div class="mi-ings">{{ meal.ingredients|join("  ·  ") }}</div>
+          <div class="mi-ings">
+            {{ meal.ingredients|map(attribute="line")|join("  ·  ") }}
+          </div>
+          {% for ing in meal.ingredients if ing.has_sub %}
+          <div class="sub-recipe">
+            <span class="sub-for">{{ ing.line }}</span>
+            {% if ing.sub_ingredients %}
+            <span class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</span>
+            {% endif %}
+            {% if ing.sub_steps %}
+            <ol class="sub-steps">
+              {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
+            </ol>
+            {% endif %}
+          </div>
+          {% endfor %}
           {% endif %}
           {% if meal.steps %}
           <div class="steps-block">

@@ -124,6 +124,20 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     state = AsyncData(current.copyWith(plan: updated));
   }
 
+  Future<void> updateLogoWatermark(bool enabled) async {
+    final updated = await _service.updateLogoWatermark(_planId, enabled);
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(plan: updated));
+  }
+
+  Future<void> updateClosingMessage(String? message) async {
+    final updated = await _service.updateClosingMessage(_planId, message);
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(plan: updated));
+  }
+
   Future<void> setDayMotivationalText(String dayId, String? text) async {
     await _service.updatePlanDayMotivationalText(dayId, text);
     final current = state.valueOrNull;

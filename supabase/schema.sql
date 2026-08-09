@@ -113,6 +113,15 @@ create table if not exists plans (
   -- لون قالب PDF لهذه الخطة — القيم المتاحة معرّفة في NutriFlow-backend/app/themes.py
   -- ولوحة الألوان في nutri_flow/lib/theme/pdf_themes.dart (يجب أن يبقيا متطابقين).
   theme text not null default 'emerald',
+  -- الرسالة الختامية في آخر صفحة من الـPDF. تُختار من بنك النصائح (tips)
+  -- ويُنسخ نصّها هنا — نفس أسلوب plan_days.motivational_text — حتى لا
+  -- تتغيّر خطة صادرة سابقًا إذا عُدّلت النصيحة أو حُذفت من البنك.
+  -- NULL يعني استخدام الرسالة الافتراضية المعرّفة في pdf_renderer.py.
+  closing_message text,
+  -- ختم شعار الأخصائي/ة كعلامة مائية خلف محتوى الصفحات (توثيق الملكية).
+  -- اختياري لكل خطة: بعض الشعارات لا تتناسب ألوانها مع كل قالب، فيمكن
+  -- الاكتفاء بظهور الشعار على صفحة الغلاف.
+  logo_watermark boolean not null default true,
   -- تصميم قالب PDF (شكل الصفحات) — مستقل تمامًا عن اللون أعلاه، أي تصميم
   -- يعمل مع أي لون. القيم معرّفة في NutriFlow-backend/app/layouts.py
   -- وفي nutri_flow/lib/theme/pdf_layouts.dart (يجب أن يبقيا متطابقين).
@@ -128,6 +137,8 @@ create trigger trg_plans_updated_at before update on plans
 -- new database — an already-deployed `plans` table needs the column added
 -- explicitly.
 alter table plans add column if not exists theme text not null default 'emerald';
+alter table plans add column if not exists closing_message text;
+alter table plans add column if not exists logo_watermark boolean not null default true;
 alter table plans add column if not exists pdf_layout text not null default 'aurora';
 
 create table if not exists plan_days (

@@ -9,7 +9,17 @@ import 'package:uuid/uuid.dart';
 import '../models/dietitian_profile.dart';
 
 const _bucket = 'dietitian-logo';
-const _logoPath = 'logo.jpg';
+
+/// PNG, not JPEG. A clinic logo is a graphic with a transparent background,
+/// and JPEG has no alpha channel — re-encoding one to JPEG flattens every
+/// transparent pixel to black, which is what the logo used to turn into
+/// after upload. Recipe photos stay JPEG (see recipe_service.dart): they are
+/// photographs with no transparency, where JPEG is the right trade.
+const _logoPath = 'logo.png';
+
+/// The pre-PNG path. New uploads replace it, so it is deleted on the way
+/// past rather than left behind as an orphan in the bucket.
+const _legacyLogoPath = 'logo.jpg';
 
 bool get _compressionSupported =>
     kIsWeb || Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
@@ -55,8 +65,9 @@ class DietitianProfileService {
           bytes,
           minWidth: 800,
           minHeight: 800,
+          // Ignored for PNG (it is lossless) but harmless to pass.
           quality: 85,
-          format: CompressFormat.jpeg,
+          format: CompressFormat.png,
         );
       } catch (e) {
         debugPrint('logo compression failed, uploading original: $e');
@@ -69,10 +80,19 @@ class DietitianProfileService {
           _logoPath,
           toUpload,
           fileOptions: const FileOptions(
-            contentType: 'image/jpeg',
+            contentType: 'image/png',
             upsert: true,
           ),
         );
+
+    // Best effort: a profile saved before the PNG switch still has a
+    // logo.jpg sitting in the bucket that nothing points at any more.
+    try {
+      await _client.storage.from(_bucket).remove([_legacyLogoPath]);
+    } catch (e) {
+      debugPrint('could not remove legacy logo.jpg: $e');
+    }
+
     final publicUrl = _client.storage.from(_bucket).getPublicUrl(_logoPath);
     return '$publicUrl?v=${const Uuid().v4()}';
   }

@@ -7,6 +7,7 @@ import '../../models/plan_supplement.dart';
 import '../../models/supplement.dart';
 import '../../providers/drink_supplement_providers.dart';
 import '../../providers/plan_providers.dart';
+import '../../widgets/closing_message_picker.dart';
 import '../../widgets/confirm_delete_dialog.dart';
 
 /// Second tab of [PlanDetailScreen]: helper drinks and supplements attached
@@ -30,6 +31,13 @@ class PlanExtrasView extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
+            ClosingMessagePicker(
+              current: state.plan.closingMessage,
+              onChanged: (message) => ref
+                  .read(planDetailProvider(planId).notifier)
+                  .updateClosingMessage(message),
+            ),
+            const SizedBox(height: 24),
             Text(
               'المشروبات المساعدة',
               style: Theme.of(context).textTheme.titleMedium,
