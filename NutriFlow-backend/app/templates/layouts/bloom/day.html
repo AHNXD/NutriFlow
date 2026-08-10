@@ -29,10 +29,19 @@
       {% for meal in row %}
       <div class="meal-card">
         <div class="meal-pill">{{ meal.label }}</div>
-        {% if meal.image_url %}
-        <img class="meal-photo" src="{{ meal.image_url }}" />
-        {% endif %}
-        <div class="meal-name">{{ meal.name }}</div>
+        {# Square thumbnail beside the text, not a banner above it: a
+           full-width strip crops a dish photo to a letterbox and loses the
+           plate. A square keeps the subject and leaves room for the name. #}
+        <div class="meal-head-row">
+          {% if meal.image_url %}
+          <div class="mh-photo">
+            <img class="meal-photo" src="{{ meal.image_url }}" />
+          </div>
+          {% endif %}
+          <div class="mh-name">
+            <div class="meal-name">{{ meal.name }}</div>
+          </div>
+        </div>
         {% if meal.ingredients %}
         <ul class="ingredients">
           {% for ing in meal.ingredients %}

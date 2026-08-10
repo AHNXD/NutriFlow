@@ -43,11 +43,13 @@ def _photo(name: str) -> str | None:
     return path.as_uri() if path.exists() else None
 
 
-def _logo() -> str | None:
+def _logo(override: str | None = None) -> str | None:
     """Prefers a genuinely transparent PNG (written by the snippet in the
     README's preview notes) so the covers are checked against the real case
     — a clinic logo with an alpha channel, which is what exposed the
     JPEG-flattens-alpha-to-black bug."""
+    if override:
+        return override
     transparent = OUT_DIR / "transparent-logo.png"
     if transparent.exists():
         return transparent.as_uri()
@@ -172,6 +174,7 @@ def build_context(
     theme_id: str,
     closing: str | None = None,
     watermark: bool = True,
+    logo_url: str | None = None,
 ) -> dict:
     days = [
         {
@@ -209,7 +212,7 @@ def build_context(
             "closing_message": closing,
             "logo_watermark": watermark,
         },
-        "dietitian": {"name": "عيادة سارة العتيبي للتغذية", "logo_url": _logo()},
+        "dietitian": {"name": "عيادة سارة العتيبي للتغذية", "logo_url": _logo(logo_url)},
         "days": days,
         "drinks": [
             {
@@ -295,6 +298,11 @@ def main() -> None:
         "--no-watermark", action="store_true", help="render with the stamp off"
     )
     parser.add_argument(
+        "--logo-url",
+        help="use a remote logo (e.g. the real one in Supabase storage) "
+        "instead of the local sample, to check watermark preprocessing",
+    )
+    parser.add_argument(
         "--closing",
         help="closing-page message, as if picked from the tips bank "
         "(omit to render the built-in default)",
@@ -308,7 +316,9 @@ def main() -> None:
     for layout_id in layout_ids:
         for theme_id in theme_ids:
             name = f"{layout_id}-{theme_id}.pdf"
-            pdf = render_plan_pdf(build_context(layout_id, theme_id, args.closing, not args.no_watermark))
+            pdf = render_plan_pdf(build_context(
+                layout_id, theme_id, args.closing, not args.no_watermark, args.logo_url
+            ))
             (OUT_DIR / name).write_bytes(pdf)
             print(f"{OUT_DIR / name}  ({len(pdf) // 1024} KB)")
 

@@ -5,6 +5,7 @@ from weasyprint import HTML
 
 from .layouts import get_layout
 from .themes import get_theme
+from .watermark import watermark_data_uri
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -112,6 +113,15 @@ def _closing_view(plan: dict) -> dict:
     return {"text": DEFAULT_CLOSING_TEXT, "sub": DEFAULT_CLOSING_SUB}
 
 
+def _watermark(context: dict, plan: dict) -> str | None:
+    if not plan.get("logo_watermark", True):
+        return None
+    logo_url = (context.get("dietitian") or {}).get("logo_url")
+    if not logo_url:
+        return None
+    return watermark_data_uri(logo_url)
+
+
 def _build_view_model(context: dict) -> dict:
     """Adds the derived, template-facing values to the raw data graph coming
     from the repository: the resolved design and palette, the normalized
@@ -140,15 +150,13 @@ def _build_view_model(context: dict) -> dict:
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
-        # The dietitian's mark, stamped faintly behind the content pages as
-        # a record of who produced the plan. Opt-out per plan: a logo whose
+        # The dietitian's mark, stamped faintly over the content pages as a
+        # record of who produced the plan. Opt-out per plan: a logo whose
         # colours fight a particular design can be left on the cover only.
         # Absent logo => nothing to stamp, whatever the flag says.
-        "watermark": (
-            (context.get("dietitian") or {}).get("logo_url")
-            if plan.get("logo_watermark", True)
-            else None
-        ),
+        # Run through watermark_data_uri so a JPEG logo's baked-in
+        # background doesn't stamp a grey rectangle across every page.
+        "watermark": _watermark(context, plan),
         "stats": {
             "days": len(days),
             "meals": sum(len(day["meal_views"]) for day in days),
