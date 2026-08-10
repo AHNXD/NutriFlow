@@ -1,11 +1,13 @@
-"""Turns the dietitian's logo into something usable as a page watermark.
+"""Prepares the dietitian's logo for print — used by both the cover badge
+and the page watermark.
 
 A logo uploaded as JPEG has no alpha channel, so whatever was behind the
-mark is baked in as a solid rectangle — usually black. Stamped at 8%
-opacity that rectangle reads as a grey box across the middle of every
-page, which is what this module exists to prevent: the background is
-knocked out here, at render time, so a plan looks right even when the
-stored logo is a flat JPEG.
+mark is baked in as a solid rectangle — usually black. On the cover that
+is a black square inside the badge; stamped at 8% opacity as a watermark
+it is a grey box across the middle of every page. Both are the same
+defect, so both are fixed in the same place: the background is knocked
+out here, at render time, and a plan looks right even when the stored
+logo is a flat JPEG.
 
 Failure is never fatal — any problem falls back to the original URL, which
 is exactly what the PDF did before this existed.
@@ -89,11 +91,11 @@ def _knock_out_background(img: Image.Image) -> Image.Image:
 
 
 @lru_cache(maxsize=16)
-def watermark_data_uri(logo_url: str) -> str:
+def transparent_logo_uri(logo_url: str) -> str:
     """A PNG data URI of [logo_url] with its flat background removed.
 
-    Cached: every content page references the same mark, and a plan can run
-    to a dozen pages.
+    Cached: the cover and every content page reference the same file, and a
+    plan can run to a dozen pages.
     """
     # Only remote images are fetched. A file:// path (the preview tool) or a
     # data: URI is already local and needs no preprocessing — httpx would

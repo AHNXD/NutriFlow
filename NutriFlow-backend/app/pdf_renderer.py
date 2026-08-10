@@ -5,7 +5,7 @@ from weasyprint import HTML
 
 from .layouts import get_layout
 from .themes import get_theme
-from .watermark import watermark_data_uri
+from .logo_image import transparent_logo_uri
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -113,13 +113,22 @@ def _closing_view(plan: dict) -> dict:
     return {"text": DEFAULT_CLOSING_TEXT, "sub": DEFAULT_CLOSING_SUB}
 
 
-def _watermark(context: dict, plan: dict) -> str | None:
-    if not plan.get("logo_watermark", True):
-        return None
-    logo_url = (context.get("dietitian") or {}).get("logo_url")
+def _prepare_logo(context: dict, plan: dict) -> tuple[dict, str | None]:
+    """Returns (dietitian, watermark).
+
+    The logo is background-stripped once and reused for both the cover
+    badge and the watermark — a JPEG logo shows its baked-in black as a
+    square behind the cover mark just as surely as it shows a grey box
+    behind the page content.
+    """
+    dietitian = dict(context.get("dietitian") or {})
+    logo_url = dietitian.get("logo_url")
     if not logo_url:
-        return None
-    return watermark_data_uri(logo_url)
+        return dietitian, None
+
+    prepared = transparent_logo_uri(logo_url)
+    dietitian["logo_url"] = prepared
+    return dietitian, prepared if plan.get("logo_watermark", True) else None
 
 
 def _build_view_model(context: dict) -> dict:
@@ -145,8 +154,11 @@ def _build_view_model(context: dict) -> dict:
 
     supplements = context.get("supplements") or []
 
+    dietitian, watermark = _prepare_logo(context, plan)
+
     return {
         **context,
+        "dietitian": dietitian,
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
@@ -154,9 +166,7 @@ def _build_view_model(context: dict) -> dict:
         # record of who produced the plan. Opt-out per plan: a logo whose
         # colours fight a particular design can be left on the cover only.
         # Absent logo => nothing to stamp, whatever the flag says.
-        # Run through watermark_data_uri so a JPEG logo's baked-in
-        # background doesn't stamp a grey rectangle across every page.
-        "watermark": _watermark(context, plan),
+        "watermark": watermark,
         "stats": {
             "days": len(days),
             "meals": sum(len(day["meal_views"]) for day in days),
