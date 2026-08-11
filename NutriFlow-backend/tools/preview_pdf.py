@@ -193,6 +193,15 @@ def build_context(
             "motivational_text": None,
             "meals": SAMPLE_MEALS[:1],
         },
+        # Deliberately too much for one sheet. A meal that lands on the page
+        # boundary used to continue hard against the top edge of the next
+        # sheet, because `padding-top` on a broken box applies to the first
+        # fragment only — this day is the regression case for that.
+        {
+            "day_number": 4,
+            "motivational_text": "يوم مزدحم — لاختبار انكسار الصفحات.",
+            "meals": SAMPLE_MEALS + SAMPLE_MEALS + SAMPLE_MEALS[:2],
+        },
     ]
 
     return {

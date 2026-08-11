@@ -11,7 +11,7 @@ body {
 }
 
 .page {
-  padding: 38px 42px 30px 42px;
+  padding: 0 42px 12px 42px;
 }
 
 /* A slim accent bar down the binding edge of every page, drawn as a
@@ -23,6 +23,12 @@ body {
    position drops the declaration outright. Absolutely positioned strips
    are out too: with `top` + `bottom` or `height: 100%` they never
    stretch, they keep their content height. */
+/* Reverted from an @page background: custom properties do not reach the
+   page context in WeasyPrint, so `var(--primary)` there dropped the whole
+   declaration and the bar vanished. A border on .page works, at the cost
+   of the bar now spanning the text block rather than the full sheet —
+   .page is inset by the @page margins that keep continuation pages off the
+   paper edge (see shared.css). Correct margins win over a full bleed. */
 .page {
   border-right: 5mm solid var(--primary);
 }

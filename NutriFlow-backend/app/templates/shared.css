@@ -42,8 +42,15 @@
   margin: 0;
 }
 
+/* Vertical margins live on @page, NOT as padding on .page.
+   When a box breaks across sheets, `padding-top` is applied to the first
+   fragment only — so a meal that spilled onto the next page started hard
+   against the paper edge with no margin at all. A @page margin belongs to
+   every physical sheet, continuation fragments included. Horizontal
+   padding is fine on .page (it repeats on every fragment) and stays with
+   each design. */
 @page content {
-  margin: 0 0 11mm 0;
+  margin: 12mm 0 14mm 0;
 
   @bottom-center {
     content: counter(page);
@@ -103,7 +110,7 @@ h3 {
 
 .page.numbered {
   page: content;
-  min-height: 286mm; /* 297mm sheet − 11mm page-number strip */
+  min-height: 271mm; /* 297mm sheet − 12mm top − 14mm bottom */
 }
 
 /* Ownership stamp on the content pages — the dietitian's logo, faint.
