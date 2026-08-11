@@ -10,17 +10,74 @@ import '../../services/pdf_export_service.dart';
 import '../../theme/pdf_themes.dart';
 import '../../widgets/pdf_layout_picker.dart';
 import '../../widgets/pdf_theme_picker.dart';
+import '../../models/plan_day.dart';
 import 'day_builder_view.dart';
-import 'plan_extras_view.dart';
+import 'plan_sections.dart';
 
-/// Hosts the day-builder tabs (one per plan day) plus the plan-level
-/// "drinks & supplements" tab, and the PDF export action (spec §5–6).
+/// Hosts the plan's sections as tabs, plus the PDF export action.
+///
+/// The top strip is one tab per *section*; days nest their own strip inside
+/// the first one. A flat "one tab per day" strip put a 30-day plan's extras
+/// 30 tabs to the left of the screen.
 class PlanDetailScreen extends ConsumerStatefulWidget {
   const PlanDetailScreen({super.key, required this.planId});
   final String planId;
 
   @override
   ConsumerState<PlanDetailScreen> createState() => _PlanDetailScreenState();
+}
+
+/// Plan sections, in the order the dietitian works through them.
+enum _PlanTab {
+  days('الأيام', Icons.calendar_view_week_outlined),
+  drinks('المشروبات', Icons.local_drink_outlined),
+  supplements('المكملات', Icons.medication_outlined),
+  allowed('المسموح', Icons.check_circle_outline),
+  forbidden('الممنوع', Icons.block_outlined),
+  closing('الختامية', Icons.flag_outlined);
+
+  const _PlanTab(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
+/// Days get their own nested strip, opening on day 1.
+class _DaysTab extends StatelessWidget {
+  const _DaysTab({required this.planId, required this.days});
+
+  final String planId;
+  final List<PlanDay> days;
+
+  @override
+  Widget build(BuildContext context) {
+    if (days.isEmpty) {
+      return const Center(child: Text('لا توجد أيام في هذه الخطة.'));
+    }
+    return DefaultTabController(
+      length: days.length,
+      child: Column(
+        children: [
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: TabBar(
+              isScrollable: true,
+              tabs: [
+                for (final day in days) Tab(text: 'اليوم ${day.dayNumber}'),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                for (final day in days)
+                  DayBuilderView(planId: planId, day: day),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
@@ -157,9 +214,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
         body: Center(child: Text('تعذّر تحميل الخطة: $e')),
       ),
       data: (state) {
-        final tabCount = state.days.length + 1;
         return DefaultTabController(
-          length: tabCount,
+          length: _PlanTab.values.length,
           child: Scaffold(
             appBar: AppBar(
               title: Text(state.plan.patientName),
@@ -188,17 +244,19 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
               bottom: TabBar(
                 isScrollable: true,
                 tabs: [
-                  for (final day in state.days)
-                    Tab(text: 'اليوم ${day.dayNumber}'),
-                  const Tab(text: 'المشروبات والمكملات'),
+                  for (final tab in _PlanTab.values)
+                    Tab(icon: Icon(tab.icon, size: 18), text: tab.label),
                 ],
               ),
             ),
             body: TabBarView(
               children: [
-                for (final day in state.days)
-                  DayBuilderView(planId: widget.planId, day: day),
-                PlanExtrasView(planId: widget.planId),
+                _DaysTab(planId: widget.planId, days: state.days),
+                PlanDrinksView(planId: widget.planId),
+                PlanSupplementsView(planId: widget.planId),
+                PlanFoodListsView(planId: widget.planId, listType: 'allowed'),
+                PlanFoodListsView(planId: widget.planId, listType: 'forbidden'),
+                PlanClosingView(planId: widget.planId),
               ],
             ),
           ),

@@ -155,6 +155,37 @@ class PlanService {
     ]);
   }
 
+  Future<List<String>> fetchPlanFoodListIds(String planId) async {
+    final rows = await _client
+        .from('plan_food_lists')
+        .select('food_list_id')
+        .eq('plan_id', planId);
+    return (rows as List).map((r) => r['food_list_id'] as String).toList();
+  }
+
+  /// Replaces the plan's selection for one list type only.
+  ///
+  /// [removeIds] is scoped to the type being edited, so saving the allowed
+  /// tab cannot wipe what was chosen on the forbidden tab — a plain
+  /// delete-all-then-insert would.
+  Future<void> setPlanFoodLists(
+    String planId,
+    List<String> keepIds,
+    List<String> removeIds,
+  ) async {
+    if (removeIds.isNotEmpty) {
+      await _client
+          .from('plan_food_lists')
+          .delete()
+          .eq('plan_id', planId)
+          .inFilter('food_list_id', removeIds);
+    }
+    if (keepIds.isEmpty) return;
+    await _client.from('plan_food_lists').upsert([
+      for (final id in keepIds) {'plan_id': planId, 'food_list_id': id},
+    ]);
+  }
+
   Future<List<PlanSupplement>> fetchPlanSupplements(String planId) async {
     final rows = await _client
         .from('plan_supplements')

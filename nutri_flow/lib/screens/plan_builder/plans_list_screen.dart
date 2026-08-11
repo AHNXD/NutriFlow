@@ -44,12 +44,13 @@ class PlansListScreen extends ConsumerWidget {
           scrollable: true,
           padding: EdgeInsets.fromLTRB(context.gutter, 12, context.gutter, 96),
           // One column on a phone; on a laptop a single 1100px-wide row per
-          // plan reads as an empty page, so the cards tile instead.
-          child: AdaptiveGrid(
+          // plan reads as an empty page, so the cards tile instead. Tiles,
+          // not a grid: a fixed aspect ratio clipped the meta chips on any
+          // plan that had more of them than the shortest card.
+          child: AdaptiveTileWrap(
             compact: 1,
             medium: 2,
             expanded: 3,
-            aspectRatio: context.isCompact ? 4.6 : 2.2,
             children: [
               for (final plan in list)
                 _PlanCard(
@@ -117,6 +118,7 @@ class _PlanCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 44,
@@ -144,7 +146,7 @@ class _PlanCard extends StatelessWidget {
                     Text(
                       plan.patientName,
                       style: Theme.of(context).textTheme.titleSmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),

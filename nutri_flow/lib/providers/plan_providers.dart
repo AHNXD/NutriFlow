@@ -48,11 +48,16 @@ class PlanDetailState {
   final List<String> drinkIds;
   final List<PlanSupplement> supplements;
 
+  /// Ids from the shared `food_lists` bank that this plan prints. Empty
+  /// means the allowed/forbidden pages are left out of the PDF entirely.
+  final List<String> foodListIds;
+
   const PlanDetailState({
     required this.plan,
     required this.days,
     required this.drinkIds,
     required this.supplements,
+    this.foodListIds = const [],
   });
 
   PlanDetailState copyWith({
@@ -60,11 +65,13 @@ class PlanDetailState {
     List<PlanDay>? days,
     List<String>? drinkIds,
     List<PlanSupplement>? supplements,
+    List<String>? foodListIds,
   }) => PlanDetailState(
     plan: plan ?? this.plan,
     days: days ?? this.days,
     drinkIds: drinkIds ?? this.drinkIds,
     supplements: supplements ?? this.supplements,
+    foodListIds: foodListIds ?? this.foodListIds,
   );
 }
 
@@ -97,12 +104,35 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     }
     final drinkIds = await _service.fetchPlanDrinkIds(_planId);
     final supplements = await _service.fetchPlanSupplements(_planId);
+    final foodListIds = await _service.fetchPlanFoodListIds(_planId);
     return PlanDetailState(
       plan: plan,
       days: withMeals,
       drinkIds: drinkIds,
       supplements: supplements,
+      foodListIds: foodListIds,
     );
+  }
+
+  /// Saves the selection for one list type. [allIdsOfType] is every id in
+  /// the bank for that type, which is what lets the write stay scoped —
+  /// anything of this type not in [selected] is removed, and the other
+  /// type's choices are untouched.
+  Future<void> setFoodLists({
+    required List<String> selected,
+    required List<String> allIdsOfType,
+  }) async {
+    final removeIds = allIdsOfType
+        .where((id) => !selected.contains(id))
+        .toList();
+    await _service.setPlanFoodLists(_planId, selected, removeIds);
+
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final kept = current.foodListIds
+        .where((id) => !allIdsOfType.contains(id))
+        .toList();
+    state = AsyncData(current.copyWith(foodListIds: [...kept, ...selected]));
   }
 
   Future<void> refresh() async {

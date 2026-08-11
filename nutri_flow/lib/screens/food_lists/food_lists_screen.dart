@@ -42,9 +42,21 @@ class _FoodListTab extends ConsumerWidget {
   final FoodListType type;
 
   Future<void> _openAddDialog(BuildContext context, WidgetRef ref) async {
+    // Existing categories for this list, so a second item in "بروتينات"
+    // is picked from a menu instead of retyped (and mistyped into a new
+    // category that looks identical).
+    final existing =
+        (ref.read(foodListProvider).valueOrNull ?? const <FoodListItem>[])
+            .where((i) => i.listType == type)
+            .map((i) => i.category)
+            .toSet()
+            .toList()
+          ..sort();
+
     final result = await showDialog<(String, String)>(
       context: context,
-      builder: (context) => _FoodItemDialog(defaultType: type),
+      builder: (context) =>
+          _FoodItemDialog(defaultType: type, categories: existing),
     );
     if (result == null) return;
     await ref
@@ -135,17 +147,33 @@ class _FoodListTab extends ConsumerWidget {
 }
 
 class _FoodItemDialog extends StatefulWidget {
-  const _FoodItemDialog({required this.defaultType});
+  const _FoodItemDialog({required this.defaultType, required this.categories});
   final FoodListType defaultType;
+
+  /// Categories already used by this list. Empty on a fresh install, which
+  /// is the only case where free text is the whole story.
+  final List<String> categories;
 
   @override
   State<_FoodItemDialog> createState() => _FoodItemDialogState();
 }
 
+/// Sentinel for the "add a new category" entry in the dropdown.
+const _newCategory = '\u0000new';
+
 class _FoodItemDialogState extends State<_FoodItemDialog> {
   final _formKey = GlobalKey<FormState>();
   final _categoryCtrl = TextEditingController();
   final _itemCtrl = TextEditingController();
+
+  /// Which category is chosen, or [_newCategory] while typing a fresh one.
+  late String _choice = widget.categories.isEmpty
+      ? _newCategory
+      : widget.categories.first;
+
+  bool get _isNew => _choice == _newCategory;
+
+  String get _category => _isNew ? _categoryCtrl.text.trim() : _choice;
 
   @override
   void dispose() {
@@ -167,19 +195,37 @@ class _FoodItemDialogState extends State<_FoodItemDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              controller: _categoryCtrl,
-              decoration: const InputDecoration(
-                labelText: 'التصنيف',
-                hintText: 'مثال: بروتينات، دهون صحية، خضار',
+            if (widget.categories.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue: _choice,
+                decoration: const InputDecoration(labelText: 'التصنيف'),
+                items: [
+                  for (final c in widget.categories)
+                    DropdownMenuItem(value: c, child: Text(c)),
+                  const DropdownMenuItem(
+                    value: _newCategory,
+                    child: Text('+ تصنيف جديد'),
+                  ),
+                ],
+                onChanged: (v) => setState(() => _choice = v ?? _newCategory),
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
-            ),
+            if (_isNew) ...[
+              if (widget.categories.isNotEmpty) const SizedBox(height: 10),
+              TextFormField(
+                controller: _categoryCtrl,
+                autofocus: widget.categories.isNotEmpty,
+                decoration: const InputDecoration(
+                  labelText: 'التصنيف الجديد',
+                  hintText: 'مثال: بروتينات، دهون صحية، خضار',
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
+              ),
+            ],
             const SizedBox(height: 10),
             TextFormField(
               controller: _itemCtrl,
-              autofocus: true,
+              autofocus: widget.categories.isEmpty,
               decoration: const InputDecoration(labelText: 'العنصر'),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
@@ -195,10 +241,7 @@ class _FoodItemDialogState extends State<_FoodItemDialog> {
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
-            Navigator.pop(context, (
-              _categoryCtrl.text.trim(),
-              _itemCtrl.text.trim(),
-            ));
+            Navigator.pop(context, (_category, _itemCtrl.text.trim()));
           },
           child: const Text('حفظ'),
         ),

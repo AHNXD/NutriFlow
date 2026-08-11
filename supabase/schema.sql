@@ -168,6 +168,17 @@ create table if not exists plan_drinks (
   primary key (plan_id, drink_id)
 );
 
+-- أصناف المسموح/الممنوع المختارة لهذه الخطة تحديدًا. قبل هذا الجدول كانت
+-- كل خطة تعرض جدول food_lists كاملًا، فتخرج كل الخطط بنفس القوائم.
+-- لا يوجد سلوك احتياطي مقصود: خطة بلا اختيارات تعني أن صفحة المسموح
+-- والممنوع لا تظهر في ملف الـPDF إطلاقًا.
+create table if not exists plan_food_lists (
+  plan_id uuid references plans(id) on delete cascade,
+  food_list_id uuid references food_lists(id) on delete cascade,
+  primary key (plan_id, food_list_id)
+);
+create index if not exists idx_plan_food_lists_plan on plan_food_lists (plan_id);
+
 create table if not exists plan_supplements (
   id uuid primary key default gen_random_uuid(),
   plan_id uuid references plans(id) on delete cascade,
@@ -188,7 +199,7 @@ begin
   foreach t in array array[
     'recipes','tips','motivational_messages','helper_drinks','supplements',
     'food_lists','plans','plan_days','plan_meals','plan_drinks','plan_supplements',
-    'dietitian_profile'
+    'plan_food_lists','dietitian_profile'
   ]
   loop
     execute format('alter table %I enable row level security;', t);

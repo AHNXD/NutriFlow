@@ -37,6 +37,10 @@
 </div>
 {% endif %}
 
+{# Dropped entirely when the plan selected no items: the lists are
+   picked per plan now, and an empty selection means these pages were
+   not wanted (see plan_repository). #}
+{% if allowed_foods or forbidden_foods %}
 <!-- صفحة المسموحات والممنوعات -->
 <div class="page numbered">
   {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
@@ -80,6 +84,7 @@
     {% endfor %}
   </div>
 </div>
+{% endif %}
 
 <!-- صفحة المكملات والمشروبات -->
 <div class="page numbered">

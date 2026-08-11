@@ -114,6 +114,53 @@ class AdaptiveGrid extends StatelessWidget {
   }
 }
 
+/// Like [AdaptiveGrid], but each tile keeps its own height.
+///
+/// GridView forces every cell to one `childAspectRatio`, so a card with an
+/// extra line of content gets clipped while its neighbours sit half empty.
+/// A Wrap of width-constrained tiles lets each one be exactly as tall as it
+/// needs — which is what a card whose content varies (a plan may or may not
+/// have fasting hours, a date, a long name) actually needs.
+class AdaptiveTileWrap extends StatelessWidget {
+  const AdaptiveTileWrap({
+    super.key,
+    required this.children,
+    this.compact = 1,
+    this.medium = 2,
+    this.expanded = 3,
+    this.spacing = 12,
+  });
+
+  final List<Widget> children;
+  final int compact;
+  final int medium;
+  final int expanded;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = context.gridColumns(
+      compact: compact,
+      medium: medium,
+      expanded: expanded,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children) SizedBox(width: width, child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Two columns side by side on a wide window, stacked on a narrow one.
 /// Used where a screen has a primary pane and a secondary one that would
 /// otherwise sit far below the fold on a laptop.

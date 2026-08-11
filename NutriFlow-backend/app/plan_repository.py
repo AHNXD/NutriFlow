@@ -55,7 +55,32 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         {"plan_id": f"eq.{plan_id}", "select": "*,supplement:supplements(*)"},
     )
 
-    food_lists = await db.select("food_lists", {"select": "*", "order": "list_type,category"})
+    # Allowed/forbidden items are picked per plan. The bank in `food_lists`
+    # is shared, so before this every plan printed the identical pages; only
+    # the ids joined through `plan_food_lists` belong to this one.
+    #
+    # There is deliberately no "show everything" fallback: an empty
+    # selection means the dietitian did not want those pages, and
+    # notes.html drops them entirely.
+    try:
+        chosen_rows = await db.select(
+            "plan_food_lists",
+            {"plan_id": f"eq.{plan_id}", "select": "food_list_id"},
+        )
+        chosen = {row["food_list_id"] for row in chosen_rows}
+    except db.SupabaseRestError:
+        # Deployment predating the table — same degradation as the profile
+        # below: no lists rather than a failed export.
+        chosen = set()
+
+    if chosen:
+        food_lists = await db.select(
+            "food_lists", {"select": "*", "order": "list_type,category"}
+        )
+        food_lists = [f for f in food_lists if f["id"] in chosen]
+    else:
+        food_lists = []
+
     allowed = [f for f in food_lists if f["list_type"] == "allowed"]
     forbidden = [f for f in food_lists if f["list_type"] == "forbidden"]
 
