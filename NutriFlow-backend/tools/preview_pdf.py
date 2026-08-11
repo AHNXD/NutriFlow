@@ -86,8 +86,11 @@ SAMPLE_MEALS = [
             ],
         },
     },
+    # Hand-entered meal carrying its own photo (plan_meals.custom_image_url)
+    # rather than borrowing one from a bank recipe.
     {
         "meal_type": "snack",
+        "custom_image_url": _photo("dinner"),
         "custom_name": "تفاحة مع ملعقة زبدة لوز",
         "custom_ingredients": [_ing("تفاح", 1, "حبة"), _ing("زبدة لوز", 1, "ملعقة")],
         "recipe": None,

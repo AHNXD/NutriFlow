@@ -15,6 +15,10 @@ class PlanMeal {
   final String? customName;
   final List<Ingredient>? customIngredients;
   final List<String>? customSteps;
+
+  /// Photo for a hand-entered meal. A meal taken from the bank shows the
+  /// recipe's own image instead.
+  final String? customImageUrl;
   final int sortOrder;
 
   const PlanMeal({
@@ -25,6 +29,7 @@ class PlanMeal {
     this.customName,
     this.customIngredients,
     this.customSteps,
+    this.customImageUrl,
     this.sortOrder = 0,
   });
 
@@ -37,6 +42,7 @@ class PlanMeal {
     customIngredients: map['custom_ingredients'] != null
         ? Ingredient.listFromJson(map['custom_ingredients'])
         : null,
+    customImageUrl: map['custom_image_url'] as String?,
     customSteps: (map['custom_steps'] as List?)
         ?.map((e) => e.toString())
         .toList(),
@@ -52,6 +58,7 @@ class PlanMeal {
         ? Ingredient.listToJson(customIngredients!)
         : null,
     'custom_steps': customSteps,
+    'custom_image_url': customImageUrl,
     'sort_order': sortOrder,
   };
 }

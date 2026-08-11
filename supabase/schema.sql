@@ -158,8 +158,10 @@ create table if not exists plan_meals (
   custom_name text,
   custom_ingredients jsonb,                   -- override للمقادير الأصلية إذا عدّلت الكمية
   custom_steps text[],
+  custom_image_url text,                      -- صورة لوجبة مُدخلة يدويًا (بلا وصفة من البنك)
   sort_order int default 0
 );
+alter table plan_meals add column if not exists custom_image_url text;
 create index if not exists idx_plan_meals_day on plan_meals (plan_day_id);
 
 create table if not exists plan_drinks (

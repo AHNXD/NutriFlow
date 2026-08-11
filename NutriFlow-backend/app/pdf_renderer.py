@@ -86,7 +86,9 @@ def _meal_view(meal: dict) -> dict:
         "name": meal.get("custom_name") or recipe.get("name") or "—",
         "ingredients": [_ingredient_view(ing) for ing in ingredients if ing],
         "steps": _steps(steps),
-        "image_url": recipe.get("image_url"),
+        # A hand-entered meal carries its own photo; a bank meal shows the
+        # recipe's.
+        "image_url": meal.get("custom_image_url") or recipe.get("image_url"),
         "tip": recipe.get("tip"),
     }
 

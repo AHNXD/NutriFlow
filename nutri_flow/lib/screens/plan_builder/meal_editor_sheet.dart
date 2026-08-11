@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/ingredient.dart';
 import '../../models/meal_type.dart';
@@ -61,6 +65,16 @@ class _MealEditorContentState extends ConsumerState<_MealEditorContent> {
   List<String> _steps = [];
   String _search = '';
 
+  /// Slot the meal occupies. Seeded from the slot that was tapped, but
+  /// editable — a hand-entered meal is not always for the slot it was
+  /// started from.
+  late MealType _mealType;
+
+  /// Photo for a hand-entered meal: bytes while unsaved, URL once uploaded.
+  Uint8List? _pickedImage;
+  String? _imageUrl;
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +86,18 @@ class _MealEditorContentState extends ConsumerState<_MealEditorContent> {
     _nameCtrl = TextEditingController(text: m?.customName ?? '');
     _ingredients = m?.customIngredients ?? [];
     _steps = m?.customSteps ?? [];
+    _mealType = m?.mealType ?? widget.mealType;
+    _imageUrl = m?.customImageUrl;
+  }
+
+  Future<void> _pickImage() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 95,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (mounted) setState(() => _pickedImage = bytes);
   }
 
   @override
@@ -85,23 +111,91 @@ class _MealEditorContentState extends ConsumerState<_MealEditorContent> {
     if (_steps.isEmpty) _steps = recipe.steps;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_fromBank && _recipeId == null) return;
     if (!_fromBank && _nameCtrl.text.trim().isEmpty) return;
 
-    final meal = PlanMeal(
-      id: widget.existing?.id ?? 'new-${DateTime.now().microsecondsSinceEpoch}',
-      planDayId: widget.planDayId,
-      mealType: widget.mealType,
-      recipeId: _fromBank ? _recipeId : null,
-      customName: _fromBank ? null : _nameCtrl.text.trim(),
-      customIngredients: (_fromBank && !_overrideQuantities)
-          ? null
-          : _ingredients,
-      customSteps: (_fromBank && !_overrideQuantities) ? null : _steps,
-      sortOrder: widget.existing?.sortOrder ?? 0,
+    setState(() => _busy = true);
+    try {
+      var imageUrl = _imageUrl;
+      if (!_fromBank && _pickedImage != null) {
+        // Shares the recipe-images bucket; the key is a plain uuid because
+        // this image belongs to a plan meal, not to a bank recipe.
+        imageUrl = await ref
+            .read(recipeListProvider.notifier)
+            .uploadImage(recipeId: const Uuid().v4(), bytes: _pickedImage!);
+      }
+
+      if (!_fromBank && mounted) await _offerToSaveInBank(imageUrl);
+
+      if (!mounted) return;
+      Navigator.pop(
+        context,
+        PlanMeal(
+          id:
+              widget.existing?.id ??
+              'new-${DateTime.now().microsecondsSinceEpoch}',
+          planDayId: widget.planDayId,
+          mealType: _mealType,
+          recipeId: _fromBank ? _recipeId : null,
+          customName: _fromBank ? null : _nameCtrl.text.trim(),
+          customIngredients: (_fromBank && !_overrideQuantities)
+              ? null
+              : _ingredients,
+          customSteps: (_fromBank && !_overrideQuantities) ? null : _steps,
+          customImageUrl: _fromBank ? null : imageUrl,
+          sortOrder: widget.existing?.sortOrder ?? 0,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('تعذّر الحفظ: $e')));
+      }
+    }
+  }
+
+  /// A meal typed out by hand is usually worth keeping. Offers to copy it
+  /// into the bank — a *copy*, so the plan keeps its own snapshot and later
+  /// edits to the bank recipe cannot rewrite a plan already sent out.
+  Future<void> _offerToSaveInBank(String? imageUrl) async {
+    final name = _nameCtrl.text.trim();
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حفظ في بنك الأكلات؟'),
+        content: Text(
+          'هل تريد إضافة "$name" إلى بنك الأكلات لاستخدامها في خطط أخرى؟\n\n'
+          'ستُحفظ نسخة مستقلة — تعديلها لاحقًا في البنك لن يغيّر هذه الخطة.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('لا، شكرًا'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حفظ في البنك'),
+          ),
+        ],
+      ),
     );
-    Navigator.pop(context, meal);
+    if (save != true) return;
+
+    await ref
+        .read(recipeListProvider.notifier)
+        .createRecipe(
+          Recipe(
+            id: const Uuid().v4(),
+            name: name,
+            mealType: _mealType,
+            imageUrl: imageUrl,
+            ingredients: _ingredients,
+            steps: _steps,
+          ),
+        );
   }
 
   @override
@@ -245,6 +339,27 @@ class _MealEditorContentState extends ConsumerState<_MealEditorContent> {
                     controller: _nameCtrl,
                     decoration: const InputDecoration(labelText: 'اسم الوجبة'),
                   ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<MealType>(
+                    initialValue: _mealType,
+                    decoration: const InputDecoration(labelText: 'نوع الوجبة'),
+                    items: [
+                      for (final t in MealType.values)
+                        DropdownMenuItem(value: t, child: Text(t.labelAr)),
+                    ],
+                    onChanged: (t) =>
+                        setState(() => _mealType = t ?? _mealType),
+                  ),
+                  const SizedBox(height: 12),
+                  _MealImageField(
+                    bytes: _pickedImage,
+                    url: _imageUrl,
+                    onPick: _pickImage,
+                    onClear: () => setState(() {
+                      _pickedImage = null;
+                      _imageUrl = null;
+                    }),
+                  ),
                   const SizedBox(height: 16),
                   IngredientListEditor(
                     initial: _ingredients,
@@ -264,13 +379,83 @@ class _MealEditorContentState extends ConsumerState<_MealEditorContent> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: FilledButton(
-                onPressed: _submit,
-                child: const Text('حفظ الوجبة'),
+                onPressed: _busy ? null : _submit,
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('حفظ الوجبة'),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Square thumbnail + pick/remove controls for a hand-entered meal's photo.
+class _MealImageField extends StatelessWidget {
+  const _MealImageField({
+    required this.bytes,
+    required this.url,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  final Uint8List? bytes;
+  final String? url;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  bool get _hasImage => bytes != null || (url != null && url!.isNotEmpty);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: 76,
+            height: 76,
+            child: bytes != null
+                ? Image.memory(bytes!, fit: BoxFit.cover)
+                : (url != null && url!.isNotEmpty)
+                ? Image.network(url!, fit: BoxFit.cover)
+                : Container(
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    child: const Icon(Icons.image_outlined, size: 26),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'صورة الوجبة (اختياري)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onPick,
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(_hasImage ? 'تغيير' : 'اختيار صورة'),
+                  ),
+                  if (_hasImage)
+                    TextButton(onPressed: onClear, child: const Text('إزالة')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
