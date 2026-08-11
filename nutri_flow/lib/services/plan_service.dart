@@ -93,7 +93,9 @@ class PlanService {
         .from('plan_days')
         .select()
         .eq('plan_id', planId)
-        .order('day_number');
+        // postgrest-dart's `order()` defaults to DESCENDING, so this
+        // returned day 30 first and the day tabs opened on the last day.
+        .order('day_number', ascending: true);
     return (rows as List)
         .map((r) => PlanDay.fromMap(Map<String, dynamic>.from(r as Map)))
         .toList();
@@ -110,7 +112,8 @@ class PlanService {
         .from('plan_meals')
         .select()
         .eq('plan_day_id', planDayId)
-        .order('sort_order');
+        // Same default applies here — meals were coming back reversed.
+        .order('sort_order', ascending: true);
     return (rows as List)
         .map((r) => PlanMeal.fromMap(Map<String, dynamic>.from(r as Map)))
         .toList();

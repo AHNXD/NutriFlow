@@ -7,7 +7,10 @@ class TipsService {
   final SupabaseClient _client;
 
   Future<List<Tip>> fetchTips() async {
-    final rows = await _client.from('tips').select().order('category');
+    final rows = await _client
+        .from('tips')
+        .select()
+        .order('category', ascending: true);
     return (rows as List)
         .map((r) => Tip.fromMap(Map<String, dynamic>.from(r as Map)))
         .toList();

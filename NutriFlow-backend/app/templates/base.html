@@ -5,6 +5,14 @@
   <title>{{ plan.patient_name }} — NutriFlow</title>
   <style>{% include "shared.css" %}</style>
   <style>{% include "layouts/" ~ layout.id ~ "/styles.css" %}</style>
+  {% if layout.paper %}
+  {# Sheet tint for designs that want tinted paper. Written as a literal
+     colour on @page, which is the only background that covers the page
+     margins — var() is not resolved in the page context. #}
+  <style>
+    @page { background: {{ theme[layout.paper] }}; }
+  </style>
+  {% endif %}
   <style>
     :root {
       --primary: {{ theme.primary }};

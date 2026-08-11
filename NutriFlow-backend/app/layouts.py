@@ -29,6 +29,12 @@ LAYOUTS: dict[str, dict[str, str]] = {
         "description": "مساحات بيضاء واسعة وتفاصيل هادئة — مثالي للطباعة",
     },
     "bloom": {
+        # Paints the entire sheet, margins included, in the theme's --soft.
+        # It has to be a @page background (base.html injects it as a literal
+        # colour, since custom properties do not reach the page context in
+        # WeasyPrint) — a background on body or .page stops at the box and
+        # leaves the page margins white.
+        "paper": "soft",
         "label": "ناعم",
         "description": "ألوان باستيل وأشكال دائرية دافئة بروح العافية",
     },
