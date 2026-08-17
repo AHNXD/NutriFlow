@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../screens/calculator/calculator_screen.dart';
 import '../screens/drinks_bank/drinks_bank_screen.dart';
 import '../screens/food_lists/food_lists_screen.dart';
 import '../screens/home/home_screen.dart';
@@ -23,6 +24,7 @@ class AppDestination {
     required this.builder,
     this.subtitle,
     this.primary = false,
+    this.tool = false,
   });
 
   final String label;
@@ -38,6 +40,11 @@ class AppDestination {
   /// The one destination that gets the full-width gradient treatment on
   /// the home screen — building plans is what the app is for.
   final bool primary;
+
+  /// A working tool rather than a store of reusable content. Kept out of
+  /// the "banks" group on the home screen, which would otherwise imply it
+  /// holds saved items.
+  final bool tool;
 }
 
 const appDestinations = <AppDestination>[
@@ -83,6 +90,15 @@ const appDestinations = <AppDestination>[
     builder: _supplements,
   ),
   AppDestination(
+    label: 'الآلة الحاسبة',
+    subtitle: 'BMI و BMR والسعرات والماكروز',
+    icon: Icons.calculate_outlined,
+    selectedIcon: Icons.calculate,
+    accent: AppColors.violet,
+    tool: true,
+    builder: _calculator,
+  ),
+  AppDestination(
     label: 'المسموح والممنوع',
     subtitle: 'قوائم الأصناف',
     icon: Icons.rule_outlined,
@@ -99,6 +115,7 @@ Widget _tips(BuildContext _) => const TipsBankScreen();
 Widget _drinks(BuildContext _) => const DrinksBankScreen();
 Widget _supplements(BuildContext _) => const SupplementsBankScreen();
 Widget _foodLists(BuildContext _) => const FoodListsScreen();
+Widget _calculator(BuildContext _) => const CalculatorScreen();
 
 /// Root of the app.
 ///

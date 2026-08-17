@@ -15,8 +15,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final banks = appDestinations.where((d) => !d.primary).toList();
     final plans = appDestinations.firstWhere((d) => d.primary);
+    final banks = appDestinations.where((d) => !d.primary && !d.tool).toList();
+    final tools = appDestinations.where((d) => d.tool).toList();
 
     return Scaffold(
       body: CustomScrollView(
@@ -44,6 +45,20 @@ class HomeScreen extends StatelessWidget {
                   aspectRatio: context.isCompact ? 1.28 : 1.5,
                   children: [for (final d in banks) _BankCard(destination: d)],
                 ),
+                if (tools.isNotEmpty) ...[
+                  const SizedBox(height: 28),
+                  _SectionLabel('أدوات'),
+                  const SizedBox(height: 12),
+                  AdaptiveGrid(
+                    compact: 2,
+                    medium: 3,
+                    expanded: 3,
+                    aspectRatio: context.isCompact ? 1.28 : 1.5,
+                    children: [
+                      for (final d in tools) _BankCard(destination: d),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
