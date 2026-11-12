@@ -2,6 +2,7 @@
 // test`), Env.isSupabaseConfigured is false, so the app should show the
 // setup-required screen rather than crash trying to reach Supabase.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +15,19 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: NutriFlowApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('إعداد الاتصال بقاعدة البيانات مطلوب'), findsOneWidget);
+    expect(
+      find.text('هذه النسخة من التطبيق لم تُربط بقاعدة البيانات بعد.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('تواصل مع من ثبّت التطبيق لإكمال الإعداد.'),
+      findsOneWidget,
+    );
+
+    // The installer's instructions stay folded until asked for.
+    expect(find.textContaining('--dart-define'), findsNothing);
+    await tester.tap(find.text('تفاصيل للمطوّر'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectableText), findsOneWidget);
   });
 }
