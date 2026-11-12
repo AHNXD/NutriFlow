@@ -61,7 +61,15 @@ class FakeBehaviour {
     this.noExchangeFoods = false,
     this.noSupplements = false,
     this.noFoodList = false,
+    this.noTips = false,
+    this.noMessages = false,
   });
+
+  /// The tips bank starts empty (shows its first-use state).
+  final bool noTips;
+
+  /// The motivational-messages bank starts empty (shows its first-use state).
+  final bool noMessages;
 
   /// The allowed/forbidden bank starts empty (shows its first-use state).
   final bool noFoodList;
@@ -581,18 +589,67 @@ class FakeRecipeService extends RecipeService {
 class FakeTipsService extends TipsService {
   FakeTipsService(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
+  late final _tips = behaviour.noTips ? <Tip>[] : List.of(sampleTips);
+  late final _messages = behaviour.noMessages
+      ? <MotivationalMessage>[]
+      : List.of(sampleMessages);
 
   @override
   Future<List<Tip>> fetchTips() async {
     await behaviour.gate();
-    return List.of(sampleTips);
+    return List.of(_tips);
   }
+
+  @override
+  Future<Tip> createTip(Tip tip) async {
+    final created = Tip(
+      id: 't${_tips.length + 100}',
+      text: tip.text,
+      category: tip.category,
+    );
+    _tips.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<Tip> updateTip(Tip tip) async {
+    _tips[_tips.indexWhere((t) => t.id == tip.id)] = tip;
+    return tip;
+  }
+
+  @override
+  Future<void> deleteTip(String id) async =>
+      _tips.removeWhere((t) => t.id == id);
 
   @override
   Future<List<MotivationalMessage>> fetchMotivationalMessages() async {
     await behaviour.gate();
-    return List.of(sampleMessages);
+    return List.of(_messages);
   }
+
+  @override
+  Future<MotivationalMessage> createMotivationalMessage(
+    MotivationalMessage m,
+  ) async {
+    final created = MotivationalMessage(
+      id: 'm${_messages.length + 100}',
+      text: m.text,
+    );
+    _messages.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<MotivationalMessage> updateMotivationalMessage(
+    MotivationalMessage m,
+  ) async {
+    _messages[_messages.indexWhere((x) => x.id == m.id)] = m;
+    return m;
+  }
+
+  @override
+  Future<void> deleteMotivationalMessage(String id) async =>
+      _messages.removeWhere((x) => x.id == id);
 }
 
 class FakeDrinkService extends HelperDrinkService {

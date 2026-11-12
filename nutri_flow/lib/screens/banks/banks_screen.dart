@@ -7,7 +7,8 @@ import '../exchange_bank/exchange_bank_screen.dart';
 import '../food_lists/food_lists_screen.dart';
 import '../recipe_bank/recipe_bank_screen.dart';
 import '../supplements_bank/supplements_bank_screen.dart';
-import '../tips_bank/tips_bank_screen.dart';
+import '../tips_bank/messages_screen.dart';
+import '../tips_bank/tips_screen.dart';
 import '../../ui/layout.dart';
 import '../../ui/page.dart';
 import '../../ui/panel.dart';
@@ -48,10 +49,11 @@ final _banks = <_Bank>[
     'قوائم الأصناف لكل خطة',
     (_) => const FoodListsScreen(),
   ),
+  _Bank('النصائح', 'رسالة الختام في آخر الخطة', (_) => const TipsScreen()),
   _Bank(
-    'النصائح والرسائل',
-    'رسالة ختام الخطة وعناوين الأيام',
-    (_) => const TipsBankScreen(),
+    'الرسائل التحفيزية',
+    'عنوان كل يوم في الخطة',
+    (_) => const MessagesScreen(),
   ),
 ];
 
