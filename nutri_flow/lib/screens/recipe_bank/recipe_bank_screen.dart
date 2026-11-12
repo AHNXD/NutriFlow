@@ -4,224 +4,199 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/meal_type.dart';
 import '../../models/recipe.dart';
 import '../../providers/recipe_providers.dart';
-import '../../widgets/async_value_view.dart';
-import '../../widgets/confirm_delete_dialog.dart';
-import '../../widgets/empty_state.dart';
-import '../../widgets/layout.dart';
+import '../../theme/tokens.dart';
+import '../../ui/buttons.dart';
+import '../../ui/dialogs.dart';
+import '../../ui/fields.dart';
+import '../../ui/page.dart';
+import '../../ui/panel.dart';
+import '../../ui/states.dart';
+import '../../ui/ui_strings.dart';
 import 'recipe_form_screen.dart';
 
-class RecipeBankScreen extends ConsumerWidget {
+/// The recipe bank: every recipe a plan's days are built from, searchable
+/// by name or tag and filtered by meal type. Page pattern: List / Index.
+class RecipeBankScreen extends ConsumerStatefulWidget {
   const RecipeBankScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final filtered = ref.watch(filteredRecipesProvider);
+  ConsumerState<RecipeBankScreen> createState() => _RecipeBankScreenState();
+}
+
+class _RecipeBankScreenState extends ConsumerState<RecipeBankScreen> {
+  // The filter lives in a provider, so it survives leaving the bank; the
+  // field starts from it.
+  late final _search = TextEditingController(
+    text: ref.read(recipeBankFilterProvider).query,
+  );
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _setQuery(String q) => ref
+      .read(recipeBankFilterProvider.notifier)
+      .update((s) => s.copyWith(query: q));
+
+  void _clearQuery() {
+    _search.clear();
+    _setQuery('');
+  }
+
+  void _setType(MealType? type) => ref
+      .read(recipeBankFilterProvider.notifier)
+      .update(
+        (s) => type == null
+            ? s.copyWith(clearMealType: true)
+            : s.copyWith(mealType: type),
+      );
+
+  void _create() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const RecipeFormScreen()));
+
+  void _edit(Recipe recipe) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => RecipeFormScreen(existing: recipe)),
+  );
+
+  Future<void> _delete(Recipe recipe) async {
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'حذف وصفة «${recipe.name}»؟',
+      body:
+          'تُفصل عن الوجبات التي تستخدمها في الخطط. لا يمكن التراجع عن هذا الإجراء.',
+      confirmLabel: 'حذف الوصفة',
+    );
+    if (!confirmed || !mounted) return;
+    await runWithFeedback(
+      context,
+      () => ref.read(recipeListProvider.notifier).deleteRecipe(recipe.id),
+      success: 'حُذفت وصفة ${recipe.name}.',
+      failure: UiStrings.deleteFailed,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recipes = ref.watch(recipeListProvider);
     final filter = ref.watch(recipeBankFilterProvider);
+    final filtered = ref.watch(filteredRecipesProvider).valueOrNull ?? [];
+    final m = context.metrics;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('بنك الأكلات')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const RecipeFormScreen()),
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text('أكلة جديدة'),
+    // Nothing of the chosen type, with no search typed: say so, and offer
+    // the whole bank back instead of an empty "no results for «»".
+    final type = filter.mealType;
+    final typeIsEmpty =
+        type != null &&
+        filter.query.trim().isEmpty &&
+        (recipes.valueOrNull?.isNotEmpty ?? false) &&
+        filtered.isEmpty;
+
+    return AppPage(
+      onRefresh: () => ref.read(recipeListProvider.notifier).refresh(),
+      header: PageHeader(
+        title: 'الوصفات',
+        subtitle: 'وجبات تُختار منها أيام الخطة',
+        actions: [
+          AppButton(label: 'وصفة جديدة', icon: Icons.add, onPressed: _create),
+        ],
       ),
-      body: PageBody(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: TextField(
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'بحث بالاسم أو الوسم...',
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(bottom: m.s4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: m.s3,
+              children: [
+                SearchField(
+                  controller: _search,
+                  semanticLabel: 'بحث في الوصفات بالاسم أو الوسم',
+                  hint: 'ابحث بالاسم أو الوسم',
+                  onChanged: _setQuery,
                 ),
-                onChanged: (v) => ref
-                    .read(recipeBankFilterProvider.notifier)
-                    .update((s) => s.copyWith(query: v)),
+                ChoiceChipRow<MealType?>(
+                  options: [
+                    (null, 'الكل'),
+                    for (final t in MealType.values) (t, t.labelAr),
+                  ],
+                  selected: type,
+                  onChanged: _setType,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (typeIsEmpty)
+          SliverPanelBox(
+            child: StateMessage(
+              icon: Icons.filter_list_off_outlined,
+              title: 'لا وصفات من نوع «${type.labelAr}»',
+              body: 'تظهر هنا وصفات هذا النوع عند إضافتها إلى البنك.',
+              action: AppButton.secondary(
+                label: 'عرض كل الوصفات',
+                onPressed: () => _setType(null),
               ),
             ),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                children: [
-                  _FilterChip(
-                    label: 'الكل',
-                    selected: filter.mealType == null,
-                    onTap: () => ref
-                        .read(recipeBankFilterProvider.notifier)
-                        .update((s) => s.copyWith(clearMealType: true)),
+          )
+        else
+          AsyncSliverPanel<Recipe>(
+            value: recipes,
+            query: filter.query,
+            filter: (_) => filtered,
+            onClearQuery: _clearQuery,
+            onRetry: () => ref.read(recipeListProvider.notifier).refresh(),
+            empty: StateMessage(
+              icon: Icons.restaurant_menu_outlined,
+              title: 'لا وصفات بعد',
+              body:
+                  'الوصفات تُحفظ هنا مرة واحدة، ثم تُختار منها وجبات أيام كل خطة.',
+              action: AppButton.secondary(
+                label: 'إضافة أول وصفة',
+                icon: Icons.add,
+                onPressed: _create,
+              ),
+            ),
+            itemBuilder: (context, recipe) => AppListRow(
+              key: ValueKey(recipe.id),
+              leading: ImageThumb(url: recipe.imageUrl),
+              title: recipe.name,
+              subtitle: [
+                recipe.mealType.labelAr,
+                _ingredientCount(recipe.ingredients.length),
+              ].join(' · '),
+              showChevron: false,
+              onTap: () => _edit(recipe),
+              menu: RowMenu(
+                tooltip: 'خيارات وصفة ${recipe.name}',
+                items: [
+                  RowMenuItem(
+                    label: 'تعديل الوصفة',
+                    icon: Icons.edit_outlined,
+                    onSelected: () => _edit(recipe),
                   ),
-                  for (final type in MealType.values)
-                    _FilterChip(
-                      label: type.labelAr,
-                      selected: filter.mealType == type,
-                      onTap: () => ref
-                          .read(recipeBankFilterProvider.notifier)
-                          .update((s) => s.copyWith(mealType: type)),
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: AsyncValueView<Recipe>(
-                value: filtered,
-                onRetry: () => ref.read(recipeListProvider.notifier).refresh(),
-                emptyBuilder: (context) => const EmptyState(
-                  icon: Icons.restaurant_menu,
-                  title: 'لا توجد أكلات بعد',
-                  subtitle: 'يمكن إضافة أول وصفة من زر "أكلة جديدة"',
-                ),
-                data: (context, recipes) => RefreshIndicator(
-                  onRefresh: () =>
-                      ref.read(recipeListProvider.notifier).refresh(),
-                  child: GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 260,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.82,
-                        ),
-                    itemCount: recipes.length,
-                    itemBuilder: (context, i) =>
-                        _RecipeCard(recipe: recipes[i]),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-      ),
-    );
-  }
-}
-
-class _RecipeCard extends ConsumerWidget {
-  const _RecipeCard({required this.recipe});
-
-  final Recipe recipe;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => RecipeFormScreen(existing: recipe)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
-                    Image.network(
-                      recipe.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const _ImageFallback(),
-                    )
-                  else
-                    const _ImageFallback(),
-                  Positioned(
-                    top: 4,
-                    left: 4,
-                    child: Material(
-                      color: Colors.black.withValues(alpha: 0.35),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        iconSize: 18,
-                        color: Colors.white,
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () async {
-                          final confirmed = await confirmDelete(
-                            context,
-                            title: 'حذف "${recipe.name}"؟',
-                          );
-                          if (confirmed) {
-                            await ref
-                                .read(recipeListProvider.notifier)
-                                .deleteRecipe(recipe.id);
-                          }
-                        },
-                      ),
-                    ),
+                  RowMenuItem(
+                    label: 'حذف الوصفة',
+                    icon: Icons.delete_outline,
+                    destructive: true,
+                    onSelected: () => _delete(recipe),
                   ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    recipe.mealType.labelAr,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: Colors.black54),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
 
-class _ImageFallback extends StatelessWidget {
-  const _ImageFallback();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: Colors.black.withValues(alpha: 0.05),
-      child: const Icon(Icons.restaurant, color: Colors.black26, size: 40),
-    );
-  }
-}
+/// "بلا مكوّنات", "مكوّن واحد", "مكوّنان", "5 مكوّنات", "12 مكوّنًا".
+String _ingredientCount(int n) => switch (n) {
+  0 => 'بلا مكوّنات',
+  1 => 'مكوّن واحد',
+  2 => 'مكوّنان',
+  >= 3 && <= 10 => '$n مكوّنات',
+  _ => '$n مكوّنًا',
+};

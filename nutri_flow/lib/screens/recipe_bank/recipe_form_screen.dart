@@ -2,8 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../theme/breakpoints.dart';
-import '../../widgets/layout.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -11,10 +9,20 @@ import '../../models/ingredient.dart';
 import '../../models/meal_type.dart';
 import '../../models/recipe.dart';
 import '../../providers/recipe_providers.dart';
+import '../../theme/tokens.dart';
+import '../../ui/buttons.dart';
+import '../../ui/dialogs.dart';
+import '../../ui/fields.dart';
+import '../../ui/form_surfaces.dart';
+import '../../ui/panel.dart';
 import '../../widgets/ingredient_list_editor.dart';
 import '../../widgets/steps_list_editor.dart';
 
-/// Add/edit form for a single bank recipe. Pass [existing] to edit.
+/// Adds a recipe to the bank, or edits one. Pass [existing] to edit.
+///
+/// A page rather than a sheet: ingredients and steps take a while to type.
+/// The recipe is saved before the page closes, so a failed save keeps
+/// everything that was typed. Page pattern: Form (page).
 class RecipeFormScreen extends ConsumerStatefulWidget {
   const RecipeFormScreen({super.key, this.existing});
 
@@ -25,38 +33,27 @@ class RecipeFormScreen extends ConsumerStatefulWidget {
 }
 
 class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameCtrl;
-  late final TextEditingController _tipCtrl;
-  late final TextEditingController _tagsCtrl;
-  late MealType _mealType;
-  List<Ingredient> _ingredients = [];
-  List<String> _steps = [];
+  final _form = AppFormController();
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _tip = TextEditingController(text: widget.existing?.tip ?? '');
+  late final _tags = TextEditingController(
+    text: widget.existing?.tags.join('، ') ?? '',
+  );
+  late MealType _mealType = widget.existing?.mealType ?? MealType.breakfast;
+  late List<Ingredient> _ingredients = widget.existing?.ingredients ?? [];
+  late List<String> _steps = widget.existing?.steps ?? [];
+  Uint8List? _pickedImage;
 
-  Uint8List? _pickedImageBytes;
-  String? _existingImageUrl;
-  bool _saving = false;
-
-  bool get _isEditing => widget.existing != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final r = widget.existing;
-    _nameCtrl = TextEditingController(text: r?.name ?? '');
-    _tipCtrl = TextEditingController(text: r?.tip ?? '');
-    _tagsCtrl = TextEditingController(text: r?.tags.join('، ') ?? '');
-    _mealType = r?.mealType ?? MealType.breakfast;
-    _ingredients = r?.ingredients ?? [];
-    _steps = r?.steps ?? [];
-    _existingImageUrl = r?.imageUrl;
-  }
+  /// The stored row once a first save has written it — so saving again
+  /// after a failed image upload updates that row instead of adding a copy.
+  late Recipe? _saved = widget.existing;
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _tipCtrl.dispose();
-    _tagsCtrl.dispose();
+    _form.dispose();
+    _name.dispose();
+    _tip.dispose();
+    _tags.dispose();
     super.dispose();
   }
 
@@ -67,182 +64,170 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
     );
     if (picked == null) return;
     final bytes = await picked.readAsBytes();
-    setState(() => _pickedImageBytes = bytes);
+    if (!mounted) return;
+    _form.markDirty();
+    setState(() => _pickedImage = bytes);
   }
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
+  Future<Object?> _save() async {
     final notifier = ref.read(recipeListProvider.notifier);
-    try {
-      final tags = _tagsCtrl.text
-          .split(RegExp(r'[،,]'))
-          .map((t) => t.trim())
-          .where((t) => t.isNotEmpty)
-          .toList();
-
+    Recipe? result;
+    final ok = await runWithFeedback(context, () async {
+      final tip = _tip.text.trim();
       final recipe = Recipe(
-        id: widget.existing?.id ?? const Uuid().v4(),
-        name: _nameCtrl.text.trim(),
+        id: _saved?.id ?? const Uuid().v4(),
+        name: _name.text.trim(),
         mealType: _mealType,
-        imageUrl: _existingImageUrl,
+        imageUrl: _saved?.imageUrl,
         ingredients: _ingredients,
         steps: _steps,
-        tip: _tipCtrl.text.trim().isEmpty ? null : _tipCtrl.text.trim(),
-        tags: tags,
+        tip: tip.isEmpty ? null : tip,
+        tags: [
+          for (final t in _tags.text.split(RegExp(r'[،,]')))
+            if (t.trim().isNotEmpty) t.trim(),
+        ],
       );
-
-      final saved = _isEditing
+      var saved = _saved != null
           ? await notifier.updateRecipe(recipe)
           : await notifier.createRecipe(recipe);
-
-      if (_pickedImageBytes != null) {
+      _saved = saved;
+      if (_pickedImage != null) {
         final url = await notifier.uploadImage(
           recipeId: saved.id,
-          bytes: _pickedImageBytes!,
+          bytes: _pickedImage!,
         );
-        await notifier.updateRecipe(saved.copyWith(imageUrl: url));
+        saved = await notifier.updateRecipe(saved.copyWith(imageUrl: url));
+        _saved = saved;
       }
-
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذّر الحفظ: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+      result = saved;
+    });
+    return ok ? result : null;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'تعديل أكلة' : 'إضافة أكلة جديدة'),
-      ),
-      body: PageBody(
-        maxWidth: Breakpoints.maxFormWidth,
-        padding: EdgeInsets.zero,
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _ImagePicker(
-                bytes: _pickedImageBytes,
-                existingUrl: _existingImageUrl,
-                onTap: _pickImage,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _nameCtrl,
-                decoration: const InputDecoration(labelText: 'اسم الأكلة'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<MealType>(
-                initialValue: _mealType,
-                decoration: const InputDecoration(labelText: 'نوع الوجبة'),
-                items: MealType.values
-                    .map(
-                      (m) => DropdownMenuItem(value: m, child: Text(m.labelAr)),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() => _mealType = v ?? _mealType),
-              ),
-              const SizedBox(height: 20),
-              IngredientListEditor(
-                initial: _ingredients,
-                onChanged: (v) => _ingredients = v,
-              ),
-              const SizedBox(height: 20),
-              StepsListEditor(initial: _steps, onChanged: (v) => _steps = v),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _tipCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'نصيحة خاصة بالوصفة (اختياري)',
-                ),
-                minLines: 1,
-                maxLines: 3,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _tagsCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'وسوم (افصل بفاصلة، مثل: عالي بروتين، نباتي)',
-                ),
-              ),
-              const SizedBox(height: 28),
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEditing ? 'حفظ التعديلات' : 'إضافة الأكلة'),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
+    final editing = widget.existing != null;
+    return FormPage(
+      title: editing ? 'تعديل الوصفة' : 'وصفة جديدة',
+      subtitle: editing ? widget.existing!.name : null,
+      submitLabel: editing ? 'حفظ الوصفة' : 'إضافة الوصفة',
+      controller: _form,
+      onSubmit: _save,
+      children: [
+        AppTextField(
+          label: 'اسم الوصفة',
+          controller: _name,
+          required: true,
+          hint: 'مثال: شوفان بالحليب والموز',
+          textInputAction: TextInputAction.next,
         ),
-      ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FieldLabel('نوع الوجبة', required: true),
+            ChoiceChipRow<MealType>(
+              options: [for (final t in MealType.values) (t, t.labelAr)],
+              selected: _mealType,
+              onChanged: (t) {
+                _form.markDirty();
+                setState(() => _mealType = t);
+              },
+            ),
+          ],
+        ),
+        _RecipePhoto(
+          bytes: _pickedImage,
+          url: widget.existing?.imageUrl,
+          onPick: _pickImage,
+        ),
+        IngredientListEditor(
+          initial: _ingredients,
+          onChanged: (v) => _ingredients = v,
+        ),
+        StepsListEditor(initial: _steps, onChanged: (v) => _steps = v),
+        AppTextField(
+          label: 'نصيحة الوصفة',
+          controller: _tip,
+          minLines: 2,
+          maxLines: 4,
+          keyboardType: TextInputType.multiline,
+          hint: 'مثال: يُنقع الشوفان من الليل ليسهل هضمه',
+          helper: 'تظهر تحت الوجبة في ملف الخطة.',
+        ),
+        AppTextField(
+          label: 'الوسوم',
+          controller: _tags,
+          hint: 'مثال: عالي البروتين، نباتي',
+          helper: 'افصل بين الوسوم بفاصلة. يُبحث بها في بنك الوصفات.',
+          textInputAction: TextInputAction.done,
+        ),
+      ],
     );
   }
 }
 
-class _ImagePicker extends StatelessWidget {
-  const _ImagePicker({
+/// The recipe's optional photo. The tile itself opens the picker, and so
+/// does the button beside it.
+class _RecipePhoto extends StatelessWidget {
+  const _RecipePhoto({
     required this.bytes,
-    required this.existingUrl,
-    required this.onTap,
+    required this.url,
+    required this.onPick,
   });
 
   final Uint8List? bytes;
-  final String? existingUrl;
-  final VoidCallback onTap;
+  final String? url;
+  final VoidCallback onPick;
+
+  bool get _has => bytes != null || (url != null && url!.isNotEmpty);
 
   @override
   Widget build(BuildContext context) {
-    Widget child;
-    if (bytes != null) {
-      child = Image.memory(bytes!, fit: BoxFit.cover);
-    } else if (existingUrl != null && existingUrl!.isNotEmpty) {
-      child = Image.network(existingUrl!, fit: BoxFit.cover);
-    } else {
-      child = const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.add_photo_alternate_outlined,
-            size: 36,
-            color: Colors.black38,
-          ),
-          SizedBox(height: 8),
-          Text('إضافة صورة', style: TextStyle(color: Colors.black45)),
-        ],
-      );
-    }
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        height: 180,
-        width: double.infinity,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
+    final m = context.metrics;
+    final label = _has ? 'تغيير الصورة' : 'اختيار صورة';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const FieldLabel('صورة الوصفة', optional: true),
+        Row(
+          children: [
+            Semantics(
+              button: true,
+              label: label,
+              excludeSemantics: true,
+              child: ClipRRect(
+                borderRadius: m.controlRadius,
+                child: SizedBox.square(
+                  dimension: m.thumb + m.s6,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (bytes != null)
+                        Image.memory(bytes!, fit: BoxFit.cover)
+                      else
+                        ImageThumb(
+                          url: url,
+                          placeholderIcon: Icons.add_photo_alternate_outlined,
+                        ),
+                      Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(onTap: onPick),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: m.s3),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppButton.secondary(label: label, onPressed: onPick),
+              ),
+            ),
+          ],
         ),
-        child: child,
-      ),
+      ],
     );
   }
 }

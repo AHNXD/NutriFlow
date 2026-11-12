@@ -52,7 +52,11 @@ class FakeBehaviour {
     this.pdfLatency = Duration.zero,
     this.pdfFails = false,
     this.pdfUnavailable = false,
+    this.noRecipes = false,
   });
+
+  /// The recipe bank starts empty (shows its first-use state).
+  final bool noRecipes;
 
   /// Delay before the PDF is ready (shows the preview's preparing state).
   final Duration pdfLatency;
@@ -479,7 +483,7 @@ class FakePlanService extends PlanService {
 class FakeRecipeService extends RecipeService {
   FakeRecipeService(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _items = List.of(sampleRecipes);
+  late final _items = behaviour.noRecipes ? <Recipe>[] : List.of(sampleRecipes);
 
   @override
   Future<List<Recipe>> fetchAll() async {
