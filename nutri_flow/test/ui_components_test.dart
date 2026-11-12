@@ -46,10 +46,14 @@ void main() {
   });
 
   group('NumberTextInputFormatter', () {
-    TextEditingValue run(NumberTextInputFormatter f, String text) => f.formatEditUpdate(
-      TextEditingValue.empty,
-      TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length)),
-    );
+    TextEditingValue run(NumberTextInputFormatter f, String text) =>
+        f.formatEditUpdate(
+          TextEditingValue.empty,
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          ),
+        );
 
     test('converts as typed and keeps one decimal point', () {
       final f = NumberTextInputFormatter(decimals: 1);
@@ -97,41 +101,52 @@ void main() {
   });
 
   group('AppTextField validation timing', () {
-    testWidgets('no error while typing; error on blur; clears on next keystroke', (tester) async {
-      final a = TextEditingController();
-      final b = TextEditingController();
-      addTearDown(a.dispose);
-      addTearDown(b.dispose);
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: Column(
-              children: [
-                NumberField(label: 'العمر', controller: a, min: 2, max: 120, decimals: 0),
-                AppTextField(label: 'ملاحظات', controller: b),
-              ],
+    testWidgets(
+      'no error while typing; error on blur; clears on next keystroke',
+      (tester) async {
+        final a = TextEditingController();
+        final b = TextEditingController();
+        addTearDown(a.dispose);
+        addTearDown(b.dispose);
+        await tester.pumpWidget(
+          _app(
+            Scaffold(
+              body: Column(
+                children: [
+                  NumberField(
+                    label: 'العمر',
+                    controller: a,
+                    min: 2,
+                    max: 120,
+                    decimals: 0,
+                  ),
+                  AppTextField(label: 'ملاحظات', controller: b),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.byType(TextField).first);
-      await tester.enterText(find.byType(TextField).first, '1');
-      await tester.pump();
-      expect(find.text(UiStrings.numberBetween('2', '120')), findsNothing);
+        await tester.tap(find.byType(TextField).first);
+        await tester.enterText(find.byType(TextField).first, '1');
+        await tester.pump();
+        expect(find.text(UiStrings.numberBetween('2', '120')), findsNothing);
 
-      // Leave the field.
-      await tester.tap(find.byType(TextField).last);
-      await tester.pump();
-      expect(find.text(UiStrings.numberBetween('2', '120')), findsOneWidget);
+        // Leave the field.
+        await tester.tap(find.byType(TextField).last);
+        await tester.pump();
+        expect(find.text(UiStrings.numberBetween('2', '120')), findsOneWidget);
 
-      // Back in, first corrective keystroke clears it.
-      await tester.enterText(find.byType(TextField).first, '12');
-      await tester.pump();
-      expect(find.text(UiStrings.numberBetween('2', '120')), findsNothing);
-    });
+        // Back in, first corrective keystroke clears it.
+        await tester.enterText(find.byType(TextField).first, '12');
+        await tester.pump();
+        expect(find.text(UiStrings.numberBetween('2', '120')), findsNothing);
+      },
+    );
 
-    testWidgets('submit reveals every error and focuses the first', (tester) async {
+    testWidgets('submit reveals every error and focuses the first', (
+      tester,
+    ) async {
       final name = TextEditingController();
       final days = TextEditingController(text: '0');
       addTearDown(name.dispose);
@@ -148,8 +163,18 @@ void main() {
                 return true;
               },
               children: [
-                AppTextField(label: 'اسم المريض/ة', controller: name, required: true),
-                NumberField(label: 'عدد الأيام', controller: days, min: 1, max: 31, decimals: 0),
+                AppTextField(
+                  label: 'اسم المريض/ة',
+                  controller: name,
+                  required: true,
+                ),
+                NumberField(
+                  label: 'عدد الأيام',
+                  controller: days,
+                  min: 1,
+                  max: 31,
+                  decimals: 0,
+                ),
               ],
             ),
           ),
@@ -158,7 +183,11 @@ void main() {
 
       await tester.tap(find.text('إنشاء الخطة'));
       await tester.pump();
-      expect(saved, isFalse, reason: 'the submit button stays enabled but does not save');
+      expect(
+        saved,
+        isFalse,
+        reason: 'the submit button stays enabled but does not save',
+      );
       expect(find.text(UiStrings.fieldRequired), findsOneWidget);
       expect(find.text(UiStrings.numberBetween('1', '31')), findsOneWidget);
       final first = tester.widget<TextField>(find.byType(TextField).first);
@@ -166,7 +195,9 @@ void main() {
     });
   });
 
-  testWidgets('destructive confirmation opens with Cancel focused', (tester) async {
+  testWidgets('destructive confirmation opens with Cancel focused', (
+    tester,
+  ) async {
     late BuildContext ctx;
     await tester.pumpWidget(
       _app(
@@ -178,7 +209,11 @@ void main() {
         ),
       ),
     );
-    final result = confirmDestructive(ctx, title: 'حذف خطة «سارة أحمد»؟', confirmLabel: 'حذف الخطة');
+    final result = confirmDestructive(
+      ctx,
+      title: 'حذف خطة «سارة أحمد»؟',
+      confirmLabel: 'حذف الخطة',
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('حذف خطة «سارة أحمد»؟'), findsOneWidget);
@@ -187,16 +222,26 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('حذف خطة «سارة أحمد»؟'), findsNothing, reason: 'Enter closed the dialog');
+    expect(
+      find.text('حذف خطة «سارة أحمد»؟'),
+      findsNothing,
+      reason: 'Enter closed the dialog',
+    );
     expect(await result, isFalse, reason: 'and it was Cancel, not Delete');
   });
 
-  testWidgets('icon buttons are 48 px squares named by their tooltip', (tester) async {
+  testWidgets('icon buttons are 48 px squares named by their tooltip', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         Scaffold(
           body: Center(
-            child: AppIconButton(icon: Icons.delete_outline, tooltip: 'حذف الوجبة', onPressed: () {}),
+            child: AppIconButton(
+              icon: Icons.delete_outline,
+              tooltip: 'حذف الوجبة',
+              onPressed: () {},
+            ),
           ),
         ),
       ),

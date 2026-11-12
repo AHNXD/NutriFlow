@@ -483,7 +483,6 @@ class _NumberFieldState extends State<NumberField> {
       inputFormatters: [_formatter],
       selectAllOnFocus: true,
       textCapitalization: TextCapitalization.none,
-      showOptional: false,
       validator: _range,
       onChanged: (raw) => widget.onChanged?.call(NumberInput.parse(raw)),
     );

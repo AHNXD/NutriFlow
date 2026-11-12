@@ -19,7 +19,9 @@ void main() {
     final loader = FontLoader('Cairo')
       ..addFont(
         Future.value(
-          File('assets/fonts/Cairo-Variable.ttf').readAsBytesSync().buffer.asByteData(),
+          File(
+            'assets/fonts/Cairo-Variable.ttf',
+          ).readAsBytesSync().buffer.asByteData(),
         ),
       );
     await loader.load();
@@ -78,7 +80,9 @@ void main() {
     }
   }
 
-  testWidgets('switching destinations keeps the bar and lands on the banks', (tester) async {
+  testWidgets('switching destinations keeps the bar and lands on the banks', (
+    tester,
+  ) async {
     tester.view
       ..physicalSize = const Size(430, 932)
       ..devicePixelRatio = 1.0;
@@ -96,6 +100,9 @@ void main() {
   // Keeps the license asset declared: main() reads it at startup.
   test('font licence is bundled', () {
     expect(File('assets/fonts/OFL.txt').existsSync(), isTrue);
-    expect(File('pubspec.yaml').readAsStringSync(), contains('assets/fonts/OFL.txt'));
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('assets/fonts/OFL.txt'),
+    );
   });
 }

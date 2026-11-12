@@ -5,6 +5,7 @@ import '../../models/plan.dart';
 import '../../providers/plan_providers.dart';
 import '../../theme/breakpoints.dart';
 import '../../theme/tokens.dart';
+import '../../ui/arabic_text.dart';
 import '../../ui/buttons.dart';
 import '../../ui/content_width.dart';
 import '../../ui/dialogs.dart';
@@ -119,18 +120,10 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen>
 
   String _metaLine(PlanDetailState state) {
     final p = state.plan;
-    final days = switch (p.durationDays) {
-      1 => 'يوم واحد',
-      2 => 'يومان',
-      >= 3 && <= 10 => '${p.durationDays} أيام',
-      _ => '${p.durationDays} يومًا',
-    };
-    final created = p.createdAt;
     return [
-      days,
+      ArabicText.days(p.durationDays),
       if (p.fastingHours != null) 'صيام ${p.fastingHours} ساعة',
-      if (created != null)
-        'أُنشئت ${created.day} ${_months[created.month - 1]}',
+      if (p.createdAt != null) 'أُنشئت ${ArabicText.dayMonth(p.createdAt!)}',
     ].join(' · ');
   }
 }
@@ -214,21 +207,6 @@ class _PlanView extends StatelessWidget {
     );
   }
 }
-
-const _months = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
 
 /// The section tabs, full width under the header, scrolling sideways when
 /// labels do not fit (they never wrap).

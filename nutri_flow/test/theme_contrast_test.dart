@@ -85,11 +85,21 @@ void main() {
   test('type scale uses three weights and nothing under 12', () {
     final t = buildAppTheme(Brightness.light).textTheme;
     final styles = [
-      t.displayLarge, t.displayMedium, t.displaySmall,
-      t.headlineLarge, t.headlineMedium, t.headlineSmall,
-      t.titleLarge, t.titleMedium, t.titleSmall,
-      t.bodyLarge, t.bodyMedium, t.bodySmall,
-      t.labelLarge, t.labelMedium, t.labelSmall,
+      t.displayLarge,
+      t.displayMedium,
+      t.displaySmall,
+      t.headlineLarge,
+      t.headlineMedium,
+      t.headlineSmall,
+      t.titleLarge,
+      t.titleMedium,
+      t.titleSmall,
+      t.bodyLarge,
+      t.bodyMedium,
+      t.bodySmall,
+      t.labelLarge,
+      t.labelMedium,
+      t.labelSmall,
     ].nonNulls;
     final weights = styles.map((s) => s.fontWeight).toSet();
     expect(weights, {FontWeight.w400, FontWeight.w500, FontWeight.w600});

@@ -288,6 +288,7 @@ class AsyncSliverPanel<T> extends StatelessWidget {
     this.filter,
     this.query = '',
     this.onRetry,
+    this.onClearQuery,
     this.skeletonLeading = true,
   });
 
@@ -301,6 +302,9 @@ class AsyncSliverPanel<T> extends StatelessWidget {
   final List<T> Function(List<T> items)? filter;
   final String query;
   final VoidCallback? onRetry;
+
+  /// Offered in the no-results state: one tap back to the full list.
+  final VoidCallback? onClearQuery;
   final bool skeletonLeading;
 
   @override
@@ -326,6 +330,12 @@ class AsyncSliverPanel<T> extends StatelessWidget {
           icon: Icons.search_off,
           title: UiStrings.noResultsFor(query.trim()),
           body: UiStrings.noResultsBody,
+          action: onClearQuery == null
+              ? null
+              : AppButton.secondary(
+                  label: UiStrings.clearSearch,
+                  onPressed: onClearQuery,
+                ),
         ),
       );
     }

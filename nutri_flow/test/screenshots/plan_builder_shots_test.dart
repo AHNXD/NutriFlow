@@ -21,7 +21,11 @@ void main() {
   const smallPhone = Size(360, 640);
   const tablet = Size(1112, 834);
 
-  Widget app(Brightness b, Widget home, [FakeBehaviour f = const FakeBehaviour()]) => ProviderScope(
+  Widget app(
+    Brightness b,
+    Widget home, [
+    FakeBehaviour f = const FakeBehaviour(),
+  ]) => ProviderScope(
     overrides: fakeOverrides(f),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -38,7 +42,11 @@ void main() {
   );
 
   /// Opens the sample plan from the plans list inside the real shell.
-  Future<void> openPlan(WidgetTester tester, Brightness b, [FakeBehaviour f = const FakeBehaviour()]) async {
+  Future<void> openPlan(
+    WidgetTester tester,
+    Brightness b, [
+    FakeBehaviour f = const FakeBehaviour(),
+  ]) async {
     await tester.pumpWidget(app(b, const AppShell(), f));
     await settle(tester);
     await tester.tap(find.text('سارة أحمد').first);
@@ -75,8 +83,11 @@ void main() {
       await tester.tap(find.widgetWithText(Tab, tab));
       await settle(tester);
       expect(tester.takeException(), isNull);
-      expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, isNot(0),
-          reason: 'the tab switched (all five tabs are visible on a phone)');
+      expect(
+        tester.widget<TabBar>(find.byType(TabBar)).controller!.index,
+        isNot(0),
+        reason: 'the tab switched (all five tabs are visible on a phone)',
+      );
       await capture(tester, 'after-phone-$file');
     });
   }
@@ -95,11 +106,19 @@ void main() {
   testWidgets('load error on phone', (tester) async {
     setWindow(tester, phone);
     await tester.pumpWidget(
-      app(Brightness.light, const _Pushed(PlanDetailScreen(planId: samplePlanId)), const FakeBehaviour(fail: true)),
+      app(
+        Brightness.light,
+        const _Pushed(PlanDetailScreen(planId: samplePlanId)),
+        const FakeBehaviour(fail: true),
+      ),
     );
     await settle(tester);
     expect(find.text('تعذّر فتح الخطة'), findsOneWidget);
-    expect(find.textContaining('SocketException'), findsNothing, reason: 'no raw exception text');
+    expect(
+      find.textContaining('SocketException'),
+      findsNothing,
+      reason: 'no raw exception text',
+    );
     expect(find.text('إعادة المحاولة'), findsOneWidget);
     await capture(tester, 'after-phone-error');
   });
@@ -167,7 +186,12 @@ void main() {
         app(
           b,
           const _Pushed(
-            MealEditorPage(planId: samplePlanId, planDayId: 'day-1', dayNumber: 1, mealType: MealType.breakfast),
+            MealEditorPage(
+              planId: samplePlanId,
+              planDayId: 'day-1',
+              dayNumber: 1,
+              mealType: MealType.breakfast,
+            ),
           ),
         ),
       );
@@ -181,24 +205,36 @@ void main() {
     });
   }
 
-  testWidgets('meal editor: saving without a recipe explains what is missing', (tester) async {
+  testWidgets('meal editor: saving without a recipe explains what is missing', (
+    tester,
+  ) async {
     setWindow(tester, phone);
     await tester.pumpWidget(
       app(
         Brightness.light,
         const _Pushed(
-          MealEditorPage(planId: samplePlanId, planDayId: 'day-1', dayNumber: 1, mealType: MealType.dinner),
+          MealEditorPage(
+            planId: samplePlanId,
+            planDayId: 'day-1',
+            dayNumber: 1,
+            mealType: MealType.dinner,
+          ),
         ),
       ),
     );
     await settle(tester);
     await tester.tap(find.text('إضافة الوجبة'));
     await settle(tester);
-    expect(find.text('اختر وصفة من القائمة، أو انتقل إلى «إدخال يدوي».'), findsOneWidget);
+    expect(
+      find.text('اختر وصفة من القائمة، أو انتقل إلى «إدخال يدوي».'),
+      findsOneWidget,
+    );
     await capture(tester, 'after-phone-meal-editor-validation');
   });
 
-  testWidgets('deleting a meal offers undo and undo restores it', (tester) async {
+  testWidgets('deleting a meal offers undo and undo restores it', (
+    tester,
+  ) async {
     setWindow(tester, phone);
     await openPlan(tester, Brightness.light);
     await tester.tap(find.byTooltip('خيارات بيض مسلوق مع خبز أسمر'));
@@ -236,7 +272,9 @@ class _PushedState extends State<_Pushed> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => widget.child));
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => widget.child));
     });
   }
 

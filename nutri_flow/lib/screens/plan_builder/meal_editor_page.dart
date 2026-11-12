@@ -12,6 +12,7 @@ import '../../models/recipe.dart';
 import '../../providers/plan_providers.dart';
 import '../../providers/recipe_providers.dart';
 import '../../theme/tokens.dart';
+import '../../ui/arabic_text.dart';
 import '../../ui/buttons.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/fields.dart';
@@ -339,7 +340,7 @@ class _RecipeChoiceState extends State<_RecipeChoice>
     final q = _search.text.trim();
     final matches = q.isEmpty
         ? all
-        : all.where((r) => r.name.contains(q)).toList();
+        : all.where((r) => ArabicText.matches(r.name, q)).toList();
     // Stable order: this slot's recipes first, each group by name.
     int byName(Recipe a, Recipe b) => a.name.compareTo(b.name);
     return [

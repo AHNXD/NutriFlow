@@ -70,7 +70,11 @@ void main() {
 
   testWidgets('preview while the file is prepared', (tester) async {
     setWindow(tester, phone);
-    await openPreview(tester, Brightness.light, const FakeBehaviour(pdfLatency: Duration(seconds: 20)));
+    await openPreview(
+      tester,
+      Brightness.light,
+      const FakeBehaviour(pdfLatency: Duration(seconds: 20)),
+    );
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('جارٍ تجهيز ملف الخطة…'), findsOneWidget);
     await capture(tester, 'after-phone-pdf-preparing');
@@ -80,16 +84,26 @@ void main() {
 
   testWidgets('preview when the service fails', (tester) async {
     setWindow(tester, phone);
-    await openPreview(tester, Brightness.light, const FakeBehaviour(pdfFails: true));
+    await openPreview(
+      tester,
+      Brightness.light,
+      const FakeBehaviour(pdfFails: true),
+    );
     await settle(tester);
     expect(find.text('تعذّر تجهيز ملف الخطة'), findsOneWidget);
     expect(find.text('إعادة المحاولة'), findsOneWidget);
     await capture(tester, 'after-phone-pdf-error');
   });
 
-  testWidgets('preview without a PDF service names no developer setting', (tester) async {
+  testWidgets('preview without a PDF service names no developer setting', (
+    tester,
+  ) async {
     setWindow(tester, phone);
-    await openPreview(tester, Brightness.light, const FakeBehaviour(pdfUnavailable: true));
+    await openPreview(
+      tester,
+      Brightness.light,
+      const FakeBehaviour(pdfUnavailable: true),
+    );
     await settle(tester);
     expect(find.text('إنشاء ملفات PDF غير متاح'), findsOneWidget);
     expect(find.textContaining('PDF_SERVICE_URL'), findsNothing);
