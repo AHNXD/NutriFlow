@@ -60,7 +60,11 @@ class FakeBehaviour {
     this.noDrinks = false,
     this.noExchangeFoods = false,
     this.noSupplements = false,
+    this.noFoodList = false,
   });
+
+  /// The allowed/forbidden bank starts empty (shows its first-use state).
+  final bool noFoodList;
 
   /// The supplements bank starts empty (shows its first-use state).
   final bool noSupplements;
@@ -704,12 +708,36 @@ class FakeSupplementService extends SupplementService {
 class FakeFoodListService extends FoodListService {
   FakeFoodListService(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
+  late final _items = behaviour.noFoodList
+      ? <FoodListItem>[]
+      : List.of(sampleFoodList);
 
   @override
   Future<List<FoodListItem>> fetchAll() async {
     await behaviour.gate();
-    return List.of(sampleFoodList);
+    return List.of(_items);
   }
+
+  @override
+  Future<FoodListItem> create(FoodListItem item) async {
+    final created = FoodListItem(
+      id: 'f${_items.length + 100}',
+      listType: item.listType,
+      category: item.category,
+      item: item.item,
+    );
+    _items.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<FoodListItem> update(FoodListItem item) async {
+    _items[_items.indexWhere((x) => x.id == item.id)] = item;
+    return item;
+  }
+
+  @override
+  Future<void> delete(String id) async => _items.removeWhere((x) => x.id == id);
 }
 
 class FakeProfileService extends DietitianProfileService {
