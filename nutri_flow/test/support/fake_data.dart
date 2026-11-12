@@ -8,6 +8,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/models/dietitian_profile.dart';
+import 'package:nutri_flow/models/exchange_food.dart';
+import 'package:nutri_flow/models/exchange_math.dart';
 import 'package:nutri_flow/models/food_list_item.dart';
 import 'package:nutri_flow/models/helper_drink.dart';
 import 'package:nutri_flow/models/ingredient.dart';
@@ -20,6 +22,7 @@ import 'package:nutri_flow/models/recipe.dart';
 import 'package:nutri_flow/models/supplement.dart';
 import 'package:nutri_flow/models/tip.dart';
 import 'package:nutri_flow/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/providers/pdf_preview_providers.dart';
 import 'package:nutri_flow/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/providers/food_list_providers.dart';
@@ -28,6 +31,7 @@ import 'package:nutri_flow/providers/recipe_providers.dart';
 import 'package:nutri_flow/providers/tips_providers.dart';
 import 'package:nutri_flow/services/dietitian_profile_service.dart';
 import 'package:nutri_flow/services/drink_supplement_service.dart';
+import 'package:nutri_flow/services/exchange_food_service.dart';
 import 'package:nutri_flow/services/food_list_service.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/services/plan_service.dart';
@@ -54,7 +58,11 @@ class FakeBehaviour {
     this.pdfUnavailable = false,
     this.noRecipes = false,
     this.noDrinks = false,
+    this.noExchangeFoods = false,
   });
+
+  /// The exchange bank starts empty (shows its first-use state).
+  final bool noExchangeFoods;
 
   /// The helper-drinks bank starts empty (shows its first-use state).
   final bool noDrinks;
@@ -155,6 +163,48 @@ final sampleDrinks = <HelperDrink>[
   ),
   const HelperDrink(id: 'd2', name: 'شاي أخضر', timing: 'بعد الغداء بساعة'),
   const HelperDrink(id: 'd3', name: 'يانسون دافئ', timing: 'قبل النوم'),
+];
+
+final sampleExchangeFoods = <ExchangeFood>[
+  const ExchangeFood(
+    id: 'x1',
+    name: 'خبز عربي',
+    householdMeasure: 'نصف رغيف',
+    grams: 60,
+    allocations: [ExchangeAllocation(group: ExchangeGroup.starch, count: 2)],
+  ),
+  const ExchangeFood(
+    id: 'x2',
+    name: 'أرز مطبوخ',
+    householdMeasure: 'ثلث كوب',
+    grams: 50,
+    allocations: [ExchangeAllocation(group: ExchangeGroup.starch, count: 1)],
+  ),
+  const ExchangeFood(
+    id: 'x3',
+    name: 'حليب خالي الدسم',
+    householdMeasure: 'كوب',
+    grams: 240,
+    allocations: [ExchangeAllocation(group: ExchangeGroup.milk, count: 1)],
+  ),
+  const ExchangeFood(
+    id: 'x4',
+    name: 'تفاحة',
+    householdMeasure: 'حبة صغيرة',
+    grams: 120,
+    allocations: [ExchangeAllocation(group: ExchangeGroup.fruit, count: 1)],
+  ),
+  const ExchangeFood(
+    id: 'x5',
+    name: 'صدر دجاج',
+    householdMeasure: 'قطعة بحجم كف اليد',
+    grams: 90,
+    allocations: [
+      ExchangeAllocation(group: ExchangeGroup.meat, count: 3),
+      ExchangeAllocation(group: ExchangeGroup.fat, count: 0.5),
+    ],
+    notes: 'مشوي أو مسلوق، بلا جلد.',
+  ),
 ];
 
 final sampleSupplements = <Supplement>[
@@ -573,6 +623,44 @@ class FakeDrinkService extends HelperDrinkService {
   Future<void> delete(String id) async => _items.removeWhere((d) => d.id == id);
 }
 
+class FakeExchangeFoodService extends ExchangeFoodService {
+  FakeExchangeFoodService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+  late final _items = behaviour.noExchangeFoods
+      ? <ExchangeFood>[]
+      : List.of(sampleExchangeFoods);
+
+  @override
+  Future<List<ExchangeFood>> fetchAll() async {
+    await behaviour.gate();
+    return List.of(_items);
+  }
+
+  @override
+  Future<ExchangeFood> create(ExchangeFood food) async {
+    final created = ExchangeFood(
+      id: 'x${_items.length + 100}',
+      name: food.name,
+      householdMeasure: food.householdMeasure,
+      grams: food.grams,
+      allocations: food.allocations,
+      notes: food.notes,
+      createdAt: DateTime(2026, 11, 12),
+    );
+    _items.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<ExchangeFood> update(ExchangeFood food) async {
+    _items[_items.indexWhere((x) => x.id == food.id)] = food;
+    return food;
+  }
+
+  @override
+  Future<void> delete(String id) async => _items.removeWhere((x) => x.id == id);
+}
+
 class FakeSupplementService extends SupplementService {
   FakeSupplementService(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
@@ -638,6 +726,9 @@ List<Override> fakeOverrides([
   tipsServiceProvider.overrideWithValue(FakeTipsService(behaviour)),
   helperDrinkServiceProvider.overrideWithValue(FakeDrinkService(behaviour)),
   supplementServiceProvider.overrideWithValue(FakeSupplementService(behaviour)),
+  exchangeFoodServiceProvider.overrideWithValue(
+    FakeExchangeFoodService(behaviour),
+  ),
   foodListServiceProvider.overrideWithValue(FakeFoodListService(behaviour)),
   dietitianProfileServiceProvider.overrideWithValue(FakeProfileService()),
   pdfExportServiceProvider.overrideWithValue(FakePdfExportService(behaviour)),
