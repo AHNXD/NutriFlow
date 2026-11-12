@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../theme/pdf_themes.dart';
+import '../theme/tokens.dart';
+import '../ui/fields.dart';
 
-/// Visual swatch grid for picking a plan's PDF color theme.
+/// The PDF's colour palettes. Each swatch shows the palette's own two
+/// colours (document colours, from the PDF theme catalog); the selection is
+/// marked in the app's accent with a check and a heavier edge.
 class PdfThemePicker extends StatelessWidget {
   const PdfThemePicker({
     super.key,
@@ -15,14 +19,14 @@ class PdfThemePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = context.metrics;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('لون قالب PDF', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 10),
+        const FieldLabel('اللون'),
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: m.s2,
+          runSpacing: m.s2,
           children: [
             for (final theme in PdfThemes.all)
               _Swatch(
@@ -50,42 +54,59 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: 76,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected
-                ? theme.primary
-                : Colors.black.withValues(alpha: 0.08),
-            width: isSelected ? 2 : 1,
+    final p = context.palette;
+    final m = context.metrics;
+    final dot = m.avatar - m.s1;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: 'لون ${theme.labelAr}',
+      excludeSemantics: true,
+      child: Material(
+        color: isSelected ? p.accentWeak : p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: m.controlRadius,
+          side: BorderSide(
+            color: isSelected ? p.accent : p.hairline,
+            width: isSelected ? m.focusWidth : m.hairlineWidth,
           ),
         ),
-        child: Column(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                gradient: theme.gradient,
-                shape: BoxShape.circle,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: RoundedRectangleBorder(borderRadius: m.controlRadius),
+          child: SizedBox(
+            width: m.thumb + m.s6,
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(vertical: m.s2),
+              child: Column(
+                children: [
+                  SizedBox.square(
+                    dimension: dot,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: theme.gradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: isSelected
+                          ? Icon(
+                              Icons.check,
+                              size: m.iconMedium,
+                              color: p.onAccent,
+                            )
+                          : null,
+                    ),
+                  ),
+                  SizedBox(height: m.s1),
+                  Text(
+                    theme.labelAr,
+                    style: context.text.labelSmall?.copyWith(
+                      color: isSelected ? p.accent : p.ink,
+                    ),
+                  ),
+                ],
               ),
-              child: isSelected
-                  ? const Icon(Icons.check, color: Colors.white, size: 18)
-                  : null,
             ),
-            const SizedBox(height: 6),
-            Text(
-              theme.labelAr,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

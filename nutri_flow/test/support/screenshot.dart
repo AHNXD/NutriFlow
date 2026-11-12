@@ -6,6 +6,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,4 +52,17 @@ Future<void> capture(WidgetTester tester, String name) async {
     file.writeAsBytesSync(bytes!.buffer.asUint8List());
     image.dispose();
   });
+}
+
+/// Decodes every image on screen in real time (image decoding does not run
+/// on the fake test clock), then repaints, so captures show them.
+Future<void> decodeImages(WidgetTester tester) async {
+  final images = tester.widgetList<Image>(find.byType(Image)).toList();
+  final context = tester.element(find.byType(Image).first);
+  await tester.runAsync(() async {
+    for (final image in images) {
+      await precacheImage(image.image, context);
+    }
+  });
+  await tester.pump();
 }

@@ -1,35 +1,27 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../models/plan.dart';
 import '../../providers/plan_providers.dart';
-import '../../services/pdf_export_service.dart';
 import '../../theme/breakpoints.dart';
-import '../../theme/pdf_themes.dart';
 import '../../theme/tokens.dart';
 import '../../ui/buttons.dart';
 import '../../ui/content_width.dart';
 import '../../ui/dialogs.dart';
-import '../../ui/fields.dart';
-import '../../ui/form_surfaces.dart';
 import '../../ui/page.dart';
 import '../../ui/panel.dart';
 import '../../ui/states.dart';
 import '../../ui/ui_strings.dart';
-import '../../widgets/pdf_layout_picker.dart';
-import '../../widgets/pdf_theme_picker.dart';
+import 'pdf_preview_screen.dart';
 import 'plan_days_tab.dart';
 import 'plan_extras_tabs.dart';
 
 /// One plan: the patient's name and its facts, then the plan's five
 /// sections as tabs, in the order the dietitian works through them.
 ///
-/// Page pattern: Detail / Record. Actions in the header: export (primary),
-/// and the PDF's look and deleting the plan in the ⋯ menu.
+/// Page pattern: Detail / Record. Actions in the header: preview the PDF
+/// (primary; the PDF's look and sharing live on the preview), and deleting
+/// the plan in the ⋯ menu.
 ///
 /// Motion: tab changes follow the theme's medium duration and collapse to
 /// an instant switch under reduced motion. No haptics: the app has no
@@ -59,7 +51,6 @@ enum _PlanTab {
 class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen>
     with SingleTickerProviderStateMixin {
   TabController? _tabs;
-  bool _exporting = false;
 
   @override
   void didChangeDependencies() {
@@ -77,56 +68,11 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen>
     super.dispose();
   }
 
-  Future<void> _export(Plan plan) async {
-    // Captured before the awaits: the screen may be gone when they return.
-    final box = context.findRenderObject() as RenderBox?;
-    setState(() => _exporting = true);
-    try {
-      final bytes = await PdfExportService().generatePlanPdf(widget.planId);
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/nutriflow-plan-${widget.planId}.pdf');
-      await file.writeAsBytes(bytes);
-      if (!mounted) return;
-      // iPad and macOS show the share sheet as a popover anchored here.
-      final origin = box != null && box.attached
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          text: 'خطة غذائية — NutriFlow',
-          sharePositionOrigin: origin,
-        ),
-      );
-    } on PdfServiceNotConfiguredException {
-      if (mounted) {
-        showFeedback(
-          context,
-          'إنشاء ملفات PDF غير متاح في هذه النسخة من التطبيق. الخطة محفوظة ويمكن تصديرها لاحقًا.',
-          kind: FeedbackKind.error,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        showFeedback(
-          context,
-          'تعذّر تجهيز ملف الخطة. ${friendlyMessage(e)}',
-          kind: FeedbackKind.error,
-          onRetry: () => _export(plan),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
-  Future<void> _editStyle(Plan plan) async {
-    final saved = await showEditorSheet<bool>(
-      context,
-      builder: (_) => _PdfStyleSheet(planId: widget.planId, plan: plan),
-    );
-    if (saved == true && mounted) showFeedback(context, 'حُفظ مظهر الملف.');
-  }
+  void _preview() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PdfPreviewScreen(planId: widget.planId),
+    ),
+  );
 
   Future<void> _delete(Plan plan) async {
     final confirmed = await confirmDestructive(
@@ -164,10 +110,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen>
       data: (state) => _PlanView(
         state: state,
         tabs: _tabs!,
-        exporting: _exporting,
         meta: _metaLine(state),
-        onExport: () => _export(state.plan),
-        onEditStyle: () => _editStyle(state.plan),
+        onPreview: _preview,
         onDelete: () => _delete(state.plan),
       ),
     );
@@ -196,32 +140,27 @@ class _PlanView extends StatelessWidget {
   const _PlanView({
     required this.state,
     required this.tabs,
-    required this.exporting,
     required this.meta,
-    required this.onExport,
-    required this.onEditStyle,
+    required this.onPreview,
     required this.onDelete,
   });
 
   final PlanDetailState state;
   final TabController tabs;
-  final bool exporting;
   final String meta;
-  final VoidCallback onExport;
-  final VoidCallback onEditStyle;
+  final VoidCallback onPreview;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    // On a phone the export action is a full-width bar at the bottom, in
+    // On a phone the preview action is a full-width bar at the bottom, in
     // thumb reach, and the header keeps its width for the patient's name.
     final compact = context.isCompact;
     final export = AppButton(
-      label: exporting ? 'جارٍ التجهيز…' : 'تصدير PDF',
-      icon: Icons.ios_share,
-      busy: exporting,
+      label: 'معاينة PDF',
+      icon: Icons.picture_as_pdf_outlined,
       expand: compact,
-      onPressed: onExport,
+      onPressed: onPreview,
     );
     // Its own messenger, so feedback floats above the export bar instead of
     // covering it.
@@ -244,11 +183,6 @@ class _PlanView extends StatelessWidget {
                     RowMenu(
                       tooltip: 'خيارات الخطة',
                       items: [
-                        RowMenuItem(
-                          label: 'مظهر ملف PDF',
-                          icon: Icons.palette_outlined,
-                          onSelected: onEditStyle,
-                        ),
                         RowMenuItem(
                           label: 'حذف الخطة',
                           icon: Icons.delete_outline,
@@ -381,86 +315,6 @@ class _PlanError extends StatelessWidget {
             error: error,
             onRetry: onRetry,
           ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Layout, palette and logo watermark for this plan's PDF.
-class _PdfStyleSheet extends ConsumerStatefulWidget {
-  const _PdfStyleSheet({required this.planId, required this.plan});
-
-  final String planId;
-  final Plan plan;
-
-  @override
-  ConsumerState<_PdfStyleSheet> createState() => _PdfStyleSheetState();
-}
-
-class _PdfStyleSheetState extends ConsumerState<_PdfStyleSheet> {
-  late String _layout = widget.plan.pdfLayout;
-  late String _theme = widget.plan.theme;
-  late bool _watermark = widget.plan.logoWatermark;
-  final _form = AppFormController();
-
-  @override
-  void dispose() {
-    _form.dispose();
-    super.dispose();
-  }
-
-  Future<Object?> _save() async {
-    final notifier = ref.read(planDetailProvider(widget.planId).notifier);
-    final ok = await runWithFeedback(context, () async {
-      if (_layout != widget.plan.pdfLayout) {
-        await notifier.updatePdfLayout(_layout);
-      }
-      if (_theme != widget.plan.theme) await notifier.updateTheme(_theme);
-      if (_watermark != widget.plan.logoWatermark) {
-        await notifier.updateLogoWatermark(_watermark);
-      }
-    });
-    return ok ? true : null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final form = _form;
-    return EditorSheet(
-      title: 'مظهر ملف PDF',
-      submitLabel: 'حفظ المظهر',
-      controller: form,
-      onSubmit: _save,
-      children: [
-        PdfLayoutPicker(
-          selected: _layout,
-          theme: PdfThemes.byId(_theme),
-          onChanged: (id) {
-            form.markDirty();
-            setState(() => _layout = id);
-          },
-        ),
-        PdfThemePicker(
-          selected: _theme,
-          onChanged: (id) {
-            form.markDirty();
-            setState(() => _theme = id);
-          },
-        ),
-        Panel(
-          children: [
-            SwitchRow(
-              label: 'الشعار كعلامة مائية',
-              subtitle:
-                  'يظهر الشعار خفيفًا خلف محتوى الصفحات. يبقى على صفحة الغلاف في الحالتين.',
-              value: _watermark,
-              onChanged: (v) {
-                form.markDirty();
-                setState(() => _watermark = v);
-              },
-            ),
-          ],
         ),
       ],
     );

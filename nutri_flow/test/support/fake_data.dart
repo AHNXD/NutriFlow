@@ -3,6 +3,9 @@
 // a network or a real database. Each fake can be made slow (to show loading
 // states) or failing (to show error states).
 
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/models/dietitian_profile.dart';
 import 'package:nutri_flow/models/food_list_item.dart';
@@ -17,6 +20,7 @@ import 'package:nutri_flow/models/recipe.dart';
 import 'package:nutri_flow/models/supplement.dart';
 import 'package:nutri_flow/models/tip.dart';
 import 'package:nutri_flow/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/providers/pdf_preview_providers.dart';
 import 'package:nutri_flow/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/providers/food_list_providers.dart';
 import 'package:nutri_flow/providers/plan_providers.dart';
@@ -25,6 +29,7 @@ import 'package:nutri_flow/providers/tips_providers.dart';
 import 'package:nutri_flow/services/dietitian_profile_service.dart';
 import 'package:nutri_flow/services/drink_supplement_service.dart';
 import 'package:nutri_flow/services/food_list_service.dart';
+import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/services/plan_service.dart';
 import 'package:nutri_flow/services/recipe_service.dart';
 import 'package:nutri_flow/services/tips_service.dart';
@@ -40,7 +45,23 @@ final _unusedClient = SupabaseClient(
 
 /// How the fakes behave for one rendering.
 class FakeBehaviour {
-  const FakeBehaviour({this.latency = Duration.zero, this.fail = false, this.empty = false});
+  const FakeBehaviour({
+    this.latency = Duration.zero,
+    this.fail = false,
+    this.empty = false,
+    this.pdfLatency = Duration.zero,
+    this.pdfFails = false,
+    this.pdfUnavailable = false,
+  });
+
+  /// Delay before the PDF is ready (shows the preview's preparing state).
+  final Duration pdfLatency;
+
+  /// The PDF service answers with an error.
+  final bool pdfFails;
+
+  /// The app was built without a PDF service.
+  final bool pdfUnavailable;
 
   /// Delay before every read resolves (shows the loading state).
   final Duration latency;
@@ -430,6 +451,32 @@ class FakeProfileService extends DietitianProfileService {
       const DietitianProfile(id: 'p1', name: 'د. لينا مراد');
 }
 
+class FakePdfExportService extends PdfExportService {
+  FakePdfExportService(this.behaviour);
+  final FakeBehaviour behaviour;
+
+  @override
+  Future<Uint8List> generatePlanPdf(String planId) async {
+    if (behaviour.pdfLatency > Duration.zero) {
+      await Future<void>.delayed(behaviour.pdfLatency);
+    }
+    if (behaviour.pdfUnavailable) throw PdfServiceNotConfiguredException();
+    if (behaviour.pdfFails) throw const _FakeOffline();
+    return Uint8List.fromList('%PDF-fake'.codeUnits);
+  }
+}
+
+/// Three copies of a page-shaped image from test/fixtures.
+class FakeRasterizer implements PdfPageRasterizer {
+  const FakeRasterizer();
+
+  @override
+  Future<List<Uint8List>> pages(Uint8List pdf) async {
+    final page = File('test/fixtures/pdf_page.png').readAsBytesSync();
+    return [page, page, page];
+  }
+}
+
 /// Provider overrides that point every service at its fake.
 List<Override> fakeOverrides([FakeBehaviour behaviour = const FakeBehaviour()]) => [
   planServiceProvider.overrideWithValue(FakePlanService(behaviour)),
@@ -439,4 +486,6 @@ List<Override> fakeOverrides([FakeBehaviour behaviour = const FakeBehaviour()]) 
   supplementServiceProvider.overrideWithValue(FakeSupplementService(behaviour)),
   foodListServiceProvider.overrideWithValue(FakeFoodListService(behaviour)),
   dietitianProfileServiceProvider.overrideWithValue(FakeProfileService()),
+  pdfExportServiceProvider.overrideWithValue(FakePdfExportService(behaviour)),
+  pdfRasterizerProvider.overrideWithValue(const FakeRasterizer()),
 ];
