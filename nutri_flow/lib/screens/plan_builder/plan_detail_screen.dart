@@ -217,8 +217,9 @@ class _PlanTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Phones: five equal tabs, all visible. Wider: tabs sized to labels.
-    final compact = context.isCompact;
+    // Phones: five equal tabs, all visible. Wider, or with large text:
+    // tabs sized to their labels, scrolling if they run out of room.
+    final compact = context.isCompact && !context.textIsLarge;
     return ContentWidth(
       child: TabBar(
         controller: controller,

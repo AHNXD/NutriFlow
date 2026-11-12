@@ -229,7 +229,10 @@ class _IngredientRow extends StatelessWidget {
                   onEdit: onEditSub,
                   onRemove: onRemoveSub,
                 ),
-              Row(
+              // Wraps onto two lines at large text sizes.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: m.s2,
                 children: [
                   if (allowSub && row.sub == null)
                     AppButton.ghost(
@@ -237,7 +240,6 @@ class _IngredientRow extends StatelessWidget {
                       icon: Icons.menu_book_outlined,
                       onPressed: onEditSub,
                     ),
-                  const Spacer(),
                   AppButton.subtle(
                     label: 'حذف المكوّن',
                     onPressed: canRemove ? onRemove : null,

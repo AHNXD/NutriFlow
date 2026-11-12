@@ -615,11 +615,46 @@ class AppSegmented<T> extends StatelessWidget {
       onSelectionChanged: (s) => onChanged(s.first),
       showSelectedIcon: false,
     );
-    return expand ? SizedBox(width: double.infinity, child: control) : control;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Equal segments that cannot hold their widest label (large text,
+        // narrow phone) would break words mid-letter; offer the same
+        // choice as wrapping pills instead.
+        if (!_fits(context, constraints.maxWidth)) {
+          return ChoiceChipRow<T>(
+            options: segments,
+            selected: selected,
+            onChanged: onChanged,
+          );
+        }
+        return expand
+            ? SizedBox(width: double.infinity, child: control)
+            : control;
+      },
+    );
+  }
+
+  bool _fits(BuildContext context, double width) {
+    if (!width.isFinite) return true;
+    final m = context.metrics;
+    var widest = 0.0;
+    for (final (_, label) in segments) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: context.text.labelLarge),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    // Each segment pads its label on both sides and draws a border.
+    return (widest + m.s8) * segments.length <= width;
   }
 }
 
-/// A single-choice filter as a scrolling row of pills ("الكل · فطور · غداء").
+/// A single choice as a row of pills ("الكل · فطور · غداء") that wraps
+/// onto more lines rather than hiding options off the edge.
 class ChoiceChipRow<T> extends StatelessWidget {
   const ChoiceChipRow({
     super.key,
@@ -635,21 +670,17 @@ class ChoiceChipRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = context.metrics;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final (value, label) in options)
-            Padding(
-              padding: EdgeInsetsDirectional.only(end: m.s2),
-              child: ChoiceChip(
-                label: Text(label),
-                selected: value == selected,
-                onSelected: (_) => onChanged(value),
-              ),
-            ),
-        ],
-      ),
+    return Wrap(
+      spacing: m.s2,
+      runSpacing: m.s2,
+      children: [
+        for (final (value, label) in options)
+          ChoiceChip(
+            label: Text(label),
+            selected: value == selected,
+            onSelected: (_) => onChanged(value),
+          ),
+      ],
     );
   }
 }

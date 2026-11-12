@@ -113,7 +113,8 @@ class AppButton extends StatelessWidget {
         ? null
         : Icon(icon, size: m.iconMedium);
 
-    final child = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    // Wraps at large text sizes; never cut with an ellipsis.
+    final child = Text(label, textAlign: TextAlign.center);
 
     final button = switch (kind) {
       AppButtonKind.primary =>

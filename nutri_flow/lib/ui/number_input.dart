@@ -23,8 +23,14 @@ abstract final class NumberInput {
       } else if (rune == 0x066B || rune == 0x060C || rune == 0x2C) {
         // Arabic decimal separator, Arabic comma, ASCII comma → decimal point.
         out.write('.');
-      } else if (rune == 0x200E || rune == 0x200F || rune == 0x061C) {
-        // LRM, RLM, ALM — invisible direction marks.
+      } else if (rune == 0x066C) {
+        // Arabic thousands separator (٬): grouping only, never a decimal.
+        continue;
+      } else if (rune == 0x200E ||
+          rune == 0x200F ||
+          rune == 0x061C ||
+          (rune >= 0x2066 && rune <= 0x2069)) {
+        // LRM, RLM, ALM and the isolate controls — invisible direction marks.
         continue;
       } else {
         out.writeCharCode(rune);

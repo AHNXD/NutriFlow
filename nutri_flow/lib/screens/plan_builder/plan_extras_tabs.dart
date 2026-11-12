@@ -11,6 +11,7 @@ import '../../providers/drink_supplement_providers.dart';
 import '../../providers/food_list_providers.dart';
 import '../../providers/plan_providers.dart';
 import '../../providers/tips_providers.dart';
+import '../../theme/breakpoints.dart';
 import '../../theme/tokens.dart';
 import '../../ui/buttons.dart';
 import '../../ui/content_width.dart';
@@ -25,6 +26,8 @@ import '../drinks_bank/drink_form_screen.dart';
 import '../food_lists/food_lists_screen.dart';
 
 /// A tab's scrolling body: page width, a little room at the bottom.
+const _supplementsHint = 'تظهر في ملف الخطة بالجرعة والتوقيت المكتوبين هنا.';
+
 class _TabBody extends StatelessWidget {
   const _TabBody({required this.children});
 
@@ -257,18 +260,20 @@ class PlanSupplementsTab extends ConsumerWidget {
         if (supplements.isNotEmpty)
           Padding(
             padding: EdgeInsetsDirectional.only(bottom: context.metrics.s3),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Expanded(
-                  child: _Hint(
-                    'تظهر في ملف الخطة بالجرعة والتوقيت المكتوبين هنا.',
+            child: context.textIsLarge
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: context.metrics.s3,
+                    children: [const _Hint(_supplementsHint), add],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Expanded(child: _Hint(_supplementsHint)),
+                      SizedBox(width: context.metrics.s3),
+                      add,
+                    ],
                   ),
-                ),
-                SizedBox(width: context.metrics.s3),
-                add,
-              ],
-            ),
           ),
         if (supplements.isEmpty)
           Panel(

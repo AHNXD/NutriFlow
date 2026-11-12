@@ -35,49 +35,58 @@ class PageHeader extends StatelessWidget {
         ? context.text.titleLarge
         : context.text.headlineSmall;
 
-    return Padding(
-      padding: EdgeInsetsDirectional.only(top: m.s2, bottom: m.s4),
-      child: Row(
+    final titleBlock = Padding(
+      // Lines the title's first baseline up with a 48 px control.
+      padding: EdgeInsetsDirectional.only(top: m.s1),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (canPop) ...[
-            AppIconButton(
-              icon: Icons.arrow_back,
-              tooltip: UiStrings.back,
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
-            SizedBox(width: m.s1),
-          ],
-          Expanded(
-            child: Padding(
-              // Lines the title's first baseline up with a 48 px control.
-              padding: EdgeInsetsDirectional.only(top: m.s1),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(title, style: titleStyle),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: context.text.bodyMedium?.copyWith(
-                        color: context.palette.inkMuted,
-                      ),
-                    ),
-                ],
+          Semantics(header: true, child: Text(title, style: titleStyle)),
+          if (subtitle != null)
+            Text(
+              subtitle!,
+              style: context.text.bodyMedium?.copyWith(
+                color: context.palette.inkMuted,
               ),
             ),
+        ],
+      ),
+    );
+    final actionBar = Wrap(
+      spacing: m.s2,
+      runSpacing: m.s2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: actions,
+    );
+    // With large text on a phone the actions move under the title, so the
+    // title keeps the full width instead of breaking letter by letter.
+    final stack = compact && context.textIsLarge;
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(top: m.s2, bottom: m.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: m.s3,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (canPop) ...[
+                AppIconButton(
+                  icon: Icons.adaptive.arrow_back,
+                  tooltip: UiStrings.back,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                SizedBox(width: m.s1),
+              ],
+              Expanded(child: titleBlock),
+              if (actions.isNotEmpty && !stack) ...[
+                SizedBox(width: m.s2),
+                actionBar,
+              ],
+            ],
           ),
-          if (actions.isNotEmpty) ...[
-            SizedBox(width: m.s2),
-            Wrap(
-              spacing: m.s2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: actions,
-            ),
-          ],
+          if (actions.isNotEmpty && stack) actionBar,
         ],
       ),
     );
@@ -174,12 +183,24 @@ class StickyFooter extends StatelessWidget {
           size: size,
           top: m.s3,
           bottom: m.s3,
-          child: Row(
-            children: [
-              Expanded(child: primary),
-              if (secondary != null) ...[SizedBox(width: m.s3), secondary!],
-            ],
-          ),
+          // Large text on a phone: the buttons stack at full width so
+          // neither label has to break mid-word.
+          child: context.isCompact && context.textIsLarge
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: m.s2,
+                  children: [primary, ?secondary],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: primary),
+                    if (secondary != null) ...[
+                      SizedBox(width: m.s3),
+                      secondary!,
+                    ],
+                  ],
+                ),
         ),
       ),
     );
@@ -228,8 +249,6 @@ class MetaLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       parts.where((p) => p.isNotEmpty).join(' · '),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
       style:
           style ??
           context.text.bodyMedium?.copyWith(color: context.palette.inkMuted),

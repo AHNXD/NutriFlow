@@ -28,6 +28,8 @@ void main() {
       expect(NumberInput.normalize('٧٢٫٥'), '72.5');
       expect(NumberInput.normalize('۱۶۵'), '165');
       expect(NumberInput.normalize('72,5'), '72.5');
+      expect(NumberInput.normalize('١٬٢٠٠'), '1200');
+      expect(NumberInput.normalize('\u2066٨٠\u2069'), '80');
       expect(NumberInput.normalize('‏١٥‎'), '15');
     });
 

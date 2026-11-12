@@ -374,7 +374,8 @@ class InitialAvatar extends StatelessWidget {
     final initial = name.trim().isEmpty ? '' : name.trim().characters.first;
     return ExcludeSemantics(
       child: SizedBox.square(
-        dimension: m.avatar,
+        // Grows with the text size so the initial never spills out.
+        dimension: MediaQuery.textScalerOf(context).scale(m.avatar),
         child: DecoratedBox(
           decoration: BoxDecoration(color: p.sunken, shape: BoxShape.circle),
           child: Center(

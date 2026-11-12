@@ -39,6 +39,10 @@ abstract final class Breakpoints {
   static const expanded = 840.0;
   static const large = 1200.0;
 
+  /// Text scaled past this factor no longer fits side by side with its
+  /// neighbours on a phone: headers stack their actions, tab bars scroll.
+  static const stackTextScale = 1.3;
+
   static WindowSize of(BuildContext context) =>
       WindowSize.forWidth(MediaQuery.sizeOf(context).width);
 }
@@ -49,4 +53,9 @@ extension WindowSizeContext on BuildContext {
   WindowSize get windowSize => Breakpoints.of(this);
 
   bool get isCompact => windowSize.isCompact;
+
+  /// The user's text size is large enough that layouts should stack
+  /// rather than squeeze (read from MediaQuery, never clamped).
+  bool get textIsLarge =>
+      MediaQuery.textScalerOf(this).scale(1) >= Breakpoints.stackTextScale;
 }
