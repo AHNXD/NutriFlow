@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'primitives.dart';
 import 'tokens.dart';
 
-export 'legacy_theme.dart';
 export 'tokens.dart';
 
 /// Builds the app's [ThemeData] for one brightness.
@@ -450,13 +449,11 @@ AppNumberStyles _numberStyles(AppPalette p) {
   );
 }
 
-/// Theme mode for the app. Light only until every screen has moved to the
-/// semantic tokens: legacy screens still paint fixed light colours, and
-/// would put light panels under dark-theme text. Switches to
-/// [ThemeMode.system] when the migration finishes.
-const appThemeMode = ThemeMode.light;
+/// Theme mode for the app: follows the device's light or dark setting.
+/// Every screen paints from the semantic tokens, so both are designed.
+const appThemeMode = ThemeMode.system;
 
-/// Kept so existing call sites (`AppTheme.light`) and tests compile.
+/// Shorthand for the two built themes (used by tests).
 abstract final class AppTheme {
   static ThemeData get light => buildAppTheme(Brightness.light);
   static ThemeData get dark => buildAppTheme(Brightness.dark);

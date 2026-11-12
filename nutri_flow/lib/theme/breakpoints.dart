@@ -39,11 +39,6 @@ abstract final class Breakpoints {
   static const expanded = 840.0;
   static const large = 1200.0;
 
-  // Kept for screens that have not moved to the new components yet
-  // (`PageBody`, `SliverPageBody`). New code reads `AppMetrics` instead.
-  static const maxContentWidth = 960.0;
-  static const maxFormWidth = 640.0;
-
   static WindowSize of(BuildContext context) =>
       WindowSize.forWidth(MediaQuery.sizeOf(context).width);
 }
@@ -54,22 +49,4 @@ extension WindowSizeContext on BuildContext {
   WindowSize get windowSize => Breakpoints.of(this);
 
   bool get isCompact => windowSize.isCompact;
-
-  /// True on tablet landscape and wider.
-  bool get isExpanded => windowSize.canShowTwoPanes;
-
-  /// Page side padding for the current window.
-  double get gutter => switch (windowSize) {
-    WindowSize.compact => 16,
-    WindowSize.medium => 24,
-    WindowSize.expanded || WindowSize.large => 32,
-  };
-
-  /// Column count for a grid of card-sized tiles. Legacy screens only.
-  int gridColumns({int compact = 2, int medium = 3, int expanded = 4}) =>
-      switch (windowSize) {
-        WindowSize.compact => compact,
-        WindowSize.medium => medium,
-        WindowSize.expanded || WindowSize.large => expanded,
-      };
 }
