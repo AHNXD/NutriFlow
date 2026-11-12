@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../theme/breakpoints.dart';
-import '../../widgets/layout.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/helper_drink.dart';
 import '../../models/ingredient.dart';
 import '../../providers/drink_supplement_providers.dart';
+import '../../ui/dialogs.dart';
+import '../../ui/fields.dart';
+import '../../ui/form_surfaces.dart';
 import '../../widgets/ingredient_list_editor.dart';
 import '../../widgets/steps_list_editor.dart';
 
+/// Adds a helper drink to the bank, or edits one. Pass [existing] to edit.
+///
+/// A page rather than a sheet: ingredients and steps take a while to type.
+/// The drink is saved before the page closes, so a failed save keeps
+/// everything that was typed. Page pattern: Form (page).
 class DrinkFormScreen extends ConsumerStatefulWidget {
   const DrinkFormScreen({super.key, this.existing});
+
   final HelperDrink? existing;
 
   @override
@@ -19,116 +26,71 @@ class DrinkFormScreen extends ConsumerStatefulWidget {
 }
 
 class _DrinkFormScreenState extends ConsumerState<DrinkFormScreen> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameCtrl;
-  late final TextEditingController _timingCtrl;
-  List<Ingredient> _ingredients = [];
-  List<String> _steps = [];
-  bool _saving = false;
-
-  bool get _isEditing => widget.existing != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final d = widget.existing;
-    _nameCtrl = TextEditingController(text: d?.name ?? '');
-    _timingCtrl = TextEditingController(text: d?.timing ?? '');
-    _ingredients = d?.ingredients ?? [];
-    _steps = d?.steps ?? [];
-  }
+  final _form = AppFormController();
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _timing = TextEditingController(
+    text: widget.existing?.timing ?? '',
+  );
+  late List<Ingredient> _ingredients = widget.existing?.ingredients ?? [];
+  late List<String> _steps = widget.existing?.steps ?? [];
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _timingCtrl.dispose();
+    _form.dispose();
+    _name.dispose();
+    _timing.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
+  Future<Object?> _save() async {
     final notifier = ref.read(helperDrinkListProvider.notifier);
-    try {
-      final drink = HelperDrink(
-        id: widget.existing?.id ?? const Uuid().v4(),
-        name: _nameCtrl.text.trim(),
-        ingredients: _ingredients,
-        steps: _steps,
-        timing: _timingCtrl.text.trim().isEmpty
-            ? null
-            : _timingCtrl.text.trim(),
-      );
-      if (_isEditing) {
-        await notifier.updateDrink(drink);
-      } else {
-        await notifier.create(drink);
-      }
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذّر الحفظ: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    final timing = _timing.text.trim();
+    final drink = HelperDrink(
+      id: widget.existing?.id ?? const Uuid().v4(),
+      name: _name.text.trim(),
+      ingredients: _ingredients,
+      steps: _steps,
+      timing: timing.isEmpty ? null : timing,
+    );
+    final ok = await runWithFeedback(
+      context,
+      () => widget.existing != null
+          ? notifier.updateDrink(drink)
+          : notifier.create(drink),
+    );
+    return ok ? drink : null;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'تعديل مشروب' : 'مشروب مساعد جديد'),
-      ),
-      body: PageBody(
-        maxWidth: Breakpoints.maxFormWidth,
-        padding: EdgeInsets.zero,
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextFormField(
-                controller: _nameCtrl,
-                decoration: const InputDecoration(labelText: 'اسم المشروب'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _timingCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'التوقيت (مثال: مرة يوميًا بعد الغداء بساعة)',
-                ),
-              ),
-              const SizedBox(height: 20),
-              IngredientListEditor(
-                initial: _ingredients,
-                onChanged: (v) => _ingredients = v,
-              ),
-              const SizedBox(height: 20),
-              StepsListEditor(
-                initial: _steps,
-                onChanged: (v) => _steps = v,
-                label: 'طريقة التحضير',
-              ),
-              const SizedBox(height: 28),
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEditing ? 'حفظ التعديلات' : 'إضافة المشروب'),
-              ),
-            ],
-          ),
+    final editing = widget.existing != null;
+    return FormPage(
+      title: editing ? 'تعديل المشروب' : 'مشروب جديد',
+      subtitle: editing ? widget.existing!.name : null,
+      submitLabel: editing ? 'حفظ المشروب' : 'إضافة المشروب',
+      controller: _form,
+      onSubmit: _save,
+      children: [
+        AppTextField(
+          label: 'اسم المشروب',
+          controller: _name,
+          required: true,
+          hint: 'مثال: ماء بالليمون والنعناع',
+          textInputAction: TextInputAction.next,
         ),
-      ),
+        AppTextField(
+          label: 'التوقيت',
+          controller: _timing,
+          hint: 'مثال: مرة يوميًا بعد الغداء بساعة',
+          helper: 'يظهر مع المشروب في ملف الخطة.',
+          textInputAction: TextInputAction.done,
+        ),
+        IngredientListEditor(
+          initial: _ingredients,
+          onChanged: (v) => _ingredients = v,
+        ),
+        StepsListEditor(initial: _steps, onChanged: (v) => _steps = v),
+      ],
     );
   }
 }

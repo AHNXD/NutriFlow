@@ -53,7 +53,11 @@ class FakeBehaviour {
     this.pdfFails = false,
     this.pdfUnavailable = false,
     this.noRecipes = false,
+    this.noDrinks = false,
   });
+
+  /// The helper-drinks bank starts empty (shows its first-use state).
+  final bool noDrinks;
 
   /// The recipe bank starts empty (shows its first-use state).
   final bool noRecipes;
@@ -536,12 +540,37 @@ class FakeTipsService extends TipsService {
 class FakeDrinkService extends HelperDrinkService {
   FakeDrinkService(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
+  late final _items = behaviour.noDrinks
+      ? <HelperDrink>[]
+      : List.of(sampleDrinks);
 
   @override
   Future<List<HelperDrink>> fetchAll() async {
     await behaviour.gate();
-    return List.of(sampleDrinks);
+    return List.of(_items);
   }
+
+  @override
+  Future<HelperDrink> create(HelperDrink drink) async {
+    final created = HelperDrink(
+      id: 'd${_items.length + 100}',
+      name: drink.name,
+      ingredients: drink.ingredients,
+      steps: drink.steps,
+      timing: drink.timing,
+    );
+    _items.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<HelperDrink> update(HelperDrink drink) async {
+    _items[_items.indexWhere((d) => d.id == drink.id)] = drink;
+    return drink;
+  }
+
+  @override
+  Future<void> delete(String id) async => _items.removeWhere((d) => d.id == id);
 }
 
 class FakeSupplementService extends SupplementService {
