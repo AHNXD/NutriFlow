@@ -32,8 +32,9 @@ abstract final class UiStrings {
   static const enterNumber = 'أدخل رقمًا، مثل 72.5';
   static String numberAtLeast(String min) => 'أدخل رقمًا لا يقل عن $min.';
   static String numberAtMost(String max) => 'أدخل رقمًا لا يزيد على $max.';
+  // "من … إلى …": a waw joined to a digit ("و120") reads like "120g".
   static String numberBetween(String min, String max) =>
-      'أدخل رقمًا بين $min و$max.';
+      'أدخل رقمًا من $min إلى $max.';
   static String fieldsNeedAttention(int n) => n == 1
       ? 'حقل واحد يحتاج إلى تصحيح.'
       : n == 2

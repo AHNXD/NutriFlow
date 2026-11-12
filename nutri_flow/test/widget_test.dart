@@ -20,7 +20,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('تواصل مع من ثبّت التطبيق لإكمال الإعداد.'),
+      find.text('يُرجى التواصل مع من ثبّت التطبيق لإكمال الإعداد.'),
       findsOneWidget,
     );
 

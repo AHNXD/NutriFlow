@@ -15,7 +15,7 @@ class SetupRequiredScreen extends StatelessWidget {
 
   static const title = 'إعداد التطبيق غير مكتمل';
   static const body = 'هذه النسخة من التطبيق لم تُربط بقاعدة البيانات بعد.';
-  static const nextStep = 'تواصل مع من ثبّت التطبيق لإكمال الإعداد.';
+  static const nextStep = 'يُرجى التواصل مع من ثبّت التطبيق لإكمال الإعداد.';
 
   @override
   Widget build(BuildContext context) {

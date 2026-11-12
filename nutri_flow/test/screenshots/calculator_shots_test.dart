@@ -106,7 +106,7 @@ void main() {
     await tester.enterText(field('العمر'), '150');
     await tester.enterText(field('الطول'), '175');
     await settle(tester);
-    expect(find.text('أدخل رقمًا بين 0 و120.'), findsOneWidget);
+    expect(find.text('أدخل رقمًا من 0 إلى 120.'), findsOneWidget);
     await capture(tester, 'after-phone-calculator-validation');
   });
 
