@@ -1,0 +1,442 @@
+// In-memory stand-ins for the Supabase-backed services, with realistic
+// Arabic sample data, so screens can be rendered and screenshotted without
+// a network or a real database. Each fake can be made slow (to show loading
+// states) or failing (to show error states).
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/models/dietitian_profile.dart';
+import 'package:nutri_flow/models/food_list_item.dart';
+import 'package:nutri_flow/models/helper_drink.dart';
+import 'package:nutri_flow/models/ingredient.dart';
+import 'package:nutri_flow/models/meal_type.dart';
+import 'package:nutri_flow/models/plan.dart';
+import 'package:nutri_flow/models/plan_day.dart';
+import 'package:nutri_flow/models/plan_meal.dart';
+import 'package:nutri_flow/models/plan_supplement.dart';
+import 'package:nutri_flow/models/recipe.dart';
+import 'package:nutri_flow/models/supplement.dart';
+import 'package:nutri_flow/models/tip.dart';
+import 'package:nutri_flow/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/providers/drink_supplement_providers.dart';
+import 'package:nutri_flow/providers/food_list_providers.dart';
+import 'package:nutri_flow/providers/plan_providers.dart';
+import 'package:nutri_flow/providers/recipe_providers.dart';
+import 'package:nutri_flow/providers/tips_providers.dart';
+import 'package:nutri_flow/services/dietitian_profile_service.dart';
+import 'package:nutri_flow/services/drink_supplement_service.dart';
+import 'package:nutri_flow/services/food_list_service.dart';
+import 'package:nutri_flow/services/plan_service.dart';
+import 'package:nutri_flow/services/recipe_service.dart';
+import 'package:nutri_flow/services/tips_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// A client that is never called — every fake overrides the methods that
+/// would use it.
+final _unusedClient = SupabaseClient(
+  'http://localhost',
+  'test-key',
+  authOptions: const AuthClientOptions(autoRefreshToken: false),
+);
+
+/// How the fakes behave for one rendering.
+class FakeBehaviour {
+  const FakeBehaviour({this.latency = Duration.zero, this.fail = false, this.empty = false});
+
+  /// Delay before every read resolves (shows the loading state).
+  final Duration latency;
+
+  /// Every read throws a network error (shows the error state).
+  final bool fail;
+
+  /// The plan has no meals, no drinks, no supplements, no lists.
+  final bool empty;
+
+  Future<void> gate() async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    if (fail) throw const _FakeOffline();
+  }
+}
+
+class _FakeOffline implements Exception {
+  const _FakeOffline();
+  @override
+  String toString() => 'SocketException: Failed host lookup';
+}
+
+const samplePlanId = 'plan-1';
+
+final sampleRecipes = <Recipe>[
+  const Recipe(
+    id: 'r1',
+    name: 'بيض مسلوق مع خبز أسمر',
+    mealType: MealType.breakfast,
+    ingredients: [
+      Ingredient(item: 'بيض', amount: '2', unit: 'حبة'),
+      Ingredient(item: 'خبز أسمر', amount: '1', unit: 'شريحة'),
+      Ingredient(item: 'خيار', amount: '1', unit: 'حبة'),
+    ],
+    steps: ['يُسلق البيض 8 دقائق.', 'يُقدَّم مع الخبز والخيار.'],
+  ),
+  const Recipe(id: 'r2', name: 'شوفان بالحليب واللوز', mealType: MealType.breakfast),
+  const Recipe(id: 'r3', name: 'صدر دجاج مشوي مع أرز بني', mealType: MealType.lunch),
+  const Recipe(id: 'r4', name: 'سمك فيليه بالفرن مع خضار', mealType: MealType.lunch),
+  const Recipe(id: 'r5', name: 'سلطة تبولة', mealType: MealType.salad),
+  const Recipe(id: 'r6', name: 'سلطة يونانية', mealType: MealType.salad),
+  const Recipe(id: 'r7', name: 'تفاحة و10 حبات لوز', mealType: MealType.snack),
+  const Recipe(id: 'r8', name: 'لبن زبادي مع خيار', mealType: MealType.dinner),
+  const Recipe(id: 'r9', name: 'شوربة عدس', mealType: MealType.dinner),
+];
+
+final sampleMessages = <MotivationalMessage>[
+  const MotivationalMessage(id: 'm1', text: 'كل خطوة صغيرة تقرّبك من هدفك.'),
+  const MotivationalMessage(id: 'm2', text: 'اشرب كوب ماء قبل كل وجبة.'),
+  const MotivationalMessage(id: 'm3', text: 'الاستمرار أهم من الكمال.'),
+];
+
+final sampleTips = <Tip>[
+  const Tip(id: 't1', text: 'نوم سبع ساعات يساعد على ضبط الشهية.', category: TipCategory.hunger),
+  const Tip(id: 't2', text: 'وزّعي شرب الماء على اليوم كله.', category: TipCategory.hydration),
+];
+
+final sampleDrinks = <HelperDrink>[
+  const HelperDrink(id: 'd1', name: 'ماء بالليمون والنعناع', timing: 'صباحًا على الريق'),
+  const HelperDrink(id: 'd2', name: 'شاي أخضر', timing: 'بعد الغداء بساعة'),
+  const HelperDrink(id: 'd3', name: 'يانسون دافئ', timing: 'قبل النوم'),
+];
+
+final sampleSupplements = <Supplement>[
+  const Supplement(id: 's1', name: 'فيتامين د', defaultDose: '1000 وحدة', defaultTiming: 'بعد الفطور'),
+  const Supplement(id: 's2', name: 'أوميغا 3', defaultDose: 'كبسولة', defaultTiming: 'مع الغداء'),
+  const Supplement(id: 's3', name: 'مغنيسيوم', defaultDose: '200 ملغ', defaultTiming: 'قبل النوم'),
+];
+
+final sampleFoodList = <FoodListItem>[
+  const FoodListItem(id: 'f1', listType: FoodListType.allowed, category: 'نشويات', item: 'خبز أسمر'),
+  const FoodListItem(id: 'f2', listType: FoodListType.allowed, category: 'نشويات', item: 'شوفان'),
+  const FoodListItem(id: 'f3', listType: FoodListType.allowed, category: 'خضار', item: 'كل الخضار الورقية'),
+  const FoodListItem(id: 'f4', listType: FoodListType.forbidden, category: 'سكريات', item: 'المشروبات الغازية'),
+  const FoodListItem(id: 'f5', listType: FoodListType.forbidden, category: 'مقليات', item: 'البطاطا المقلية'),
+];
+
+class FakePlanService extends PlanService {
+  FakePlanService(this.behaviour) : super(_unusedClient) {
+    _plans = [
+      Plan(
+        id: samplePlanId,
+        patientName: 'سارة أحمد',
+        dietitianName: 'د. لينا مراد',
+        durationDays: 7,
+        fastingHours: 16,
+        createdAt: DateTime(2026, 11, 9),
+      ),
+      Plan(id: 'plan-2', patientName: 'محمد خالد', dietitianName: 'د. لينا مراد', durationDays: 14, createdAt: DateTime(2026, 11, 4)),
+      Plan(id: 'plan-3', patientName: 'ليلى حسن', dietitianName: 'د. لينا مراد', fastingHours: 14, createdAt: DateTime(2026, 11, 1)),
+    ];
+    for (var d = 1; d <= 7; d++) {
+      final id = 'day-$d';
+      _days.add(PlanDay(
+        id: id,
+        planId: samplePlanId,
+        dayNumber: d,
+        motivationalText: behaviour.empty || d > 3 ? null : sampleMessages[(d - 1) % 3].text,
+      ));
+      if (behaviour.empty || d > 3) continue;
+      final picks = <(MealType, String?, String?)>[
+        (MealType.breakfast, d == 1 ? 'r1' : 'r2', null),
+        (MealType.lunch, d.isOdd ? 'r3' : 'r4', null),
+        (MealType.salad, 'r5', null),
+        (MealType.snack, 'r7', null),
+        if (d != 3) (MealType.dinner, 'r9', null),
+      ];
+      for (final (i, (type, recipe, custom)) in picks.indexed) {
+        _meals.add(PlanMeal(
+          id: 'meal-$d-$i',
+          planDayId: id,
+          mealType: type,
+          recipeId: recipe,
+          customName: custom,
+          customIngredients: d == 1 && type == MealType.lunch
+              ? const [Ingredient(item: 'صدر دجاج', amount: '150', unit: 'غ')]
+              : null,
+        ));
+      }
+    }
+    if (!behaviour.empty) {
+      _drinkIds.addAll(['d1', 'd2']);
+      _foodIds.addAll(['f1', 'f2', 'f4']);
+      _supps.addAll(const [
+        PlanSupplement(id: 'ps1', planId: samplePlanId, supplementId: 's1', dose: '1000 وحدة', timing: 'بعد الفطور'),
+        PlanSupplement(id: 'ps2', planId: samplePlanId, supplementId: 's2', dose: 'كبسولة', timing: 'مع الغداء'),
+      ]);
+    }
+  }
+
+  final FakeBehaviour behaviour;
+  late List<Plan> _plans;
+  final _days = <PlanDay>[];
+  final _meals = <PlanMeal>[];
+  final _drinkIds = <String>[];
+  final _foodIds = <String>[];
+  final _supps = <PlanSupplement>[];
+  var _next = 100;
+
+  @override
+  Future<List<Plan>> fetchPlans() async {
+    await behaviour.gate();
+    return List.of(_plans);
+  }
+
+  @override
+  Future<Plan> fetchPlanById(String id) async {
+    await behaviour.gate();
+    return _plans.firstWhere((p) => p.id == id);
+  }
+
+  @override
+  Future<Plan> createPlan(Plan plan) async {
+    final created = Plan(
+      id: 'plan-${_next++}',
+      patientName: plan.patientName,
+      dietitianName: plan.dietitianName,
+      durationDays: plan.durationDays,
+      fastingHours: plan.fastingHours,
+      fastingNotes: plan.fastingNotes,
+      generalNotes: plan.generalNotes,
+      createdAt: DateTime(2026, 11, 12),
+    );
+    _plans.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<void> deletePlan(String id) async => _plans.removeWhere((p) => p.id == id);
+
+  Plan _replace(String id, Plan Function(Plan) f) {
+    final i = _plans.indexWhere((p) => p.id == id);
+    return _plans[i] = f(_plans[i]);
+  }
+
+  Plan _copy(Plan p, {String? theme, String? layout, bool? watermark, String? closing, bool clearClosing = false}) => Plan(
+    id: p.id,
+    patientName: p.patientName,
+    dietitianName: p.dietitianName,
+    durationDays: p.durationDays,
+    fastingHours: p.fastingHours,
+    fastingNotes: p.fastingNotes,
+    generalNotes: p.generalNotes,
+    theme: theme ?? p.theme,
+    pdfLayout: layout ?? p.pdfLayout,
+    logoWatermark: watermark ?? p.logoWatermark,
+    closingMessage: clearClosing ? null : closing ?? p.closingMessage,
+    createdAt: p.createdAt,
+  );
+
+  @override
+  Future<Plan> updateTheme(String planId, String theme) async =>
+      _replace(planId, (p) => _copy(p, theme: theme));
+
+  @override
+  Future<Plan> updatePdfLayout(String planId, String layout) async =>
+      _replace(planId, (p) => _copy(p, layout: layout));
+
+  @override
+  Future<Plan> updateClosingMessage(String planId, String? message) async =>
+      _replace(planId, (p) => _copy(p, closing: message, clearClosing: message == null));
+
+  @override
+  Future<Plan> updateLogoWatermark(String planId, bool enabled) async =>
+      _replace(planId, (p) => _copy(p, watermark: enabled));
+
+  @override
+  Future<List<PlanDay>> fetchPlanDays(String planId) async {
+    await behaviour.gate();
+    return _days.where((d) => d.planId == planId).toList();
+  }
+
+  @override
+  Future<void> updatePlanDayMotivationalText(String dayId, String? text) async {
+    final i = _days.indexWhere((d) => d.id == dayId);
+    final d = _days[i];
+    _days[i] = PlanDay(id: d.id, planId: d.planId, dayNumber: d.dayNumber, motivationalText: text);
+  }
+
+  @override
+  Future<List<PlanMeal>> fetchMealsForDay(String planDayId) async =>
+      _meals.where((m) => m.planDayId == planDayId).toList();
+
+  @override
+  Future<PlanMeal> createMeal(PlanMeal meal) async {
+    final created = PlanMeal(
+      id: 'meal-${_next++}',
+      planDayId: meal.planDayId,
+      mealType: meal.mealType,
+      recipeId: meal.recipeId,
+      customName: meal.customName,
+      customIngredients: meal.customIngredients,
+      customSteps: meal.customSteps,
+      customImageUrl: meal.customImageUrl,
+    );
+    _meals.add(created);
+    return created;
+  }
+
+  @override
+  Future<PlanMeal> updateMeal(PlanMeal meal) async {
+    _meals[_meals.indexWhere((m) => m.id == meal.id)] = meal;
+    return meal;
+  }
+
+  @override
+  Future<void> deleteMeal(String id) async => _meals.removeWhere((m) => m.id == id);
+
+  @override
+  Future<List<String>> fetchPlanDrinkIds(String planId) async => List.of(_drinkIds);
+
+  @override
+  Future<void> setPlanDrinks(String planId, List<String> drinkIds) async {
+    _drinkIds
+      ..clear()
+      ..addAll(drinkIds);
+  }
+
+  @override
+  Future<List<String>> fetchPlanFoodListIds(String planId) async => List.of(_foodIds);
+
+  @override
+  Future<void> setPlanFoodLists(String planId, List<String> keepIds, List<String> removeIds) async {
+    _foodIds
+      ..removeWhere(removeIds.contains)
+      ..addAll(keepIds.where((id) => !_foodIds.contains(id)));
+  }
+
+  @override
+  Future<List<PlanSupplement>> fetchPlanSupplements(String planId) async => List.of(_supps);
+
+  @override
+  Future<PlanSupplement> createPlanSupplement(PlanSupplement s) async {
+    final created = PlanSupplement(
+      id: 'ps-${_next++}',
+      planId: s.planId,
+      supplementId: s.supplementId,
+      dose: s.dose,
+      timing: s.timing,
+      notes: s.notes,
+    );
+    _supps.add(created);
+    return created;
+  }
+
+  @override
+  Future<PlanSupplement> updatePlanSupplement(PlanSupplement s) async {
+    _supps[_supps.indexWhere((x) => x.id == s.id)] = s;
+    return s;
+  }
+
+  @override
+  Future<void> deletePlanSupplement(String id) async => _supps.removeWhere((s) => s.id == id);
+}
+
+class FakeRecipeService extends RecipeService {
+  FakeRecipeService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+  late final _items = List.of(sampleRecipes);
+
+  @override
+  Future<List<Recipe>> fetchAll() async {
+    await behaviour.gate();
+    return List.of(_items);
+  }
+
+  @override
+  Future<Recipe> create(Recipe recipe) async {
+    final created = Recipe(
+      id: 'r${_items.length + 100}',
+      name: recipe.name,
+      mealType: recipe.mealType,
+      ingredients: recipe.ingredients,
+      steps: recipe.steps,
+      tip: recipe.tip,
+      tags: recipe.tags,
+    );
+    _items.add(created);
+    return created;
+  }
+
+  @override
+  Future<Recipe> update(Recipe recipe) async {
+    _items[_items.indexWhere((r) => r.id == recipe.id)] = recipe;
+    return recipe;
+  }
+
+  @override
+  Future<void> delete(String id) async => _items.removeWhere((r) => r.id == id);
+}
+
+class FakeTipsService extends TipsService {
+  FakeTipsService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+
+  @override
+  Future<List<Tip>> fetchTips() async {
+    await behaviour.gate();
+    return List.of(sampleTips);
+  }
+
+  @override
+  Future<List<MotivationalMessage>> fetchMotivationalMessages() async {
+    await behaviour.gate();
+    return List.of(sampleMessages);
+  }
+}
+
+class FakeDrinkService extends HelperDrinkService {
+  FakeDrinkService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+
+  @override
+  Future<List<HelperDrink>> fetchAll() async {
+    await behaviour.gate();
+    return List.of(sampleDrinks);
+  }
+}
+
+class FakeSupplementService extends SupplementService {
+  FakeSupplementService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+
+  @override
+  Future<List<Supplement>> fetchAll() async {
+    await behaviour.gate();
+    return List.of(sampleSupplements);
+  }
+}
+
+class FakeFoodListService extends FoodListService {
+  FakeFoodListService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+
+  @override
+  Future<List<FoodListItem>> fetchAll() async {
+    await behaviour.gate();
+    return List.of(sampleFoodList);
+  }
+}
+
+class FakeProfileService extends DietitianProfileService {
+  FakeProfileService() : super(_unusedClient);
+
+  @override
+  Future<DietitianProfile?> fetch() async =>
+      const DietitianProfile(id: 'p1', name: 'د. لينا مراد');
+}
+
+/// Provider overrides that point every service at its fake.
+List<Override> fakeOverrides([FakeBehaviour behaviour = const FakeBehaviour()]) => [
+  planServiceProvider.overrideWithValue(FakePlanService(behaviour)),
+  recipeServiceProvider.overrideWithValue(FakeRecipeService(behaviour)),
+  tipsServiceProvider.overrideWithValue(FakeTipsService(behaviour)),
+  helperDrinkServiceProvider.overrideWithValue(FakeDrinkService(behaviour)),
+  supplementServiceProvider.overrideWithValue(FakeSupplementService(behaviour)),
+  foodListServiceProvider.overrideWithValue(FakeFoodListService(behaviour)),
+  dietitianProfileServiceProvider.overrideWithValue(FakeProfileService()),
+];

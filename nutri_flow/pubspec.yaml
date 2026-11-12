@@ -97,6 +97,8 @@ flutter:
 
   assets:
     - assets/images/
+    # Cairo's licence, registered with LicenseRegistry in main().
+    - assets/fonts/OFL.txt
 
   fonts:
     # Same file the PDF service embeds, so the app and the document it

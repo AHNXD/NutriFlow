@@ -1,67 +1,75 @@
 import 'package:flutter/widgets.dart';
 
-/// Window size classes, following Material's own thresholds.
+/// Material 3 window size classes — the one breakpoint vocabulary in the
+/// app. Layout decisions branch on these, never on the platform.
 ///
-/// The app is phone-first, but it is also opened on a laptop — where a
-/// single column of full-width controls looks broken. Everything that
-/// changes with width goes through these three classes rather than ad-hoc
-/// `MediaQuery.of(context).size.width > 700` checks scattered per screen.
+/// | class    | width      | typical device                       |
+/// |----------|------------|--------------------------------------|
+/// | compact  | < 600      | phone portrait                       |
+/// | medium   | 600 – 839  | tablet portrait, phone landscape     |
+/// | expanded | 840 – 1199 | tablet landscape, small laptop       |
+/// | large    | ≥ 1200     | laptop and desktop                   |
 enum WindowSize {
-  /// Phones, and any narrow window. Single column, navigation by pushing.
   compact,
-
-  /// Large phones in landscape, tablets in portrait, half-screen windows.
   medium,
-
-  /// Tablets in landscape, laptops, desktops. Persistent navigation rail.
-  expanded;
+  expanded,
+  large;
 
   bool get isCompact => this == WindowSize.compact;
-  bool get isAtLeastMedium => this != WindowSize.compact;
-  bool get isExpanded => this == WindowSize.expanded;
-}
 
-class Breakpoints {
-  Breakpoints._();
+  /// Navigation moves from the bottom bar to a rail.
+  bool get hasRail => this != WindowSize.compact;
 
-  static const medium = 640.0;
-  static const expanded = 1024.0;
+  /// Wide enough to show a list and its detail side by side.
+  bool get canShowTwoPanes => index >= WindowSize.expanded.index;
 
-  /// Content stops growing past this — a 2000px-wide line of Arabic is
-  /// unreadable no matter how much window there is.
-  static const maxContentWidth = 1120.0;
+  /// The rail shows its labels beside the icons.
+  bool get hasExtendedRail => this == WindowSize.large;
 
-  /// Forms are narrower still; a text field the width of a desk is worse
-  /// than one the width of a phone.
-  static const maxFormWidth = 720.0;
-
-  static WindowSize of(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    if (width >= expanded) return WindowSize.expanded;
-    if (width >= medium) return WindowSize.medium;
+  static WindowSize forWidth(double width) {
+    if (width >= Breakpoints.large) return WindowSize.large;
+    if (width >= Breakpoints.expanded) return WindowSize.expanded;
+    if (width >= Breakpoints.medium) return WindowSize.medium;
     return WindowSize.compact;
   }
 }
 
+abstract final class Breakpoints {
+  static const medium = 600.0;
+  static const expanded = 840.0;
+  static const large = 1200.0;
+
+  // Kept for screens that have not moved to the new components yet
+  // (`PageBody`, `SliverPageBody`). New code reads `AppMetrics` instead.
+  static const maxContentWidth = 960.0;
+  static const maxFormWidth = 640.0;
+
+  static WindowSize of(BuildContext context) =>
+      WindowSize.forWidth(MediaQuery.sizeOf(context).width);
+}
+
 extension WindowSizeContext on BuildContext {
+  /// Window size class from the whole window — for the shell. Inside a pane,
+  /// use a `LayoutBuilder` and [WindowSize.forWidth] on the local width.
   WindowSize get windowSize => Breakpoints.of(this);
 
   bool get isCompact => windowSize.isCompact;
-  bool get isExpanded => windowSize.isExpanded;
 
-  /// Screen padding grows with the window so content never hugs the edge
-  /// of a desktop display.
+  /// True on tablet landscape and wider.
+  bool get isExpanded => windowSize.canShowTwoPanes;
+
+  /// Page side padding for the current window.
   double get gutter => switch (windowSize) {
     WindowSize.compact => 16,
     WindowSize.medium => 24,
-    WindowSize.expanded => 32,
+    WindowSize.expanded || WindowSize.large => 32,
   };
 
-  /// Column count for a grid of roughly card-sized tiles.
+  /// Column count for a grid of card-sized tiles. Legacy screens only.
   int gridColumns({int compact = 2, int medium = 3, int expanded = 4}) =>
       switch (windowSize) {
         WindowSize.compact => compact,
         WindowSize.medium => medium,
-        WindowSize.expanded => expanded,
+        WindowSize.expanded || WindowSize.large => expanded,
       };
 }

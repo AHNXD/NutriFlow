@@ -1,23 +1,33 @@
 import 'package:flutter/material.dart';
 
 import '../models/ingredient.dart';
-import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
+import '../ui/buttons.dart';
+import '../ui/dialogs.dart';
+import '../ui/fields.dart';
+import '../ui/form_surfaces.dart';
+import '../ui/panel.dart';
 import 'steps_list_editor.dart';
 
-/// Dynamic "add/remove ingredient row" editor shared by the recipe form and
-/// the helper-drink form (both store ingredients the same way, see
-/// schema.sql `ingredients jsonb`).
+/// Add/remove ingredient rows, shared by the recipe, drink and meal forms
+/// (all store ingredients the same way, see schema.sql `ingredients jsonb`).
 ///
-/// Each row can also carry a sub-recipe — the mayonnaise inside a shawarma
-/// has its own ingredients and method. That is edited in a dialog rather
-/// than inline: it is the exception, and nesting a second full editor into
-/// every row would bury the common case.
+/// Each row can carry a sub-recipe — the mayonnaise inside a shawarma has
+/// its own ingredients and method. That opens in a sheet: it is the
+/// exception, and a second full editor in every row would bury the common
+/// case.
+///
+/// Each ingredient is a framed group of labelled fields with its own
+/// actions. On a narrow width the amount and unit move to a second line so
+/// nothing truncates.
 class IngredientListEditor extends StatefulWidget {
   const IngredientListEditor({
     super.key,
     required this.initial,
     required this.onChanged,
     this.allowSubRecipes = true,
+    this.label = 'المكونات',
+    this.optional = true,
   });
 
   final List<Ingredient> initial;
@@ -26,36 +36,30 @@ class IngredientListEditor extends StatefulWidget {
   /// False inside a sub-recipe's own editor, which keeps nesting to one
   /// level (see [SubRecipe]).
   final bool allowSubRecipes;
+  final String label;
+  final bool optional;
 
   @override
   State<IngredientListEditor> createState() => _IngredientListEditorState();
 }
 
 class _IngredientListEditorState extends State<IngredientListEditor> {
-  late List<_Row> _rows;
-
-  @override
-  void initState() {
-    super.initState();
-    _rows = widget.initial.isEmpty
-        ? [_Row()]
-        : widget.initial.map(_Row.fromIngredient).toList();
-  }
+  late final List<_Row> _rows = widget.initial.isEmpty
+      ? [_Row()]
+      : [for (final i in widget.initial) _Row.fromIngredient(i)];
 
   void _emit() {
-    widget.onChanged(
-      _rows
-          .where((r) => r.item.text.trim().isNotEmpty)
-          .map(
-            (r) => Ingredient(
-              item: r.item.text.trim(),
-              amount: r.amount.text.trim(),
-              unit: r.unit.text.trim(),
-              sub: r.sub,
-            ),
-          )
-          .toList(),
-    );
+    AppFormScope.maybeOf(context)?.markDirty();
+    widget.onChanged([
+      for (final r in _rows)
+        if (r.item.text.trim().isNotEmpty)
+          Ingredient(
+            item: r.item.text.trim(),
+            amount: r.amount.text.trim(),
+            unit: r.unit.text.trim(),
+            sub: r.sub,
+          ),
+    ]);
   }
 
   @override
@@ -66,20 +70,28 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
     super.dispose();
   }
 
+  void _remove(int i) => setState(() {
+    _rows.removeAt(i).dispose();
+    if (_rows.isEmpty) _rows.add(_Row());
+    _emit();
+  });
+
   Future<void> _editSub(int index) async {
     final row = _rows[index];
     final name = row.item.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(
+      showFeedback(
         context,
-      ).showSnackBar(const SnackBar(content: Text('اكتب اسم المكوّن أولًا')));
+        'اكتب اسم المكوّن أولًا، ثم أضف طريقة تحضيره.',
+        kind: FeedbackKind.error,
+      );
       return;
     }
-    final result = await showDialog<SubRecipe>(
-      context: context,
-      builder: (_) => _SubRecipeDialog(name: name, initial: row.sub),
+    final result = await showEditorSheet<SubRecipe>(
+      context,
+      builder: (_) => _SubRecipeSheet(name: name, initial: row.sub),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     setState(() {
       row.sub = result.isEmpty ? null : result;
       _emit();
@@ -88,101 +100,159 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final m = context.metrics;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: m.s3,
       children: [
         Row(
           children: [
-            Text('المكونات', style: Theme.of(context).textTheme.titleSmall),
-            const Spacer(),
-            TextButton.icon(
+            Expanded(
+              child: FieldLabel(widget.label, optional: widget.optional),
+            ),
+            AppButton.ghost(
+              label: 'إضافة مكوّن',
+              icon: Icons.add,
               onPressed: () => setState(() => _rows.add(_Row())),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('إضافة مكوّن'),
             ),
           ],
         ),
         for (var i = 0; i < _rows.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        controller: _rows[i].item,
-                        decoration: const InputDecoration(hintText: 'المكوّن'),
-                        onChanged: (_) => _emit(),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _rows[i].amount,
-                        decoration: const InputDecoration(hintText: 'الكمية'),
-                        onChanged: (_) => _emit(),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _rows[i].unit,
-                        decoration: const InputDecoration(hintText: 'الوحدة'),
-                        onChanged: (_) => _emit(),
-                      ),
-                    ),
-                    if (widget.allowSubRecipes)
-                      IconButton(
-                        tooltip: 'تحضير هذا المكوّن',
-                        onPressed: () => _editSub(i),
-                        icon: Icon(
-                          _rows[i].sub != null
-                              ? Icons.menu_book
-                              : Icons.menu_book_outlined,
-                          size: 19,
-                          color: _rows[i].sub != null
-                              ? AppColors.violet
-                              : AppColors.inkMuted,
-                        ),
-                      ),
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: _rows.length == 1
-                          ? null
-                          : () => setState(() {
-                              _rows[i].dispose();
-                              _rows.removeAt(i);
-                              _emit();
-                            }),
-                    ),
-                  ],
-                ),
-                if (_rows[i].sub != null)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 4, top: 6),
-                    child: _SubSummary(
-                      sub: _rows[i].sub!,
-                      onEdit: () => _editSub(i),
-                      onRemove: () => setState(() {
-                        _rows[i].sub = null;
-                        _emit();
-                      }),
-                    ),
-                  ),
-              ],
-            ),
+          _IngredientRow(
+            key: ObjectKey(_rows[i]),
+            row: _rows[i],
+            number: i + 1,
+            allowSub: widget.allowSubRecipes,
+            canRemove: _rows.length > 1 || _rows.first.item.text.isNotEmpty,
+            onChanged: _emit,
+            onRemove: () => _remove(i),
+            onEditSub: () => _editSub(i),
+            onRemoveSub: () => setState(() {
+              _rows[i].sub = null;
+              _emit();
+            }),
           ),
       ],
     );
   }
 }
 
-/// Compact "this ingredient has a method" strip under the row.
+class _IngredientRow extends StatelessWidget {
+  const _IngredientRow({
+    super.key,
+    required this.row,
+    required this.number,
+    required this.allowSub,
+    required this.canRemove,
+    required this.onChanged,
+    required this.onRemove,
+    required this.onEditSub,
+    required this.onRemoveSub,
+  });
+
+  final _Row row;
+  final int number;
+  final bool allowSub;
+  final bool canRemove;
+  final VoidCallback onChanged;
+  final VoidCallback onRemove;
+  final VoidCallback onEditSub;
+  final VoidCallback onRemoveSub;
+
+  Widget _field(
+    TextEditingController c,
+    String label,
+    String example, {
+    TextInputAction? action,
+  }) => AppTextField(
+    label: label,
+    controller: c,
+    hint: example,
+    showOptional: false,
+    textInputAction: action ?? TextInputAction.next,
+    onChanged: (_) => onChanged(),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.metrics;
+    final item = _field(row.item, 'المكوّن', 'مثل: بيض');
+    final amount = _field(row.amount, 'الكمية', 'مثل: 2');
+    final unit = _field(row.unit, 'الوحدة', 'مثل: حبة');
+
+    // One framed group per ingredient, so it is clear what each action
+    // applies to. Labels sit above the fields, like every field in the app.
+    return Semantics(
+      container: true,
+      label: 'المكوّن $number',
+      child: DecoratedBox(
+        decoration: panelDecoration(context),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(m.s4, m.s3, m.s4, m.s1),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: m.s3,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < m.formMaxWidth * 0.75) {
+                    return Column(
+                      spacing: m.s3,
+                      children: [
+                        item,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: amount),
+                            SizedBox(width: m.s3),
+                            Expanded(child: unit),
+                          ],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: item),
+                      SizedBox(width: m.s3),
+                      Expanded(flex: 2, child: amount),
+                      SizedBox(width: m.s3),
+                      Expanded(flex: 2, child: unit),
+                    ],
+                  );
+                },
+              ),
+              if (row.sub != null)
+                _SubSummary(
+                  sub: row.sub!,
+                  onEdit: onEditSub,
+                  onRemove: onRemoveSub,
+                ),
+              Row(
+                children: [
+                  if (allowSub && row.sub == null)
+                    AppButton.ghost(
+                      label: 'إضافة طريقة تحضير',
+                      icon: Icons.menu_book_outlined,
+                      onPressed: onEditSub,
+                    ),
+                  const Spacer(),
+                  AppButton.subtle(
+                    label: 'حذف المكوّن',
+                    onPressed: canRemove ? onRemove : null,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "This ingredient has its own method" strip under the row.
 class _SubSummary extends StatelessWidget {
   const _SubSummary({
     required this.sub,
@@ -196,41 +266,38 @@ class _SubSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final m = context.metrics;
     final parts = <String>[
       if (sub.ingredients.isNotEmpty) '${sub.ingredients.length} مكوّنات',
       if (sub.steps.isNotEmpty) '${sub.steps.length} خطوات',
     ];
-
     return Material(
-      color: AppColors.violet.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(AppRadius.control),
+      color: p.accentWeak,
+      borderRadius: m.controlRadius,
       child: InkWell(
         onTap: onEdit,
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        borderRadius: m.controlRadius,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+          padding: EdgeInsetsDirectional.only(start: m.s3),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.subdirectory_arrow_left,
-                size: 15,
-                color: AppColors.violet,
+                size: m.iconSmall,
+                color: p.accent,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: m.s2),
               Expanded(
                 child: Text(
-                  'له طريقة تحضير — ${parts.join(' · ')}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.indigo,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  'له طريقة تحضير · ${parts.join(' · ')}',
+                  style: context.text.bodyMedium?.copyWith(color: p.accent),
                 ),
               ),
-              IconButton(
+              AppIconButton(
+                icon: Icons.close,
                 tooltip: 'إزالة طريقة التحضير',
-                visualDensity: VisualDensity.compact,
                 onPressed: onRemove,
-                icon: const Icon(Icons.close, size: 15),
               ),
             ],
           ),
@@ -240,85 +307,61 @@ class _SubSummary extends StatelessWidget {
   }
 }
 
-class _SubRecipeDialog extends StatefulWidget {
-  const _SubRecipeDialog({required this.name, this.initial});
+class _SubRecipeSheet extends StatefulWidget {
+  const _SubRecipeSheet({required this.name, this.initial});
 
   final String name;
   final SubRecipe? initial;
 
   @override
-  State<_SubRecipeDialog> createState() => _SubRecipeDialogState();
+  State<_SubRecipeSheet> createState() => _SubRecipeSheetState();
 }
 
-class _SubRecipeDialogState extends State<_SubRecipeDialog> {
+class _SubRecipeSheetState extends State<_SubRecipeSheet> {
   late List<Ingredient> _ingredients =
       widget.initial?.ingredients ?? const <Ingredient>[];
   late List<String> _steps = widget.initial?.steps ?? const <String>[];
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('تحضير: ${widget.name}'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'مكوّنات وطريقة تحضير هذا المكوّن وحده — تظهر تحته في ملف الـPDF.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 14),
-              IngredientListEditor(
-                initial: _ingredients,
-                // One level only.
-                allowSubRecipes: false,
-                onChanged: (v) => _ingredients = v,
-              ),
-              const SizedBox(height: 14),
-              StepsListEditor(initial: _steps, onChanged: (v) => _steps = v),
-            ],
+    return EditorSheet(
+      title: 'تحضير: ${widget.name}',
+      submitLabel: 'حفظ طريقة التحضير',
+      onSubmit: () async => SubRecipe(ingredients: _ingredients, steps: _steps),
+      children: [
+        Text(
+          'مكوّنات هذا المكوّن وطريقة تحضيره وحده. تظهر تحته في ملف الخطة.',
+          style: context.text.bodyMedium?.copyWith(
+            color: context.palette.inkMuted,
           ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('إلغاء'),
+        IngredientListEditor(
+          initial: _ingredients,
+          allowSubRecipes: false, // one level only
+          onChanged: (v) => _ingredients = v,
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            SubRecipe(ingredients: _ingredients, steps: _steps),
-          ),
-          child: const Text('حفظ'),
-        ),
+        StepsListEditor(initial: _steps, onChanged: (v) => _steps = v),
       ],
     );
   }
 }
 
 class _Row {
-  final TextEditingController item;
-  final TextEditingController amount;
-  final TextEditingController unit;
-  SubRecipe? sub;
-
   _Row()
     : item = TextEditingController(),
       amount = TextEditingController(),
       unit = TextEditingController();
 
-  factory _Row.fromIngredient(Ingredient i) {
-    final row = _Row();
-    row.item.text = i.item;
-    row.amount.text = i.amount;
-    row.unit.text = i.unit;
-    row.sub = i.hasSub ? i.sub : null;
-    return row;
-  }
+  factory _Row.fromIngredient(Ingredient i) => _Row()
+    ..item.text = i.item
+    ..amount.text = i.amount
+    ..unit.text = i.unit
+    ..sub = i.hasSub ? i.sub : null;
+
+  final TextEditingController item;
+  final TextEditingController amount;
+  final TextEditingController unit;
+  SubRecipe? sub;
 
   void dispose() {
     item.dispose();

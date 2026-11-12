@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +12,10 @@ import 'widgets/app_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(const ['Cairo'], text);
+  });
   if (Env.isSupabaseConfigured) {
     await initSupabase();
   }
@@ -24,7 +30,22 @@ class NutriFlowApp extends StatelessWidget {
     return MaterialApp(
       title: 'NutriFlow',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: buildAppTheme(Brightness.light),
+      darkTheme: buildAppTheme(Brightness.dark),
+      themeMode: appThemeMode,
+      // Theme changes snap; the tokens' lerp still interpolates correctly
+      // if this is ever turned back on.
+      themeAnimationStyle: AnimationStyle.noAnimation,
+      // Under the OS "reduce motion" setting, touch feedback is an instant
+      // highlight instead of a spreading ripple.
+      builder: (context, child) {
+        if (!MediaQuery.disableAnimationsOf(context)) return child!;
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(splashFactory: NoSplash.splashFactory),
+          child: child!,
+        );
+      },
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
