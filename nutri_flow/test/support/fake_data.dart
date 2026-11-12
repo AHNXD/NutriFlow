@@ -63,7 +63,11 @@ class FakeBehaviour {
     this.noFoodList = false,
     this.noTips = false,
     this.noMessages = false,
+    this.noProfile = false,
   });
+
+  /// No dietitian profile has been saved yet (first use of the settings).
+  final bool noProfile;
 
   /// The tips bank starts empty (shows its first-use state).
   final bool noTips;
@@ -798,11 +802,40 @@ class FakeFoodListService extends FoodListService {
 }
 
 class FakeProfileService extends DietitianProfileService {
-  FakeProfileService() : super(_unusedClient);
+  FakeProfileService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+  late DietitianProfile? _profile = behaviour.noProfile
+      ? null
+      : const DietitianProfile(id: 'p1', name: 'د. لينا مراد');
+
+  /// Every saved profile, in order (tests check what was written).
+  final saved = <DietitianProfile>[];
+
+  /// Every uploaded logo.
+  final uploads = <Uint8List>[];
 
   @override
-  Future<DietitianProfile?> fetch() async =>
-      const DietitianProfile(id: 'p1', name: 'د. لينا مراد');
+  Future<DietitianProfile?> fetch() async {
+    await behaviour.gate();
+    return _profile;
+  }
+
+  @override
+  Future<DietitianProfile> save(DietitianProfile profile) async {
+    final stored = DietitianProfile(
+      id: profile.id.isEmpty ? 'p1' : profile.id,
+      name: profile.name,
+      logoUrl: profile.logoUrl,
+    );
+    saved.add(stored);
+    return _profile = stored;
+  }
+
+  @override
+  Future<String> uploadLogo(Uint8List bytes) async {
+    uploads.add(bytes);
+    return 'https://example.test/dietitian-logo/logo.png';
+  }
 }
 
 class FakePdfExportService extends PdfExportService {
@@ -844,7 +877,9 @@ List<Override> fakeOverrides([
     FakeExchangeFoodService(behaviour),
   ),
   foodListServiceProvider.overrideWithValue(FakeFoodListService(behaviour)),
-  dietitianProfileServiceProvider.overrideWithValue(FakeProfileService()),
+  dietitianProfileServiceProvider.overrideWithValue(
+    FakeProfileService(behaviour),
+  ),
   pdfExportServiceProvider.overrideWithValue(FakePdfExportService(behaviour)),
   pdfRasterizerProvider.overrideWithValue(const FakeRasterizer()),
 ];
