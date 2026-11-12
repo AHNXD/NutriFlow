@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../models/calc_step.dart';
 import '../../models/energy_equations.dart';
 import '../../models/exchange_math.dart';
 import '../../models/nutrition_math.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/breakpoints.dart';
+import '../../theme/tokens.dart';
+import '../../ui/buttons.dart';
+import '../../ui/content_width.dart';
+import '../../ui/fields.dart';
+import '../../ui/page.dart';
+import '../../ui/panel.dart';
+import '../../ui/states.dart';
 import '../../widgets/calc_steps_panel.dart';
-import '../../widgets/layout.dart';
 
 /// Energy, macro and exchange calculator. Reads nothing and writes nothing
 /// — it is a bedside tool, so there is no plan to attach to and nothing to
 /// save.
+///
+/// Page pattern: report runner — the inputs and their results on one page.
+/// Phones and tablet portrait read in one column with the headline result
+/// pinned at the bottom; tablet landscape puts the results in a pane of
+/// their own beside the inputs.
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({super.key});
 
@@ -21,7 +30,6 @@ class CalculatorScreen extends StatefulWidget {
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _age = TextEditingController();
   final _height = TextEditingController();
   final _weight = TextEditingController();
@@ -73,6 +81,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   final _openPanels = <String>{};
 
   static const _panelIds = {'energy', 'macros', 'exchanges'};
+
+  /// The results block in the one-column layout, captured as it builds, so
+  /// the pinned result bar can scroll to it.
+  BuildContext? _resultsContext;
 
   @override
   void dispose() {
@@ -137,6 +149,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   bool get _portionOverridden =>
       (double.tryParse(_carbPortion.text.trim()) ?? 0) > 0;
 
+  /// Every input rebuilds the page, as the old form's `onChanged` did.
+  void _changed([Object? _]) => setState(() {});
+
   void _togglePanel(String id) => setState(() {
     if (!_openPanels.remove(id)) _openPanels.add(id);
   });
@@ -148,6 +163,16 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _openPanels.clear();
     }
   });
+
+  void _showResults() {
+    final target = _resultsContext;
+    if (target == null || !target.mounted) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: resolveMotion(context, context.motion.long),
+      curve: context.motion.standard,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -175,139 +200,150 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             carbPortionGrams: _carbPortionGrams,
           );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('الآلة الحاسبة الغذائية'),
-        actions: [
-          IconButton(
-            tooltip: _openPanels.isEmpty
-                ? 'إظهار تفاصيل كل الحسابات'
-                : 'إخفاء كل التفاصيل',
-            icon: Icon(
-              _openPanels.isEmpty ? Icons.calculate_outlined : Icons.calculate,
-            ),
-            onPressed: _toggleAllPanels,
-          ),
-        ],
-      ),
-      body: PageBody(
-        scrollable: true,
-        maxWidth: Breakpoints.maxContentWidth,
-        child: Form(
-          key: _formKey,
-          onChanged: () => setState(() {}),
-          child: ResponsiveColumns(
-            primary: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _MethodCard(
-                  method: _method,
-                  onChanged: (m) => setState(() => _method = m),
-                ),
-                const SizedBox(height: 16),
-                _SectionCard(
-                  title: 'بيانات المريض/ة',
-                  child: Column(
-                    children: [
-                      SegmentedButton<Sex>(
-                        segments: [
-                          for (final s in Sex.values)
-                            ButtonSegment(value: s, label: Text(s.labelAr)),
-                        ],
-                        selected: {_sex},
-                        onSelectionChanged: (v) =>
-                            setState(() => _sex = v.first),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(child: _numberField(_age, 'العمر', 'سنة')),
-                          const SizedBox(width: 10),
-                          Expanded(child: _numberField(_height, 'الطول', 'سم')),
-                          const SizedBox(width: 10),
-                          Expanded(child: _numberField(_weight, 'الوزن', 'كغ')),
-                        ],
-                      ),
-                      if (_isChild) ...[
-                        const SizedBox(height: 12),
-                        _PediatricNote(method: _method, ageYears: _ageYears!),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _ActivityCard(
-                  usesChildActivity: _usesChildActivity,
-                  activity: _activity,
-                  childActivity: _childActivity,
-                  sex: _sex,
-                  onActivity: (v) => setState(() => _activity = v),
-                  onChildActivity: (v) => setState(() => _childActivity = v),
-                ),
-                const SizedBox(height: 16),
-                if (results != null)
-                  _TargetCard(
-                    controller: _target,
-                    maintenance: results.estimate.totalKcal,
-                    target: kcal,
-                    pinned: _targetPinned,
-                    onGoal: (goal) => setState(() {
-                      _targetPinned = true;
-                      _target.text = (results.estimate.totalKcal + goal.delta)
-                          .round()
-                          .toString();
-                    }),
-                    onTyped: () => setState(() => _targetPinned = true),
-                    onReset: () => setState(() {
-                      _targetPinned = false;
-                      _target.clear();
-                    }),
-                  ),
-                if (results != null) const SizedBox(height: 16),
-                _MacroCard(
-                  protein: _protein,
-                  carb: _carb,
-                  fat: _fat,
-                  split: split,
-                ),
-                const SizedBox(height: 16),
-                _ExchangeInputCard(
-                  milk: _milk,
-                  vegetable: _vegetable,
-                  fruit: _fruit,
-                  milkFat: _milkFat,
-                  meatFat: _meatFat,
-                  onMilkFat: (v) => setState(() => _milkFat = v),
-                  onMeatFat: (v) => setState(() => _meatFat = v),
-                  carbPortion: _carbPortion,
-                  methodGrams: _method.carbPortionGrams,
-                  effectiveGrams: _carbPortionGrams,
-                  overridden: _portionOverridden,
-                  onPreset: (g) => setState(() {
-                    _carbPortion.text = g.toString();
-                  }),
-                  onClearPortion: () => setState(_carbPortion.clear),
-                ),
-              ],
-            ),
-            secondary: results == null
-                ? const _EmptyResults()
-                : _Results(
-                    results: results,
-                    split: split,
-                    activity: _activity,
-                    childActivity: _childActivity,
-                    usesChildActivity: _usesChildActivity,
-                    sex: _sex,
-                    targetKcal: kcal,
-                    exchanges: exchanges,
-                    macroSteps: macro?.$2 ?? const [],
-                    openPanels: _openPanels,
-                    onTogglePanel: _togglePanel,
-                  ),
-          ),
+    final allOpen = _openPanels.isNotEmpty;
+    final header = PageHeader(
+      title: 'الآلة الحاسبة الغذائية',
+      actions: [
+        AppIconButton(
+          icon: allOpen ? Icons.unfold_less : Icons.unfold_more,
+          tooltip: allOpen ? 'إخفاء كل التفاصيل' : 'إظهار تفاصيل كل الحسابات',
+          selected: allOpen,
+          onPressed: _toggleAllPanels,
         ),
-      ),
+      ],
+    );
+
+    final inputs = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MethodSection(
+          method: _method,
+          onChanged: (m) => setState(() => _method = m),
+        ),
+        _PatientSection(
+          sex: _sex,
+          onSex: (s) => setState(() => _sex = s),
+          age: _age,
+          height: _height,
+          weight: _weight,
+          onChanged: _changed,
+          method: _method,
+          childAge: _isChild ? _ageYears : null,
+        ),
+        _ActivitySection(
+          usesChildActivity: _usesChildActivity,
+          activity: _activity,
+          childActivity: _childActivity,
+          sex: _sex,
+          onActivity: (v) => setState(() => _activity = v),
+          onChildActivity: (v) => setState(() => _childActivity = v),
+        ),
+        if (results != null)
+          _TargetSection(
+            controller: _target,
+            maintenance: results.estimate.totalKcal,
+            target: kcal,
+            pinned: _targetPinned,
+            onGoal: (goal) => setState(() {
+              _targetPinned = true;
+              _target.text = (results.estimate.totalKcal + goal.delta)
+                  .round()
+                  .toString();
+            }),
+            onTyped: () => setState(() => _targetPinned = true),
+            onReset: () => setState(() {
+              _targetPinned = false;
+              _target.clear();
+            }),
+          ),
+        _MacroSection(
+          protein: _protein,
+          carb: _carb,
+          fat: _fat,
+          split: split,
+          onChanged: _changed,
+        ),
+        _ExchangeInputSection(
+          milk: _milk,
+          vegetable: _vegetable,
+          fruit: _fruit,
+          onChanged: _changed,
+          milkFat: _milkFat,
+          meatFat: _meatFat,
+          onMilkFat: (v) => setState(() => _milkFat = v),
+          onMeatFat: (v) => setState(() => _meatFat = v),
+          carbPortion: _carbPortion,
+          methodGrams: _method.carbPortionGrams,
+          effectiveGrams: _carbPortionGrams,
+          overridden: _portionOverridden,
+          onPreset: (g) => setState(() {
+            _carbPortion.text = g.toString();
+          }),
+          onClearPortion: () => setState(_carbPortion.clear),
+        ),
+      ],
+    );
+
+    final resultsView = results == null
+        ? const _EmptyResults()
+        : _Results(
+            results: results,
+            split: split,
+            activity: _activity,
+            usesChildActivity: _usesChildActivity,
+            targetKcal: kcal,
+            exchanges: exchanges,
+            macroSteps: macro?.$2 ?? const [],
+            openPanels: _openPanels,
+            onTogglePanel: _togglePanel,
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (WindowSize.forWidth(constraints.maxWidth).canShowTwoPanes) {
+          _resultsContext = null;
+          return _TwoPaneLayout(
+            header: header,
+            inputs: inputs,
+            results: resultsView,
+          );
+        }
+        return AppPage(
+          size: ContentSize.form,
+          header: header,
+          slivers: [
+            SliverToBoxAdapter(child: inputs),
+            SliverToBoxAdapter(
+              child: Builder(
+                builder: (resultsContext) {
+                  _resultsContext = resultsContext;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SectionHeader(title: 'النتائج'),
+                      resultsView,
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+          footer: _ResultBar(
+            kcal: results == null ? null : kcal,
+            isAdjusted:
+                results != null &&
+                (kcal - results.estimate.totalKcal).abs() >= 1,
+            grams: macro == null
+                ? null
+                : (
+                    protein: split.proteinGrams(kcal),
+                    carb: split.carbGrams(kcal),
+                    fat: split.fatGrams(kcal),
+                  ),
+            onTap: _showResults,
+          ),
+        );
+      },
     );
   }
 
@@ -337,17 +373,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       isChild: _isChild,
     );
   }
-
-  Widget _numberField(
-    TextEditingController controller,
-    String label,
-    String suffix,
-  ) => TextFormField(
-    controller: controller,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-    decoration: InputDecoration(labelText: label, suffixText: suffix),
-  );
 }
 
 class _Computed {
@@ -368,28 +393,293 @@ class _Computed {
   final bool isChild;
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.child, this.hint});
+typedef _Grams = ({double protein, double carb, double fat});
 
-  final String title;
-  final String? hint;
-  final Widget child;
+/// Tablet landscape and wider: the header across the top, the inputs on the
+/// start side and the results in their own scrolling pane.
+class _TwoPaneLayout extends StatelessWidget {
+  const _TwoPaneLayout({
+    required this.header,
+    required this.inputs,
+    required this.results,
+  });
+
+  final Widget header;
+  final Widget inputs;
+  final Widget results;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    final p = context.palette;
+    final m = context.metrics;
+    return Scaffold(
+      backgroundColor: p.canvas,
+      body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-            if (hint != null) ...[
-              const SizedBox(height: 4),
-              Text(hint!, style: Theme.of(context).textTheme.bodySmall),
+            ContentWidth(size: ContentSize.full, child: header),
+            const Divider(height: 1),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: SingleChildScrollView(
+                      child: ContentWidth(
+                        size: ContentSize.form,
+                        top: m.s4,
+                        bottom: m.s12,
+                        child: inputs,
+                      ),
+                    ),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    flex: 2,
+                    child: ColoredBox(
+                      color: p.surface,
+                      child: SingleChildScrollView(
+                        child: ContentWidth(
+                          size: ContentSize.full,
+                          top: m.s4,
+                          bottom: m.s12,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SectionHeader(title: 'النتائج', top: 0),
+                              results,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The headline result pinned under the one-column layout: the calorie
+/// target and the three macros in grams. Tapping it scrolls to the full
+/// results. Before the body measurements are in, it says what to enter.
+class _ResultBar extends StatelessWidget {
+  const _ResultBar({
+    required this.kcal,
+    required this.isAdjusted,
+    required this.grams,
+    required this.onTap,
+  });
+
+  /// Null until age, height and weight are entered.
+  final double? kcal;
+  final bool isAdjusted;
+
+  /// Null while the split does not add up to 100%.
+  final _Grams? grams;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final m = context.metrics;
+    final kcal = this.kcal;
+    final grams = this.grams;
+    final label = isAdjusted ? 'السعرات المستهدفة' : 'سعرات الثبات';
+
+    final Widget content;
+    if (kcal == null) {
+      content = ConstrainedBox(
+        constraints: BoxConstraints(minHeight: m.hitTarget),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, size: m.iconMedium, color: p.inkMuted),
+            SizedBox(width: m.s2),
+            Expanded(
+              child: Text(
+                'أدخل العمر والطول والوزن لعرض النتائج',
+                style: context.text.bodyMedium?.copyWith(color: p.inkMuted),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      content = Semantics(
+        button: true,
+        label:
+            '$label ${kcal.round()} سعرة'
+            '${grams == null ? '' : '، بروتين ${grams.protein.round()} غ، كارب ${grams.carb.round()} غ، دهون ${grams.fat.round()} غ'}'
+            '. عرض النتائج كاملة',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: m.controlRadius,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: m.hitTarget),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label, style: context.text.bodySmall),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '${kcal.round()}',
+                            style: context.numbers.figureLarge,
+                          ),
+                          SizedBox(width: m.s1),
+                          Text('سعرة', style: context.text.bodySmall),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (grams == null)
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      'صحّح النسب ليصبح مجموعها ١٠٠٪',
+                      style: context.text.bodyMedium?.copyWith(color: p.danger),
+                    ),
+                  )
+                else ...[
+                  _BarFigure(label: 'بروتين', grams: grams.protein),
+                  _BarFigure(label: 'كارب', grams: grams.carb),
+                  _BarFigure(label: 'دهون', grams: grams.fat),
+                ],
+                SizedBox(width: m.s2),
+                Icon(Icons.expand_more, size: m.iconMedium, color: p.inkMuted),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(
+          top: BorderSide(color: p.hairline, width: m.hairlineWidth),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: ContentWidth(
+          size: ContentSize.form,
+          top: m.s2,
+          bottom: m.s2,
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+class _BarFigure extends StatelessWidget {
+  const _BarFigure({required this.label, required this.grams});
+
+  final String label;
+  final double grams;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: context.metrics.s4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: context.text.bodySmall),
+          Text('${grams.round()} غ', style: context.numbers.figure),
+        ],
+      ),
+    );
+  }
+}
+
+/// One muted line under a section header that says what the section
+/// decides.
+class _SectionIntro extends StatelessWidget {
+  const _SectionIntro(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(bottom: context.metrics.s3),
+      child: Text(
+        text,
+        style: context.text.bodyMedium?.copyWith(
+          color: context.palette.inkMuted,
+        ),
+      ),
+    );
+  }
+}
+
+enum _Tone { neutral, accent, success, warning, danger }
+
+/// A tinted note: a consequence of the inputs (a deficit, a disagreement
+/// between methods, an overshoot) set apart from the numbers themselves.
+class _Note extends StatelessWidget {
+  const _Note({required this.text, this.icon, this.title, this.tone});
+
+  final String text;
+  final String? title;
+  final IconData? icon;
+  final _Tone? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final m = context.metrics;
+    final (fill, mark) = switch (tone ?? _Tone.neutral) {
+      _Tone.neutral => (p.sunken, p.inkMuted),
+      _Tone.accent => (p.accentWeak, p.accent),
+      _Tone.success => (p.successWeak, p.success),
+      _Tone.warning => (p.warningWeak, p.warning),
+      _Tone.danger => (p.dangerWeak, p.danger),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(color: fill, borderRadius: m.controlRadius),
+      child: Padding(
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: m.s3,
+          vertical: m.s2,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (icon != null) ...[
+              Padding(
+                padding: EdgeInsetsDirectional.only(top: m.s1 / 2),
+                child: Icon(icon, size: m.iconMedium, color: mark),
+              ),
+              SizedBox(width: m.s2),
             ],
-            const SizedBox(height: 12),
-            child,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (title != null)
+                    Text(title!, style: context.text.labelMedium),
+                  Text(text, style: context.text.bodyMedium),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -398,48 +688,138 @@ class _SectionCard extends StatelessWidget {
 }
 
 /// Picks the convention the whole screen computes under.
-class _MethodCard extends StatelessWidget {
-  const _MethodCard({required this.method, required this.onChanged});
+class _MethodSection extends StatelessWidget {
+  const _MethodSection({required this.method, required this.onChanged});
 
   final CalcMethod method;
   final ValueChanged<CalcMethod> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      title: 'طريقة الحساب',
-      hint: 'تحدد معادلة الطاقة ووحدة حساب الكارب',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<CalcMethod>(
-            segments: [
-              for (final m in CalcMethod.values)
-                ButtonSegment(value: m, label: Text(m.labelAr)),
-            ],
-            selected: {method},
-            onSelectionChanged: (v) => onChanged(v.first),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(
+    final p = context.palette;
+    final m = context.metrics;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'طريقة الحساب', top: 0),
+        const _SectionIntro('تحدد معادلة الطاقة ووحدة حساب الكارب'),
+        AppSegmented<CalcMethod>(
+          expand: true,
+          segments: [for (final v in CalcMethod.values) (v, v.labelAr)],
+          selected: method,
+          onChanged: onChanged,
+        ),
+        SizedBox(height: m.s2),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsetsDirectional.only(top: m.s1 / 2),
+              child: Icon(
                 Icons.science_outlined,
-                size: 16,
-                color: AppColors.inkMuted,
+                size: m.iconSmall,
+                color: p.inkMuted,
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '${method.sourceAr} — حصة الكارب '
-                  '${method.carbPortionGrams} غ',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+            ),
+            SizedBox(width: m.s2),
+            Expanded(
+              child: Text(
+                '${method.sourceAr} — حصة الكارب '
+                '${method.carbPortionGrams} غ',
+                style: context.text.bodySmall,
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Sex, age, height and weight — the three numbers every result needs.
+class _PatientSection extends StatelessWidget {
+  const _PatientSection({
+    required this.sex,
+    required this.onSex,
+    required this.age,
+    required this.height,
+    required this.weight,
+    required this.onChanged,
+    required this.method,
+    required this.childAge,
+  });
+
+  final Sex sex;
+  final ValueChanged<Sex> onSex;
+  final TextEditingController age;
+  final TextEditingController height;
+  final TextEditingController weight;
+  final ValueChanged<double?> onChanged;
+  final CalcMethod method;
+
+  /// Set when the age is under the adult equations' range.
+  final int? childAge;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.metrics;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'بيانات المريض/ة'),
+        AppSegmented<Sex>(
+          expand: true,
+          segments: [for (final s in Sex.values) (s, s.labelAr)],
+          selected: sex,
+          onChanged: onSex,
+        ),
+        SizedBox(height: m.s4),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: NumberField(
+                label: 'العمر',
+                controller: age,
+                unit: 'سنة',
+                min: 0,
+                max: 120,
+                decimals: 0,
+                showOptional: false,
+                onChanged: onChanged,
+              ),
+            ),
+            SizedBox(width: m.s3),
+            Expanded(
+              child: NumberField(
+                label: 'الطول',
+                controller: height,
+                unit: 'سم',
+                min: 40,
+                max: 250,
+                showOptional: false,
+                onChanged: onChanged,
+              ),
+            ),
+            SizedBox(width: m.s3),
+            Expanded(
+              child: NumberField(
+                label: 'الوزن',
+                controller: weight,
+                unit: 'كغ',
+                min: 2,
+                max: 350,
+                showOptional: false,
+                onChanged: onChanged,
+              ),
+            ),
+          ],
+        ),
+        if (childAge != null) ...[
+          SizedBox(height: m.s3),
+          _PediatricNote(method: method, ageYears: childAge!),
         ],
-      ),
+      ],
     );
   }
 }
@@ -471,32 +851,15 @@ class _PediatricNote extends StatelessWidget {
         Icons.info_outline,
       ),
     };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.violet.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(AppRadius.control),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: AppColors.violet),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-          ),
-        ],
-      ),
-    );
+    return _Note(text: text, icon: icon, tone: _Tone.accent);
   }
 }
 
 /// Activity input. Which ladder is shown depends on the method, because the
 /// American child equation takes a PA coefficient inside the formula while
 /// every other path multiplies a BMR by a PAL.
-class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({
+class _ActivitySection extends StatelessWidget {
+  const _ActivitySection({
     required this.usesChildActivity,
     required this.activity,
     required this.childActivity,
@@ -515,64 +878,50 @@ class _ActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (usesChildActivity) {
-      return _SectionCard(
-        title: 'مستوى النشاط (معامل PA)',
-        hint: 'معامل داخل معادلة EER، ويختلف بين الأولاد والبنات',
-        // RadioGroup, not per-tile groupValue/onChanged: those are
-        // deprecated as of Flutter 3.32.
-        child: RadioGroup<ChildActivity>(
-          groupValue: childActivity,
-          onChanged: (v) => onChildActivity(v ?? childActivity),
-          child: Column(
-            children: [
-              for (final level in ChildActivity.values)
-                RadioListTile<ChildActivity>(
-                  value: level,
-                  contentPadding: EdgeInsets.zero,
-                  title: Row(
-                    children: [
-                      Expanded(child: Text(level.labelAr)),
-                      Text(
-                        '×${level.coefficient(sex)}',
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: AppColors.blue),
-                      ),
-                    ],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(title: 'مستوى النشاط (معامل PA)'),
+          const _SectionIntro(
+            'معامل داخل معادلة EER، ويختلف بين الأولاد والبنات',
+          ),
+          RadioGroup<ChildActivity>(
+            groupValue: childActivity,
+            onChanged: (v) => onChildActivity(v ?? childActivity),
+            child: Panel(
+              children: [
+                for (final level in ChildActivity.values)
+                  RadioRow<ChildActivity>(
+                    value: level,
+                    label: level.labelAr,
+                    subtitle: '×${level.coefficient(sex)}',
                   ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'مستوى النشاط'),
+        RadioGroup<ActivityLevel>(
+          groupValue: activity,
+          onChanged: (v) => onActivity(v ?? activity),
+          child: Panel(
+            children: [
+              for (final level in ActivityLevel.values)
+                RadioRow<ActivityLevel>(
+                  value: level,
+                  label: level.labelAr,
+                  subtitle: '${level.descriptionAr} · ×${level.factor}',
                 ),
             ],
           ),
         ),
-      );
-    }
-
-    return _SectionCard(
-      title: 'مستوى النشاط',
-      child: RadioGroup<ActivityLevel>(
-        groupValue: activity,
-        onChanged: (v) => onActivity(v ?? activity),
-        child: Column(
-          children: [
-            for (final level in ActivityLevel.values)
-              RadioListTile<ActivityLevel>(
-                value: level,
-                contentPadding: EdgeInsets.zero,
-                title: Row(
-                  children: [
-                    Expanded(child: Text(level.labelAr)),
-                    Text(
-                      '×${level.factor}',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelMedium?.copyWith(color: AppColors.blue),
-                    ),
-                  ],
-                ),
-                subtitle: Text(level.descriptionAr),
-              ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }
@@ -580,8 +929,8 @@ class _ActivityCard extends StatelessWidget {
 /// Maintenance -> goal -> target. Shows the gap from maintenance and what
 /// that gap works out to per week, so a deficit is chosen with its
 /// consequence visible rather than as a bare number.
-class _TargetCard extends StatelessWidget {
-  const _TargetCard({
+class _TargetSection extends StatelessWidget {
+  const _TargetSection({
     required this.controller,
     required this.maintenance,
     required this.target,
@@ -601,154 +950,158 @@ class _TargetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final m = context.metrics;
     final delta = target - maintenance;
     final weekly = NutritionMath.weeklyWeightChangeKg(delta);
 
-    return _SectionCard(
-      title: 'السعرات المستهدفة',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'الماكروز تُوزَّع على هذا الرقم. سعرات الثبات '
-            '${maintenance.round()}.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final goal in CalorieGoal.values)
-                ActionChip(
-                  label: Text(
-                    goal.delta == 0
-                        ? goal.labelAr
-                        : '${goal.labelAr} (${goal.delta > 0 ? '+' : '−'}${goal.delta.abs()})',
-                  ),
-                  onPressed: () => onGoal(goal),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-            ],
-            onChanged: (_) => onTyped(),
-            decoration: InputDecoration(
-              labelText: 'السعرات المستهدفة',
-              suffixText: 'سعرة',
-              hintText: pinned ? null : '${maintenance.round()} (الثبات)',
-              helperText: pinned
-                  ? null
-                  : 'يتبع سعرات الثبات تلقائيًا حتى تُدخل رقمًا',
-              suffixIcon: pinned
-                  ? IconButton(
-                      tooltip: 'العودة لسعرات الثبات',
-                      icon: const Icon(Icons.restart_alt, size: 20),
-                      onPressed: onReset,
-                    )
-                  : null,
-            ),
-          ),
-          if (delta.abs() >= 1) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: (delta < 0 ? AppColors.blue : AppColors.warning)
-                    .withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(AppRadius.control),
+    // A goal reads as chosen while the target is exactly what it sets.
+    CalorieGoal? current;
+    for (final goal in CalorieGoal.values) {
+      if ((maintenance + goal.delta).round() == target.round()) current = goal;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'السعرات المستهدفة'),
+        _SectionIntro(
+          'الماكروز تُوزَّع على هذا الرقم. سعرات الثبات '
+          '${maintenance.round()}.',
+        ),
+        ChoiceChipRow<CalorieGoal?>(
+          options: [
+            for (final goal in CalorieGoal.values)
+              (
+                goal,
+                goal.delta == 0
+                    ? goal.labelAr
+                    : '${goal.labelAr} (${goal.delta > 0 ? '+' : '−'}${goal.delta.abs()})',
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    delta < 0 ? Icons.trending_down : Icons.trending_up,
-                    size: 18,
-                    color: delta < 0 ? AppColors.blue : AppColors.warning,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${delta < 0 ? 'عجز' : 'فائض'} ${delta.abs().round()} سعرة يوميًا '
-                      '≈ ${weekly.abs().toStringAsFixed(2)} كغ في الأسبوع (تقديري)',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
+          selected: current,
+          onChanged: (goal) => onGoal(goal!),
+        ),
+        SizedBox(height: m.s4),
+        NumberField(
+          label: 'السعرات اليومية',
+          controller: controller,
+          unit: 'سعرة',
+          min: 500,
+          max: 6000,
+          decimals: 0,
+          showOptional: false,
+          hint: pinned ? null : '${maintenance.round()} (الثبات)',
+          helper: pinned ? null : 'يتبع سعرات الثبات تلقائيًا حتى تُدخل رقمًا',
+          onChanged: (_) => onTyped(),
+        ),
+        if (pinned)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton.ghost(
+              label: 'العودة لسعرات الثبات',
+              icon: Icons.restart_alt,
+              onPressed: onReset,
+            ),
+          ),
+        if (delta.abs() >= 1) ...[
+          SizedBox(height: m.s2),
+          _Note(
+            tone: delta < 0 ? _Tone.accent : _Tone.warning,
+            icon: delta < 0 ? Icons.trending_down : Icons.trending_up,
+            text:
+                '${delta < 0 ? 'عجز' : 'فائض'} ${delta.abs().round()} سعرة يوميًا '
+                '≈ ${weekly.abs().toStringAsFixed(2)} كغ في الأسبوع (تقديري)',
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _MacroCard extends StatelessWidget {
-  const _MacroCard({
+class _MacroSection extends StatelessWidget {
+  const _MacroSection({
     required this.protein,
     required this.carb,
     required this.fat,
     required this.split,
+    required this.onChanged,
   });
 
   final TextEditingController protein;
   final TextEditingController carb;
   final TextEditingController fat;
   final MacroSplit split;
+  final ValueChanged<double?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      title: 'توزيع الماكروز (%)',
-      child: Column(
-        children: [
-          Row(
+    final p = context.palette;
+    final m = context.metrics;
+    final tone = split.isValid ? p.success : p.danger;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'توزيع الماكروز (%)'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, (c, label)) in [
+              (protein, 'بروتين'),
+              (carb, 'كارب'),
+              (fat, 'دهون'),
+            ].indexed) ...[
+              if (i > 0) SizedBox(width: m.s3),
+              Expanded(
+                child: NumberField(
+                  label: label,
+                  controller: c,
+                  unit: '٪',
+                  min: 0,
+                  max: 100,
+                  showOptional: false,
+                  onChanged: onChanged,
+                ),
+              ),
+            ],
+          ],
+        ),
+        SizedBox(height: m.s2),
+        Semantics(
+          liveRegion: true,
+          child: Row(
             children: [
-              Expanded(child: _pct(protein, 'بروتين')),
-              const SizedBox(width: 10),
-              Expanded(child: _pct(carb, 'كارب')),
-              const SizedBox(width: 10),
-              Expanded(child: _pct(fat, 'دهون')),
+              Icon(
+                split.isValid
+                    ? Icons.check_circle_outline
+                    : Icons.error_outline,
+                size: m.iconSmall,
+                color: tone,
+              ),
+              SizedBox(width: m.s1),
+              Expanded(
+                child: Text(
+                  split.isValid
+                      ? 'المجموع ١٠٠٪'
+                      : 'المجموع ${split.total.toStringAsFixed(0)}٪ — يجب أن يكون ١٠٠٪',
+                  style: context.text.labelMedium?.copyWith(color: tone),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              split.isValid
-                  ? 'المجموع ١٠٠٪ ✓'
-                  : 'المجموع ${split.total.toStringAsFixed(0)}٪ — يجب أن يكون ١٠٠٪',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: split.isValid ? AppColors.success : AppColors.danger,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
-
-  Widget _pct(TextEditingController c, String label) => TextFormField(
-    controller: c,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-    decoration: InputDecoration(labelText: label, suffixText: '٪'),
-  );
 }
 
 /// The three anchor groups, plus the fat level of milk and meat — which
 /// changes how many fat exchanges are left over.
-class _ExchangeInputCard extends StatelessWidget {
-  const _ExchangeInputCard({
+class _ExchangeInputSection extends StatelessWidget {
+  const _ExchangeInputSection({
     required this.milk,
     required this.vegetable,
     required this.fruit,
+    required this.onChanged,
     required this.milkFat,
     required this.meatFat,
     required this.onMilkFat,
@@ -764,6 +1117,7 @@ class _ExchangeInputCard extends StatelessWidget {
   final TextEditingController milk;
   final TextEditingController vegetable;
   final TextEditingController fruit;
+  final ValueChanged<double?> onChanged;
   final MilkFat milkFat;
   final MeatFat meatFat;
   final ValueChanged<MilkFat> onMilkFat;
@@ -786,147 +1140,111 @@ class _ExchangeInputCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      title: 'الحصص الغذائية — ما تحدده أنت',
-      hint: 'النشويات والبروتين والدهون تُحسب مما يتبقّى، بهذا الترتيب',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: _count(milk, ExchangeGroup.milk.labelAr)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _count(vegetable, ExchangeGroup.vegetable.labelAr),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: _count(fruit, ExchangeGroup.fruit.labelAr)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<MilkFat>(
-            initialValue: milkFat,
-            decoration: const InputDecoration(labelText: 'نوع الحليب'),
-            items: [
-              for (final v in MilkFat.values)
-                DropdownMenuItem(
-                  value: v,
-                  child: Text('${v.labelAr} — ${v.fatGrams.round()} غ دهن'),
-                ),
-            ],
-            onChanged: (v) => onMilkFat(v ?? milkFat),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<MeatFat>(
-            initialValue: meatFat,
-            decoration: const InputDecoration(labelText: 'نوع البروتين'),
-            items: [
-              for (final v in MeatFat.values)
-                DropdownMenuItem(
-                  value: v,
-                  child: Text('${v.labelAr} — ${v.fatGrams.round()} غ دهن'),
-                ),
-            ],
-            onChanged: (v) => onMeatFat(v ?? meatFat),
-          ),
-          const Divider(height: 26),
-          _portionControl(context),
-        ],
-      ),
-    );
-  }
-
-  /// Lets the dietitian work in their own portion unit instead of the
-  /// convention's default.
-  Widget _portionControl(BuildContext context) {
+    final m = context.metrics;
     final factor = effectiveGrams / starchListCarbGrams;
     final scaled = ExchangeSolver.starchFor(effectiveGrams);
+
+    int? preset;
+    for (final g in _presets) {
+      if ((effectiveGrams - g).abs() < 0.001 && overridden) preset = g;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'غرامات الكارب في حصة النشويات',
-          style: Theme.of(context).textTheme.titleSmall,
+        const SectionHeader(title: 'الحصص الغذائية — ما تحدده أنت'),
+        const _SectionIntro(
+          'النشويات والبروتين والدهون تُحسب مما يتبقّى، بهذا الترتيب',
         ),
-        const SizedBox(height: 4),
-        Text(
-          'اختياري. بلا إدخال تتبع الطريقة المختارة ($methodGrams غ).',
-          style: Theme.of(context).textTheme.bodySmall,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, (c, group)) in [
+              (milk, ExchangeGroup.milk),
+              (vegetable, ExchangeGroup.vegetable),
+              (fruit, ExchangeGroup.fruit),
+            ].indexed) ...[
+              if (i > 0) SizedBox(width: m.s3),
+              Expanded(
+                child: NumberField(
+                  label: group.labelAr,
+                  controller: c,
+                  unit: 'حصة',
+                  min: 0,
+                  max: 20,
+                  showOptional: false,
+                  onChanged: onChanged,
+                ),
+              ),
+            ],
+          ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: m.s4),
+        AppDropdown<MilkFat>(
+          label: 'نوع الحليب',
+          value: milkFat,
+          items: [
+            for (final v in MilkFat.values)
+              (v, '${v.labelAr} — ${v.fatGrams.round()} غ دهن'),
+          ],
+          onChanged: (v) => onMilkFat(v ?? milkFat),
+        ),
+        SizedBox(height: m.s4),
+        AppDropdown<MeatFat>(
+          label: 'نوع البروتين',
+          value: meatFat,
+          items: [
+            for (final v in MeatFat.values)
+              (v, '${v.labelAr} — ${v.fatGrams.round()} غ دهن'),
+          ],
+          onChanged: (v) => onMeatFat(v ?? meatFat),
+        ),
+        SizedBox(height: m.s6),
+        // Lets the dietitian work in their own portion unit instead of the
+        // convention's default.
+        NumberField(
+          label: 'غرامات الكارب في حصة النشويات',
+          controller: carbPortion,
+          unit: 'غ',
+          min: 1,
+          max: 60,
+          showOptional: false,
+          hint: '$methodGrams',
+          helper: 'اختياري. بلا إدخال تتبع الطريقة المختارة ($methodGrams غ).',
+          onChanged: onChanged,
+        ),
+        SizedBox(height: m.s2),
         Row(
           children: [
             Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final g in _presets)
-                    ChoiceChip(
-                      label: Text('$g غ'),
-                      selected:
-                          (effectiveGrams - g).abs() < 0.001 && overridden,
-                      onSelected: (_) => onPreset(g),
-                    ),
-                ],
+              child: ChoiceChipRow<int?>(
+                options: [for (final g in _presets) (g, '$g غ')],
+                selected: preset,
+                onChanged: (g) => onPreset(g!),
               ),
             ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 92,
-              child: TextFormField(
-                controller: carbPortion,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: '$methodGrams',
-                  suffixIcon: overridden
-                      ? IconButton(
-                          tooltip: 'العودة لافتراضي الطريقة',
-                          icon: const Icon(Icons.restart_alt, size: 18),
-                          onPressed: onClearPortion,
-                        )
-                      : null,
-                ),
+            if (overridden)
+              AppButton.ghost(
+                label: 'العودة لافتراضي الطريقة',
+                icon: Icons.restart_alt,
+                onPressed: onClearPortion,
               ),
-            ),
           ],
         ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: AppColors.aqua.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(AppRadius.control),
-          ),
-          child: Text(
-            'حصة النشويات = ×${CalcStep.n(factor, places: 3)} من حصة '
-            'القائمة المنشورة (١٥غ): كارب '
-            '${CalcStep.n(scaled.carbGrams, places: 1)} · بروتين '
-            '${CalcStep.n(scaled.proteinGrams, places: 1)} · دهون '
-            '${CalcStep.n(scaled.fatGrams, places: 1)} غ.\n'
-            'يخصّ النشويات والقراءة فقط — الحليب والخضار والفواكه تبقى على '
-            'قيمها المنشورة لأن عددها أنت تحدده.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+        SizedBox(height: m.s2),
+        _Note(
+          text:
+              'حصة النشويات = ×${CalcStep.n(factor, places: 3)} من حصة '
+              'القائمة المنشورة (١٥غ): كارب '
+              '${CalcStep.n(scaled.carbGrams, places: 1)} · بروتين '
+              '${CalcStep.n(scaled.proteinGrams, places: 1)} · دهون '
+              '${CalcStep.n(scaled.fatGrams, places: 1)} غ.\n'
+              'يخصّ النشويات والقراءة فقط — الحليب والخضار والفواكه تبقى على '
+              'قيمها المنشورة لأن عددها أنت تحدده.',
         ),
       ],
     );
   }
-
-  Widget _count(TextEditingController c, String label) => TextFormField(
-    controller: c,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-    decoration: InputDecoration(labelText: label, suffixText: 'حصة'),
-  );
 }
 
 class _EmptyResults extends StatelessWidget {
@@ -934,25 +1252,67 @@ class _EmptyResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.calculate_outlined,
-              size: 40,
-              color: AppColors.inkMuted,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'أدخل العمر والطول والوزن لعرض النتائج',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+    return const Panel(
+      children: [
+        StateMessage(
+          icon: Icons.calculate_outlined,
+          title: 'أدخل العمر والطول والوزن لعرض النتائج',
+          body: 'تظهر هنا الطاقة والماكروز والحصص اليومية، مع خطوات كل حساب.',
         ),
+      ],
+    );
+  }
+}
+
+/// A label, the line that qualifies it, and its value at the end.
+class _ValueRow extends StatelessWidget {
+  const _ValueRow({required this.label, required this.value, this.hint});
+
+  final String label;
+  final String value;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = this.hint;
+    return MergeSemantics(
+      child: AppListRow(
+        title: label,
+        subtitle: hint == null || hint.isEmpty ? null : hint,
+        titleStyle: context.text.bodyLarge,
+        trailing: Text(value, style: context.numbers.figure),
       ),
+    );
+  }
+}
+
+/// A steps panel sitting as the last row of a results panel.
+class _StepsRow extends StatelessWidget {
+  const _StepsRow({
+    required this.steps,
+    required this.expanded,
+    required this.onToggle,
+    this.title,
+  });
+
+  final List<CalcStep> steps;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = context.metrics;
+    return Padding(
+      padding: EdgeInsetsDirectional.symmetric(horizontal: m.s4),
+      child: title == null
+          ? CalcStepsPanel(steps: steps, expanded: expanded, onToggle: onToggle)
+          : CalcStepsPanel(
+              steps: steps,
+              expanded: expanded,
+              onToggle: onToggle,
+              title: title!,
+            ),
     );
   }
 }
@@ -962,9 +1322,7 @@ class _Results extends StatelessWidget {
     required this.results,
     required this.split,
     required this.activity,
-    required this.childActivity,
     required this.usesChildActivity,
-    required this.sex,
     required this.targetKcal,
     required this.exchanges,
     required this.macroSteps,
@@ -975,9 +1333,7 @@ class _Results extends StatelessWidget {
   final _Computed results;
   final MacroSplit split;
   final ActivityLevel activity;
-  final ChildActivity childActivity;
   final bool usesChildActivity;
-  final Sex sex;
   final double targetKcal;
   final ExchangeSolution? exchanges;
 
@@ -989,307 +1345,188 @@ class _Results extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final m = context.metrics;
     final estimate = results.estimate;
     final isAdjusted = (targetKcal - estimate.totalKcal).abs() >= 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            decoration: const BoxDecoration(gradient: AppColors.blueGradient),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Text(
-                  isAdjusted ? 'السعرات المستهدفة' : 'سعرات الثبات',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${targetKcal.round()}',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  'سعرة حرارية',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        _SectionCard(
-          title: 'النتائج',
-          child: Column(
-            children: [
-              _row(
-                context,
-                'مؤشر كتلة الجسم (BMI)',
-                results.bmi.toStringAsFixed(1),
-                results.isChild
-                    // WHO adult cut-offs do not apply to a growing child;
-                    // that needs age-and-sex percentiles, which this app
-                    // does not carry.
-                    ? 'للأطفال يُقرأ بمنحنيات النمو، لا بفئات البالغين'
-                    : results.band.labelAr,
-              ),
-              const Divider(height: 20),
-              if (isAdjusted) ...[
-                _row(
-                  context,
-                  'سعرات الثبات',
-                  '${estimate.totalKcal.round()}',
-                  'قبل العجز أو الفائض',
-                ),
-                const Divider(height: 20),
-              ],
-              if (estimate.restingKcal != null) ...[
-                _row(
-                  context,
-                  'الأيض الأساسي',
-                  '${estimate.restingKcal!.round()}',
-                  estimate.restingLabelAr ?? '',
-                ),
-                const Divider(height: 20),
-              ],
-              _row(
-                context,
-                'طريقة الحساب',
-                estimate.method.labelAr,
-                estimate.basisAr,
-              ),
-              if (!usesChildActivity) ...[
-                const Divider(height: 20),
-                _row(
-                  context,
-                  'عامل النشاط',
-                  '×${activity.factor}',
-                  activity.labelAr,
-                ),
-              ],
-              const Divider(height: 20),
-              CalcStepsPanel(
-                steps: [results.bmiStep, ...estimate.steps],
-                expanded: openPanels.contains('energy'),
-                onToggle: () => onTogglePanel('energy'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _ComparisonCard(chosen: estimate, other: results.comparison),
-        const SizedBox(height: 12),
-        _SectionCard(
-          title: 'الماكروز اليومية',
-          child: split.isValid
-              ? Column(
+        Panel(
+          children: [
+            Padding(
+              padding: EdgeInsetsDirectional.all(m.s4),
+              child: MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _macro(
-                      context,
-                      'بروتين',
-                      split.proteinPercent,
-                      split.proteinGrams(targetKcal),
-                      AppColors.blue,
+                    Text(
+                      isAdjusted ? 'السعرات المستهدفة' : 'سعرات الثبات',
+                      style: context.text.titleSmall,
                     ),
-                    const SizedBox(height: 10),
-                    _macro(
-                      context,
-                      'كربوهيدرات',
-                      split.carbPercent,
-                      split.carbGrams(targetKcal),
-                      AppColors.aqua,
-                    ),
-                    const SizedBox(height: 10),
-                    _macro(
-                      context,
-                      'دهون',
-                      split.fatPercent,
-                      split.fatGrams(targetKcal),
-                      AppColors.violet,
-                    ),
-                    const Divider(height: 20),
-                    CalcStepsPanel(
-                      steps: macroSteps,
-                      expanded: openPanels.contains('macros'),
-                      onToggle: () => onTogglePanel('macros'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '${targetKcal.round()}',
+                          style: context.numbers.figureLarge,
+                        ),
+                        SizedBox(width: m.s2),
+                        Text(
+                          'سعرة حرارية',
+                          style: context.text.bodyMedium?.copyWith(
+                            color: p.inkMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                )
-              : Text(
-                  'صحّح النسب ليصبح مجموعها ١٠٠٪',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: AppColors.danger),
                 ),
+              ),
+            ),
+            _ValueRow(
+              label: 'مؤشر كتلة الجسم (BMI)',
+              value: results.bmi.toStringAsFixed(1),
+              hint: results.isChild
+                  // WHO adult cut-offs do not apply to a growing child;
+                  // that needs age-and-sex percentiles, which this app
+                  // does not carry.
+                  ? 'للأطفال يُقرأ بمنحنيات النمو، لا بفئات البالغين'
+                  : results.band.labelAr,
+            ),
+            if (isAdjusted)
+              _ValueRow(
+                label: 'سعرات الثبات',
+                value: '${estimate.totalKcal.round()}',
+                hint: 'قبل العجز أو الفائض',
+              ),
+            if (estimate.restingKcal != null)
+              _ValueRow(
+                label: 'الأيض الأساسي',
+                value: '${estimate.restingKcal!.round()}',
+                hint: estimate.restingLabelAr,
+              ),
+            _ValueRow(
+              label: 'طريقة الحساب',
+              value: estimate.method.labelAr,
+              hint: estimate.basisAr,
+            ),
+            if (!usesChildActivity)
+              _ValueRow(
+                label: 'عامل النشاط',
+                value: '×${activity.factor}',
+                hint: activity.labelAr,
+              ),
+            _StepsRow(
+              steps: [results.bmiStep, ...estimate.steps],
+              expanded: openPanels.contains('energy'),
+              onToggle: () => onTogglePanel('energy'),
+            ),
+          ],
         ),
-        if (exchanges != null) ...[
-          const SizedBox(height: 12),
-          _ExchangeResultCard(
+        _Comparison(chosen: estimate, other: results.comparison),
+        const SectionHeader(title: 'الماكروز اليومية'),
+        if (split.isValid)
+          Panel(
+            children: [
+              for (final (label, percent, grams) in [
+                (
+                  'بروتين',
+                  split.proteinPercent,
+                  split.proteinGrams(targetKcal),
+                ),
+                ('كربوهيدرات', split.carbPercent, split.carbGrams(targetKcal)),
+                ('دهون', split.fatPercent, split.fatGrams(targetKcal)),
+              ])
+                _ValueRow(
+                  label: label,
+                  hint: '${percent.toStringAsFixed(0)}٪ من السعرات',
+                  value: '${grams.round()} غ',
+                ),
+              _StepsRow(
+                steps: macroSteps,
+                expanded: openPanels.contains('macros'),
+                onToggle: () => onTogglePanel('macros'),
+              ),
+            ],
+          )
+        else
+          const _Note(
+            tone: _Tone.danger,
+            icon: Icons.error_outline,
+            text: 'صحّح النسب ليصبح مجموعها ١٠٠٪',
+          ),
+        if (exchanges != null)
+          _ExchangeResults(
             solution: exchanges!,
             expanded: openPanels.contains('exchanges'),
             onToggle: () => onTogglePanel('exchanges'),
           ),
-        ],
       ],
     );
   }
-
-  Widget _row(BuildContext context, String label, String value, String hint) =>
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: Theme.of(context).textTheme.bodyMedium),
-                Text(hint, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          Text(
-            value,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(color: AppColors.navy),
-          ),
-        ],
-      );
-
-  Widget _macro(
-    BuildContext context,
-    String label,
-    double percent,
-    double grams,
-    Color color,
-  ) => Row(
-    children: [
-      Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-      const SizedBox(width: 10),
-      Expanded(child: Text(label)),
-      Text(
-        '${percent.toStringAsFixed(0)}٪',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      const SizedBox(width: 12),
-      Text(
-        '${grams.round()} غ',
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(color: AppColors.navy),
-      ),
-    ],
-  );
 }
 
 /// What the other convention would have said. Supporting both methods is
 /// only useful if the dietitian can see the size of the disagreement.
-class _ComparisonCard extends StatelessWidget {
-  const _ComparisonCard({required this.chosen, required this.other});
+class _Comparison extends StatelessWidget {
+  const _Comparison({required this.chosen, required this.other});
 
   final EnergyEstimate chosen;
   final EnergyEstimate other;
 
   @override
   Widget build(BuildContext context) {
+    final m = context.metrics;
     final delta = other.totalKcal - chosen.totalKcal;
     final agrees = delta.abs() < 25;
 
-    return _SectionCard(
-      title: 'مقارنة الطريقتين',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _line(context, chosen, selected: true),
-          const SizedBox(height: 8),
-          _line(context, other, selected: false),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: (agrees ? AppColors.success : AppColors.warning)
-                  .withValues(alpha: 0.09),
-              borderRadius: BorderRadius.circular(AppRadius.control),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  agrees ? Icons.check_circle_outline : Icons.compare_arrows,
-                  size: 18,
-                  color: agrees ? AppColors.success : AppColors.warning,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    agrees
-                        ? 'الطريقتان متقاربتان (فرق ${delta.abs().round()} سعرة) '
-                              '— الاختيار لا يغيّر الخطة عمليًا'
-                        : 'فرق ${delta.abs().round()} سعرة بين الطريقتين '
-                              '— اختر ما تعمل به عادةً',
-                    style: Theme.of(context).textTheme.bodySmall,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'مقارنة الطريقتين'),
+        Panel(
+          children: [
+            for (final (e, selected) in [(chosen, true), (other, false)])
+              MergeSemantics(
+                child: AppListRow(
+                  title: e.method.labelAr,
+                  subtitle: e.basisAr,
+                  selected: selected,
+                  titleStyle: selected
+                      ? context.text.titleMedium
+                      : context.text.bodyLarge,
+                  trailing: Text(
+                    '${e.totalKcal.round()}',
+                    style: context.numbers.figure.copyWith(
+                      color: selected ? null : context.palette.inkMuted,
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _line(
-    BuildContext context,
-    EnergyEstimate e, {
-    required bool selected,
-  }) => Row(
-    children: [
-      Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-        size: 16,
-        color: selected ? AppColors.blue : AppColors.inkMuted,
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              e.method.labelAr,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
               ),
-            ),
-            Text(e.basisAr, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
-      ),
-      Text(
-        '${e.totalKcal.round()}',
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: selected ? AppColors.navy : AppColors.inkMuted,
+        SizedBox(height: m.s2),
+        _Note(
+          tone: agrees ? _Tone.success : _Tone.warning,
+          icon: agrees ? Icons.check_circle_outline : Icons.compare_arrows,
+          text: agrees
+              ? 'الطريقتان متقاربتان (فرق ${delta.abs().round()} سعرة) '
+                    '— الاختيار لا يغيّر الخطة عمليًا'
+              : 'فرق ${delta.abs().round()} سعرة بين الطريقتين '
+                    '— اختر ما تعمل به عادةً',
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 /// The solved exchange prescription: the counts, and honestly how far the
 /// rounded counts land from the macro target.
-class _ExchangeResultCard extends StatelessWidget {
-  const _ExchangeResultCard({
+class _ExchangeResults extends StatelessWidget {
+  const _ExchangeResults({
     required this.solution,
     required this.expanded,
     required this.onToggle,
@@ -1299,40 +1536,77 @@ class _ExchangeResultCard extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggle;
 
+  static String _signed(double v) {
+    final r = v.round();
+    if (r == 0) return '±0';
+    return r > 0 ? '+$r' : '$r';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      title: 'الحصص اليومية',
-      hint:
+    final m = context.metrics;
+    final d = solution.delta;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'الحصص اليومية'),
+        _SectionIntro(
           'الكارب = ${solution.carbPortions.toStringAsFixed(1)} حصة '
           '(${CalcStep.n(solution.carbPortionGrams)} غ للحصة)'
           '${solution.usesCustomPortion ? ' — وحدة مخصّصة' : ''}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final group in ExchangeGroup.values) ...[
-            _exchangeRow(context, group),
-            if (group != ExchangeGroup.values.last) const Divider(height: 16),
+        ),
+        Panel(
+          children: [
+            for (final group in ExchangeGroup.values)
+              _ExchangeRow(solution: solution, group: group),
+            _StepsRow(
+              steps: solution.steps,
+              expanded: expanded,
+              onToggle: onToggle,
+              title: 'كيف تم توزيع الحصص؟',
+            ),
           ],
-          const SizedBox(height: 12),
-          _deltaBox(context),
-          if (solution.overshot.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _overshootBox(context),
-          ],
-          const Divider(height: 22),
-          CalcStepsPanel(
-            steps: solution.steps,
-            expanded: expanded,
-            onToggle: onToggle,
-            title: 'كيف تم توزيع الحصص؟',
+        ),
+        SizedBox(height: m.s2),
+        _Note(
+          title: 'ما تحققه هذه الحصص فعليًا',
+          text:
+              'كارب ${solution.achieved.carb.round()} غ (${_signed(d.carb)}) · '
+              'بروتين ${solution.achieved.protein.round()} غ (${_signed(d.protein)}) · '
+              'دهون ${solution.achieved.fat.round()} غ (${_signed(d.fat)})\n'
+              'تقريب الحصص لأنصاف لا يصيب الهدف بالضبط — هذا هو الفرق الحقيقي.',
+        ),
+        if (solution.overshot.isNotEmpty) ...[
+          SizedBox(height: m.s2),
+          _Note(
+            tone: _Tone.danger,
+            icon: Icons.warning_amber_outlined,
+            text:
+                'الحصص المحددة استهلكت الهدف قبل '
+                '${solution.overshot.map((g) => g.labelAr).join(' و')} — '
+                'قلّل الحليب أو الخضار أو الفواكه، أو ارفع السعرات.',
           ),
         ],
-      ),
+      ],
     );
   }
+}
 
-  Widget _exchangeRow(BuildContext context, ExchangeGroup group) {
+/// One exchange group: whether the dietitian set it or it was solved, what
+/// one portion carries, and how many portions a day.
+class _ExchangeRow extends StatelessWidget {
+  const _ExchangeRow({required this.solution, required this.group});
+
+  final ExchangeSolution solution;
+  final ExchangeGroup group;
+
+  static String _fmt(double v) =>
+      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final m = context.metrics;
     final value = ExchangeSolver.valueOf(
       group,
       milkFat: solution.milkFat,
@@ -1340,113 +1614,41 @@ class _ExchangeResultCard extends StatelessWidget {
       carbPortionGrams: solution.carbPortionGrams,
     );
     final count = solution.countOf(group);
+    final anchor = group.isAnchor;
 
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: (group.isAnchor ? AppColors.aqua : AppColors.blue)
-                .withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(4),
+    return MergeSemantics(
+      child: AppListRow(
+        title: group.labelAr,
+        titleStyle: context.text.bodyLarge,
+        subtitle:
+            'كارب ${CalcStep.n(value.carbGrams, places: 1)} · بروتين '
+            '${CalcStep.n(value.proteinGrams, places: 1)} · دهون '
+            '${CalcStep.n(value.fatGrams, places: 1)} غ',
+        leading: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: anchor ? p.accentWeak : p.sunken,
+            shape: m.pill,
           ),
-          child: Text(
-            group.isAnchor ? 'محدَّد' : 'محسوب',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: group.isAnchor ? AppColors.aqua : AppColors.blue,
+          child: Padding(
+            padding: EdgeInsetsDirectional.symmetric(
+              horizontal: m.s2,
+              vertical: m.s1 / 2,
+            ),
+            child: Text(
+              anchor ? 'محدَّد' : 'محسوب',
+              style: context.text.labelSmall?.copyWith(
+                color: anchor ? p.accent : p.inkMuted,
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(group.labelAr),
-              Text(
-                'كارب ${CalcStep.n(value.carbGrams, places: 1)} · بروتين '
-                '${CalcStep.n(value.proteinGrams, places: 1)} · دهون '
-                '${CalcStep.n(value.fatGrams, places: 1)} غ',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        Text(
+        trailing: Text(
           _fmt(count),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: count == 0 ? AppColors.inkMuted : AppColors.navy,
+          style: context.numbers.figure.copyWith(
+            color: count == 0 ? p.inkMuted : null,
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _deltaBox(BuildContext context) {
-    final d = solution.delta;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.inkMuted.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(AppRadius.control),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'ما تحققه هذه الحصص فعليًا',
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'كارب ${solution.achieved.carb.round()} غ (${_signed(d.carb)}) · '
-            'بروتين ${solution.achieved.protein.round()} غ (${_signed(d.protein)}) · '
-            'دهون ${solution.achieved.fat.round()} غ (${_signed(d.fat)})',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'تقريب الحصص لأنصاف لا يصيب الهدف بالضبط — هذا هو الفرق الحقيقي.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
       ),
     );
-  }
-
-  Widget _overshootBox(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    decoration: BoxDecoration(
-      color: AppColors.danger.withValues(alpha: 0.09),
-      borderRadius: BorderRadius.circular(AppRadius.control),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.warning_amber_rounded,
-          size: 18,
-          color: AppColors.danger,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'الحصص المحددة استهلكت الهدف قبل '
-            '${solution.overshot.map((g) => g.labelAr).join(' و')} — '
-            'قلّل الحليب أو الخضار أو الفواكه، أو ارفع السعرات.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      ],
-    ),
-  );
-
-  static String _fmt(double v) =>
-      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
-
-  static String _signed(double v) {
-    final r = v.round();
-    if (r == 0) return '±0';
-    return r > 0 ? '+$r' : '$r';
   }
 }

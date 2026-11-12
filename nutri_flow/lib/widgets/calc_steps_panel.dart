@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calc_step.dart';
-import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
 
 /// Collapsed-by-default panel showing the arithmetic behind a result.
 ///
@@ -22,61 +22,80 @@ class CalcStepsPanel extends StatelessWidget {
   final VoidCallback onToggle;
   final String title;
 
+  /// "خطوة واحدة", "خطوتان", "5 خطوات", "12 خطوة".
+  static String _count(int n) => switch (n) {
+    1 => 'خطوة واحدة',
+    2 => 'خطوتان',
+    >= 3 && <= 10 => '$n خطوات',
+    _ => '$n خطوة',
+  };
+
   @override
   Widget build(BuildContext context) {
     if (steps.isEmpty) return const SizedBox.shrink();
+    final p = context.palette;
+    final m = context.metrics;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: onToggle,
-          borderRadius: BorderRadius.circular(AppRadius.control),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                Icon(
-                  expanded ? Icons.unfold_less : Icons.unfold_more,
-                  size: 18,
-                  color: AppColors.blue,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    expanded ? 'إخفاء التفاصيل' : title,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.blue,
-                      fontWeight: FontWeight.w700,
+        Semantics(
+          button: true,
+          expanded: expanded,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: m.controlRadius,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: m.hitTarget),
+              child: Row(
+                children: [
+                  Icon(
+                    expanded ? Icons.unfold_less : Icons.unfold_more,
+                    size: m.iconMedium,
+                    color: p.accent,
+                  ),
+                  SizedBox(width: m.s2),
+                  Expanded(
+                    child: Text(
+                      expanded ? 'إخفاء التفاصيل' : title,
+                      style: context.text.labelMedium?.copyWith(
+                        color: p.accent,
+                      ),
                     ),
                   ),
-                ),
-                if (!expanded)
-                  Text(
-                    '${steps.length} خطوة',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-              ],
+                  if (!expanded)
+                    Text(_count(steps.length), style: context.text.bodySmall),
+                ],
+              ),
             ),
           ),
         ),
         if (expanded)
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(AppRadius.control),
-              border: Border.all(color: AppColors.outline),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < steps.length; i++) ...[
-                  _StepRow(index: i + 1, step: steps[i]),
-                  if (i != steps.length - 1) const Divider(height: 18),
-                ],
-              ],
+          Padding(
+            padding: EdgeInsetsDirectional.only(bottom: m.s3),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.sunken,
+                borderRadius: m.controlRadius,
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.all(m.s3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < steps.length; i++) ...[
+                      if (i > 0)
+                        Padding(
+                          padding: EdgeInsetsDirectional.symmetric(
+                            vertical: m.s2,
+                          ),
+                          child: const Divider(height: 1),
+                        ),
+                      _StepRow(index: i + 1, step: steps[i]),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
       ],
@@ -92,107 +111,80 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
+    final m = context.metrics;
+    final maths = context.text.bodyMedium?.copyWith(
+      fontFeatures: context.numbers.figure.fontFeatures,
+    );
+    final muted = context.text.bodyMedium?.copyWith(color: p.inkMuted);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 20,
-          height: 20,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.blue.withValues(alpha: 0.11),
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            '$index',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: AppColors.blue,
-              fontWeight: FontWeight.w800,
+        SizedBox.square(
+          dimension: m.iconMedium + m.s1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.accentWeak,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                '$index',
+                style: context.text.labelSmall?.copyWith(color: p.accent),
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: m.s3),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                step.label,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 3),
+              Text(step.label, style: context.text.labelMedium),
+              SizedBox(height: m.s1),
               // The arithmetic reads left-to-right even in an RTL layout,
               // because it is maths, not Arabic prose.
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(
-                          text: step.expression,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        TextSpan(
-                          text: '  =  ',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
+                        TextSpan(text: step.expression, style: maths),
+                        TextSpan(text: '  =  ', style: muted),
                         TextSpan(
                           text: step.result,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
-                          ),
+                          style: maths?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         if (step.unit != null)
-                          TextSpan(
-                            text: ' ${step.unit}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.inkMuted,
-                            ),
-                          ),
+                          TextSpan(text: ' ${step.unit}', style: muted),
                       ],
                     ),
                   ),
                 ),
               ),
               if (step.note != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  step.note!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.inkMuted,
-                  ),
-                ),
+                SizedBox(height: m.s1),
+                Text(step.note!, style: muted),
               ],
               if (step.source != null) ...[
-                const SizedBox(height: 3),
+                SizedBox(height: m.s1),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.menu_book_outlined,
-                      size: 12,
-                      color: AppColors.inkMuted,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        step.source!,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.inkMuted,
-                        ),
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(top: m.s1 / 2),
+                      child: Icon(
+                        Icons.menu_book_outlined,
+                        size: m.iconSmall,
+                        color: p.inkMuted,
                       ),
+                    ),
+                    SizedBox(width: m.s1),
+                    Expanded(
+                      child: Text(step.source!, style: context.text.bodySmall),
                     ),
                   ],
                 ),

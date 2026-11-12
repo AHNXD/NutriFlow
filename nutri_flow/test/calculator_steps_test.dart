@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/screens/calculator/calculator_screen.dart';
 import 'package:nutri_flow/theme/app_theme.dart';
+import 'package:nutri_flow/ui/fields.dart';
 
 /// The working has to be *hidden by default and reachable on demand* — a
 /// dietitian should be able to check a number without the screen drowning
@@ -33,9 +34,9 @@ void main() {
 
   /// Fills age/height/weight so the results column renders at all.
   Future<void> enterBody(WidgetTester tester) async {
-    await tester.enterText(find.widgetWithText(TextFormField, 'العمر'), '35');
-    await tester.enterText(find.widgetWithText(TextFormField, 'الطول'), '175');
-    await tester.enterText(find.widgetWithText(TextFormField, 'الوزن'), '80');
+    await tester.enterText(find.widgetWithText(NumberField, 'العمر'), '35');
+    await tester.enterText(find.widgetWithText(NumberField, 'الطول'), '175');
+    await tester.enterText(find.widgetWithText(NumberField, 'الوزن'), '80');
     await tester.pumpAndSettle();
   }
 

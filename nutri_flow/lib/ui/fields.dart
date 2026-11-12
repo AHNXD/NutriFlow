@@ -389,6 +389,7 @@ class NumberField extends StatefulWidget {
     this.onSubmitted,
     this.focusNode,
     this.enabled = true,
+    this.showOptional = true,
   });
 
   final String label;
@@ -412,6 +413,10 @@ class NumberField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
   final bool enabled;
+
+  /// Mark a non-required field "(اختياري)". Off for fields that always
+  /// hold a value (a default the user edits), where the marker misleads.
+  final bool showOptional;
 
   @override
   State<NumberField> createState() => _NumberFieldState();
@@ -465,6 +470,7 @@ class _NumberFieldState extends State<NumberField> {
       focusNode: widget.focusNode,
       enabled: widget.enabled,
       required: widget.required,
+      showOptional: widget.showOptional,
       helper: widget.helper,
       hint: widget.hint,
       suffixText: step == null ? widget.unit : null,
