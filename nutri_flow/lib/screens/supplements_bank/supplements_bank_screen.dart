@@ -4,121 +4,177 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/supplement.dart';
 import '../../providers/drink_supplement_providers.dart';
-import '../../widgets/async_value_view.dart';
-import '../../widgets/layout.dart';
-import '../../widgets/confirm_delete_dialog.dart';
-import '../../widgets/empty_state.dart';
+import '../../theme/tokens.dart';
+import '../../ui/arabic_text.dart';
+import '../../ui/buttons.dart';
+import '../../ui/dialogs.dart';
+import '../../ui/fields.dart';
+import '../../ui/form_surfaces.dart';
+import '../../ui/page.dart';
+import '../../ui/panel.dart';
+import '../../ui/states.dart';
+import '../../ui/ui_strings.dart';
 
-class SupplementsBankScreen extends ConsumerWidget {
+/// The supplements bank: supplements a plan can prescribe, each with the
+/// dose and timing a plan starts from. Searchable by name.
+/// Page pattern: List / Index; the editor is a sheet (four short fields).
+class SupplementsBankScreen extends ConsumerStatefulWidget {
   const SupplementsBankScreen({super.key});
 
-  Future<void> _openEditor(
-    BuildContext context,
-    WidgetRef ref, {
-    Supplement? existing,
-  }) async {
-    final result = await showDialog<Supplement>(
-      context: context,
-      builder: (context) => _SupplementEditorDialog(existing: existing),
-    );
-    if (result == null) return;
-    final notifier = ref.read(supplementListProvider.notifier);
-    if (existing == null) {
-      await notifier.create(result);
-    } else {
-      await notifier.updateSupplement(result);
-    }
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final supplements = ref.watch(supplementListProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('بنك المكملات الغذائية')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('مكمّل جديد'),
-      ),
-      body: PageBody(
-        padding: EdgeInsets.zero,
-        child: AsyncValueView<Supplement>(
-          value: supplements,
-          onRetry: () => ref.read(supplementListProvider.notifier).refresh(),
-          emptyBuilder: (context) => const EmptyState(
-            icon: Icons.medication_outlined,
-            title: 'لا توجد مكملات غذائية بعد',
-          ),
-          data: (context, list) => ListView.separated(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 6),
-            itemBuilder: (context, i) {
-              final s = list[i];
-              final subtitleParts = [
-                if (s.defaultDose != null && s.defaultDose!.isNotEmpty)
-                  'الجرعة: ${s.defaultDose}',
-                if (s.defaultTiming != null && s.defaultTiming!.isNotEmpty)
-                  'التوقيت: ${s.defaultTiming}',
-              ];
-              return Card(
-                child: ListTile(
-                  title: Text(s.name),
-                  subtitle: subtitleParts.isEmpty
-                      ? null
-                      : Text(subtitleParts.join(' • ')),
-                  onTap: () => _openEditor(context, ref, existing: s),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () async {
-                      if (await confirmDelete(
-                        context,
-                        title: 'حذف "${s.name}"؟',
-                      )) {
-                        await ref
-                            .read(supplementListProvider.notifier)
-                            .delete(s.id);
-                      }
-                    },
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
+  ConsumerState<SupplementsBankScreen> createState() =>
+      _SupplementsBankScreenState();
 }
 
-class _SupplementEditorDialog extends StatefulWidget {
-  const _SupplementEditorDialog({this.existing});
-  final Supplement? existing;
-
-  @override
-  State<_SupplementEditorDialog> createState() =>
-      _SupplementEditorDialogState();
-}
-
-class _SupplementEditorDialogState extends State<_SupplementEditorDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name;
-  late final TextEditingController _dose;
-  late final TextEditingController _timing;
-  late final TextEditingController _notes;
-
-  @override
-  void initState() {
-    super.initState();
-    final s = widget.existing;
-    _name = TextEditingController(text: s?.name ?? '');
-    _dose = TextEditingController(text: s?.defaultDose ?? '');
-    _timing = TextEditingController(text: s?.defaultTiming ?? '');
-    _notes = TextEditingController(text: s?.defaultNotes ?? '');
-  }
+class _SupplementsBankScreenState extends ConsumerState<SupplementsBankScreen> {
+  final _search = TextEditingController();
 
   @override
   void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open({Supplement? existing}) async {
+    final saved = await showEditorSheet<Supplement>(
+      context,
+      builder: (_) => _SupplementSheet(existing: existing),
+    );
+    if (saved == null || !mounted) return;
+    showFeedback(
+      context,
+      existing == null ? 'أُضيف ${saved.name}.' : 'حُفظ ${saved.name}.',
+    );
+  }
+
+  Future<void> _delete(Supplement s) async {
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'حذف مكمّل «${s.name}»؟',
+      body:
+          'تبقى جرعته في الخطط التي يظهر فيها لكن بلا اسم. لا يمكن التراجع عن هذا الإجراء.',
+      confirmLabel: 'حذف المكمّل',
+    );
+    if (!confirmed || !mounted) return;
+    await runWithFeedback(
+      context,
+      () => ref.read(supplementListProvider.notifier).delete(s.id),
+      success: 'حُذف مكمّل ${s.name}.',
+      failure: UiStrings.deleteFailed,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final supplements = ref.watch(supplementListProvider);
+    final m = context.metrics;
+    return AppPage(
+      onRefresh: () => ref.read(supplementListProvider.notifier).refresh(),
+      header: PageHeader(
+        title: 'المكملات الغذائية',
+        subtitle: 'الجرعات والتوقيت الافتراضي',
+        actions: [
+          AppButton(label: 'مكمّل جديد', icon: Icons.add, onPressed: _open),
+        ],
+      ),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(bottom: m.s4),
+            child: SearchField(
+              controller: _search,
+              semanticLabel: 'بحث في المكملات بالاسم',
+              hint: 'ابحث باسم المكمّل',
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+        ),
+        AsyncSliverPanel<Supplement>(
+          value: supplements,
+          query: _search.text,
+          filter: (all) => [
+            for (final s in all)
+              if (ArabicText.matches(s.name, _search.text)) s,
+          ],
+          onClearQuery: () => setState(_search.clear),
+          onRetry: () => ref.read(supplementListProvider.notifier).refresh(),
+          skeletonLeading: false,
+          empty: StateMessage(
+            icon: Icons.medication_outlined,
+            title: 'لا مكملات غذائية بعد',
+            body:
+                'يُحفظ كل مكمّل هنا مرة واحدة بجرعته وتوقيته المعتادين، ثم يُضاف إلى الخطط ويُعدَّل لكل حالة.',
+            action: AppButton.secondary(
+              label: 'إضافة أول مكمّل',
+              icon: Icons.add,
+              onPressed: _open,
+            ),
+          ),
+          itemBuilder: (context, s) => AppListRow(
+            key: ValueKey(s.id),
+            title: s.name,
+            subtitle: _meta(s),
+            showChevron: false,
+            onTap: () => _open(existing: s),
+            menu: RowMenu(
+              tooltip: 'خيارات مكمّل ${s.name}',
+              items: [
+                RowMenuItem(
+                  label: 'تعديل المكمّل',
+                  icon: Icons.edit_outlined,
+                  onSelected: () => _open(existing: s),
+                ),
+                RowMenuItem(
+                  label: 'حذف المكمّل',
+                  icon: Icons.delete_outline,
+                  destructive: true,
+                  onSelected: () => _delete(s),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The defaults a plan starts from: "1000 وحدة · بعد الفطور".
+  String? _meta(Supplement s) {
+    final parts = [
+      for (final v in [s.defaultDose, s.defaultTiming])
+        if (v != null && v.trim().isNotEmpty) v.trim(),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+}
+
+/// Adds a supplement to the bank, or edits one. Saves before closing, so a
+/// failed save keeps what was typed; closes with the saved supplement.
+class _SupplementSheet extends ConsumerStatefulWidget {
+  const _SupplementSheet({this.existing});
+
+  final Supplement? existing;
+
+  @override
+  ConsumerState<_SupplementSheet> createState() => _SupplementSheetState();
+}
+
+class _SupplementSheetState extends ConsumerState<_SupplementSheet> {
+  final _form = AppFormController();
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _dose = TextEditingController(
+    text: widget.existing?.defaultDose ?? '',
+  );
+  late final _timing = TextEditingController(
+    text: widget.existing?.defaultTiming ?? '',
+  );
+  late final _notes = TextEditingController(
+    text: widget.existing?.defaultNotes ?? '',
+  );
+
+  @override
+  void dispose() {
+    _form.dispose();
     _name.dispose();
     _dose.dispose();
     _timing.dispose();
@@ -126,76 +182,63 @@ class _SupplementEditorDialogState extends State<_SupplementEditorDialog> {
     super.dispose();
   }
 
+  String? _clean(TextEditingController c) =>
+      c.text.trim().isEmpty ? null : c.text.trim();
+
+  Future<Object?> _save() async {
+    final notifier = ref.read(supplementListProvider.notifier);
+    final value = Supplement(
+      id: widget.existing?.id ?? const Uuid().v4(),
+      name: _name.text.trim(),
+      defaultDose: _clean(_dose),
+      defaultTiming: _clean(_timing),
+      defaultNotes: _clean(_notes),
+    );
+    final ok = await runWithFeedback(
+      context,
+      () => widget.existing == null
+          ? notifier.create(value)
+          : notifier.updateSupplement(value),
+    );
+    return ok ? value : null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.existing == null ? 'مكمّل جديد' : 'تعديل المكمّل'),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _name,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'الاسم'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _dose,
-                decoration: const InputDecoration(
-                  labelText: 'الجرعة الافتراضية',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _timing,
-                decoration: const InputDecoration(
-                  labelText: 'التوقيت الافتراضي',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _notes,
-                decoration: const InputDecoration(
-                  labelText: 'ملاحظات افتراضية',
-                ),
-                minLines: 1,
-                maxLines: 3,
-              ),
-            ],
-          ),
+    final editing = widget.existing != null;
+    return EditorSheet(
+      title: editing ? 'تعديل المكمّل' : 'مكمّل جديد',
+      submitLabel: editing ? 'حفظ المكمّل' : 'إضافة المكمّل',
+      controller: _form,
+      onSubmit: _save,
+      children: [
+        AppTextField(
+          label: 'اسم المكمّل',
+          controller: _name,
+          required: true,
+          hint: 'مثال: فيتامين د',
+          textInputAction: TextInputAction.next,
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('إلغاء'),
+        AppTextField(
+          label: 'الجرعة الافتراضية',
+          controller: _dose,
+          hint: 'مثال: 1000 وحدة',
+          textInputAction: TextInputAction.next,
         ),
-        FilledButton(
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
-            Navigator.pop(
-              context,
-              Supplement(
-                id: widget.existing?.id ?? const Uuid().v4(),
-                name: _name.text.trim(),
-                defaultDose: _dose.text.trim().isEmpty
-                    ? null
-                    : _dose.text.trim(),
-                defaultTiming: _timing.text.trim().isEmpty
-                    ? null
-                    : _timing.text.trim(),
-                defaultNotes: _notes.text.trim().isEmpty
-                    ? null
-                    : _notes.text.trim(),
-              ),
-            );
-          },
-          child: const Text('حفظ'),
+        AppTextField(
+          label: 'التوقيت الافتراضي',
+          controller: _timing,
+          hint: 'مثال: بعد الفطور',
+          textInputAction: TextInputAction.next,
+        ),
+        AppTextField(
+          label: 'ملاحظات',
+          controller: _notes,
+          helper: 'تُنسخ مع الجرعة والتوقيت عند إضافته إلى خطة.',
+          minLines: 2,
+          maxLines: 3,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
         ),
       ],
     );
