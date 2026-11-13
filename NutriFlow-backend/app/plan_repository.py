@@ -96,11 +96,24 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
     except db.SupabaseRestError:
         profile = {}
 
+    # The plan's patient record (migration 20261114110000). Optional: a plan
+    # may have none, and a deployment predating the table degrades to the
+    # name on the plan, never to a failed export.
+    patient = None
+    if plan.get("patient_id"):
+        try:
+            patient = await db.select_one(
+                "patients", {"id": f"eq.{plan['patient_id']}", "select": "*"}
+            )
+        except db.SupabaseRestError:
+            patient = None
+
     # `plans.theme` (palette) and `plans.pdf_layout` (design) ride along in
     # the plan row; pdf_renderer resolves both into the objects the
     # templates use, so this layer stays a pure data fetch.
     return {
         "plan": plan,
+        "patient": patient,
         "dietitian": profile,
         "days": days,
         "drinks": drinks,

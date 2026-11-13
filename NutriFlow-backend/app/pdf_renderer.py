@@ -1,5 +1,6 @@
 import math
 import re
+from datetime import date
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -167,6 +168,28 @@ def _needs_from_notes(notes: str | None) -> dict | None:
     return needs
 
 
+_GOALS = {"lose": "نزول الوزن", "maintain": "ثبات الوزن", "gain": "زيادة الوزن", "other": None}
+
+
+def _patient_view(patient: dict | None, today: date | None = None) -> dict | None:
+    """The cover's patient line: age, height and goal, from the record."""
+    if not patient:
+        return None
+    today = today or date.today()
+    age = None
+    birth = patient.get("birth_date")
+    if birth:
+        b = date.fromisoformat(str(birth)[:10])
+        age = today.year - b.year - ((today.month, today.day) < (b.month, b.day))
+    height = patient.get("height_cm")
+    facts = [
+        f"{age} سنة" if age is not None else None,
+        f"{float(height):g} سم" if height else None,
+        _GOALS.get(patient.get("goal") or ""),
+    ]
+    return {"facts": [f for f in facts if f]}
+
+
 def _prepare_logo(context: dict, plan: dict) -> tuple[dict, str | None]:
     """Returns (dietitian, watermark).
 
@@ -216,6 +239,7 @@ def _build_view_model(context: dict) -> dict:
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
+        "patient_view": _patient_view(context.get("patient")),
         "needs": _needs_from_notes(plan.get("general_notes")),
         # The dietitian's mark, stamped faintly over the content pages as a
         # record of who produced the plan. Opt-out per plan: a logo whose

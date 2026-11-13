@@ -60,6 +60,8 @@ body.layout-fresh_ink {
   line-height: 1.15; color: #FFFFFF; margin-top: 4px;
 }
 
+.fi-cover-facts { font-size: 13px; color: #A9B6AF; margin-top: 4px; }
+
 .fi-summary {
   width: 100%; margin-top: 14mm; border-collapse: collapse;
   border-top: 1px solid #3C6B5B;

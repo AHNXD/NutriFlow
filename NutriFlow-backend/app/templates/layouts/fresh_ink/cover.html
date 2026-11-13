@@ -43,6 +43,9 @@
 
   <div class="fi-cover-kicker">الخطة الغذائية</div>
   <div class="fi-cover-name">{{ plan.patient_name }}</div>
+  {% if patient_view and patient_view.facts %}
+  <div class="fi-cover-facts">{{ patient_view.facts|join(" · ") }}</div>
+  {% endif %}
 
   <table class="fi-summary"><tr>
     <td>
