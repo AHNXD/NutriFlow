@@ -210,7 +210,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         label: editing ? 'حفظ الوجبة' : 'إضافة الوجبة',
         expand: true,
         busy: _busy,
-        onPressed: _save,
+        onPressed: _fromBank && _recipeId == null ? null : _save,
       ),
       children: [
         InkSegmented<bool>(
@@ -225,17 +225,11 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         const SizedBox(height: InkSpace.s5),
         Text('الفترة', style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
-        Wrap(
-          spacing: InkSpace.s2,
-          runSpacing: InkSpace.s2,
-          children: [
-            for (final type in MealType.planMealTypes)
-              InkChip(
-                label: type.labelAr,
-                selected: _slot == type,
-                onTap: () => setState(() => _slot = type),
-              ),
-          ],
+        InkSegmented<MealType>(
+          semanticLabel: 'الفترة',
+          segments: [for (final type in MealType.planMealTypes) (type, type.labelAr)],
+          selected: _slot,
+          onChanged: (v) => setState(() => _slot = v),
         ),
         const SizedBox(height: InkSpace.s5),
         if (_error != null) ...[
@@ -258,6 +252,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       InkSearchField(
         controller: _search,
         hint: 'ابحث في الوصفات بالاسم أو الوسم',
+        inSheet: true,
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: InkSpace.s3),
@@ -428,6 +423,7 @@ class _RecipeList extends StatelessWidget {
     if (hits.isEmpty) {
       return Text('لا وصفات تطابق «$query».', style: t.body.copyWith(color: c.inkMuted));
     }
+    final own = hits.where((r) => r.mealType == slot).length;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.sunken,
@@ -436,8 +432,22 @@ class _RecipeList extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final r in hits.take(40))
+            for (final (i, r) in hits.take(40).indexed) ...[
+              if (i == 0 || i == own)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    InkSpace.s4,
+                    InkSpace.s3,
+                    InkSpace.s4,
+                    0,
+                  ),
+                  child: Text(
+                    i < own ? 'وصفات ${slot.labelAr}' : 'وصفات أخرى',
+                    style: t.captionStrong.copyWith(color: c.inkMuted),
+                  ),
+                ),
               Semantics(
                 selected: r.id == selected,
                 button: true,
@@ -493,6 +503,7 @@ class _RecipeList extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
           ],
         ),
       ),

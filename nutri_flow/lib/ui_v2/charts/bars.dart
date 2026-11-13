@@ -135,16 +135,17 @@ class MeterBar extends StatelessWidget {
   }
 }
 
-/// Seven vertical bars, one per day, oldest at the start edge. Today's bar
-/// is the accent. Each bar's count is printed above it, so the chart reads
-/// without colour.
+/// Seven vertical bars, one per day, oldest at the start edge. Days with
+/// plans get the colour and their count; empty days are a short stub with
+/// no number. Today is marked by its weekday label in bold with a dot
+/// under it, not by colour, so the colour always means "there is data".
 class WeekBars extends StatelessWidget {
   const WeekBars({
     super.key,
     required this.days,
     required this.counts,
     required this.barColor,
-    required this.todayColor,
+    required this.emptyColor,
     required this.labelColor,
     this.height = 96,
   });
@@ -152,13 +153,14 @@ class WeekBars extends StatelessWidget {
   final List<DateTime> days;
   final List<int> counts;
   final Color barColor;
-  final Color todayColor;
+  final Color emptyColor;
   final Color labelColor;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
+    final c = context.ink;
     final max = counts.fold<int>(1, (a, b) => b > a ? b : a);
     final total = counts.fold<int>(0, (a, b) => a + b);
     return Semantics(
@@ -176,12 +178,8 @@ class WeekBars extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${counts[i]}',
-                      style: t.numberSmall.copyWith(
-                        color: counts[i] == 0
-                            ? labelColor.withValues(alpha: 0.6)
-                            : labelColor,
-                      ),
+                      counts[i] == 0 ? '' : '${counts[i]}',
+                      style: t.numberSmall.copyWith(color: c.ink),
                     ),
                     const SizedBox(height: InkSpace.s1),
                     SizedBox(
@@ -198,11 +196,7 @@ class WeekBars extends StatelessWidget {
                             width: 22,
                             height: 6 + (height - 6) * f,
                             decoration: BoxDecoration(
-                              color: i == days.length - 1
-                                  ? todayColor
-                                  : counts[i] == 0
-                                  ? barColor
-                                  : labelColor,
+                              color: counts[i] == 0 ? emptyColor : barColor,
                               borderRadius: InkSpace.pillRadius,
                             ),
                           ),
@@ -212,10 +206,21 @@ class WeekBars extends StatelessWidget {
                     const SizedBox(height: InkSpace.s2),
                     Text(
                       Fmt.weekdayInitial(days[i]),
-                      style: t.captionStrong.copyWith(
-                        color: i == days.length - 1
-                            ? todayColor
-                            : labelColor,
+                      style:
+                          (i == days.length - 1 ? t.captionStrong : t.caption)
+                              .copyWith(
+                                color: i == days.length - 1
+                                    ? c.ink
+                                    : labelColor,
+                              ),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i == days.length - 1 ? c.ink : null,
                       ),
                     ),
                   ],

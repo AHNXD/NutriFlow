@@ -115,7 +115,7 @@ class InkRootPage extends StatelessWidget {
                   bottom: InkSpace.s5,
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Column(

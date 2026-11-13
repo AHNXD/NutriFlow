@@ -244,8 +244,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final names = {
       for (final r in recipes.valueOrNull ?? const <Recipe>[]) r.id: r,
     };
+    final complete = state.days
+        .where((d) => filledSlots(d) == MealType.planMealTypes.length)
+        .length;
     final facts = [
       Fmt.days(plan.durationDays),
+      'مكتمل $complete من ${state.days.length}',
       if (plan.fastingHours != null) 'صيام ${plan.fastingHours} ساعة',
       if (plan.createdAt != null) 'أُنشئت ${Fmt.dayMonth(plan.createdAt!)}',
     ].join(' · ');
@@ -294,7 +298,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 ),
               ),
             ),
-            SliverToBoxAdapter(child: _ExtrasStrip(state: state)),
+            SliverToBoxAdapter(
+              child: InkWidth(padded: false, child: _ExtrasStrip(state: state)),
+            ),
             SliverPersistentHeader(
               pinned: true,
               delegate: _DayBarDelegate(
@@ -311,7 +317,28 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 children: [
                   const SizedBox(height: InkSpace.s3),
                   _DayMessage(planId: plan.id, day: day),
-                  const SizedBox(height: InkSpace.s4),
+                  if (day.meals.isNotEmpty &&
+                      state.days.any((d) => d.meals.isEmpty))
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: InkButton.ghost(
+                        label:
+                            'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة (${state.days.where((d) => d.meals.isEmpty).length})',
+                        icon: InkIcons.copy,
+                        compact: true,
+                        onPressed: () => runInk(
+                          context,
+                          () async {
+                            for (final d in state.days.where((d) => d.meals.isEmpty)) {
+                              await copyDay(_notifier, from: day, to: d);
+                            }
+                          },
+                          success: 'نُسخ اليوم ${day.dayNumber} إلى الأيام الفارغة.',
+                          failure: 'تعذّر النسخ.',
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: InkSpace.s3),
                   if (planEmpty)
                     _StartOptions(
                       onTemplate: () => showTemplateSheet(context, target: state),
@@ -364,7 +391,11 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       onDrop: (m, beforeId) => _move(day, m, slot, beforeId: beforeId),
                       onMenu: (m) => _mealMenu(day, m, names),
                     ),
-                  const SizedBox(height: 140),
+                  // Room to scroll the last block clear of the pinned bar,
+                  // which grows with the text size.
+                  SizedBox(
+                    height: 96 + MediaQuery.textScalerOf(context).scale(48),
+                  ),
                 ],
               ),
             ),
@@ -381,10 +412,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               child: _TotalsBar(
                 day: day,
                 meals: _effective(day),
-                completeDays: state.days
-                    .where((d) => filledSlots(d) == MealType.planMealTypes.length)
-                    .length,
-                totalDays: state.days.length,
+                planEmpty: planEmpty,
                 onPdf: () => openPdf(context, plan.id),
               ),
             ),
@@ -611,7 +639,7 @@ class _DayBarDelegate extends SliverPersistentHeaderDelegate {
 
   static double extentFor(BuildContext context) {
     final s = MediaQuery.textScalerOf(context);
-    return s.scale(13) * 1.5 + 4 + 4 + 20 + InkSpace.s3 * 2;
+    return s.scale(13) * 1.5 + 4 + 5 + 22 + InkSpace.s3 * 2;
   }
 
   @override
@@ -630,10 +658,9 @@ class _DayBarDelegate extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double shrink, bool overlaps) {
     return ColoredBox(
       color: background,
-      child: _DayChips(
-        days: days,
-        selected: selected,
-        onSelect: onSelect,
+      child: InkWidth(
+        padded: false,
+        child: _DayChips(days: days, selected: selected, onSelect: onSelect),
       ),
     );
   }
@@ -721,8 +748,8 @@ class _DayChipsState extends State<_DayChips> {
                       children: [
                         for (var s = 0; s < total; s++)
                           Container(
-                            width: 6,
-                            height: 4,
+                            width: 7,
+                            height: 5,
                             margin: const EdgeInsetsDirectional.only(end: 2),
                             decoration: BoxDecoration(
                               borderRadius: InkSpace.pillRadius,
@@ -755,26 +782,47 @@ class _DayMessage extends StatelessWidget {
     final t = context.type;
     final c = context.ink;
     final msg = day.motivationalText?.trim() ?? '';
-    return InkTile.card(
-      tone: msg.isEmpty ? InkTileTone.sunken : InkTileTone.surface,
-      onTap: () => showDayMessageSheet(context, planId: planId, day: day),
-      semanticLabel: msg.isEmpty
-          ? 'رسالة اليوم ${day.dayNumber}: لم تُختر. اختيار رسالة'
-          : 'رسالة اليوم ${day.dayNumber}: $msg. تغيير',
-      child: ExcludeSemantics(
-        child: Row(
-          children: [
-            InkIcon(InkIcons.quote, color: msg.isEmpty ? c.inkMuted : c.ink),
-            const SizedBox(width: InkSpace.s3),
-            Expanded(
-              child: Text(
-                msg.isEmpty ? 'أضف رسالة لليوم ${day.dayNumber}' : msg,
-                style: msg.isEmpty
-                    ? t.body.copyWith(color: c.inkMuted)
-                    : t.bodyStrong,
-              ),
+    return Semantics(
+      button: true,
+      label: msg.isEmpty
+          ? 'رسالة اليوم ${day.dayNumber}: لم تُختر. إضافة رسالة'
+          : 'رسالة اليوم ${day.dayNumber}: $msg. تعديل',
+      excludeSemantics: true,
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: InkSpace.cardRadius,
+          side: BorderSide(color: c.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showDayMessageSheet(context, planId: planId, day: day),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: InkSpace.s4,
+              vertical: InkSpace.s3,
             ),
-          ],
+            child: Row(
+              children: [
+                InkIcon(
+                  msg.isEmpty ? InkIcons.plus : InkIcons.quote,
+                  size: InkSpace.iconSmall,
+                  color: msg.isEmpty ? c.ink : c.inkMuted,
+                ),
+                const SizedBox(width: InkSpace.s3),
+                Expanded(
+                  child: Text(
+                    msg.isEmpty ? 'رسالة لليوم ${day.dayNumber}' : msg,
+                    style: msg.isEmpty ? t.captionStrong : t.body,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (msg.isNotEmpty)
+                  InkIcon(InkIcons.edit, size: InkSpace.iconSmall, color: c.inkMuted),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -821,12 +869,10 @@ class _StartOptions extends StatelessWidget {
                   kind: InkButtonKind.accent,
                   onPressed: onTemplate,
                 ),
-                TextButton(
+                InkButton.secondary(
+                  label: 'أو أضف أول وجبة',
+                  icon: InkIcons.plus,
                   onPressed: onFirstMeal,
-                  child: Text(
-                    'أو أضف أول وجبة',
-                    style: t.button.copyWith(color: c.onBrand),
-                  ),
                 ),
               ],
             ),
@@ -921,9 +967,9 @@ class _SlotBlockState extends State<_SlotBlock> {
                 height: 14,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: filled ? c.progress : c.canvas,
+                  color: filled ? c.ink : c.canvas,
                   border: Border.all(
-                    color: filled ? c.progress : c.inkMuted,
+                    color: filled ? c.ink : c.inkMuted,
                     width: 2,
                   ),
                 ),
@@ -953,7 +999,7 @@ class _SlotBlockState extends State<_SlotBlock> {
                         padding: const EdgeInsetsDirectional.fromSTEB(
                           InkSpace.s4,
                           InkSpace.s2,
-                          InkSpace.s1,
+                          InkSpace.s3,
                           0,
                         ),
                         child: Row(
@@ -964,15 +1010,18 @@ class _SlotBlockState extends State<_SlotBlock> {
                                 child: Text(widget.slot.labelAr, style: t.section),
                               ),
                             ),
-                            if (filled)
-                              Text(
-                                Fmt.meals(widget.meals.length),
-                                style: t.caption.copyWith(color: c.inkMuted),
+                            Semantics(
+                              label: 'إضافة ${widget.slot.labelAr}',
+                              excludeSemantics: true,
+                              child: Tooltip(
+                                message: 'إضافة ${widget.slot.labelAr}',
+                                child: InkButton.secondary(
+                                  label: 'إضافة',
+                                  icon: InkIcons.plus,
+                                  compact: true,
+                                  onPressed: widget.onAdd,
+                                ),
                               ),
-                            InkIconButton(
-                              icon: InkIcons.plus,
-                              tooltip: 'إضافة ${widget.slot.labelAr}',
-                              onPressed: widget.onAdd,
                             ),
                           ],
                         ),
@@ -1176,21 +1225,19 @@ class _DragFeedback extends StatelessWidget {
   }
 }
 
-/// The pinned frosted bar: the open day's meal count, its five slots
-/// filling live, how many days are complete, and the PDF action.
+/// The pinned frosted bar: the open day's five slots filling live and the
+/// PDF action. One line of text, so it stays short at large text sizes.
 class _TotalsBar extends StatelessWidget {
   const _TotalsBar({
     required this.day,
     required this.meals,
-    required this.completeDays,
-    required this.totalDays,
+    required this.planEmpty,
     required this.onPdf,
   });
 
   final PlanDay day;
   final List<PlanMeal> meals;
-  final int completeDays;
-  final int totalDays;
+  final bool planEmpty;
   final VoidCallback onPdf;
 
   @override
@@ -1213,9 +1260,8 @@ class _TotalsBar extends StatelessWidget {
             child: Semantics(
               container: true,
               label:
-                  'اليوم ${day.dayNumber}: ${Fmt.meals(meals.length)}، '
-                  '$filled من ${slots.length} فترات. '
-                  'أيام مكتملة $completeDays من $totalDays',
+                  'اليوم ${day.dayNumber}: $filled من ${slots.length} فترات، '
+                  '${Fmt.meals(meals.length)}',
               child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1239,19 +1285,17 @@ class _TotalsBar extends StatelessWidget {
                             Text(
                               '/${slots.length}',
                               textDirection: TextDirection.ltr,
-                              style: t.numberSmall.copyWith(
-                                color: c.onInverseMuted,
-                              ),
+                              style: t.numberSmall.copyWith(color: c.onInverseMuted),
                             ),
                           ],
                         ),
                         const SizedBox(width: InkSpace.s2),
                         Flexible(
                           child: Text(
-                            'فترات اليوم ${day.dayNumber}',
+                            'يوم ${day.dayNumber}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.caption.copyWith(color: c.onInverse),
+                            style: t.captionStrong.copyWith(color: c.onInverse),
                           ),
                         ),
                       ],
@@ -1276,21 +1320,17 @@ class _TotalsBar extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: InkSpace.s1),
-                    Text(
-                      'أيام مكتملة $completeDays من $totalDays',
-                      style: t.caption.copyWith(color: c.onInverseMuted),
-                    ),
                   ],
                 ),
               ),
             ),
           ),
           const SizedBox(width: InkSpace.s3),
+          // On an empty plan the export is still there, but quiet.
           InkButton(
             label: 'PDF',
             icon: InkIcons.file,
-            kind: InkButtonKind.accent,
+            kind: planEmpty ? InkButtonKind.secondary : InkButtonKind.accent,
             onPressed: onPdf,
           ),
         ],

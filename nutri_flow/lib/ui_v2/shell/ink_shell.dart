@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../components/ink_icon.dart';
+import '../components/page.dart';
 import '../components/sheets.dart';
 import '../components/surfaces.dart';
 import '../icons/ink_icons.dart';
@@ -288,7 +289,7 @@ Future<void> showCreateSheet(BuildContext context) {
               (
                 InkIcons.apple,
                 'صنف جديد',
-                'إلى بنك الحصص',
+                'إلى بنك الأطعمة',
                 () => go(openNewFood),
               ),
             ],
@@ -310,30 +311,59 @@ class _CreateGrid extends StatelessWidget {
     final t = context.type;
     return LayoutBuilder(
       builder: (context, box) {
-        final wide = box.maxWidth >= 360 &&
-            MediaQuery.textScalerOf(context).scale(16) <= 24;
-        final width = wide
-            ? (box.maxWidth - InkSpace.s3) / 2
-            : box.maxWidth;
+        final cols = box.maxWidth >= 340 && !largeText(context) ? 2 : 1;
+        final w = (box.maxWidth - InkSpace.s2 * (cols - 1)) / cols;
         return Wrap(
-          spacing: InkSpace.s3,
-          runSpacing: InkSpace.s3,
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
           children: [
-            for (final (icon, title, line, onTap) in entries)
+            for (final (i, (icon, title, line, onTap)) in entries.indexed)
               SizedBox(
-                width: width,
+                width: w,
                 child: InkTile.card(
-                  tone: InkTileTone.sunken,
+                  // The first two start a plan: the brand pair. The tools
+                  // after them stay quiet.
+                  tone: i < 2 ? InkTileTone.brand : InkTileTone.sunken,
                   onTap: onTap,
+                  padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                   semanticLabel: '$title. $line',
                   child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        InkIcon(icon, size: 26),
-                        const SizedBox(height: InkSpace.s5),
-                        Text(title, style: t.bodyStrong),
-                        Text(line, style: t.caption.copyWith(color: c.inkMuted)),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < 2 ? c.accent : c.surface,
+                          ),
+                          child: InkIcon(
+                            icon,
+                            size: InkSpace.iconSmall,
+                            color: i < 2 ? c.onAccent : c.ink,
+                          ),
+                        ),
+                        const SizedBox(width: InkSpace.s3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: t.bodyStrong.copyWith(
+                                  color: i < 2 ? c.onBrand : c.ink,
+                                ),
+                              ),
+                              Text(
+                                line,
+                                style: t.caption.copyWith(
+                                  color: i < 2 ? c.onBrandMuted : c.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),

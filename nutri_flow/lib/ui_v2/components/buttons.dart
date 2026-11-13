@@ -63,13 +63,18 @@ class _InkButtonState extends State<InkButton> {
   Widget build(BuildContext context) {
     final c = context.ink;
     final enabled = widget.onPressed != null && !widget.busy;
-    final (bg, fg) = switch (widget.kind) {
+    var (bg, fg) = switch (widget.kind) {
       InkButtonKind.primary => (c.primary, c.onPrimary),
       InkButtonKind.secondary => (c.sunken, c.ink),
       InkButtonKind.ghost => (Colors.transparent, c.ink),
       InkButtonKind.danger => (c.danger, c.onDanger),
       InkButtonKind.accent => (c.accent, c.onAccent),
     };
+    // Disabled reads as disabled through its own colours, not through
+    // opacity, so its label keeps 4.5:1.
+    if (!enabled && !widget.busy && widget.kind != InkButtonKind.ghost) {
+      (bg, fg) = (c.sunken, c.inkMuted);
+    }
     final height = widget.compact ? 40.0 : InkSpace.controlHeight;
     final content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
@@ -104,7 +109,7 @@ class _InkButtonState extends State<InkButton> {
         duration: context.motionFor(context.motion.quick),
         curve: context.motion.easeOut,
         child: Opacity(
-          opacity: enabled || widget.busy ? 1 : 0.45,
+          opacity: 1,
           child: Material(
             color: bg,
             shape: InkSpace.pill,

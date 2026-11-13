@@ -211,7 +211,7 @@ class _HeroTile extends StatelessWidget {
         ? Fmt.greeting(now)
         : '${Fmt.greeting(now)}، $name';
     return InkTile(
-      tone: InkTileTone.brand,
+      tone: InkTileTone.hero,
       padding: const EdgeInsetsDirectional.fromSTEB(
         InkSpace.s6,
         InkSpace.s6,
@@ -224,57 +224,64 @@ class _HeroTile extends StatelessWidget {
         children: [
           Text(greet, style: t.bodyStrong.copyWith(color: c.onBrand)),
           const SizedBox(height: InkSpace.s6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // The hero number: lime on brand, the loudest thing here.
-              CountUp(
-                value: running.toDouble(),
-                style: t.hero.copyWith(color: c.accent),
-                semanticsSuffix: ' خطط جارية اليوم',
-              ),
-              const SizedBox(width: InkSpace.s3),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s2),
-                  child: Text(
-                    running == 1 ? 'خطة جارية اليوم' : 'خطط جارية اليوم',
-                    style: t.bodyStrong.copyWith(color: c.onBrand),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: InkSpace.s2),
-          if (empty)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
-              child: Wrap(
-                spacing: InkSpace.s3,
-                runSpacing: InkSpace.s2,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    'لا خطط بعد.',
-                    style: t.body.copyWith(color: c.onBrandMuted),
+                  // The hero number: lime on brand, the loudest thing here.
+                  CountUp(
+                    value: running.toDouble(),
+                    style: t.hero.copyWith(color: c.accent),
+                    semanticsSuffix: ' خطط جارية اليوم',
                   ),
-                  InkButton(
-                    label: 'أنشئ أول خطة',
-                    icon: InkIcons.plus,
-                    kind: InkButtonKind.accent,
-                    compact: true,
-                    onPressed: () => openNewPlan(context, newPatient: true),
+                  const SizedBox(width: InkSpace.s3),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        bottom: InkSpace.s2,
+                      ),
+                      child: Text(
+                        running == 1 ? 'خطة جارية اليوم' : 'خطط جارية اليوم',
+                        style: t.bodyStrong.copyWith(color: c.onBrand),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            )
-          else
-            Text(
-              createdToday == 0
-                  ? 'لم تُنشأ خطط جديدة اليوم'
-                  : 'أنشأت اليوم ${Fmt.plans(createdToday)}',
-              style: t.caption.copyWith(color: c.onBrandMuted),
-            ),
+              const SizedBox(height: InkSpace.s2),
+              if (empty)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
+                  child: Wrap(
+                    spacing: InkSpace.s3,
+                    runSpacing: InkSpace.s2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'لا خطط بعد.',
+                        style: t.body.copyWith(color: c.onBrandMuted),
+                      ),
+                      InkButton(
+                        label: 'أنشئ أول خطة',
+                        icon: InkIcons.plus,
+                        kind: InkButtonKind.accent,
+                        compact: true,
+                        onPressed: () => openNewPlan(context, newPatient: true),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Text(
+                  createdToday == 0
+                      ? 'لم تُنشأ خطط جديدة اليوم'
+                      : 'أنشأت اليوم ${Fmt.plans(createdToday)}',
+                  style: t.caption.copyWith(color: c.onBrandMuted),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -293,36 +300,99 @@ class _InProgressTile extends StatelessWidget {
     final t = context.type;
     final shown = running.take(3).toList();
     return InkTile(
-      padding: const EdgeInsetsDirectional.all(InkSpace.s4),
-      onTap: () => InkShellScope.maybeOf(context)?.select(InkTab.plans),
-      semanticLabel: 'خطط قيد التنفيذ: ${running.length}. فتح الخطط',
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('قيد التنفيذ', style: t.captionStrong.copyWith(color: c.inkMuted)),
-            Text('${running.length}', style: t.title, textDirection: TextDirection.ltr),
-            const SizedBox(height: InkSpace.s2),
-            if (shown.isEmpty)
-              Text('لا خطط جارية', style: t.caption.copyWith(color: c.inkMuted))
-            else
-              for (final p in shown) ...[
-                Text(
-                  p.patientName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.caption,
-                ),
-                const SizedBox(height: 2),
-                MeterBar(
-                  value: PlanTiming.of(p, now: now).dayIndex!.toDouble(),
-                  target: p.durationDays.toDouble(),
-                  color: c.progress,
-                  height: 5,
-                ),
-                const SizedBox(height: InkSpace.s2),
-              ],
-          ],
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        InkSpace.s4,
+        InkSpace.s4,
+        InkSpace.s4,
+        InkSpace.s2,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            label: 'قيد التنفيذ: ${running.length}. كل الخطط',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () => InkShellScope.maybeOf(context)?.select(InkTab.plans),
+              borderRadius: InkSpace.innerRadius,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'قيد التنفيذ',
+                    style: t.captionStrong.copyWith(color: c.inkMuted),
+                  ),
+                  Text(
+                    '${running.length}',
+                    style: t.title,
+                    textDirection: TextDirection.ltr,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: InkSpace.s1),
+          if (shown.isEmpty)
+            Text('لا خطط جارية', style: t.caption.copyWith(color: c.inkMuted))
+          else
+            for (final p in shown)
+              _RunningRow(
+                plan: p,
+                timing: PlanTiming.of(p, now: now),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One running plan: tap to open it.
+class _RunningRow extends StatelessWidget {
+  const _RunningRow({required this.plan, required this.timing});
+
+  final Plan plan;
+  final PlanTiming timing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    final day = 'يوم ${timing.dayIndex} من ${timing.total}';
+    return Semantics(
+      button: true,
+      label: 'خطة ${plan.patientName}، $day. فتح',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => openPlan(context, plan.id),
+        borderRadius: InkSpace.innerRadius,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(vertical: InkSpace.s2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      plan.patientName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.captionStrong,
+                    ),
+                  ),
+                  Text(day, style: t.caption.copyWith(color: c.inkMuted)),
+                ],
+              ),
+              const SizedBox(height: InkSpace.s1),
+              MeterBar(
+                value: timing.dayIndex!.toDouble(),
+                target: timing.total.toDouble(),
+                color: c.progress,
+                height: 5,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -339,7 +409,6 @@ class _RecentPatientsTile extends StatelessWidget {
     final c = context.ink;
     final t = context.type;
     return InkTile(
-      tone: InkTileTone.inverse,
       padding: const EdgeInsetsDirectional.all(InkSpace.s4),
       onTap: () => InkShellScope.maybeOf(context)?.select(InkTab.patients),
       semanticLabel: '${Fmt.patients(patients.length)}. فتح المرضى',
@@ -348,25 +417,19 @@ class _RecentPatientsTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'المرضى',
-              style: t.captionStrong.copyWith(color: c.onInverseMuted),
-            ),
+            Text('المرضى', style: t.captionStrong.copyWith(color: c.inkMuted)),
             Text(
               '${patients.length}',
-              style: t.title.copyWith(color: c.accent),
+              style: t.title,
               textDirection: TextDirection.ltr,
             ),
             const SizedBox(height: InkSpace.s3),
             if (patients.isEmpty)
-              Text(
-                'لا مرضى بعد',
-                style: t.caption.copyWith(color: c.onInverseMuted),
-              )
+              Text('لا مرضى بعد', style: t.caption.copyWith(color: c.inkMuted))
             else
               AvatarStack(
                 names: [for (final p in patients) p.name],
-                ring: c.inverse,
+                ring: c.surface,
                 size: 36,
               ),
             const SizedBox(height: InkSpace.s2),
@@ -375,7 +438,7 @@ class _RecentPatientsTile extends StatelessWidget {
                 'آخرهم ${patients.first.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: t.caption.copyWith(color: c.onInverseMuted),
+                style: t.caption.copyWith(color: c.inkMuted),
               ),
           ],
         ),
@@ -414,8 +477,8 @@ class _WeekTile extends StatelessWidget {
           WeekBars(
             days: days,
             counts: counts,
-            barColor: c.sunken,
-            todayColor: c.progress,
+            barColor: c.progress,
+            emptyColor: c.hairline,
             labelColor: c.inkMuted,
           ),
         ],
@@ -433,15 +496,25 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The libraries plans draw on. Creating things lives in the "+"
+    // sheet; these tiles are the shelves.
     final entries = <(InkIcons, String, VoidCallback)>[
-      (InkIcons.calculator, 'حساب سريع', () => openCalculator(context)),
-      (InkIcons.plans, 'خطة جديدة', () => openNewPlan(context)),
-      (InkIcons.apple, 'صنف جديد', () => openNewFood(context)),
       (
         InkIcons.recipes,
         'الوصفات',
         () => openLibrary(context, LibraryKind.recipes),
       ),
+      (
+        InkIcons.drink,
+        'المشروبات',
+        () => openLibrary(context, LibraryKind.drinks),
+      ),
+      (
+        InkIcons.pill,
+        'المكملات',
+        () => openLibrary(context, LibraryKind.supplements),
+      ),
+      (InkIcons.tip, 'النصائح', () => openLibrary(context, LibraryKind.tips)),
     ];
     final rows = [
       for (var i = 0; i < entries.length; i += columns)
@@ -472,7 +545,11 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _QuickTile extends StatelessWidget {
-  const _QuickTile({required this.icon, required this.label, required this.onTap});
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final InkIcons icon;
   final String label;
@@ -514,7 +591,10 @@ class _BentoSkeleton extends StatelessWidget {
       children: [
         Container(
           height: 210,
-          decoration: BoxDecoration(color: c.brand, borderRadius: InkSpace.tileRadius),
+          decoration: BoxDecoration(
+            color: c.brand,
+            borderRadius: InkSpace.tileRadius,
+          ),
           padding: const EdgeInsetsDirectional.all(InkSpace.s6),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/ink_tokens.dart';
 
-enum InkTileTone { surface, brand, inverse, sunken }
+/// [hero] is brand with the system's one gradient; use it for the single
+/// hero tile of a screen. [brand] is the same colour, solid.
+enum InkTileTone { surface, brand, hero, inverse, sunken }
 
 /// A tile (radius 28) or card (radius 18). Depth comes only from the
 /// contrast between [InkTileTone]s; nothing here casts a shadow.
@@ -43,9 +45,10 @@ class InkTile extends StatelessWidget {
       InkTileTone.surface => BoxDecoration(color: c.surface, borderRadius: radius),
       InkTileTone.sunken => BoxDecoration(color: c.sunken, borderRadius: radius),
       InkTileTone.inverse => BoxDecoration(color: c.inverse, borderRadius: radius),
+      InkTileTone.brand => BoxDecoration(color: c.brand, borderRadius: radius),
       // The one gradient the system allows: brand to a slightly deeper
       // brand, top-start to bottom-end, inside the hero tile.
-      InkTileTone.brand => BoxDecoration(
+      InkTileTone.hero => BoxDecoration(
         borderRadius: radius,
         gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
@@ -55,7 +58,7 @@ class InkTile extends StatelessWidget {
       ),
     };
     final fg = switch (tone) {
-      InkTileTone.brand => c.onBrand,
+      InkTileTone.brand || InkTileTone.hero => c.onBrand,
       InkTileTone.inverse => c.onInverse,
       _ => c.ink,
     };

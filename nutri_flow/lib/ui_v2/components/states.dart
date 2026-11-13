@@ -73,16 +73,22 @@ class InkErrorInline extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: InkSpace.cardRadius,
-          border: BorderDirectional(
-            start: BorderSide(color: c.dangerText, width: 4),
-          ),
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.all(InkSpace.s4),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InkIcon(InkIcons.error, color: c.dangerText),
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.danger.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: InkIcon(InkIcons.offline, color: c.dangerText),
+              ),
               const SizedBox(width: InkSpace.s3),
               Expanded(
                 child: Column(

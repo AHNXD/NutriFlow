@@ -164,8 +164,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       const SizedBox(height: InkSpace.s4),
                       InkSegmented<CalcMethod>(
                         semanticLabel: 'طريقة الحساب',
-                        segments: [
-                          for (final m in CalcMethod.values) (m, m.labelAr),
+                        segments: const [
+                          (CalcMethod.american, 'مرجع أمريكي · IOM'),
+                          (CalcMethod.british, 'مرجع بريطاني · SACN'),
                         ],
                         selected: _method,
                         onChanged: (m) => setState(() => _method = m),
@@ -329,49 +330,38 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   Widget _activityInputs(BuildContext context) {
     final t = context.type;
-    final c = context.ink;
     if (_usesChildActivity) {
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('مستوى النشاط (معامل PA)', style: t.captionStrong),
           const SizedBox(height: InkSpace.s2),
-          Wrap(
-            spacing: InkSpace.s2,
-            runSpacing: InkSpace.s2,
-            children: [
-              for (final a in ChildActivity.values)
-                InkChip(
-                  label: a.labelAr,
-                  selected: _childActivity == a,
-                  onTap: () => setState(() => _childActivity = a),
-                ),
+          InkScale<ChildActivity>(
+            semanticLabel: 'مستوى نشاط الطفل',
+            steps: [
+              for (final (i, a) in ChildActivity.values.indexed)
+                (a, '${i + 1}', a.labelAr),
             ],
+            selected: _childActivity,
+            onChanged: (a) => setState(() => _childActivity = a),
           ),
         ],
       );
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('مستوى النشاط', style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
-        Wrap(
-          spacing: InkSpace.s2,
-          runSpacing: InkSpace.s2,
-          children: [
+        InkScale<ActivityLevel>(
+          semanticLabel: 'مستوى النشاط',
+          steps: [
             for (final a in ActivityLevel.values)
-              InkChip(
-                label: a.labelAr,
-                selected: _activity == a,
-                onTap: () => setState(() => _activity = a),
-              ),
+              (a, '×${a.factor}', a.labelAr),
           ],
-        ),
-        const SizedBox(height: InkSpace.s2),
-        Text(
-          '${Fmt.latin(_activity.descriptionAr)} · ${Fmt.ltr('×${_activity.factor}')}',
-          style: t.caption.copyWith(color: c.inkMuted),
+          selected: _activity,
+          onChanged: (a) => setState(() => _activity = a),
+          caption: Fmt.latin(_activity.descriptionAr),
         ),
       ],
     );
@@ -387,30 +377,29 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       children: [
         Text('الهدف', style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
-        Wrap(
-          spacing: InkSpace.s2,
-          runSpacing: InkSpace.s2,
-          children: [
+        InkScale<CalorieGoal>(
+          semanticLabel: 'الهدف',
+          steps: [
             for (final g in CalorieGoal.values)
-              InkChip(
-                label: g.delta == 0
-                    ? g.labelAr
-                    : '${g.labelAr} ${Fmt.ltr('${g.delta > 0 ? '+' : '−'}${g.delta.abs()}')}',
-                selected: _customTarget == null && _goal == g,
-                onTap: () => setState(() {
-                  _goal = g;
-                  _customTarget = null;
-                }),
-              ),
-            InkChip(
-              label: 'رقم مخصص',
-              selected: _customTarget != null,
-              onTap: () => setState(
-                () => _customTarget ??=
-                    ((maintenance ?? 2000) + _goal.delta).roundToDouble(),
-              ),
-            ),
+              (g, g.delta == 0 ? '0' : '${g.delta > 0 ? '+' : '−'}${g.delta.abs()}', g.labelAr),
           ],
+          selected: _customTarget == null ? _goal : null,
+          onChanged: (g) => setState(() {
+            _goal = g;
+            _customTarget = null;
+          }),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: InkButton.ghost(
+            label: _customTarget == null ? 'إدخال رقم مخصص' : 'رقم مخصص',
+            icon: InkIcons.edit,
+            compact: true,
+            onPressed: () => setState(
+              () => _customTarget ??=
+                  ((maintenance ?? 2000) + _goal.delta).roundToDouble(),
+            ),
+          ),
         ),
         if (_customTarget != null) ...[
           const SizedBox(height: InkSpace.s3),
@@ -692,21 +681,30 @@ class _MacroEditor extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final m in Macro.values) ...[
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: InkSpace.s1,
               children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: m.fill(c), shape: BoxShape.circle),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(color: m.fill(c), shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: InkSpace.s2),
+                    Text(m.label, style: t.bodyStrong),
+                    if (target != null) ...[
+                      const SizedBox(width: InkSpace.s3),
+                      Text(
+                        '${(target! * values[m]! / 100 / perGram[m]!).round()} غ',
+                        style: t.number.copyWith(color: m.text(c)),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: InkSpace.s2),
-                Expanded(child: Text(m.label, style: t.bodyStrong)),
-                if (target != null)
-                  Text(
-                    '${(target! * values[m]! / 100 / perGram[m]!).round()} غ',
-                    style: t.number.copyWith(color: m.text(c)),
-                  ),
-                const SizedBox(width: InkSpace.s2),
                 _PercentNudger(
                   label: m.label,
                   value: values[m]!,
@@ -967,8 +965,10 @@ class _Working extends StatelessWidget {
   }
 }
 
-/// Pinned at the bottom: the live target (so it is visible while typing
-/// with the keyboard up) and "Use in a plan".
+/// Pinned at the bottom, always in view (also with the keyboard up): the
+/// target as the hero number in lime, the three macros in their colours,
+/// and "Use in a plan". Solid ink, not frosted: the blur is reserved for
+/// the nav and the plan builder's bar.
 class _UseBar extends StatelessWidget {
   const _UseBar({required this.result, required this.onUse});
 
@@ -979,39 +979,93 @@ class _UseBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
+    final g = result?.macro?.$1;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(top: BorderSide(color: c.hairline)),
+        color: c.inverse,
+        borderRadius: InkSpace.sheetRadius,
       ),
       child: SafeArea(
         top: false,
         child: InkWidth(
           child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(vertical: InkSpace.s3),
-            child: Row(
+            padding: const EdgeInsetsDirectional.only(
+              top: InkSpace.s4,
+              bottom: InkSpace.s3,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: InkSpace.s4,
+                  runSpacing: InkSpace.s2,
                   children: [
-                    if (result == null)
-                      Text('—', style: t.number.copyWith(color: c.inkMuted))
-                    else
-                      CountUp(value: result!.target, style: t.number, semanticsSuffix: ' سعرة'),
-                    Text('سعرة يوميًا', style: t.caption.copyWith(color: c.inkMuted)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        if (result == null)
+                          Text('—', style: t.hero.copyWith(color: c.onInverseMuted))
+                        else
+                          CountUp(
+                            value: result!.target,
+                            style: t.hero.copyWith(color: c.accent),
+                            semanticsSuffix: ' سعرة يوميًا',
+                          ),
+                        const SizedBox(width: InkSpace.s2),
+                        Flexible(
+                          child: Text(
+                            'سعرة يوميًا',
+                            style: t.caption.copyWith(color: c.onInverseMuted),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (g != null)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s1),
+                        child: Wrap(
+                          spacing: InkSpace.s3,
+                          children: [
+                            for (final (m, grams) in [
+                              (Macro.protein, g.protein),
+                              (Macro.carbs, g.carb),
+                              (Macro.fat, g.fat),
+                            ])
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: m.fill(c),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: InkSpace.s1),
+                                  Text(
+                                    '${m.label} ${grams.round()}غ',
+                                    style: t.captionStrong.copyWith(color: c.onInverse),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
-                const SizedBox(width: InkSpace.s4),
-                Expanded(
-                  child: InkButton(
-                    label: 'استخدمها في خطة',
-                    // Drawn pointing right (forward in LTR); mirrors to
-                    // point left, forward in Arabic.
-                    icon: InkIcons.arrowRight,
-                    expand: true,
-                    onPressed: onUse,
-                  ),
+                const SizedBox(height: InkSpace.s3),
+                InkButton(
+                  label: 'استخدمها في خطة',
+                  // Drawn pointing right (forward in LTR); mirrors to
+                  // point left, forward in Arabic.
+                  icon: InkIcons.arrowRight,
+                  kind: InkButtonKind.accent,
+                  expand: true,
+                  onPressed: onUse,
                 ),
               ],
             ),

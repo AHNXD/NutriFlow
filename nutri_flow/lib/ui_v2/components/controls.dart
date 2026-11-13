@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -109,11 +111,15 @@ class InkSearchField extends StatelessWidget {
     required this.controller,
     required this.hint,
     required this.onChanged,
+    this.inSheet = false,
   });
 
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
+
+  /// On a sheet's white surface the field sinks one step so it shows.
+  final bool inSheet;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +132,7 @@ class InkSearchField extends StatelessWidget {
       style: t.body,
       decoration: InputDecoration(
         hintText: hint,
-        fillColor: c.surface,
+        fillColor: inSheet ? c.sunken : c.surface,
         contentPadding: const EdgeInsetsDirectional.symmetric(
           vertical: InkSpace.s5,
         ),
@@ -216,11 +222,11 @@ class InkChip extends StatelessWidget {
                       _Dot(color: leadingDot!),
                       const SizedBox(width: InkSpace.s2),
                     ],
-                    Text(
-                      label,
-                      style: (selected ? t.captionStrong : t.caption).copyWith(
-                        color: fg,
-                        fontSize: t.body.fontSize! - 1,
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: (selected ? t.captionStrong : t.caption)
+                            .copyWith(color: fg, fontSize: t.body.fontSize! - 1),
                       ),
                     ),
                     if (count != null) ...[
@@ -455,6 +461,7 @@ class _InkStepperState extends State<InkStepper> {
             ),
             const SizedBox(height: InkSpace.s1),
             if (widget.compact) ...[
+              const SizedBox(height: InkSpace.s1),
               TextField(
                 controller: _controller,
                 focusNode: _focus,
@@ -470,13 +477,13 @@ class _InkStepperState extends State<InkStepper> {
                 ],
                 decoration: InputDecoration(
                   isDense: true,
-                  filled: false,
-                  hintText: '—',
+                  filled: true,
+                  fillColor: c.sunken,
+                  hintText: 'اكتب',
                   hintStyle: figure.copyWith(color: c.inkMuted),
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsetsDirectional.symmetric(
+                    vertical: InkSpace.s2,
+                  ),
                 ),
                 onChanged: (s) {
                   final v = double.tryParse(s);
@@ -583,7 +590,7 @@ class InkTileLike extends StatelessWidget {
   );
 }
 
-class _StepButton extends StatelessWidget {
+class _StepButton extends StatefulWidget {
   const _StepButton({
     required this.icon,
     required this.tooltip,
@@ -594,7 +601,29 @@ class _StepButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<_StepButton> createState() => _StepButtonState();
+}
+
+/// Hold to repeat, so 72 → 95 does not take 23 taps.
+class _StepButtonState extends State<_StepButton> {
+  Timer? _repeat;
+
+  void _stop() {
+    _repeat?.cancel();
+    _repeat = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final icon = widget.icon;
+    final tooltip = widget.tooltip;
+    final onTap = widget.onTap;
     final c = context.ink;
     return Tooltip(
       message: tooltip,
@@ -611,8 +640,18 @@ class _StepButton extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onTap,
+                onLongPress: onTap == null
+                    ? null
+                    : () => _repeat = Timer.periodic(
+                        const InkMotion().quick,
+                        (_) => widget.onTap?.call(),
+                      ),
+                onTapCancel: _stop,
+                onHighlightChanged: (down) {
+                  if (!down) _stop();
+                },
                 child: SizedBox.square(
-                  dimension: 40,
+                  dimension: 44,
                   child: Center(
                     child: InkIcon(
                       icon,
@@ -626,6 +665,98 @@ class _StepButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// An ordered choice (activity level, calorie goal): equal steps in a row,
+/// each with a short figure, the steps growing like a gauge, and the
+/// selected step's full name underneath. Reads as a scale, not a bag of
+/// options.
+class InkScale<T> extends StatelessWidget {
+  const InkScale({
+    super.key,
+    required this.steps,
+    required this.selected,
+    required this.onChanged,
+    required this.semanticLabel,
+    this.caption,
+  });
+
+  /// (value, short label on the step, full name).
+  final List<(T, String, String)> steps;
+  final T? selected;
+  final ValueChanged<T> onChanged;
+  final String semanticLabel;
+
+  /// Extra line under the selected name.
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    final index = steps.indexWhere((s) => s.$1 == selected);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label: semanticLabel,
+          container: true,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final (i, (value, short, full)) in steps.indexed) ...[
+                if (i > 0) const SizedBox(width: InkSpace.s1 + 2),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: i == index,
+                    label: full,
+                    excludeSemantics: true,
+                    child: Material(
+                      color: i == index
+                          ? c.selected
+                          : i < index
+                          ? c.sunken
+                          : c.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: InkSpace.innerRadius,
+                        side: BorderSide(
+                          color: i == index ? c.selected : c.hairline,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => onChanged(value),
+                        child: SizedBox(
+                          height: 44 + i * 6.0,
+                          child: Center(
+                            child: Text(
+                              short,
+                              maxLines: 1,
+                              textDirection: TextDirection.ltr,
+                              style: t.numberSmall.copyWith(
+                                color: i == index ? c.onSelected : c.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: InkSpace.s2),
+        if (index >= 0)
+          Text(steps[index].$3, style: t.bodyStrong),
+        if (caption != null)
+          Text(caption!, style: t.caption.copyWith(color: c.inkMuted)),
+      ],
     );
   }
 }

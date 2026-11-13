@@ -161,9 +161,12 @@ ThemeData buildInkTheme(Brightness brightness) {
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? c.primary : c.sunken,
       ),
+      // Off is an outlined track with an ink thumb: plainly "off", not
+      // "disabled".
       trackOutlineColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.primary : c.hairline,
+        (s) => s.contains(WidgetState.selected) ? c.primary : c.inkMuted,
       ),
+      trackOutlineWidth: const WidgetStatePropertyAll(1.5),
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(

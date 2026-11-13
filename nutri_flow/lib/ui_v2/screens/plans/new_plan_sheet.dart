@@ -9,6 +9,7 @@ import '../../components/buttons.dart';
 import '../../components/controls.dart';
 import '../../components/sheets.dart';
 import '../../components/states.dart';
+import '../../components/surfaces.dart';
 import '../../data/derived.dart';
 import '../../theme/ink_tokens.dart';
 import '../../util/format.dart';
@@ -57,6 +58,8 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
   bool _fasting = false;
   double? _fastingHours = 16;
   bool _typingName = false;
+  bool _otherDays = false;
+  final _search = TextEditingController();
   bool _editDietitian = false;
   bool _prefilled = false;
   bool _busy = false;
@@ -71,7 +74,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
 
   @override
   void dispose() {
-    for (final c in [_patient, _dietitian, _notes, _fastingNotes]) {
+    for (final c in [_patient, _dietitian, _notes, _fastingNotes, _search]) {
       c.dispose();
     }
     super.dispose();
@@ -120,6 +123,11 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     }
     final patients = ref.watch(patientsProvider).valueOrNull ?? const [];
     final dietitianMissing = _dietitian.text.trim().isEmpty;
+    final hasPatient = _patient.text.trim().isNotEmpty;
+    final matches = [
+      for (final p in patients)
+        if (Fold.matches(p.name, _search.text)) p,
+    ];
 
     return Form(
       key: _form,
@@ -130,17 +138,43 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
           label: 'إنشاء الخطة',
           expand: true,
           busy: _busy,
-          onPressed: _create,
+          onPressed: hasPatient ? _create : null,
         ),
         children: [
+          if (widget.notes != null && widget.notes!.isNotEmpty) ...[
+            InkTile.card(
+              tone: InkTileTone.brand,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'من الحساب السريع · يُحفظ في ملاحظات الخطة',
+                    style: t.captionStrong.copyWith(color: c.onBrandMuted),
+                  ),
+                  const SizedBox(height: InkSpace.s1),
+                  Text(widget.notes!, style: t.body.copyWith(color: c.onBrand)),
+                ],
+              ),
+            ),
+            const SizedBox(height: InkSpace.s5),
+          ],
           if (!_typingName && patients.isNotEmpty) ...[
             Text('لمن الخطة؟', style: t.captionStrong),
             const SizedBox(height: InkSpace.s2),
+            if (patients.length > 6) ...[
+              InkSearchField(
+                controller: _search,
+                hint: 'ابحث عن مريض',
+                inSheet: true,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: InkSpace.s3),
+            ],
             Wrap(
               spacing: InkSpace.s2,
               runSpacing: InkSpace.s2,
               children: [
-                for (final p in patients.take(8))
+                for (final p in matches.take(12))
                   InkChip(
                     label: p.name,
                     selected: Fold.of(_patient.text) == p.key,
@@ -156,7 +190,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                 ),
               ],
             ),
-            if (_patient.text.isEmpty)
+            if (!hasPatient)
               Padding(
                 padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
                 child: Text(
@@ -177,26 +211,37 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
           const SizedBox(height: InkSpace.s6),
           Text('مدة الخطة', style: t.captionStrong),
           const SizedBox(height: InkSpace.s2),
-          InkStepper(
-            label: 'عدد الأيام',
-            value: _days,
-            unit: 'يوم · من 1 إلى 31',
-            min: 1,
-            max: 31,
-            onChanged: (v) => setState(() => _days = v),
-          ),
-          const SizedBox(height: InkSpace.s2),
           Wrap(
             spacing: InkSpace.s2,
+            runSpacing: InkSpace.s2,
             children: [
               for (final d in const [7, 14, 21, 30])
                 InkChip(
                   label: Fmt.days(d),
-                  selected: _days?.round() == d,
-                  onTap: () => setState(() => _days = d.toDouble()),
+                  selected: !_otherDays && _days?.round() == d,
+                  onTap: () => setState(() {
+                    _otherDays = false;
+                    _days = d.toDouble();
+                  }),
                 ),
+              InkChip(
+                label: 'مدة أخرى',
+                selected: _otherDays,
+                onTap: () => setState(() => _otherDays = true),
+              ),
             ],
           ),
+          if (_otherDays) ...[
+            const SizedBox(height: InkSpace.s3),
+            InkStepper(
+              label: 'عدد الأيام',
+              value: _days,
+              unit: 'يوم · من 1 إلى 31',
+              min: 1,
+              max: 31,
+              onChanged: (v) => setState(() => _days = v),
+            ),
+          ],
           if ((_days ?? 0) < 1)
             Padding(
               padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),

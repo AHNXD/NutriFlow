@@ -101,8 +101,10 @@ class InkColors extends ThemeExtension<InkColors> {
   final Color shadow;
   final Color scrim;
 
-  /// Selected chips, segments and day pills. Ink on paper; lime on ink,
-  /// because a dark pill on a dark track does not read as selected.
+  /// Selected chips, segments and day pills: the opposite of the page —
+  /// ink on paper, mist on ink. A dark pill on a dark track does not read
+  /// as selected, and lime stays reserved for numbers and the primary
+  /// action.
   final Color selected;
   final Color onSelected;
 
@@ -184,7 +186,7 @@ class InkColors extends ThemeExtension<InkColors> {
     dangerText: InkPrimitives.danger25,
     shadow: InkPrimitives.black,
     scrim: InkPrimitives.black,
-    selected: InkPrimitives.lime78,
+    selected: InkPrimitives.mist89,
     onSelected: InkPrimitives.ink015,
     selectedMark: InkPrimitives.ink015,
   );
@@ -493,9 +495,10 @@ class InkSpace extends ThemeExtension<InkSpace> {
     blurSigma: 24,
     floatingShadow: [
       BoxShadow(
-        color: c.shadow.withValues(alpha: b == Brightness.light ? 0.16 : 0.5),
-        blurRadius: 40,
-        offset: const Offset(0, 14),
+        color: c.shadow.withValues(alpha: b == Brightness.light ? 0.10 : 0.45),
+        blurRadius: 56,
+        spreadRadius: -6,
+        offset: const Offset(0, 10),
       ),
     ],
   );
