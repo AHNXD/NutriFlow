@@ -124,7 +124,9 @@ class InkRootPage extends StatelessWidget {
                           if (eyebrow != null)
                             Text(
                               eyebrow!,
-                              style: t.captionStrong.copyWith(color: c.inkMuted),
+                              style: t.captionStrong.copyWith(
+                                color: c.inkMuted,
+                              ),
                             ),
                           Semantics(
                             header: true,

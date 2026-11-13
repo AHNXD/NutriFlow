@@ -79,7 +79,9 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
             InkRow(
               leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
               title: 'حذف الخطة',
-              titleStyle: context.type.bodyStrong.copyWith(color: context.ink.dangerText),
+              titleStyle: context.type.bodyStrong.copyWith(
+                color: context.ink.dangerText,
+              ),
               onTap: () {
                 Navigator.of(sheet).pop();
                 _delete(plan);
@@ -193,7 +195,9 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         for (final (i, p) in rest.indexed) ...[
                           if (i > 0)
                             Padding(
-                              padding: const EdgeInsetsDirectional.only(start: 72),
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 72,
+                              ),
                               child: Divider(color: c.hairline),
                             ),
                           _PlanRow(plan: p, onMenu: () => _menu(p)),
@@ -250,7 +254,10 @@ class _RunningCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text('يوم', style: t.caption.copyWith(color: c.inkMuted)),
+                        Text(
+                          'يوم',
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        ),
                         const SizedBox(width: InkSpace.s1),
                         Text('${timing.dayIndex}', style: t.title),
                         const SizedBox(width: InkSpace.s1),
@@ -324,7 +331,8 @@ class _PlanRow extends StatelessWidget {
       radius: InkSpace.cardRadius,
       closed: (context, open) => Semantics(
         button: true,
-        label: '${plan.patientName}. $meta. ${timing.isFinished ? 'انتهت' : ''}',
+        label:
+            '${plan.patientName}. $meta. ${timing.isFinished ? 'انتهت' : ''}',
         child: InkWell(
           onTap: open,
           child: Padding(
@@ -344,9 +352,15 @@ class _PlanRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(plan.patientName, style: t.bodyStrong),
-                        Text(meta, style: t.caption.copyWith(color: c.inkMuted)),
+                        Text(
+                          meta,
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        ),
                         if (timing.isFinished)
-                          Text('انتهت', style: t.captionStrong.copyWith(color: c.inkMuted)),
+                          Text(
+                            'انتهت',
+                            style: t.captionStrong.copyWith(color: c.inkMuted),
+                          ),
                       ],
                     ),
                   ),

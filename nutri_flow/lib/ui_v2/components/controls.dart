@@ -226,7 +226,10 @@ class InkChip extends StatelessWidget {
                       child: Text(
                         label,
                         style: (selected ? t.captionStrong : t.caption)
-                            .copyWith(color: fg, fontSize: t.body.fontSize! - 1),
+                            .copyWith(
+                              color: fg,
+                              fontSize: t.body.fontSize! - 1,
+                            ),
                       ),
                     ),
                     if (count != null) ...[
@@ -669,7 +672,6 @@ class _StepButtonState extends State<_StepButton> {
   }
 }
 
-
 /// An ordered choice (activity level, calorie goal): equal steps in a row,
 /// each with a short figure, the steps growing like a gauge, and the
 /// selected step's full name underneath. Reads as a scale, not a bag of
@@ -752,8 +754,7 @@ class InkScale<T> extends StatelessWidget {
           ),
         ),
         const SizedBox(height: InkSpace.s2),
-        if (index >= 0)
-          Text(steps[index].$3, style: t.bodyStrong),
+        if (index >= 0) Text(steps[index].$3, style: t.bodyStrong),
         if (caption != null)
           Text(caption!, style: t.caption.copyWith(color: c.inkMuted)),
       ],

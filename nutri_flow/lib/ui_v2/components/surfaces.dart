@@ -42,9 +42,18 @@ class InkTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final decoration = switch (tone) {
-      InkTileTone.surface => BoxDecoration(color: c.surface, borderRadius: radius),
-      InkTileTone.sunken => BoxDecoration(color: c.sunken, borderRadius: radius),
-      InkTileTone.inverse => BoxDecoration(color: c.inverse, borderRadius: radius),
+      InkTileTone.surface => BoxDecoration(
+        color: c.surface,
+        borderRadius: radius,
+      ),
+      InkTileTone.sunken => BoxDecoration(
+        color: c.sunken,
+        borderRadius: radius,
+      ),
+      InkTileTone.inverse => BoxDecoration(
+        color: c.inverse,
+        borderRadius: radius,
+      ),
       InkTileTone.brand => BoxDecoration(color: c.brand, borderRadius: radius),
       // The one gradient the system allows: brand to a slightly deeper
       // brand, top-start to bottom-end, inside the hero tile.
@@ -73,7 +82,10 @@ class InkTile extends StatelessWidget {
       decoration: decoration,
       child: DefaultTextStyle.merge(
         style: TextStyle(color: fg),
-        child: IconTheme.merge(data: IconThemeData(color: fg), child: body),
+        child: IconTheme.merge(
+          data: IconThemeData(color: fg),
+          child: body,
+        ),
       ),
     );
     if (semanticLabel != null) {
@@ -217,7 +229,10 @@ class InkRow extends StatelessWidget {
                 children: [
                   Text(title, style: titleStyle ?? t.bodyStrong),
                   if (subtitle != null && subtitle!.isNotEmpty)
-                    Text(subtitle!, style: t.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      subtitle!,
+                      style: t.caption.copyWith(color: c.inkMuted),
+                    ),
                 ],
               ),
             ),

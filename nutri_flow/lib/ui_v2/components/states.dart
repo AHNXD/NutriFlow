@@ -219,7 +219,10 @@ Future<bool> runInk(
             content: Text(success),
             action: onUndo == null
                 ? null
-                : SnackBarAction(label: undoLabel ?? 'تراجع', onPressed: onUndo),
+                : SnackBarAction(
+                    label: undoLabel ?? 'تراجع',
+                    onPressed: onUndo,
+                  ),
           ),
         );
     }

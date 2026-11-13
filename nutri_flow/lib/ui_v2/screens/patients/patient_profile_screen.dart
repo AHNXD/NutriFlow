@@ -35,8 +35,9 @@ class Needs {
     if (notes == null) return null;
     final k = RegExp(r'السعرات المستهدفة:\s*(\d+)').firstMatch(notes);
     if (k == null) return null;
-    int? g(String name) =>
-        int.tryParse(RegExp('$name\\s+(\\d+)\\s*غ').firstMatch(notes)?.group(1) ?? '');
+    int? g(String name) => int.tryParse(
+      RegExp('$name\\s+(\\d+)\\s*غ').firstMatch(notes)?.group(1) ?? '',
+    );
     return Needs(
       kcal: int.parse(k.group(1)!),
       protein: g('بروتين'),
@@ -147,7 +148,8 @@ class _Profile extends StatelessWidget {
                   label: needs == null ? 'احسب' : 'إعادة الحساب',
                   icon: InkIcons.calculator,
                   compact: true,
-                  onPressed: () => openCalculator(context, patientName: patient.name),
+                  onPressed: () =>
+                      openCalculator(context, patientName: patient.name),
                 ),
               ),
               if (needs == null)
@@ -173,7 +175,9 @@ class _Profile extends StatelessWidget {
           child: InkWidth(
             padded: false,
             child: SizedBox(
-              height: 168 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8),
+              height:
+                  168 *
+                  MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsetsDirectional.symmetric(
@@ -242,7 +246,10 @@ class _Header extends SliverPersistentHeaderDelegate {
       if (running != null)
         ('${running!.dayIndex}/${running!.total}', 'اليوم الحالي')
       else if (patient.lastSeen != null)
-        ('${DateTime.now().difference(patient.lastSeen!).inDays}', 'يومًا منذ آخر خطة'),
+        (
+          '${DateTime.now().difference(patient.lastSeen!).inDays}',
+          'يومًا منذ آخر خطة',
+        ),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -309,18 +316,24 @@ class _Header extends SliverPersistentHeaderDelegate {
                                   children: [
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      alignment: AlignmentDirectional.centerStart,
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
                                       child: Text(
                                         value,
                                         textDirection: TextDirection.ltr,
-                                        style: (i == 0 ? t.hero : t.title).copyWith(
-                                          color: i == 0 ? c.accent : c.onBrand,
-                                        ),
+                                        style: (i == 0 ? t.hero : t.title)
+                                            .copyWith(
+                                              color: i == 0
+                                                  ? c.accent
+                                                  : c.onBrand,
+                                            ),
                                       ),
                                     ),
                                     Text(
                                       label,
-                                      style: t.caption.copyWith(color: c.onBrandMuted),
+                                      style: t.caption.copyWith(
+                                        color: c.onBrandMuted,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -364,7 +377,8 @@ class _NeedsCard extends StatelessWidget {
             scene: RingScene(
               segments: [
                 if (needs.hasMacros && total > 0)
-                  for (final m in Macro.values) RingSegment(kcalOf[m]! / total, m.fill(c))
+                  for (final m in Macro.values)
+                    RingSegment(kcalOf[m]! / total, m.fill(c))
                 else
                   RingSegment(1, c.progress),
               ],
@@ -394,22 +408,33 @@ class _NeedsCard extends StatelessWidget {
                     (Macro.fat, needs.fat!),
                   ])
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s1),
+                      padding: const EdgeInsetsDirectional.only(
+                        bottom: InkSpace.s1,
+                      ),
                       child: Row(
                         children: [
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(color: m.fill(c), shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                              color: m.fill(c),
+                              shape: BoxShape.circle,
+                            ),
                           ),
                           const SizedBox(width: InkSpace.s2),
                           Expanded(child: Text(m.label, style: t.caption)),
-                          Text('$g غ', style: t.numberSmall.copyWith(color: m.text(c))),
+                          Text(
+                            '$g غ',
+                            style: t.numberSmall.copyWith(color: m.text(c)),
+                          ),
                         ],
                       ),
                     ),
                 ] else
-                  Text('السعرات فقط؛ لم تُحفظ الماكروز.', style: t.caption.copyWith(color: c.inkMuted)),
+                  Text(
+                    'السعرات فقط؛ لم تُحفظ الماكروز.',
+                    style: t.caption.copyWith(color: c.inkMuted),
+                  ),
               ],
             ),
           ),
@@ -442,14 +467,17 @@ class _PlanCard extends StatelessWidget {
           onTap: open,
           tone: timing.isRunning ? InkTileTone.brand : InkTileTone.surface,
           padding: const EdgeInsetsDirectional.all(InkSpace.s4),
-          semanticLabel: 'خطة ${plan.createdAt == null ? '' : Fmt.dayMonth(plan.createdAt!)}، $status. فتح',
+          semanticLabel:
+              'خطة ${plan.createdAt == null ? '' : Fmt.dayMonth(plan.createdAt!)}، $status. فتح',
           child: ExcludeSemantics(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  plan.createdAt == null ? 'خطة' : Fmt.dayMonth(plan.createdAt!),
+                  plan.createdAt == null
+                      ? 'خطة'
+                      : Fmt.dayMonth(plan.createdAt!),
                   style: t.captionStrong.copyWith(
                     color: timing.isRunning ? c.onBrandMuted : c.inkMuted,
                   ),
@@ -461,10 +489,14 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ),
                 MeterBar(
-                  value: (timing.dayIndex ?? 0).clamp(0, timing.total).toDouble(),
+                  value: (timing.dayIndex ?? 0)
+                      .clamp(0, timing.total)
+                      .toDouble(),
                   target: timing.total.toDouble(),
                   color: timing.isRunning ? c.accent : c.inkMuted,
-                  track: timing.isRunning ? c.onBrand.withValues(alpha: 0.15) : c.sunken,
+                  track: timing.isRunning
+                      ? c.onBrand.withValues(alpha: 0.15)
+                      : c.sunken,
                   height: 6,
                 ),
                 Text(
@@ -534,8 +566,10 @@ class _Notes extends StatelessWidget {
     final t = context.type;
     final c = context.ink;
     final notes = [
-      if ((plan.generalNotes ?? '').trim().isNotEmpty) ('عامة', plan.generalNotes!.trim()),
-      if ((plan.fastingNotes ?? '').trim().isNotEmpty) ('الصيام', plan.fastingNotes!.trim()),
+      if ((plan.generalNotes ?? '').trim().isNotEmpty)
+        ('عامة', plan.generalNotes!.trim()),
+      if ((plan.fastingNotes ?? '').trim().isNotEmpty)
+        ('الصيام', plan.fastingNotes!.trim()),
     ];
     if (notes.isEmpty) {
       return Text(

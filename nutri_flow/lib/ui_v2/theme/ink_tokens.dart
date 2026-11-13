@@ -113,7 +113,10 @@ class InkColors extends ThemeExtension<InkColors> {
 
   static InkColors of(BuildContext context) {
     final ext = Theme.of(context).extension<InkColors>();
-    assert(ext != null, 'InkColors missing: build ThemeData with buildInkTheme().');
+    assert(
+      ext != null,
+      'InkColors missing: build ThemeData with buildInkTheme().',
+    );
     return ext!;
   }
 
@@ -316,7 +319,10 @@ class InkType extends ThemeExtension<InkType> {
 
   static InkType of(BuildContext context) {
     final ext = Theme.of(context).extension<InkType>();
-    assert(ext != null, 'InkType missing: build ThemeData with buildInkTheme().');
+    assert(
+      ext != null,
+      'InkType missing: build ThemeData with buildInkTheme().',
+    );
     return ext!;
   }
 
@@ -435,10 +441,7 @@ class InkType extends ThemeExtension<InkType> {
 /// Spacing (4 pt grid), radii, sizes and the one floating shadow.
 @immutable
 class InkSpace extends ThemeExtension<InkSpace> {
-  const InkSpace({
-    required this.blurSigma,
-    required this.floatingShadow,
-  });
+  const InkSpace({required this.blurSigma, required this.floatingShadow});
 
   final double blurSigma;
   final List<BoxShadow> floatingShadow;
@@ -487,7 +490,10 @@ class InkSpace extends ThemeExtension<InkSpace> {
 
   static InkSpace of(BuildContext context) {
     final ext = Theme.of(context).extension<InkSpace>();
-    assert(ext != null, 'InkSpace missing: build ThemeData with buildInkTheme().');
+    assert(
+      ext != null,
+      'InkSpace missing: build ThemeData with buildInkTheme().',
+    );
     return ext!;
   }
 
@@ -514,7 +520,11 @@ class InkSpace extends ThemeExtension<InkSpace> {
     if (other == null) return this;
     return InkSpace(
       blurSigma: lerpDouble(blurSigma, other.blurSigma, t)!,
-      floatingShadow: BoxShadow.lerpList(floatingShadow, other.floatingShadow, t)!,
+      floatingShadow: BoxShadow.lerpList(
+        floatingShadow,
+        other.floatingShadow,
+        t,
+      )!,
     );
   }
 }
@@ -562,7 +572,10 @@ class InkMotion extends ThemeExtension<InkMotion> {
 
   static InkMotion of(BuildContext context) {
     final ext = Theme.of(context).extension<InkMotion>();
-    assert(ext != null, 'InkMotion missing: build ThemeData with buildInkTheme().');
+    assert(
+      ext != null,
+      'InkMotion missing: build ThemeData with buildInkTheme().',
+    );
     return ext!;
   }
 

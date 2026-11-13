@@ -152,7 +152,11 @@ class _FloatingNav extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.tab, required this.active, required this.onTap});
+  const _NavItem({
+    required this.tab,
+    required this.active,
+    required this.onTap,
+  });
 
   final InkTab tab;
   final bool active;
@@ -175,7 +179,9 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: InkSpace.navHeight - 12),
+            constraints: const BoxConstraints(
+              minHeight: InkSpace.navHeight - 12,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

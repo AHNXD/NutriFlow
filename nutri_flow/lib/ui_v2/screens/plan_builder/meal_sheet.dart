@@ -68,14 +68,19 @@ class _MealSheet extends ConsumerStatefulWidget {
 }
 
 class _MealSheetState extends ConsumerState<_MealSheet> {
-  late bool _fromBank = widget.existing == null || widget.existing!.recipeId != null;
+  late bool _fromBank =
+      widget.existing == null || widget.existing!.recipeId != null;
   late MealType _slot = widget.existing?.mealType ?? widget.slot;
   late String? _recipeId = widget.existing?.recipeId;
-  late bool _adjust = widget.existing?.customIngredients != null &&
+  late bool _adjust =
+      widget.existing?.customIngredients != null &&
       widget.existing?.recipeId != null;
-  late final _name = TextEditingController(text: widget.existing?.customName ?? '');
+  late final _name = TextEditingController(
+    text: widget.existing?.customName ?? '',
+  );
   final _search = TextEditingController();
-  late List<Ingredient> _ingredients = widget.existing?.customIngredients ?? const [];
+  late List<Ingredient> _ingredients =
+      widget.existing?.customIngredients ?? const [];
   late List<String> _steps = widget.existing?.customSteps ?? const [];
   int _editorsVersion = 0;
   Uint8List? _photo;
@@ -227,7 +232,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         const SizedBox(height: InkSpace.s2),
         InkSegmented<MealType>(
           semanticLabel: 'الفترة',
-          segments: [for (final type in MealType.planMealTypes) (type, type.labelAr)],
+          segments: [
+            for (final type in MealType.planMealTypes) (type, type.labelAr),
+          ],
           selected: _slot,
           onChanged: (v) => setState(() => _slot = v),
         ),
@@ -235,7 +242,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         if (_error != null) ...[
           Semantics(
             liveRegion: true,
-            child: Text(_error!, style: t.bodyStrong.copyWith(color: c.dangerText)),
+            child: Text(
+              _error!,
+              style: t.bodyStrong.copyWith(color: c.dangerText),
+            ),
           ),
           const SizedBox(height: InkSpace.s3),
         ],
@@ -284,7 +294,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         onChanged: (v) => setState(() {
           _adjust = v;
           if (v && _ingredients.isEmpty && _recipeId != null) {
-            final r = recipes.valueOrNull?.where((x) => x.id == _recipeId).firstOrNull;
+            final r = recipes.valueOrNull
+                ?.where((x) => x.id == _recipeId)
+                .firstOrNull;
             if (r != null) {
               _ingredients = r.ingredients;
               _steps = r.steps;
@@ -335,7 +347,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
             const SizedBox(width: InkSpace.s3),
           ],
           InkButton.secondary(
-            label: _photo != null || _imageUrl != null ? 'تغيير الصورة' : 'اختيار صورة',
+            label: _photo != null || _imageUrl != null
+                ? 'تغيير الصورة'
+                : 'اختيار صورة',
             icon: InkIcons.image,
             compact: true,
             onPressed: _pickPhoto,
@@ -410,18 +424,22 @@ class _RecipeList extends StatelessWidget {
         style: t.body.copyWith(color: c.inkMuted),
       );
     }
-    final hits = [
-      for (final r in recipes)
-        if (Fold.matches(r.name, query) ||
-            r.tags.any((tag) => Fold.matches(tag, query)))
-          r,
-    ]..sort((a, b) {
-        final sa = a.mealType == slot ? 0 : 1;
-        final sb = b.mealType == slot ? 0 : 1;
-        return sa.compareTo(sb);
-      });
+    final hits =
+        [
+          for (final r in recipes)
+            if (Fold.matches(r.name, query) ||
+                r.tags.any((tag) => Fold.matches(tag, query)))
+              r,
+        ]..sort((a, b) {
+          final sa = a.mealType == slot ? 0 : 1;
+          final sb = b.mealType == slot ? 0 : 1;
+          return sa.compareTo(sb);
+        });
     if (hits.isEmpty) {
-      return Text('لا وصفات تطابق «$query».', style: t.body.copyWith(color: c.inkMuted));
+      return Text(
+        'لا وصفات تطابق «$query».',
+        style: t.body.copyWith(color: c.inkMuted),
+      );
     }
     final own = hits.where((r) => r.mealType == slot).length;
     return DecoratedBox(

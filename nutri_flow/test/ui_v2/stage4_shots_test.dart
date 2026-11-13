@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/ui_v2/screens/library/library_screen.dart';
 import 'package:nutri_flow/ui_v2/screens/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/ui_v2/shell/ink_shell.dart';
 import 'package:nutri_flow/ui_v2/util/format.dart';
@@ -45,6 +46,18 @@ void main() {
       expect(find.text('جارية الآن'), findsOneWidget);
     });
 
+    testWidgets('food bank $look', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await shoot(tester, 'food-$look', const InkShell(initial: InkTab.food));
+    });
+
+    testWidgets('recipes library $look', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await shoot(tester, 'library-recipes-$look', const LibraryScreen(kind: LibraryKind.recipes));
+    });
+
     testWidgets('patient profile $look', (tester) async {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
@@ -82,6 +95,33 @@ void main() {
     );
     expect(find.text('تعذّر تحميل الخطط'), findsOneWidget);
   });
+
+  testWidgets('food sheet portion slider and food form', (tester) async {
+    setWindow(tester, phone);
+    setLook(tester);
+    await tester.pumpWidget(inkApp(home: const InkShell(initial: InkTab.food)));
+    await settleInk(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^خبز عربي')));
+    await settleInk(tester);
+    expect(find.text('عدد الحصص'), findsOneWidget);
+    // Two portions: every figure doubles.
+    await tester.drag(find.byType(Slider), const Offset(-60, 0));
+    await settleInk(tester);
+    await capture(tester, 'food-sheet');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final kind in LibraryKind.values) {
+    testWidgets('library ${kind.name}', (tester) async {
+      setWindow(tester, phone);
+      setLook(tester);
+      await shoot(tester, 'library-${kind.name}', LibraryScreen(kind: kind));
+      await tester.tap(find.text(kind == LibraryKind.foodLists ? 'إضافة إلى مسموح' : 'إضافة ${kind.noun}'));
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'library-${kind.name}-form');
+    });
+  }
 
   testWidgets('patients error', (tester) async {
     setWindow(tester, phone);

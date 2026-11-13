@@ -69,20 +69,26 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   void _jump(String letter) {
     final ctx = _sectionKeys[letter]?.currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(ctx, duration: context.motionFor(context.motion.quick));
+    Scrollable.ensureVisible(
+      ctx,
+      duration: context.motionFor(context.motion.quick),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final patients = ref.watch(patientsProvider);
     final all = patients.valueOrNull ?? const <Patient>[];
-    final shown = [
-      for (final p in all)
-        if (_filter.test(p) && Fold.matches(p.name, _search.text)) p,
-    ]..sort((a, b) {
-        final r = _letterRank(_letterOf(a)).compareTo(_letterRank(_letterOf(b)));
-        return r != 0 ? r : Fold.of(a.name).compareTo(Fold.of(b.name));
-      });
+    final shown =
+        [
+          for (final p in all)
+            if (_filter.test(p) && Fold.matches(p.name, _search.text)) p,
+        ]..sort((a, b) {
+          final r = _letterRank(
+            _letterOf(a),
+          ).compareTo(_letterRank(_letterOf(b)));
+          return r != 0 ? r : Fold.of(a.name).compareTo(Fold.of(b.name));
+        });
     final groups = <String, List<Patient>>{};
     for (final p in shown) {
       groups.putIfAbsent(_letterOf(p), () => []).add(p);
@@ -108,14 +114,18 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
               child: InkWidth(
                 padded: false,
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(vertical: InkSpace.s4),
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    vertical: InkSpace.s4,
+                  ),
                   child: InkChipRow(
                     children: [
                       for (final f in _Filter.values)
                         InkChip(
                           label: f.label,
                           selected: _filter == f,
-                          count: patients.hasValue ? all.where(f.test).length : null,
+                          count: patients.hasValue
+                              ? all.where(f.test).length
+                              : null,
                           onTap: () => setState(() => _filter = f),
                         ),
                     ],
@@ -125,13 +135,14 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
             ),
             SliverInkWidth(
               sliver: switch (patients) {
-                AsyncError(:final error) when !patients.hasValue => SliverToBoxAdapter(
-                  child: InkErrorInline(
-                    title: 'تعذّر تحميل المرضى',
-                    error: error,
-                    onRetry: () => ref.invalidate(planListProvider),
+                AsyncError(:final error) when !patients.hasValue =>
+                  SliverToBoxAdapter(
+                    child: InkErrorInline(
+                      title: 'تعذّر تحميل المرضى',
+                      error: error,
+                      onRetry: () => ref.invalidate(planListProvider),
+                    ),
                   ),
-                ),
                 _ when !patients.hasValue => const SliverToBoxAdapter(
                   child: DelayedReveal(child: _ListSkeleton()),
                 ),
@@ -206,7 +217,10 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     return DecoratedBox(
-      decoration: BoxDecoration(color: c.surface, borderRadius: InkSpace.cardRadius),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: InkSpace.cardRadius,
+      ),
       child: Column(
         children: [
           for (final (i, p) in patients.indexed) ...[
@@ -220,7 +234,9 @@ class _Group extends StatelessWidget {
                   ? InkSpace.cardRadius
                   : BorderRadius.vertical(
                       top: i == 0 ? InkSpace.card : Radius.zero,
-                      bottom: i == patients.length - 1 ? InkSpace.card : Radius.zero,
+                      bottom: i == patients.length - 1
+                          ? InkSpace.card
+                          : Radius.zero,
                     ),
               closed: (context, open) => _PatientRow(patient: p, onTap: open),
               open: (_) => PatientProfileScreen(patientKey: p.key),
@@ -297,10 +313,7 @@ class _PatientRow extends StatelessWidget {
                     track: c.sunken,
                     stroke: 5,
                   ),
-                  child: Text(
-                    '${running.$2.dayIndex}',
-                    style: t.numberSmall,
-                  ),
+                  child: Text('${running.$2.dayIndex}', style: t.numberSmall),
                 ),
               const SizedBox(width: InkSpace.s4),
             ],
@@ -321,7 +334,10 @@ class _Scrubber extends StatelessWidget {
 
   void _at(double y, double height) {
     if (letters.isEmpty || height <= 0) return;
-    final i = (y / height * letters.length).floor().clamp(0, letters.length - 1);
+    final i = (y / height * letters.length).floor().clamp(
+      0,
+      letters.length - 1,
+    );
     onLetter(letters[i]);
   }
 
@@ -348,7 +364,10 @@ class _Scrubber extends StatelessWidget {
                     button: true,
                     label: 'الانتقال إلى $l',
                     onTap: () => onLetter(l),
-                    child: Text(l, style: t.captionStrong.copyWith(color: c.inkMuted)),
+                    child: Text(
+                      l,
+                      style: t.captionStrong.copyWith(color: c.inkMuted),
+                    ),
                   ),
               ],
             ),

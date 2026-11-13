@@ -100,7 +100,9 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               patientName: _patient.text.trim(),
               dietitianName: _dietitian.text.trim(),
               durationDays: (_days ?? 7).round().clamp(1, 31),
-              fastingHours: _fasting ? _fastingHours?.round().clamp(1, 24) : null,
+              fastingHours: _fasting
+                  ? _fastingHours?.round().clamp(1, 24)
+                  : null,
               fastingNotes: _fasting ? _text(_fastingNotes) : null,
               generalNotes: _text(_notes),
               pdfLayout: freshInkLayoutId,

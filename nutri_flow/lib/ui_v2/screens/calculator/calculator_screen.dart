@@ -83,8 +83,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   bool get _usesChildActivity =>
       _method == CalcMethod.american && _isChild && IomEer.covers(_ageYears);
 
-  MacroSplit get _split =>
-      MacroSplit(proteinPercent: _protein, carbPercent: _carb, fatPercent: _fat);
+  MacroSplit get _split => MacroSplit(
+    proteinPercent: _protein,
+    carbPercent: _carb,
+    fatPercent: _fat,
+  );
 
   double get _portionGrams =>
       _carbPortion ?? _method.carbPortionGrams.toDouble();
@@ -137,7 +140,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       if (g != null)
         'بروتين ${g.protein.round()} غ · كارب ${g.carb.round()} غ · دهون ${g.fat.round()} غ',
       if (x != null)
-        'الحصص: ${[for (final group in ExchangeGroup.values) if (x.countOf(group) > 0) '${group.labelAr} ${Fmt.num(x.countOf(group))}'].join(' · ')}',
+        'الحصص: ${[for (final group in ExchangeGroup.values)
+          if (x.countOf(group) > 0) '${group.labelAr} ${Fmt.num(x.countOf(group))}'].join(' · ')}',
     ].join('\n');
   }
 
@@ -388,7 +392,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           semanticLabel: 'الهدف',
           steps: [
             for (final g in CalorieGoal.values)
-              (g, g.delta == 0 ? '0' : '${g.delta > 0 ? '+' : '−'}${g.delta.abs()}', g.labelAr),
+              (
+                g,
+                g.delta == 0
+                    ? '0'
+                    : '${g.delta > 0 ? '+' : '−'}${g.delta.abs()}',
+                g.labelAr,
+              ),
           ],
           selected: _customTarget == null ? _goal : null,
           onChanged: (g) => setState(() {
@@ -403,8 +413,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             icon: InkIcons.edit,
             compact: true,
             onPressed: () => setState(
-              () => _customTarget ??=
-                  ((maintenance ?? 2000) + _goal.delta).roundToDouble(),
+              () => _customTarget ??= ((maintenance ?? 2000) + _goal.delta)
+                  .roundToDouble(),
             ),
           ),
         ),
@@ -560,17 +570,20 @@ class _ResultTile extends StatelessWidget {
             RingSegment(split.carbPercent / total, c.carbs),
             RingSegment(split.fatPercent / total, c.fat),
           ];
-    final ringSize = (MediaQuery.sizeOf(context).width * 0.62).clamp(200.0, 280.0);
+    final ringSize = (MediaQuery.sizeOf(context).width * 0.62).clamp(
+      200.0,
+      280.0,
+    );
     final figures = r == null
         ? const <(String, String)>[]
         : [
             ('الثبات', '${r.estimate.totalKcal.round()}'),
             if (r.estimate.restingKcal != null)
-              (r.estimate.restingLabelAr ?? 'الأيض الأساسي', '${r.estimate.restingKcal!.round()}'),
-            (
-              'BMI',
-              _isAdultBmi(r) ? r.bmiStep.result : '${r.bmiStep.result}*',
-            ),
+              (
+                r.estimate.restingLabelAr ?? 'الأيض الأساسي',
+                '${r.estimate.restingKcal!.round()}',
+              ),
+            ('BMI', _isAdultBmi(r) ? r.bmiStep.result : '${r.bmiStep.result}*'),
           ];
 
     return InkTile(
@@ -699,7 +712,10 @@ class _MacroEditor extends StatelessWidget {
                     Container(
                       width: 10,
                       height: 10,
-                      decoration: BoxDecoration(color: m.fill(c), shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                        color: m.fill(c),
+                        shape: BoxShape.circle,
+                      ),
                     ),
                     const SizedBox(width: InkSpace.s2),
                     Text(m.label, style: t.bodyStrong),
@@ -720,7 +736,12 @@ class _MacroEditor extends StatelessWidget {
               ],
             ),
             const SizedBox(height: InkSpace.s2),
-            MeterBar(value: values[m]!, target: 100, color: m.fill(c), height: 10),
+            MeterBar(
+              value: values[m]!,
+              target: 100,
+              color: m.fill(c),
+              height: 10,
+            ),
             const SizedBox(height: InkSpace.s4),
           ],
           Semantics(
@@ -775,7 +796,9 @@ class _PercentNudger extends StatelessWidget {
           tooltip: 'إنقاص $label',
           filled: true,
           size: 36,
-          onPressed: value <= 0 ? null : () => onChanged((value - 5).clamp(0, 100)),
+          onPressed: value <= 0
+              ? null
+              : () => onChanged((value - 5).clamp(0, 100)),
         ),
         SizedBox(
           width: 52,
@@ -791,7 +814,9 @@ class _PercentNudger extends StatelessWidget {
           tooltip: 'زيادة $label',
           filled: true,
           size: 36,
-          onPressed: value >= 100 ? null : () => onChanged((value + 5).clamp(0, 100)),
+          onPressed: value >= 100
+              ? null
+              : () => onChanged((value + 5).clamp(0, 100)),
         ),
       ],
     );
@@ -830,18 +855,26 @@ class _ExchangeResult extends StatelessWidget {
                           '${solution.overshot.contains(g) ? '، تجاوز الهدف' : ''}',
                       excludeSemantics: true,
                       child: InkTile.card(
-                        tone: g.isAnchor ? InkTileTone.sunken : InkTileTone.surface,
+                        tone: g.isAnchor
+                            ? InkTileTone.sunken
+                            : InkTileTone.surface,
                         padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            InkIcon(groupIcon(g), size: InkSpace.iconSmall, color: groupColor(g, c)),
+                            InkIcon(
+                              groupIcon(g),
+                              size: InkSpace.iconSmall,
+                              color: groupColor(g, c),
+                            ),
                             const SizedBox(height: InkSpace.s2),
                             Text(
                               Fmt.num(solution.countOf(g)),
                               textDirection: TextDirection.ltr,
                               style: t.number.copyWith(
-                                color: solution.overshot.contains(g) ? c.dangerText : c.ink,
+                                color: solution.overshot.contains(g)
+                                    ? c.dangerText
+                                    : c.ink,
                               ),
                             ),
                             Text(g.labelAr, style: t.caption),
@@ -960,9 +993,15 @@ class _Working extends StatelessWidget {
                     style: t.numberSmall,
                   ),
                   if (s.note != null)
-                    Text(Fmt.latin(s.note!), style: t.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      Fmt.latin(s.note!),
+                      style: t.caption.copyWith(color: c.inkMuted),
+                    ),
                   if (s.source != null)
-                    Text('المصدر: ${s.source}', style: t.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      'المصدر: ${s.source}',
+                      style: t.caption.copyWith(color: c.inkMuted),
+                    ),
                 ],
               ),
             ),
@@ -1014,7 +1053,10 @@ class _UseBar extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         if (result == null)
-                          Text('—', style: t.hero.copyWith(color: c.onInverseMuted))
+                          Text(
+                            '—',
+                            style: t.hero.copyWith(color: c.onInverseMuted),
+                          )
                         else
                           CountUp(
                             value: result!.target,
@@ -1032,7 +1074,9 @@ class _UseBar extends StatelessWidget {
                     ),
                     if (g != null)
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s1),
+                        padding: const EdgeInsetsDirectional.only(
+                          bottom: InkSpace.s1,
+                        ),
                         child: Wrap(
                           spacing: InkSpace.s3,
                           children: [
@@ -1055,7 +1099,9 @@ class _UseBar extends StatelessWidget {
                                   const SizedBox(width: InkSpace.s1),
                                   Text(
                                     '${m.label} ${grams.round()}غ',
-                                    style: t.captionStrong.copyWith(color: c.onInverse),
+                                    style: t.captionStrong.copyWith(
+                                      color: c.onInverse,
+                                    ),
                                   ),
                                 ],
                               ),

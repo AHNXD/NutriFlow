@@ -75,7 +75,9 @@ class _IngredientEditorState extends State<IngredientEditor> {
   }
 
   Future<void> _editSub(_Line line) async {
-    final name = line.item.text.trim().isEmpty ? 'المكوّن' : line.item.text.trim();
+    final name = line.item.text.trim().isEmpty
+        ? 'المكوّن'
+        : line.item.text.trim();
     final result = await showInkSheet<SubRecipe>(
       context,
       fullHeight: true,
@@ -187,7 +189,11 @@ class _IngredientEditorState extends State<IngredientEditor> {
 
 /// Numbered preparation steps.
 class StepsEditor extends StatefulWidget {
-  const StepsEditor({super.key, required this.initial, required this.onChanged});
+  const StepsEditor({
+    super.key,
+    required this.initial,
+    required this.onChanged,
+  });
 
   final List<String> initial;
   final ValueChanged<List<String>> onChanged;

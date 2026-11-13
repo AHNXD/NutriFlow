@@ -39,7 +39,9 @@ class _DayMessageSheet extends ConsumerStatefulWidget {
 }
 
 class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
-  late final _text = TextEditingController(text: widget.day.motivationalText ?? '');
+  late final _text = TextEditingController(
+    text: widget.day.motivationalText ?? '',
+  );
   bool _busy = false;
 
   @override
@@ -102,9 +104,13 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
             children: [
               for (final m in value)
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s2),
+                  padding: const EdgeInsetsDirectional.only(
+                    bottom: InkSpace.s2,
+                  ),
                   child: InkTile.card(
-                    tone: m.text == _text.text ? InkTileTone.inverse : InkTileTone.sunken,
+                    tone: m.text == _text.text
+                        ? InkTileTone.inverse
+                        : InkTileTone.sunken,
                     padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                     onTap: () => setState(() => _text.text = m.text),
                     semanticLabel: m.text,
@@ -191,7 +197,10 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
                   title: Text(d.name, style: t.bodyStrong),
                   subtitle: d.timing == null
                       ? null
-                      : Text(d.timing!, style: t.caption.copyWith(color: c.inkMuted)),
+                      : Text(
+                          d.timing!,
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        ),
                 ),
             ],
           ),
@@ -248,16 +257,21 @@ class _SupplementsSheet extends ConsumerWidget {
               for (final s in list)
                 InkRow(
                   title: nameOf(s),
-                  subtitle: [s.dose, s.timing, s.notes]
-                      .where((x) => x != null && x.trim().isNotEmpty)
-                      .join(' · '),
-                  onTap: () => _editSupplement(context, planId: planId, existing: s),
+                  subtitle: [
+                    s.dose,
+                    s.timing,
+                    s.notes,
+                  ].where((x) => x != null && x.trim().isNotEmpty).join(' · '),
+                  onTap: () =>
+                      _editSupplement(context, planId: planId, existing: s),
                   trailing: InkIconButton(
                     icon: InkIcons.trash,
                     tooltip: 'إزالة ${nameOf(s)}',
                     color: c.dangerText,
                     onPressed: () {
-                      final notifier = ref.read(planDetailProvider(planId).notifier);
+                      final notifier = ref.read(
+                        planDetailProvider(planId).notifier,
+                      );
                       runInk(
                         context,
                         () => notifier.removeSupplement(s.id),
@@ -295,7 +309,9 @@ class _SupplementForm extends ConsumerStatefulWidget {
 class _SupplementFormState extends ConsumerState<_SupplementForm> {
   late String? _id = widget.existing?.supplementId;
   late final _dose = TextEditingController(text: widget.existing?.dose ?? '');
-  late final _timing = TextEditingController(text: widget.existing?.timing ?? '');
+  late final _timing = TextEditingController(
+    text: widget.existing?.timing ?? '',
+  );
   late final _notes = TextEditingController(text: widget.existing?.notes ?? '');
   bool _busy = false;
   bool _missing = false;
@@ -308,7 +324,8 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
     super.dispose();
   }
 
-  String? _v(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+  String? _v(TextEditingController c) =>
+      c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> _save() async {
     if (_id == null) {
@@ -356,7 +373,10 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
           TextSpan(
             text: 'المكمّل',
             children: [
-              TextSpan(text: '  مطلوب', style: t.caption.copyWith(color: c.inkMuted)),
+              TextSpan(
+                text: '  مطلوب',
+                style: t.caption.copyWith(color: c.inkMuted),
+              ),
             ],
           ),
           style: t.captionStrong,
@@ -380,7 +400,9 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
                     _missing = false;
                     // A new pick brings the bank's defaults with it.
                     if (_dose.text.isEmpty) _dose.text = s.defaultDose ?? '';
-                    if (_timing.text.isEmpty) _timing.text = s.defaultTiming ?? '';
+                    if (_timing.text.isEmpty) {
+                      _timing.text = s.defaultTiming ?? '';
+                    }
                     if (_notes.text.isEmpty) _notes.text = s.defaultNotes ?? '';
                   }),
                 ),
@@ -404,9 +426,18 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
         const SizedBox(height: InkSpace.s5),
         InkField(label: 'الجرعة', controller: _dose, hint: 'مثال: 1000 وحدة'),
         const SizedBox(height: InkSpace.s4),
-        InkField(label: 'التوقيت', controller: _timing, hint: 'مثال: بعد الفطور'),
+        InkField(
+          label: 'التوقيت',
+          controller: _timing,
+          hint: 'مثال: بعد الفطور',
+        ),
         const SizedBox(height: InkSpace.s4),
-        InkField(label: 'ملاحظات', controller: _notes, minLines: 2, maxLines: 3),
+        InkField(
+          label: 'ملاحظات',
+          controller: _notes,
+          minLines: 2,
+          maxLines: 3,
+        ),
       ],
     );
   }
@@ -504,7 +535,8 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
               InkButton.ghost(
                 label: 'تحديد الكل',
                 compact: true,
-                onPressed: () => setState(() => _chosen!.addAll(items.map((i) => i.id))),
+                onPressed: () =>
+                    setState(() => _chosen!.addAll(items.map((i) => i.id))),
               ),
               InkButton.ghost(
                 label: 'إلغاء التحديد',
@@ -658,9 +690,13 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
               children: [
                 for (final tip in value)
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s2),
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: InkSpace.s2,
+                    ),
                     child: InkTile.card(
-                      tone: _tip == tip.text ? InkTileTone.inverse : InkTileTone.sunken,
+                      tone: _tip == tip.text
+                          ? InkTileTone.inverse
+                          : InkTileTone.sunken,
                       padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                       onTap: () => setState(() => _tip = tip.text),
                       semanticLabel: tip.text,
@@ -670,7 +706,9 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
                           Text(
                             tip.category.labelAr,
                             style: t.captionStrong.copyWith(
-                              color: _tip == tip.text ? c.onInverseMuted : c.inkMuted,
+                              color: _tip == tip.text
+                                  ? c.onInverseMuted
+                                  : c.inkMuted,
                             ),
                           ),
                           Text(
@@ -773,7 +811,10 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
                   trailing: _busyId == p.id
                       ? SizedBox.square(
                           dimension: InkSpace.iconSmall,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: c.ink),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.ink,
+                          ),
                         )
                       : Text('نسخ', style: t.captionStrong),
                 ),
@@ -792,13 +833,17 @@ Future<void> copyDays(
   required List<PlanDay> to,
 }) async {
   for (final target in to) {
-    final source = from.where((d) => d.dayNumber == target.dayNumber).firstOrNull;
+    final source = from
+        .where((d) => d.dayNumber == target.dayNumber)
+        .firstOrNull;
     if (source == null) continue;
     for (final m in source.meals) {
       await notifier.saveMeal(_cloneMeal(m, target.id));
     }
     final msg = source.motivationalText;
-    if (msg != null && msg.trim().isNotEmpty && target.motivationalText == null) {
+    if (msg != null &&
+        msg.trim().isNotEmpty &&
+        target.motivationalText == null) {
       await notifier.setDayMotivationalText(target.id, msg);
     }
   }

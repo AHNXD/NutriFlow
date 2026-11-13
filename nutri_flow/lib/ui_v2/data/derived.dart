@@ -38,7 +38,11 @@ List<Patient> groupPatients(List<Plan> plans) {
   final out = [
     for (final e in groups.entries)
       (e.value..sort(_newestFirst)).let(
-        (list) => Patient(key: e.key, name: list.first.patientName.trim(), plans: list),
+        (list) => Patient(
+          key: e.key,
+          name: list.first.patientName.trim(),
+          plans: list,
+        ),
       ),
   ]..sort((a, b) => _newestFirst(a.latest, b.latest));
   return out;
@@ -92,9 +96,7 @@ class PlanTiming {
   DateTime? now,
 }) {
   final today = PlanTiming._dateOnly(now ?? DateTime.now());
-  final days = [
-    for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i)),
-  ];
+  final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
   final counts = List.filled(7, 0);
   for (final p in plans) {
     final c = p.createdAt;

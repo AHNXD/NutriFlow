@@ -30,7 +30,9 @@ class NutriFlowInkApp extends StatelessWidget {
         // spreading ripple.
         if (!MediaQuery.disableAnimationsOf(context)) return child!;
         return Theme(
-          data: Theme.of(context).copyWith(splashFactory: NoSplash.splashFactory),
+          data: Theme.of(
+            context,
+          ).copyWith(splashFactory: NoSplash.splashFactory),
           child: child!,
         );
       },
@@ -43,7 +45,9 @@ class NutriFlowInkApp extends StatelessWidget {
       ],
       home:
           home ??
-          (Env.isSupabaseConfigured ? const _FirstRunGate() : const SetupScreen()),
+          (Env.isSupabaseConfigured
+              ? const _FirstRunGate()
+              : const SetupScreen()),
     );
   }
 }

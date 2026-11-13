@@ -13,7 +13,9 @@ class RingSegment {
 
   @override
   bool operator ==(Object other) =>
-      other is RingSegment && other.fraction == fraction && other.color == color;
+      other is RingSegment &&
+      other.fraction == fraction &&
+      other.color == color;
   @override
   int get hashCode => Object.hash(fraction, color);
 }

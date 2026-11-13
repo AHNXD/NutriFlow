@@ -1,0 +1,676 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../models/food_list_item.dart';
+import '../../../models/helper_drink.dart';
+import '../../../models/ingredient.dart';
+import '../../../models/meal_type.dart';
+import '../../../models/recipe.dart';
+import '../../../models/supplement.dart';
+import '../../../models/tip.dart';
+import '../../../providers/drink_supplement_providers.dart';
+import '../../../providers/food_list_providers.dart';
+import '../../../providers/recipe_providers.dart';
+import '../../../providers/tips_providers.dart';
+import '../../components/buttons.dart';
+import '../../components/controls.dart';
+import '../../components/list_editors.dart';
+import '../../components/sheets.dart';
+import '../../components/states.dart';
+import '../../icons/ink_icons.dart';
+import '../../theme/ink_tokens.dart';
+
+String? _v(TextEditingController c) =>
+    c.text.trim().isEmpty ? null : c.text.trim();
+
+/// Shared shell for every library form: validates, saves with feedback,
+/// closes on success; an existing entry gets a delete action at the top.
+class _LibForm extends StatefulWidget {
+  const _LibForm({
+    required this.title,
+    required this.saveLabel,
+    required this.save,
+    required this.children,
+    this.delete,
+    this.deleteName,
+  });
+
+  final String title;
+  final String saveLabel;
+  final Future<void> Function() save;
+  final Future<void> Function()? delete;
+  final String? deleteName;
+  final List<Widget> children;
+
+  @override
+  State<_LibForm> createState() => _LibFormState();
+}
+
+class _LibFormState extends State<_LibForm> {
+  final _form = GlobalKey<FormState>();
+  bool _busy = false;
+
+  Future<void> _save() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    final nav = Navigator.of(context);
+    final ok = await runInk(
+      context,
+      widget.save,
+      success: 'حُفظ.',
+      failure: 'تعذّر الحفظ.',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) nav.pop();
+  }
+
+  Future<void> _delete() async {
+    final nav = Navigator.of(context);
+    final ok = await confirmInk(
+      context,
+      title: 'حذف «${widget.deleteName}»؟',
+      body: 'يُحذف من المكتبة. الخطط التي نسخته تبقى كما هي.',
+      confirmLabel: 'حذف',
+    );
+    if (!ok || !mounted) return;
+    final done = await runInk(
+      context,
+      widget.delete!,
+      success: 'حُذف «${widget.deleteName}».',
+      failure: 'تعذّر الحذف.',
+    );
+    if (done) nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: _form,
+      child: InkSheetScaffold(
+        title: widget.title,
+        trailing: widget.delete == null
+            ? null
+            : InkIconButton(
+                icon: InkIcons.trash,
+                tooltip: 'حذف «${widget.deleteName}»',
+                color: context.ink.dangerText,
+                onPressed: _busy ? null : _delete,
+              ),
+        primary: InkButton(
+          label: widget.saveLabel,
+          expand: true,
+          busy: _busy,
+          onPressed: _save,
+        ),
+        children: widget.children,
+      ),
+    );
+  }
+}
+
+const _gap = SizedBox(height: InkSpace.s4);
+
+Widget _heading(BuildContext context, String text) => Padding(
+  padding: const EdgeInsetsDirectional.only(
+    top: InkSpace.s4,
+    bottom: InkSpace.s3,
+  ),
+  child: Text(text, style: context.type.section),
+);
+
+// ---------------------------------------------------------------- recipes
+
+Future<void> showRecipeForm(BuildContext context, {Recipe? existing}) =>
+    showInkSheet<void>(
+      context,
+      fullHeight: true,
+      builder: (_) => _RecipeForm(existing: existing),
+    );
+
+class _RecipeForm extends ConsumerStatefulWidget {
+  const _RecipeForm({this.existing});
+  final Recipe? existing;
+  @override
+  ConsumerState<_RecipeForm> createState() => _RecipeFormState();
+}
+
+class _RecipeFormState extends ConsumerState<_RecipeForm> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _tip = TextEditingController(text: widget.existing?.tip ?? '');
+  late final _tags = TextEditingController(
+    text: widget.existing?.tags.join('، ') ?? '',
+  );
+  late MealType _type = widget.existing?.mealType ?? MealType.breakfast;
+  late List<Ingredient> _ingredients = widget.existing?.ingredients ?? const [];
+  late List<String> _steps = widget.existing?.steps ?? const [];
+  Uint8List? _photo;
+  late String? _imageUrl = widget.existing?.imageUrl;
+
+  /// Set after the first save, so a failed image upload retries as an
+  /// update rather than creating a second copy.
+  Recipe? _saved;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _tip.dispose();
+    _tags.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 95,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (mounted) setState(() => _photo = bytes);
+  }
+
+  Future<void> _save() async {
+    final n = ref.read(recipeListProvider.notifier);
+    final base = _saved ?? widget.existing;
+    final recipe = Recipe(
+      id: base?.id ?? const Uuid().v4(),
+      name: _name.text.trim(),
+      mealType: _type,
+      imageUrl: _imageUrl,
+      ingredients: _ingredients,
+      steps: _steps,
+      tip: _v(_tip),
+      tags: [
+        for (final t in _tags.text.split(RegExp('[,،]')))
+          if (t.trim().isNotEmpty) t.trim(),
+      ],
+    );
+    var saved = base == null
+        ? await n.createRecipe(recipe)
+        : await n.updateRecipe(recipe);
+    _saved = saved;
+    if (_photo != null) {
+      final url = await n.uploadImage(recipeId: saved.id, bytes: _photo!);
+      saved = await n.updateRecipe(saved.copyWith(imageUrl: url));
+      _photo = null;
+      _imageUrl = url;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final e = widget.existing;
+    return _LibForm(
+      title: e == null ? 'وصفة جديدة' : 'تعديل الوصفة',
+      saveLabel: e == null ? 'إضافة الوصفة' : 'حفظ الوصفة',
+      save: _save,
+      deleteName: e?.name,
+      delete: e == null
+          ? null
+          : () => ref.read(recipeListProvider.notifier).deleteRecipe(e.id),
+      children: [
+        InkField(
+          label: 'اسم الوصفة',
+          controller: _name,
+          required: true,
+          hint: 'مثال: شوفان بالحليب والموز',
+        ),
+        _gap,
+        Text('نوع الوجبة', style: t.captionStrong),
+        const SizedBox(height: InkSpace.s2),
+        Wrap(
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
+          children: [
+            for (final m in MealType.values)
+              InkChip(
+                label: m.labelAr,
+                selected: _type == m,
+                onTap: () => setState(() => _type = m),
+              ),
+          ],
+        ),
+        _gap,
+        Row(
+          children: [
+            if (_photo != null || _imageUrl != null) ...[
+              ClipRRect(
+                borderRadius: InkSpace.innerRadius,
+                child: SizedBox.square(
+                  dimension: 64,
+                  child: _photo != null
+                      ? Image.memory(_photo!, fit: BoxFit.cover)
+                      : Image.network(_imageUrl!, fit: BoxFit.cover),
+                ),
+              ),
+              const SizedBox(width: InkSpace.s3),
+            ],
+            InkButton.secondary(
+              label: _photo != null || _imageUrl != null
+                  ? 'تغيير الصورة'
+                  : 'إضافة صورة',
+              icon: InkIcons.image,
+              compact: true,
+              onPressed: _pick,
+            ),
+            if (_photo != null || _imageUrl != null)
+              InkButton.ghost(
+                label: 'إزالة',
+                compact: true,
+                onPressed: () => setState(() {
+                  _photo = null;
+                  _imageUrl = null;
+                }),
+              ),
+          ],
+        ),
+        _heading(context, 'المكوّنات'),
+        IngredientEditor(
+          initial: _ingredients,
+          onChanged: (v) => _ingredients = v,
+        ),
+        _heading(context, 'طريقة التحضير'),
+        StepsEditor(initial: _steps, onChanged: (v) => _steps = v),
+        _gap,
+        InkField(
+          label: 'نصيحة الوصفة',
+          controller: _tip,
+          minLines: 2,
+          maxLines: 3,
+          helper: 'تظهر تحت الوجبة في ملف الخطة.',
+        ),
+        _gap,
+        InkField(
+          label: 'الوسوم',
+          controller: _tags,
+          hint: 'مثال: عالي البروتين، نباتي',
+          helper: 'افصل بينها بفاصلة. يُبحث بها في الوصفات.',
+        ),
+      ],
+    );
+  }
+}
+
+// ----------------------------------------------------------------- drinks
+
+Future<void> showDrinkForm(BuildContext context, {HelperDrink? existing}) =>
+    showInkSheet<void>(
+      context,
+      fullHeight: true,
+      builder: (_) => _DrinkForm(existing: existing),
+    );
+
+class _DrinkForm extends ConsumerStatefulWidget {
+  const _DrinkForm({this.existing});
+  final HelperDrink? existing;
+  @override
+  ConsumerState<_DrinkForm> createState() => _DrinkFormState();
+}
+
+class _DrinkFormState extends ConsumerState<_DrinkForm> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _timing = TextEditingController(
+    text: widget.existing?.timing ?? '',
+  );
+  late List<Ingredient> _ingredients = widget.existing?.ingredients ?? const [];
+  late List<String> _steps = widget.existing?.steps ?? const [];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _timing.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.existing;
+    final n = ref.read(helperDrinkListProvider.notifier);
+    return _LibForm(
+      title: e == null ? 'مشروب جديد' : 'تعديل المشروب',
+      saveLabel: e == null ? 'إضافة المشروب' : 'حفظ المشروب',
+      deleteName: e?.name,
+      delete: e == null ? null : () => n.delete(e.id),
+      save: () {
+        final d = HelperDrink(
+          id: e?.id ?? const Uuid().v4(),
+          name: _name.text.trim(),
+          timing: _v(_timing),
+          ingredients: _ingredients,
+          steps: _steps,
+        );
+        return e == null ? n.create(d) : n.updateDrink(d);
+      },
+      children: [
+        InkField(
+          label: 'اسم المشروب',
+          controller: _name,
+          required: true,
+          hint: 'مثال: ماء بالليمون والنعناع',
+        ),
+        _gap,
+        InkField(
+          label: 'التوقيت',
+          controller: _timing,
+          hint: 'مثال: مرة يوميًا بعد الغداء بساعة',
+        ),
+        _heading(context, 'المكوّنات'),
+        IngredientEditor(
+          initial: _ingredients,
+          onChanged: (v) => _ingredients = v,
+        ),
+        _heading(context, 'طريقة التحضير'),
+        StepsEditor(initial: _steps, onChanged: (v) => _steps = v),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------ supplements
+
+Future<void> showSupplementForm(BuildContext context, {Supplement? existing}) =>
+    showInkSheet<void>(
+      context,
+      builder: (_) => _SupplementForm(existing: existing),
+    );
+
+class _SupplementForm extends ConsumerStatefulWidget {
+  const _SupplementForm({this.existing});
+  final Supplement? existing;
+  @override
+  ConsumerState<_SupplementForm> createState() => _SupplementFormState();
+}
+
+class _SupplementFormState extends ConsumerState<_SupplementForm> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _dose = TextEditingController(
+    text: widget.existing?.defaultDose ?? '',
+  );
+  late final _timing = TextEditingController(
+    text: widget.existing?.defaultTiming ?? '',
+  );
+  late final _notes = TextEditingController(
+    text: widget.existing?.defaultNotes ?? '',
+  );
+
+  @override
+  void dispose() {
+    for (final c in [_name, _dose, _timing, _notes]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.existing;
+    final n = ref.read(supplementListProvider.notifier);
+    return _LibForm(
+      title: e == null ? 'مكمّل جديد' : 'تعديل المكمّل',
+      saveLabel: e == null ? 'إضافة المكمّل' : 'حفظ المكمّل',
+      deleteName: e?.name,
+      delete: e == null ? null : () => n.delete(e.id),
+      save: () {
+        final s = Supplement(
+          id: e?.id ?? const Uuid().v4(),
+          name: _name.text.trim(),
+          defaultDose: _v(_dose),
+          defaultTiming: _v(_timing),
+          defaultNotes: _v(_notes),
+        );
+        return e == null ? n.create(s) : n.updateSupplement(s);
+      },
+      children: [
+        InkField(
+          label: 'اسم المكمّل',
+          controller: _name,
+          required: true,
+          hint: 'مثال: فيتامين د',
+        ),
+        _gap,
+        InkField(
+          label: 'الجرعة الافتراضية',
+          controller: _dose,
+          hint: 'مثال: 1000 وحدة',
+        ),
+        _gap,
+        InkField(
+          label: 'التوقيت الافتراضي',
+          controller: _timing,
+          hint: 'مثال: بعد الفطور',
+        ),
+        _gap,
+        InkField(
+          label: 'ملاحظات',
+          controller: _notes,
+          minLines: 2,
+          maxLines: 3,
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------- tips
+
+Future<void> showTipForm(BuildContext context, {Tip? existing}) =>
+    showInkSheet<void>(context, builder: (_) => _TipForm(existing: existing));
+
+class _TipForm extends ConsumerStatefulWidget {
+  const _TipForm({this.existing});
+  final Tip? existing;
+  @override
+  ConsumerState<_TipForm> createState() => _TipFormState();
+}
+
+class _TipFormState extends ConsumerState<_TipForm> {
+  late final _text = TextEditingController(text: widget.existing?.text ?? '');
+  late TipCategory _category = widget.existing?.category ?? TipCategory.general;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.existing;
+    final n = ref.read(tipListProvider.notifier);
+    return _LibForm(
+      title: e == null ? 'نصيحة جديدة' : 'تعديل النصيحة',
+      saveLabel: e == null ? 'إضافة النصيحة' : 'حفظ النصيحة',
+      deleteName: e?.text,
+      delete: e == null ? null : () => n.delete(e.id),
+      save: () {
+        final tip = Tip(
+          id: e?.id ?? const Uuid().v4(),
+          text: _text.text.trim(),
+          category: _category,
+        );
+        return e == null ? n.create(tip) : n.updateTip(tip);
+      },
+      children: [
+        InkField(
+          label: 'نص النصيحة',
+          controller: _text,
+          required: true,
+          minLines: 3,
+          maxLines: 6,
+          hint: 'مثال: النوم الكافي يساعد على ضبط الشهية.',
+        ),
+        _gap,
+        InkSegmented<TipCategory>(
+          semanticLabel: 'التصنيف',
+          segments: [for (final c in TipCategory.values) (c, c.labelAr)],
+          selected: _category,
+          onChanged: (v) => setState(() => _category = v),
+        ),
+      ],
+    );
+  }
+}
+
+// --------------------------------------------------------------- messages
+
+Future<void> showMessageForm(
+  BuildContext context, {
+  MotivationalMessage? existing,
+}) => showInkSheet<void>(
+  context,
+  builder: (_) => _MessageForm(existing: existing),
+);
+
+class _MessageForm extends ConsumerStatefulWidget {
+  const _MessageForm({this.existing});
+  final MotivationalMessage? existing;
+  @override
+  ConsumerState<_MessageForm> createState() => _MessageFormState();
+}
+
+class _MessageFormState extends ConsumerState<_MessageForm> {
+  late final _text = TextEditingController(text: widget.existing?.text ?? '');
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.existing;
+    final n = ref.read(motivationalMessageListProvider.notifier);
+    return _LibForm(
+      title: e == null ? 'رسالة جديدة' : 'تعديل الرسالة',
+      saveLabel: e == null ? 'إضافة الرسالة' : 'حفظ الرسالة',
+      deleteName: e?.text,
+      delete: e == null ? null : () => n.delete(e.id),
+      save: () {
+        final m = MotivationalMessage(
+          id: e?.id ?? const Uuid().v4(),
+          text: _text.text.trim(),
+        );
+        return e == null ? n.create(m) : n.updateMessage(m);
+      },
+      children: [
+        InkField(
+          label: 'نص الرسالة',
+          controller: _text,
+          required: true,
+          minLines: 2,
+          maxLines: 4,
+          helper: 'تُطبع عنوانًا لليوم في ملف الخطة.',
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------ allowed/forbidden
+
+Future<void> showFoodListForm(
+  BuildContext context, {
+  FoodListItem? existing,
+  FoodListType type = FoodListType.allowed,
+}) => showInkSheet<void>(
+  context,
+  builder: (_) => _FoodListForm(existing: existing, type: type),
+);
+
+class _FoodListForm extends ConsumerStatefulWidget {
+  const _FoodListForm({this.existing, required this.type});
+  final FoodListItem? existing;
+  final FoodListType type;
+  @override
+  ConsumerState<_FoodListForm> createState() => _FoodListFormState();
+}
+
+class _FoodListFormState extends ConsumerState<_FoodListForm> {
+  late final _item = TextEditingController(text: widget.existing?.item ?? '');
+  late final _category = TextEditingController(
+    text: widget.existing?.category ?? '',
+  );
+  late FoodListType _type = widget.existing?.listType ?? widget.type;
+
+  @override
+  void dispose() {
+    _item.dispose();
+    _category.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.existing;
+    final t = context.type;
+    final n = ref.read(foodListProvider.notifier);
+    final categories = {
+      for (final i
+          in ref.watch(foodListProvider).valueOrNull ?? const <FoodListItem>[])
+        if (i.listType == _type && i.category.trim().isNotEmpty) i.category,
+    };
+    return _LibForm(
+      title: e == null ? 'صنف جديد' : 'تعديل الصنف',
+      saveLabel: e == null ? 'إضافة الصنف' : 'حفظ الصنف',
+      deleteName: e?.item,
+      delete: e == null ? null : () => n.delete(e.id),
+      save: () {
+        final i = FoodListItem(
+          id: e?.id ?? const Uuid().v4(),
+          listType: _type,
+          category: _category.text.trim(),
+          item: _item.text.trim(),
+        );
+        return e == null ? n.create(i) : n.updateItem(i);
+      },
+      children: [
+        InkSegmented<FoodListType>(
+          segments: [for (final x in FoodListType.values) (x, x.labelAr)],
+          selected: _type,
+          onChanged: (v) => setState(() => _type = v),
+        ),
+        _gap,
+        InkField(
+          label: 'اسم الصنف',
+          controller: _item,
+          required: true,
+          hint: 'مثال: خبز أسمر',
+        ),
+        _gap,
+        InkField(
+          label: 'التصنيف',
+          controller: _category,
+          required: true,
+          hint: 'مثال: نشويات',
+          onChanged: (_) => setState(() {}),
+        ),
+        if (categories.isNotEmpty) ...[
+          const SizedBox(height: InkSpace.s2),
+          Text(
+            'تصنيفات مستخدمة',
+            style: t.caption.copyWith(color: context.ink.inkMuted),
+          ),
+          const SizedBox(height: InkSpace.s1),
+          Wrap(
+            spacing: InkSpace.s2,
+            runSpacing: InkSpace.s2,
+            children: [
+              for (final c in categories)
+                InkChip(
+                  label: c,
+                  selected: _category.text.trim() == c,
+                  onTap: () => setState(() => _category.text = c),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}

@@ -171,7 +171,10 @@ Future<bool> confirmInk(
         onPressed: () => Navigator.of(context).pop(false),
       ),
       children: [
-        Text(body, style: context.type.body.copyWith(color: context.ink.inkMuted)),
+        Text(
+          body,
+          style: context.type.body.copyWith(color: context.ink.inkMuted),
+        ),
       ],
     ),
   );

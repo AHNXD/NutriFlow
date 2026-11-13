@@ -58,7 +58,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       for (final m in _effective(day))
         if (m.mealType == slot) m,
     ];
-    final order = {for (var i = 0; i < day.meals.length; i++) day.meals[i].id: i};
+    final order = {
+      for (var i = 0; i < day.meals.length; i++) day.meals[i].id: i,
+    };
     list.sort((a, b) {
       final s = a.sortOrder.compareTo(b.sortOrder);
       return s != 0 ? s : order[a.id]!.compareTo(order[b.id]!);
@@ -78,7 +80,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       for (final m in _slotMeals(day, slot))
         if (m.id != meal.id) m,
     ];
-    var at = beforeId == null ? target.length : target.indexWhere((m) => m.id == beforeId);
+    var at = beforeId == null
+        ? target.length
+        : target.indexWhere((m) => m.id == beforeId);
     if (at < 0) at = target.length;
     target.insert(at, meal);
     final changed = <PlanMeal>[
@@ -209,7 +213,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 child: InkErrorInline(
                   title: 'تعذّر فتح الخطة',
                   error: error,
-                  onRetry: () => ref.invalidate(planDetailProvider(widget.planId)),
+                  onRetry: () =>
+                      ref.invalidate(planDetailProvider(widget.planId)),
                 ),
               ),
             ],
@@ -231,7 +236,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
           children: [
             const InkTopBar(),
             InkWidth(
-              child: InkEmpty(line: 'لا أيام في هذه الخطة. تُنشأ الأيام مع الخطة.'),
+              child: InkEmpty(
+                line: 'لا أيام في هذه الخطة. تُنشأ الأيام مع الخطة.',
+              ),
             ),
           ],
         ),
@@ -329,11 +336,14 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         onPressed: () => runInk(
                           context,
                           () async {
-                            for (final d in state.days.where((d) => d.meals.isEmpty)) {
+                            for (final d in state.days.where(
+                              (d) => d.meals.isEmpty,
+                            )) {
                               await copyDay(_notifier, from: day, to: d);
                             }
                           },
-                          success: 'نُسخ اليوم ${day.dayNumber} إلى الأيام الفارغة.',
+                          success:
+                              'نُسخ اليوم ${day.dayNumber} إلى الأيام الفارغة.',
                           failure: 'تعذّر النسخ.',
                         ),
                       ),
@@ -341,7 +351,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   const SizedBox(height: InkSpace.s3),
                   if (planEmpty)
                     _StartOptions(
-                      onTemplate: () => showTemplateSheet(context, target: state),
+                      onTemplate: () =>
+                          showTemplateSheet(context, target: state),
                       onFirstMeal: () => showMealSheet(
                         context,
                         planId: plan.id,
@@ -388,7 +399,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         slot: m.mealType,
                         existing: m,
                       ),
-                      onDrop: (m, beforeId) => _move(day, m, slot, beforeId: beforeId),
+                      onDrop: (m, beforeId) =>
+                          _move(day, m, slot, beforeId: beforeId),
                       onMenu: (m) => _mealMenu(day, m, names),
                     ),
                   // Room to scroll the last block clear of the pinned bar,
@@ -459,14 +471,21 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               children: [
                 if (index > 0)
                   InkRow(
-                    title: 'تقديمها قبل ${mealName(siblings[index - 1], recipes, false)}',
+                    title:
+                        'تقديمها قبل ${mealName(siblings[index - 1], recipes, false)}',
                     onTap: () => act(
-                      () => _move(day, meal, meal.mealType, beforeId: siblings[index - 1].id),
+                      () => _move(
+                        day,
+                        meal,
+                        meal.mealType,
+                        beforeId: siblings[index - 1].id,
+                      ),
                     ),
                   ),
                 if (index >= 0 && index < siblings.length - 1)
                   InkRow(
-                    title: 'تأخيرها بعد ${mealName(siblings[index + 1], recipes, false)}',
+                    title:
+                        'تأخيرها بعد ${mealName(siblings[index + 1], recipes, false)}',
                     onTap: () => act(
                       () => _move(
                         day,
@@ -493,7 +512,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   ),
                 ),
                 InkRow(
-                  leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
+                  leading: InkIcon(
+                    InkIcons.trash,
+                    color: context.ink.dangerText,
+                  ),
                   title: 'حذف الوجبة',
                   titleStyle: context.type.bodyStrong.copyWith(
                     color: context.ink.dangerText,
@@ -564,7 +586,9 @@ class _ExtrasStrip extends ConsumerWidget {
       (
         InkIcons.listChecks,
         'المسموح والممنوع',
-        state.foodListIds.isEmpty ? 'لا شيء' : Fmt.items(state.foodListIds.length),
+        state.foodListIds.isEmpty
+            ? 'لا شيء'
+            : Fmt.items(state.foodListIds.length),
         () => showFoodListsSheet(context, planId: plan.id),
       ),
       (
@@ -576,7 +600,9 @@ class _ExtrasStrip extends ConsumerWidget {
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: InkSpace.gutter),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: InkSpace.gutter,
+      ),
       child: Row(
         children: [
           for (final (icon, title, value, onTap) in entries) ...[
@@ -667,7 +693,11 @@ class _DayBarDelegate extends SliverPersistentHeaderDelegate {
 }
 
 class _DayChips extends StatefulWidget {
-  const _DayChips({required this.days, required this.selected, required this.onSelect});
+  const _DayChips({
+    required this.days,
+    required this.selected,
+    required this.onSelect,
+  });
 
   final List<PlanDay> days;
   final int selected;
@@ -723,7 +753,9 @@ class _DayChipsState extends State<_DayChips> {
           excludeSemantics: true,
           child: Material(
             color: on ? c.selected : c.surface,
-            shape: StadiumBorder(side: BorderSide(color: on ? c.selected : c.hairline)),
+            shape: StadiumBorder(
+              side: BorderSide(color: on ? c.selected : c.hairline),
+            ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => widget.onSelect(i),
@@ -755,7 +787,9 @@ class _DayChipsState extends State<_DayChips> {
                               borderRadius: InkSpace.pillRadius,
                               color: s < filled
                                   ? (on ? c.onSelected : c.progress)
-                                  : (on ? c.onSelected.withValues(alpha: 0.25) : c.hairline),
+                                  : (on
+                                        ? c.onSelected.withValues(alpha: 0.25)
+                                        : c.hairline),
                             ),
                           ),
                       ],
@@ -819,7 +853,11 @@ class _DayMessage extends StatelessWidget {
                   ),
                 ),
                 if (msg.isNotEmpty)
-                  InkIcon(InkIcons.edit, size: InkSpace.iconSmall, color: c.inkMuted),
+                  InkIcon(
+                    InkIcons.edit,
+                    size: InkSpace.iconSmall,
+                    color: c.inkMuted,
+                  ),
               ],
             ),
           ),
@@ -847,7 +885,10 @@ class _StartOptions extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('خطة فارغة', style: t.captionStrong.copyWith(color: c.onBrandMuted)),
+            Text(
+              'خطة فارغة',
+              style: t.captionStrong.copyWith(color: c.onBrandMuted),
+            ),
             const SizedBox(height: InkSpace.s1),
             Text(
               'ابدأ من قالب، وعدّل ما يلزم',
@@ -1007,7 +1048,10 @@ class _SlotBlockState extends State<_SlotBlock> {
                             Expanded(
                               child: Semantics(
                                 header: true,
-                                child: Text(widget.slot.labelAr, style: t.section),
+                                child: Text(
+                                  widget.slot.labelAr,
+                                  style: t.section,
+                                ),
                               ),
                             ),
                             Semantics(
@@ -1048,11 +1092,16 @@ class _SlotBlockState extends State<_SlotBlock> {
                           _MealRow(
                             key: ValueKey(m.id),
                             meal: m,
-                            name: mealName(m, widget.recipes, widget.recipesLoading),
+                            name: mealName(
+                              m,
+                              widget.recipes,
+                              widget.recipesLoading,
+                            ),
                             recipe: widget.recipes[m.recipeId],
                             onOpen: () => widget.onOpen(m),
                             onMenu: () => widget.onMenu(m),
-                            onDropBefore: (dragged) => widget.onDrop(dragged, m.id),
+                            onDropBefore: (dragged) =>
+                                widget.onDrop(dragged, m.id),
                           ),
                       if (filled) const SizedBox(height: InkSpace.s2),
                     ],
@@ -1089,7 +1138,8 @@ class _MealRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
-    final ingredients = meal.customIngredients ?? recipe?.ingredients ?? const [];
+    final ingredients =
+        meal.customIngredients ?? recipe?.ingredients ?? const [];
     final adjusted = meal.recipeId != null && meal.customIngredients != null;
     final detail = [
       if (adjusted) 'كميات معدّلة',
@@ -1114,13 +1164,17 @@ class _MealRow extends StatelessWidget {
                 feedback: _DragFeedback(name: name),
                 childWhenDragging: SizedBox.square(
                   dimension: InkSpace.hit,
-                  child: Center(child: InkIcon(InkIcons.grip, color: c.hairline)),
+                  child: Center(
+                    child: InkIcon(InkIcons.grip, color: c.hairline),
+                  ),
                 ),
                 child: Tooltip(
                   message: 'اسحب لنقل $name',
                   child: SizedBox.square(
                     dimension: InkSpace.hit,
-                    child: Center(child: InkIcon(InkIcons.grip, color: c.inkMuted)),
+                    child: Center(
+                      child: InkIcon(InkIcons.grip, color: c.inkMuted),
+                    ),
                   ),
                 ),
               ),
@@ -1160,7 +1214,9 @@ class _MealRow extends StatelessWidget {
           AnimatedContainer(
             duration: context.motionFor(context.motion.quick),
             height: candidates.isEmpty ? 0 : 3,
-            margin: const EdgeInsetsDirectional.symmetric(horizontal: InkSpace.s4),
+            margin: const EdgeInsetsDirectional.symmetric(
+              horizontal: InkSpace.s4,
+            ),
             decoration: BoxDecoration(
               color: c.progress,
               borderRadius: InkSpace.pillRadius,
@@ -1285,7 +1341,9 @@ class _TotalsBar extends StatelessWidget {
                             Text(
                               '/${slots.length}',
                               textDirection: TextDirection.ltr,
-                              style: t.numberSmall.copyWith(color: c.onInverseMuted),
+                              style: t.numberSmall.copyWith(
+                                color: c.onInverseMuted,
+                              ),
                             ),
                           ],
                         ),
@@ -1306,7 +1364,9 @@ class _TotalsBar extends StatelessWidget {
                         for (final s in slots)
                           Expanded(
                             child: AnimatedContainer(
-                              duration: context.motionFor(context.motion.change),
+                              duration: context.motionFor(
+                                context.motion.change,
+                              ),
                               curve: context.motion.easeOut,
                               height: 6,
                               margin: const EdgeInsetsDirectional.only(end: 3),
@@ -1362,7 +1422,12 @@ class _BuilderSkeleton extends StatelessWidget {
                   Row(
                     children: [
                       for (var i = 0; i < 3; i++) ...[
-                        const Expanded(child: Skeleton(height: 56, radius: InkSpace.cardRadius)),
+                        const Expanded(
+                          child: Skeleton(
+                            height: 56,
+                            radius: InkSpace.cardRadius,
+                          ),
+                        ),
                         const SizedBox(width: InkSpace.s2),
                       ],
                     ],

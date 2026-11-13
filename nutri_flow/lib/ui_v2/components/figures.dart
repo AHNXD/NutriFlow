@@ -34,11 +34,12 @@ class CountUp extends StatelessWidget {
         tween: Tween(end: value),
         duration: context.motionFor(context.motion.count),
         curve: context.motion.easeOut,
+        // The number is an LTR isolate (Latin digits, sign in front); a
+        // unit suffix then sits on the reading-direction side of it.
         builder: (context, v, _) => Text(
-          '${_fmt(v)}$suffix',
+          suffix.isEmpty ? _fmt(v) : '${Fmt.ltr(_fmt(v))}$suffix',
           style: style,
-          // Numbers are always Latin and always read left to right.
-          textDirection: TextDirection.ltr,
+          textDirection: suffix.isEmpty ? TextDirection.ltr : null,
         ),
       ),
     );
@@ -47,12 +48,7 @@ class CountUp extends StatelessWidget {
 
 /// A circular initial avatar on a sunken disc.
 class InkAvatar extends StatelessWidget {
-  const InkAvatar({
-    super.key,
-    required this.name,
-    this.size = 44,
-    this.ring,
-  });
+  const InkAvatar({super.key, required this.name, this.size = 44, this.ring});
 
   final String name;
   final double size;
