@@ -27,6 +27,7 @@ void main() {
       await settleInk(tester);
       expect(tester.takeException(), isNull);
       expect(find.text('نظرة اليوم'), findsOneWidget);
+      expect(find.text('الحاسبة'), findsOneWidget);
       await capture(tester, 'home-$name');
     });
 
@@ -59,6 +60,16 @@ void main() {
       await capture(tester, 'calc-$name');
     });
   }
+
+  testWidgets('home calculator tile opens the calculator', (tester) async {
+    setWindow(tester, phone);
+    setLook(tester);
+    await tester.pumpWidget(inkApp());
+    await settleInk(tester);
+    await tester.tap(find.text('الحاسبة'));
+    await settleInk(tester);
+    expect(find.text('حساب سريع'), findsOneWidget);
+  });
 
   testWidgets('plan builder, empty plan offers the template first', (tester) async {
     setWindow(tester, phone);

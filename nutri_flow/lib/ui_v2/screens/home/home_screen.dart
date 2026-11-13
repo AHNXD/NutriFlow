@@ -144,6 +144,8 @@ class _Bento extends StatelessWidget {
                 ),
               ),
               gap,
+              const _CalculatorTile(),
+              gap,
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,6 +163,8 @@ class _Bento extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             hero,
+            gap,
+            const _CalculatorTile(),
             gap,
             if (big) ...[
               progress,
@@ -482,6 +486,58 @@ class _WeekTile extends StatelessWidget {
             labelColor: c.inkMuted,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The calculator for general use: any person, no patient or plan needed.
+/// Full width under the hero, so it is one tap from launch.
+class _CalculatorTile extends StatelessWidget {
+  const _CalculatorTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    return InkTile(
+      tone: InkTileTone.inverse,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        InkSpace.s4,
+        InkSpace.s4,
+        InkSpace.s5,
+        InkSpace.s4,
+      ),
+      onTap: () => openCalculator(context),
+      semanticLabel: 'الحاسبة: السعرات والماكروز والحصص لأي شخص',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+              child: InkIcon(InkIcons.calculator, color: c.onAccent),
+            ),
+            const SizedBox(width: InkSpace.s4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('الحاسبة', style: t.section.copyWith(color: c.onInverse)),
+                  Text(
+                    'السعرات والماكروز والحصص لأي شخص، دون خطة',
+                    style: t.caption.copyWith(color: c.onInverseMuted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: InkSpace.s3),
+            // Drawn pointing right; mirrors to point left (forward) in Arabic.
+            InkIcon(InkIcons.chevronRight, color: c.onInverse),
+          ],
+        ),
       ),
     );
   }

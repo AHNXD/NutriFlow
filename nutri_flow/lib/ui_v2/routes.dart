@@ -102,7 +102,14 @@ class InkOpen extends StatelessWidget {
       middleColor: c.canvas,
       closedShape: RoundedRectangleBorder(borderRadius: radius),
       tappable: false,
-      closedBuilder: closed,
+      // During the transition the container draws the closed item outside
+      // any Material, and its InkWell would throw ("No Material widget
+      // found") — a red frame on every open and close. A transparent
+      // Material here gives it one wherever it is drawn.
+      closedBuilder: (context, action) => Material(
+        type: MaterialType.transparency,
+        child: closed(context, action),
+      ),
       openBuilder: (context, _) => open(context),
     );
   }
