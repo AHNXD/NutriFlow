@@ -3,8 +3,9 @@ existing owner-less data stays reachable by the sign-in-less app."""
 
 import uuid
 
-import psycopg
 import pytest
+
+psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
 import db
 
