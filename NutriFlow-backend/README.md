@@ -6,8 +6,12 @@ supplements) into a formatted, RTL, Arabic PDF — see
 
 ## Endpoints
 
-- `POST /generate-plan-pdf` — body `{"plan_id": "<uuid>"}`, returns the PDF
-  as `application/pdf`.
+- `POST /generate-plan-pdf` — body `{"plan_id": "<uuid>", "palette":
+  "ocean" | "sunset" | "midnight" (optional)}`, returns the PDF as
+  `application/pdf`. Send `Authorization: Bearer <Supabase access token>`
+  to have the plan looked up as that caller (RLS decides; 404 if they
+  cannot see it). Set `PDF_REQUIRE_AUTH=true` to refuse calls without one,
+  once the app signs users in. Needs `SUPABASE_ANON_KEY` for the check.
 - `GET /health` (and `GET /`) — used by the n8n keep-alive ping (spec §2, §7).
 
 ## Local setup
@@ -225,3 +229,24 @@ correctly.
 Known limit: a day with roughly seven or more meals still overflows onto a
 continuation page that carries no header. Each design is tuned so a typical
 five-to-six-meal day clears one sheet.
+
+## Schema migrations
+
+`../supabase/schema.sql` builds the base schema; `../supabase/migrations/`
+holds additive, re-runnable migrations applied after it in name order
+(owners and RLS for plans, patients, plan targets, measurements, clinic
+contact). Apply them to a dev database first. **Do not re-run
+`schema.sql` after them without removing the plan tables from its
+permissive `allow_all_v1` loop**: policies are OR'd, so it would reopen
+every plan to the anon key.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib pytest
+```
+
+The database tests (schema, migrations, RLS) need a local Postgres: install
+`pgserver` (embedded; Python <= 3.13) or set `NUTRIFLOW_TEST_DATABASE_URL`
+to a local/dev server. Without one they are skipped.
