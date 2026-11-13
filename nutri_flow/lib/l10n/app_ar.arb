@@ -1,0 +1,11 @@
+{
+  "@@locale": "ar",
+  "appearanceTitle": "المظهر",
+  "appearanceSystem": "النظام",
+  "appearanceLight": "فاتح",
+  "appearanceDark": "داكن",
+  "appearanceHint": "«النظام» يتبع إعداد الجهاز الفاتح أو الداكن.",
+  "appearancePreview": "معاينة",
+  "paletteTitle": "لوحة الألوان (مؤقت)",
+  "paletteHint": "للمقارنة فقط؛ تُحذف بعد اختيار هوية واحدة."
+}

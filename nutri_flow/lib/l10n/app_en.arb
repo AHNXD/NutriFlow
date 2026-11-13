@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "appearanceTitle": "Appearance",
+  "@appearanceTitle": { "description": "Settings section heading for light/dark mode." },
+  "appearanceSystem": "System",
+  "@appearanceSystem": { "description": "Theme mode option: follow the device setting." },
+  "appearanceLight": "Light",
+  "@appearanceLight": { "description": "Theme mode option: always light." },
+  "appearanceDark": "Dark",
+  "@appearanceDark": { "description": "Theme mode option: always dark." },
+  "appearanceHint": "System follows your device's light or dark setting.",
+  "@appearanceHint": { "description": "Explains the System option, under the control." },
+  "appearancePreview": "Preview",
+  "@appearancePreview": { "description": "Accessible label for the small live preview of the chosen look." },
+  "paletteTitle": "Palette (temporary)",
+  "@paletteTitle": { "description": "TEMPORARY settings section for comparing colour palettes." },
+  "paletteHint": "For comparison only; removed once one palette is chosen.",
+  "@paletteHint": { "description": "TEMPORARY note under the palette picker." }
+}

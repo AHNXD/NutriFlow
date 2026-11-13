@@ -3,14 +3,17 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/env.dart';
+import '../l10n/gen/app_localizations.dart';
 import '../providers/dietitian_profile_providers.dart';
 import 'appearance.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/onboarding/setup_screen.dart';
 import 'shell/ink_shell.dart';
 import 'theme/ink_theme.dart';
+import 'theme/ink_tokens.dart';
 
-/// The Fresh Ink app. Arabic, right to left, light/dark from the system.
+/// The Fresh Ink app. Arabic, right to left; light/dark and palette from
+/// [appearanceProvider] (saved on the device, read before the first frame).
 class NutriFlowInkApp extends ConsumerWidget {
   const NutriFlowInkApp({super.key, this.home});
 
@@ -19,14 +22,21 @@ class NutriFlowInkApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = ref.watch(appearanceProvider.select((a) => a.palette));
+    final look = ref.watch(appearanceProvider);
+    const motion = InkMotion();
+    // Above MaterialApp, the View's MediaQuery carries the OS setting.
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return MaterialApp(
       title: 'NutriFlow',
       debugShowCheckedModeBanner: false,
-      theme: buildInkTheme(Brightness.light, palette: palette),
-      darkTheme: buildInkTheme(Brightness.dark, palette: palette),
-      themeMode: ThemeMode.system,
-      themeAnimationStyle: AnimationStyle.noAnimation,
+      theme: buildInkTheme(Brightness.light, palette: look.palette),
+      darkTheme: buildInkTheme(Brightness.dark, palette: look.palette),
+      themeMode: look.mode,
+      // Switching mode or palette cross-fades every colour token (they
+      // all lerp); under reduced motion it changes in one frame.
+      themeAnimationStyle: reduce
+          ? AnimationStyle.noAnimation
+          : AnimationStyle(duration: motion.change, curve: motion.easeInOut),
       builder: (context, child) {
         // Reduced motion: touch feedback is an instant highlight, not a
         // spreading ripple.
@@ -41,6 +51,7 @@ class NutriFlowInkApp extends ConsumerWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

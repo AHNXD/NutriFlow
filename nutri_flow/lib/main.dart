@@ -9,6 +9,7 @@ import 'screens/home/setup_required_screen.dart';
 import 'services/supabase_client_provider.dart';
 import 'theme/app_theme.dart';
 import 'ui_flag.dart';
+import 'ui_v2/appearance.dart';
 import 'ui_v2/ink_app.dart';
 import 'widgets/app_shell.dart';
 
@@ -30,8 +31,18 @@ Future<void> main() async {
   if (Env.isSupabaseConfigured) {
     await initSupabase();
   }
+  if (!useUiV2) {
+    runApp(const ProviderScope(child: NutriFlowApp()));
+    return;
+  }
+  // The saved light/dark choice is read before runApp, so the first frame
+  // is already in the right theme.
+  final appearance = await AppearanceStore.open();
   runApp(
-    const ProviderScope(child: useUiV2 ? NutriFlowInkApp() : NutriFlowApp()),
+    ProviderScope(
+      overrides: [appearanceStoreProvider.overrideWithValue(appearance)],
+      child: const NutriFlowInkApp(),
+    ),
   );
 }
 

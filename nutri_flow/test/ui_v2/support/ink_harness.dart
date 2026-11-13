@@ -33,8 +33,9 @@ Future<void> loadInkFonts() async {
 Widget inkApp({
   Widget home = const InkShell(),
   FakeBehaviour fakes = const FakeBehaviour(),
+  List<Override> overrides = const [],
 }) => ProviderScope(
-  overrides: fakeOverrides(fakes),
+  overrides: [...fakeOverrides(fakes), ...overrides],
   child: NutriFlowInkApp(home: home),
 );
 
