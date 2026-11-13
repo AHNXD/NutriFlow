@@ -25,6 +25,20 @@ class Plan {
   final String? closingMessage;
   final DateTime? createdAt;
 
+  /// The patient record this plan belongs to (migration
+  /// 20261114110000_patients). Null on plans made before it, or by the
+  /// legacy UI; `patientName` stays the printed name either way.
+  final String? patientId;
+
+  /// Daily targets from the calculator (migration
+  /// 20261114120000_plan_targets). All optional.
+  final int? targetKcal;
+  final int? targetProteinG;
+  final int? targetCarbG;
+  final int? targetFatG;
+
+  bool get hasTargets => targetKcal != null;
+
   const Plan({
     required this.id,
     required this.patientName,
@@ -38,6 +52,11 @@ class Plan {
     this.logoWatermark = true,
     this.closingMessage,
     this.createdAt,
+    this.patientId,
+    this.targetKcal,
+    this.targetProteinG,
+    this.targetCarbG,
+    this.targetFatG,
   });
 
   factory Plan.fromMap(Map<String, dynamic> map) => Plan(
@@ -55,6 +74,11 @@ class Plan {
     createdAt: map['created_at'] != null
         ? DateTime.tryParse(map['created_at'] as String)
         : null,
+    patientId: map['patient_id'] as String?,
+    targetKcal: (map['target_kcal'] as num?)?.toInt(),
+    targetProteinG: (map['target_protein_g'] as num?)?.toInt(),
+    targetCarbG: (map['target_carb_g'] as num?)?.toInt(),
+    targetFatG: (map['target_fat_g'] as num?)?.toInt(),
   );
 
   Map<String, dynamic> toInsertMap() => {
@@ -68,5 +92,12 @@ class Plan {
     'pdf_layout': pdfLayout,
     'closing_message': closingMessage,
     'logo_watermark': logoWatermark,
+    // Sent only when set, so a database without the newer columns (and the
+    // legacy UI, which never sets them) keeps working.
+    if (patientId != null) 'patient_id': patientId,
+    if (targetKcal != null) 'target_kcal': targetKcal,
+    if (targetProteinG != null) 'target_protein_g': targetProteinG,
+    if (targetCarbG != null) 'target_carb_g': targetCarbG,
+    if (targetFatG != null) 'target_fat_g': targetFatG,
   };
 }

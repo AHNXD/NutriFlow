@@ -8,7 +8,6 @@ import 'package:nutri_flow/ui_v2/screens/onboarding/setup_screen.dart';
 import 'package:nutri_flow/ui_v2/screens/settings/settings_screen.dart';
 import '../support/screenshot.dart' show decodeImages;
 import 'package:nutri_flow/ui_v2/shell/ink_shell.dart';
-import 'package:nutri_flow/ui_v2/util/format.dart';
 
 import 'support/ink_harness.dart';
 
@@ -93,7 +92,7 @@ void main() {
       await shoot(
         tester,
         'profile-$look',
-        PatientProfileScreen(patientKey: Fold.of('سارة أحمد')),
+        const PatientProfileScreen(patientId: 'pt-sara'),
       );
     });
   }
@@ -204,14 +203,26 @@ void main() {
     expect(find.text('تعذّر تحميل المرضى'), findsOneWidget);
   });
 
-  test('needs are read back from calculator notes', () {
-    final n = Needs.fromNotes(
-      'السعرات المستهدفة: 1850 سعرة يوميًا\nبروتين 120 غ · كارب 190 غ · دهون 60 غ',
+  testWidgets('profile: needs from plan targets, measurements trend, add a measurement', (tester) async {
+    setWindow(tester, phone);
+    setLook(tester);
+    await tester.pumpWidget(inkApp(home: const PatientProfileScreen(patientId: 'pt-sara')));
+    await settleInk(tester);
+    // Targets come from the plan's columns (1850), not from note text.
+    expect(find.text('من خطة 9 نوفمبر'), findsOneWidget);
+    expect(find.textContaining('1.5'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('إضافة قياس'),
+      300,
+      scrollable: find.byType(Scrollable).first,
     );
-    expect(n?.kcal, 1850);
-    expect(n?.protein, 120);
-    expect(n?.carb, 190);
-    expect(n?.fat, 60);
-    expect(Needs.fromNotes('ملاحظة يدوية'), isNull);
+    await settleInk(tester);
+    expect(find.text('81'), findsOneWidget); // latest weight
+    await capture(tester, 'profile-measurements');
+    await tester.tap(find.text('إضافة قياس'));
+    await settleInk(tester);
+    await tester.tap(find.text('حفظ القياس'));
+    await settleInk(tester);
+    expect(find.text('سجّل الوزن أو الخصر أو نسبة الدهون.'), findsOneWidget);
   });
 }

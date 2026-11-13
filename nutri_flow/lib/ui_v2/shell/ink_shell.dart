@@ -277,8 +277,8 @@ Future<void> showCreateSheet(BuildContext context) {
               (
                 InkIcons.userPlus,
                 'مريض جديد',
-                'خطة أولى باسم جديد',
-                () => go((c) => openNewPlan(c, newPatient: true)),
+                'ملفه وقياساته وخططه',
+                () => go(openNewPatient),
               ),
               (
                 InkIcons.plans,

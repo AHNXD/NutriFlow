@@ -55,6 +55,7 @@ class HomeScreen extends ConsumerWidget {
             child: switch (plans) {
               AsyncData(:final value) => _Bento(
                 plans: value,
+                patients: ref.watch(patientsProvider).valueOrNull ?? const [],
                 name: name,
                 now: today,
               ),
@@ -82,7 +83,14 @@ class HomeScreen extends ConsumerWidget {
 /// Lays the tiles out by available width: one column on phones (two
 /// medium tiles side by side), hero beside the medium tiles from 600 pt.
 class _Bento extends StatelessWidget {
-  const _Bento({required this.plans, required this.name, required this.now});
+  const _Bento({
+    required this.plans,
+    required this.patients,
+    required this.name,
+    required this.now,
+  });
+
+  final List<PatientEntry> patients;
 
   final List<Plan> plans;
   final String? name;
@@ -101,7 +109,7 @@ class _Bento extends StatelessWidget {
           c.month == now.month &&
           c.day == now.day;
     }).length;
-    final patients = groupPatients(plans);
+    final patients = this.patients;
     final week = lastSevenDays(plans, now: now);
 
     final hero = _HeroTile(
@@ -406,7 +414,7 @@ class _RunningRow extends StatelessWidget {
 class _RecentPatientsTile extends StatelessWidget {
   const _RecentPatientsTile({required this.patients});
 
-  final List<Patient> patients;
+  final List<PatientEntry> patients;
 
   @override
   Widget build(BuildContext context) {

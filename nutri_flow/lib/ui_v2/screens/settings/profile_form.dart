@@ -27,6 +27,9 @@ class ProfileForm extends ConsumerStatefulWidget {
 
 class ProfileFormState extends ConsumerState<ProfileForm> {
   final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _address = TextEditingController();
   Uint8List? _picked;
   String? _logoUrl;
   bool _loaded = false;
@@ -37,6 +40,9 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
+    _email.dispose();
+    _address.dispose();
     super.dispose();
   }
 
@@ -56,14 +62,35 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
     widget.onChanged?.call();
   }
 
-  /// Uploads a new logo (if any), then saves. Returns success.
+  String? _v(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  static final _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  /// The same rule as the database's check on dietitian_profile.email.
+  String? validateEmail() {
+    final e = _email.text.trim();
+    return e.isEmpty || _emailShape.hasMatch(e) ? null : 'بريد غير صالح.';
+  }
+
+  /// Uploads a new logo (if any), then saves name, logo and contact.
+  /// Returns success.
   Future<bool> save() async {
+    if (validateEmail() != null) {
+      setState(() {});
+      return false;
+    }
     final n = ref.read(dietitianProfileProvider.notifier);
     return runInk(context, () async {
       var url = _cleared ? null : _logoUrl;
       if (_picked != null) url = await n.uploadLogo(_picked!);
       final name = _name.text.trim();
-      await n.save(name: name.isEmpty ? null : name, logoUrl: url);
+      await n.saveWithContact(
+        name: name.isEmpty ? null : name,
+        logoUrl: url,
+        phone: _v(_phone),
+        email: _v(_email),
+        address: _v(_address),
+      );
       _picked = null;
       _logoUrl = url;
     }, success: 'حُفظ ملف العيادة.', failure: 'تعذّر الحفظ.');
@@ -77,6 +104,9 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
     if (!_loaded && profile.hasValue) {
       _loaded = true;
       _name.text = profile.value?.name ?? '';
+      _phone.text = profile.value?.phone ?? '';
+      _email.text = profile.value?.email ?? '';
+      _address.text = profile.value?.address ?? '';
       _logoUrl = profile.value?.logoUrl;
     }
     if (profile.hasError && !profile.hasValue) {
@@ -164,6 +194,34 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
             setState(() {});
             widget.onChanged?.call();
           },
+        ),
+        const SizedBox(height: InkSpace.s5),
+        Text('للتواصل (يُطبع في تذييل الملف)', style: t.captionStrong.copyWith(color: c.inkMuted)),
+        const SizedBox(height: InkSpace.s3),
+        InkField(
+          label: 'الهاتف',
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          onChanged: (_) => widget.onChanged?.call(),
+          validator: (v) => v.trim().length > 40 ? 'رقم أطول من المسموح.' : null,
+        ),
+        const SizedBox(height: InkSpace.s4),
+        InkField(
+          label: 'البريد الإلكتروني',
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          onChanged: (_) {
+            setState(() {});
+            widget.onChanged?.call();
+          },
+          validator: (_) => validateEmail(),
+        ),
+        const SizedBox(height: InkSpace.s4),
+        InkField(
+          label: 'العنوان',
+          controller: _address,
+          onChanged: (_) => widget.onChanged?.call(),
+          validator: (v) => v.trim().length > 300 ? 'العنوان أطول من المسموح.' : null,
         ),
       ],
     );

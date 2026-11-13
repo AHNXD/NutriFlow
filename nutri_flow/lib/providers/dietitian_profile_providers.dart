@@ -32,5 +32,29 @@ class DietitianProfileNotifier extends AsyncNotifier<DietitianProfile?> {
     state = AsyncData(saved);
   }
 
+  /// Name and logo, then the contact details on the same row.
+  Future<void> saveWithContact({
+    required String? name,
+    required String? logoUrl,
+    required String? phone,
+    required String? email,
+    required String? address,
+  }) async {
+    await save(name: name, logoUrl: logoUrl);
+    final saved = state.valueOrNull!;
+    state = AsyncData(
+      await _service.saveContact(
+        DietitianProfile(
+          id: saved.id,
+          name: saved.name,
+          logoUrl: saved.logoUrl,
+          phone: phone,
+          email: email,
+          address: address,
+        ),
+      ),
+    );
+  }
+
   Future<String> uploadLogo(Uint8List bytes) => _service.uploadLogo(bytes);
 }

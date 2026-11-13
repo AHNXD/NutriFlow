@@ -14,6 +14,8 @@ import 'package:nutri_flow/models/food_list_item.dart';
 import 'package:nutri_flow/models/helper_drink.dart';
 import 'package:nutri_flow/models/ingredient.dart';
 import 'package:nutri_flow/models/meal_type.dart';
+import 'package:nutri_flow/models/patient.dart';
+import 'package:nutri_flow/models/patient_measurement.dart';
 import 'package:nutri_flow/models/plan.dart';
 import 'package:nutri_flow/models/plan_day.dart';
 import 'package:nutri_flow/models/plan_meal.dart';
@@ -26,6 +28,7 @@ import 'package:nutri_flow/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/providers/pdf_preview_providers.dart';
 import 'package:nutri_flow/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/providers/food_list_providers.dart';
+import 'package:nutri_flow/providers/patient_providers.dart';
 import 'package:nutri_flow/providers/plan_providers.dart';
 import 'package:nutri_flow/providers/recipe_providers.dart';
 import 'package:nutri_flow/providers/tips_providers.dart';
@@ -33,6 +36,7 @@ import 'package:nutri_flow/services/dietitian_profile_service.dart';
 import 'package:nutri_flow/services/drink_supplement_service.dart';
 import 'package:nutri_flow/services/exchange_food_service.dart';
 import 'package:nutri_flow/services/food_list_service.dart';
+import 'package:nutri_flow/services/patient_service.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/services/plan_service.dart';
 import 'package:nutri_flow/services/recipe_service.dart';
@@ -291,6 +295,11 @@ class FakePlanService extends PlanService {
         durationDays: 7,
         fastingHours: 16,
         createdAt: DateTime(2026, 11, 9),
+        patientId: 'pt-sara',
+        targetKcal: 1850,
+        targetProteinG: 120,
+        targetCarbG: 190,
+        targetFatG: 60,
       ),
       Plan(
         id: 'plan-2',
@@ -298,6 +307,7 @@ class FakePlanService extends PlanService {
         dietitianName: 'د. لينا مراد',
         durationDays: 14,
         createdAt: DateTime(2026, 11, 4),
+        patientId: 'pt-mohammed',
       ),
       Plan(
         id: 'plan-3',
@@ -305,6 +315,7 @@ class FakePlanService extends PlanService {
         dietitianName: 'د. لينا مراد',
         fastingHours: 14,
         createdAt: DateTime(2026, 11, 1),
+        patientId: 'pt-layla',
       ),
     ];
     for (var d = 1; d <= 7; d++) {
@@ -396,6 +407,11 @@ class FakePlanService extends PlanService {
       fastingNotes: plan.fastingNotes,
       generalNotes: plan.generalNotes,
       createdAt: DateTime(2026, 11, 12),
+      patientId: plan.patientId,
+      targetKcal: plan.targetKcal,
+      targetProteinG: plan.targetProteinG,
+      targetCarbG: plan.targetCarbG,
+      targetFatG: plan.targetFatG,
     );
     _plans.insert(0, created);
     return created;
@@ -430,6 +446,11 @@ class FakePlanService extends PlanService {
     logoWatermark: watermark ?? p.logoWatermark,
     closingMessage: clearClosing ? null : closing ?? p.closingMessage,
     createdAt: p.createdAt,
+    patientId: p.patientId,
+    targetKcal: p.targetKcal,
+    targetProteinG: p.targetProteinG,
+    targetCarbG: p.targetCarbG,
+    targetFatG: p.targetFatG,
   );
 
   @override
@@ -826,9 +847,18 @@ class FakeProfileService extends DietitianProfileService {
       id: profile.id.isEmpty ? 'p1' : profile.id,
       name: profile.name,
       logoUrl: profile.logoUrl,
+      phone: _profile?.phone,
+      email: _profile?.email,
+      address: _profile?.address,
     );
     saved.add(stored);
     return _profile = stored;
+  }
+
+  @override
+  Future<DietitianProfile> saveContact(DietitianProfile profile) async {
+    saved.add(profile);
+    return _profile = profile;
   }
 
   @override
@@ -842,8 +872,16 @@ class FakePdfExportService extends PdfExportService {
   FakePdfExportService(this.behaviour);
   final FakeBehaviour behaviour;
 
+  /// The palette of the last request (tests check what was sent).
+  String? lastPalette;
+
   @override
-  Future<Uint8List> generatePlanPdf(String planId) async {
+  Future<Uint8List> generatePlanPdf(
+    String planId, {
+    String? palette,
+    String? accessToken,
+  }) async {
+    lastPalette = palette;
     if (behaviour.pdfLatency > Duration.zero) {
       await Future<void>.delayed(behaviour.pdfLatency);
     }
@@ -851,6 +889,101 @@ class FakePdfExportService extends PdfExportService {
     if (behaviour.pdfFails) throw const _FakeOffline();
     return Uint8List.fromList('%PDF-fake'.codeUnits);
   }
+}
+
+class FakePatientService extends PatientService {
+  FakePatientService(this.behaviour) : super(_unusedClient);
+  final FakeBehaviour behaviour;
+  var _next = 1;
+
+  final _patients = <Patient>[
+    Patient(
+      id: 'pt-sara',
+      fullName: 'سارة أحمد',
+      sex: PatientSex.female,
+      birthDate: DateTime(1991, 3, 2),
+      heightCm: 165,
+      goal: PatientGoal.lose,
+      notes: 'تفضّل الوجبات السريعة التحضير.',
+    ),
+    const Patient(
+      id: 'pt-mohammed',
+      fullName: 'محمد خالد',
+      sex: PatientSex.male,
+      goal: PatientGoal.gain,
+    ),
+    const Patient(id: 'pt-layla', fullName: 'ليلى حسن', sex: PatientSex.female),
+  ];
+
+  final _measurements = <PatientMeasurement>[
+    for (final (i, w) in [84.0, 83.2, 82.5, 81.9, 81.0].indexed)
+      PatientMeasurement(
+        id: 'm-$i',
+        patientId: 'pt-sara',
+        measuredOn: DateTime(2026, 10, 10 + i * 7),
+        weightKg: w,
+        waistCm: 92 - i.toDouble(),
+      ),
+  ];
+
+  @override
+  Future<List<Patient>> fetchAll() async {
+    await behaviour.gate();
+    return List.of(_patients);
+  }
+
+  @override
+  Future<Patient> create(Patient patient) async {
+    final created = Patient(
+      id: 'pt-new-${_next++}',
+      fullName: patient.fullName.trim(),
+      sex: patient.sex,
+      birthDate: patient.birthDate,
+      heightCm: patient.heightCm,
+      goal: patient.goal,
+      phone: patient.phone,
+      notes: patient.notes,
+    );
+    _patients.add(created);
+    return created;
+  }
+
+  @override
+  Future<Patient> update(Patient patient) async {
+    final i = _patients.indexWhere((p) => p.id == patient.id);
+    return _patients[i] = patient;
+  }
+
+  @override
+  Future<void> delete(String id) async => _patients.removeWhere((p) => p.id == id);
+
+  @override
+  Future<List<PatientMeasurement>> fetchMeasurements(String patientId) async {
+    await behaviour.gate();
+    return [
+      for (final m in _measurements)
+        if (m.patientId == patientId) m,
+    ];
+  }
+
+  @override
+  Future<PatientMeasurement> addMeasurement(PatientMeasurement m) async {
+    final created = PatientMeasurement(
+      id: 'm-new-${_next++}',
+      patientId: m.patientId,
+      measuredOn: m.measuredOn,
+      weightKg: m.weightKg,
+      waistCm: m.waistCm,
+      bodyFatPct: m.bodyFatPct,
+      notes: m.notes,
+    );
+    _measurements.add(created);
+    return created;
+  }
+
+  @override
+  Future<void> deleteMeasurement(String id) async =>
+      _measurements.removeWhere((m) => m.id == id);
 }
 
 /// Three copies of a page-shaped image from test/fixtures.
@@ -869,6 +1002,7 @@ List<Override> fakeOverrides([
   FakeBehaviour behaviour = const FakeBehaviour(),
 ]) => [
   planServiceProvider.overrideWithValue(FakePlanService(behaviour)),
+  patientServiceProvider.overrideWithValue(FakePatientService(behaviour)),
   recipeServiceProvider.overrideWithValue(FakeRecipeService(behaviour)),
   tipsServiceProvider.overrideWithValue(FakeTipsService(behaviour)),
   helperDrinkServiceProvider.overrideWithValue(FakeDrinkService(behaviour)),

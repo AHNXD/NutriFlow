@@ -1,9 +1,12 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
+import '../models/patient.dart';
+
 import 'screens/calculator/calculator_screen.dart';
 import 'screens/food_bank/food_sheets.dart';
 import 'screens/library/library_screen.dart';
+import 'screens/patients/patient_form_sheet.dart';
 import 'screens/patients/patient_profile_screen.dart';
 import 'screens/pdf/pdf_preview_screen.dart';
 import 'screens/plan_builder/plan_builder_screen.dart';
@@ -21,18 +24,28 @@ Future<void> openPlan(BuildContext context, String planId) => Navigator.of(
   rootNavigator: true,
 ).push(inkRoute((_) => PlanBuilderScreen(planId: planId)));
 
-Future<void> openPatient(BuildContext context, String patientKey) =>
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(inkRoute((_) => PatientProfileScreen(patientKey: patientKey)));
+Future<void> openPatient(BuildContext context, String patientId) =>
+    Navigator.of(context, rootNavigator: true).push(
+      inkRoute((_) => PatientProfileScreen(patientId: patientId)),
+    );
 
-/// [patientName] carries through to "Use in a plan".
-Future<void> openCalculator(BuildContext context, {String? patientName}) =>
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(inkRoute((_) => CalculatorScreen(patientName: patientName)));
+/// Adds a patient record, then opens their profile.
+Future<void> openNewPatient(BuildContext context) async {
+  final created = await showPatientFormSheet(context);
+  if (created != null && context.mounted) await openPatient(context, created.id);
+}
+
+/// From a patient, the calculator starts from their record (sex, age,
+/// height, latest weight) and "Use in a plan" plans for them.
+Future<void> openCalculator(
+  BuildContext context, {
+  Patient? patient,
+  double? latestWeightKg,
+}) => Navigator.of(context, rootNavigator: true).push(
+  inkRoute(
+    (_) => CalculatorScreen(patient: patient, latestWeightKg: latestWeightKg),
+  ),
+);
 
 /// The plan builder as a widget, for container transforms.
 Widget planBuilderFor(String planId) => PlanBuilderScreen(planId: planId);
@@ -57,14 +70,14 @@ Future<void> openLibrary(BuildContext context, LibraryKind kind) =>
 Future<void> openNewPlan(
   BuildContext context, {
   bool newPatient = false,
-  String? patientName,
-  String? notes,
+  String? patientId,
+  PlanTargets? targets,
 }) async {
   final id = await showNewPlanSheet(
     context,
     newPatient: newPatient,
-    patientName: patientName,
-    notes: notes,
+    patientId: patientId,
+    targets: targets,
   );
   if (id != null && context.mounted) await openPlan(context, id);
 }

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../models/patient.dart';
 import '../../../models/plan.dart';
 import '../../../providers/dietitian_profile_providers.dart';
+import '../../../providers/patient_providers.dart';
 import '../../../providers/plan_providers.dart';
 import '../../components/buttons.dart';
 import '../../components/controls.dart';
@@ -17,32 +19,48 @@ import '../../util/format.dart';
 /// The PDF design new v2 plans start in (see NutriFlow-backend layouts).
 const freshInkLayoutId = 'fresh_ink';
 
-/// Creates a plan. Returns the new plan's id, or null if dismissed.
+/// Daily targets carried from the calculator into a new plan's columns.
+class PlanTargets {
+  const PlanTargets({
+    required this.kcal,
+    this.proteinG,
+    this.carbG,
+    this.fatG,
+  });
+
+  final int kcal;
+  final int? proteinG;
+  final int? carbG;
+  final int? fatG;
+}
+
+/// Creates a plan (and, for a name typed fresh, its patient record).
+/// Returns the new plan's id, or null if dismissed.
 Future<String?> showNewPlanSheet(
   BuildContext context, {
   bool newPatient = false,
-  String? patientName,
-  String? notes,
+  String? patientId,
+  PlanTargets? targets,
 }) => showInkSheet<String>(
   context,
   fullHeight: true,
   builder: (_) => _NewPlanSheet(
     newPatient: newPatient,
-    patientName: patientName,
-    notes: notes,
+    patientId: patientId,
+    targets: targets,
   ),
 );
 
 class _NewPlanSheet extends ConsumerStatefulWidget {
   const _NewPlanSheet({
     required this.newPatient,
-    required this.patientName,
-    required this.notes,
+    required this.patientId,
+    required this.targets,
   });
 
   final bool newPatient;
-  final String? patientName;
-  final String? notes;
+  final String? patientId;
+  final PlanTargets? targets;
 
   @override
   ConsumerState<_NewPlanSheet> createState() => _NewPlanSheetState();
@@ -50,9 +68,12 @@ class _NewPlanSheet extends ConsumerStatefulWidget {
 
 class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
   final _form = GlobalKey<FormState>();
-  late final _patient = TextEditingController(text: widget.patientName ?? '');
+  final _patient = TextEditingController();
+
+  /// The chosen existing patient; null while a new name is being typed.
+  late String? _patientId = widget.patientId;
   final _dietitian = TextEditingController();
-  late final _notes = TextEditingController(text: widget.notes ?? '');
+  final _notes = TextEditingController();
   final _fastingNotes = TextEditingController();
   double? _days = 7;
   bool _fasting = false;
@@ -91,12 +112,25 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     }
     setState(() => _busy = true);
     Plan? created;
+    final targets = widget.targets;
     final ok = await runInk(context, () async {
+      // A new name becomes a patient record first, so the plan links to it.
+      final patientId =
+          _patientId ??
+          (await ref
+                  .read(patientListProvider.notifier)
+                  .create(Patient(id: '', fullName: _patient.text.trim())))
+              .id;
       created = await ref
           .read(planListProvider.notifier)
           .create(
             Plan(
               id: const Uuid().v4(),
+              patientId: patientId,
+              targetKcal: targets?.kcal,
+              targetProteinG: targets?.proteinG,
+              targetCarbG: targets?.carbG,
+              targetFatG: targets?.fatG,
               patientName: _patient.text.trim(),
               dietitianName: _dietitian.text.trim(),
               durationDays: (_days ?? 7).round().clamp(1, 31),
@@ -124,6 +158,12 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
       _dietitian.text = profile!.name!;
     }
     final patients = ref.watch(patientsProvider).valueOrNull ?? const [];
+    // A patient passed in (from their profile or the calculator) fills the
+    // name once the list has loaded.
+    if (_patientId != null && _patient.text.isEmpty) {
+      final match = patients.where((p) => p.id == _patientId).firstOrNull;
+      if (match != null) _patient.text = match.name;
+    }
     final dietitianMissing = _dietitian.text.trim().isEmpty;
     final hasPatient = _patient.text.trim().isNotEmpty;
     final matches = [
@@ -143,18 +183,26 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
           onPressed: hasPatient ? _create : null,
         ),
         children: [
-          if (widget.notes != null && widget.notes!.isNotEmpty) ...[
+          if (widget.targets case final targets?) ...[
             InkTile.card(
               tone: InkTileTone.brand,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'من الحساب السريع · يُحفظ في ملاحظات الخطة',
+                    'من الحساب السريع · يُحفظ في الخطة ويُطبع في ملفها',
                     style: t.captionStrong.copyWith(color: c.onBrandMuted),
                   ),
                   const SizedBox(height: InkSpace.s1),
-                  Text(widget.notes!, style: t.body.copyWith(color: c.onBrand)),
+                  Text(
+                    '${targets.kcal} سعرة يوميًا',
+                    style: t.number.copyWith(color: c.onBrandAccent),
+                  ),
+                  if (targets.proteinG != null)
+                    Text(
+                      'بروتين ${targets.proteinG} غ · كارب ${targets.carbG} غ · دهون ${targets.fatG} غ',
+                      style: t.caption.copyWith(color: c.onBrand),
+                    ),
                 ],
               ),
             ),
@@ -179,14 +227,18 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                 for (final p in matches.take(12))
                   InkChip(
                     label: p.name,
-                    selected: Fold.of(_patient.text) == p.key,
-                    onTap: () => setState(() => _patient.text = p.name),
+                    selected: _patientId == p.id,
+                    onTap: () => setState(() {
+                      _patientId = p.id;
+                      _patient.text = p.name;
+                    }),
                   ),
                 InkChip(
                   label: 'مريض جديد',
                   selected: false,
                   onTap: () => setState(() {
                     _patient.clear();
+                    _patientId = null;
                     _typingName = true;
                   }),
                 ),
@@ -207,6 +259,8 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               required: true,
               autofocus: widget.newPatient,
               hint: 'مثال: سارة أحمد',
+              // "Create" is enabled by a name: rebuild as it is typed.
+              onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
             ),

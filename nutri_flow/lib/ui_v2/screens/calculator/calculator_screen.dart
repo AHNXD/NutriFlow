@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/calc_step.dart';
+import '../../../models/patient.dart';
 import '../../../models/energy_equations.dart';
 import '../../../models/exchange_math.dart';
 import '../../../models/nutrition_math.dart';
@@ -17,15 +18,21 @@ import '../../routes.dart';
 import '../../theme/ink_tokens.dart';
 import '../../util/format.dart';
 import '../food_bank/exchange_groups.dart';
+import '../plans/new_plan_sheet.dart';
 
 /// Pattern: Form, with a live result. One screen, no steps: inputs on top,
 /// the ring updating as they change, macros as three editable bars, the
 /// daily exchanges, and the working. "Use in a plan" is pinned.
 class CalculatorScreen extends StatefulWidget {
-  const CalculatorScreen({super.key, this.patientName});
+  const CalculatorScreen({super.key, this.patient, this.latestWeightKg});
 
   /// When opened from a patient, "Use in a plan" starts their plan.
-  final String? patientName;
+  /// Opened from a patient: inputs start from their record and "Use in a
+  /// plan" plans for them.
+  final Patient? patient;
+
+  /// Their latest recorded weight, if any.
+  final double? latestWeightKg;
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -52,6 +59,26 @@ class _Result {
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.patient;
+    if (p == null) return;
+    _sex = switch (p.sex) {
+      PatientSex.male => Sex.male,
+      PatientSex.female => Sex.female,
+      null => _sex,
+    };
+    _age = p.ageOn(DateTime.now())?.toDouble();
+    _height = p.heightCm;
+    _weight = widget.latestWeightKg;
+    _goal = switch (p.goal) {
+      PatientGoal.lose => CalorieGoal.loseSlow,
+      PatientGoal.gain => CalorieGoal.gainSlow,
+      _ => CalorieGoal.maintain,
+    };
+  }
+
   CalcMethod _method = CalcMethod.american;
   Sex _sex = Sex.female;
   double? _age;
@@ -131,18 +158,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
-  /// The prescription as text, for the new plan's notes.
-  String _summary(_Result r) {
+  /// The prescription as plan target columns.
+  PlanTargets _targets(_Result r) {
     final g = r.macro?.$1;
-    final x = r.exchanges;
-    return [
-      'السعرات المستهدفة: ${r.target.round()} سعرة يوميًا',
-      if (g != null)
-        'بروتين ${g.protein.round()} غ · كارب ${g.carb.round()} غ · دهون ${g.fat.round()} غ',
-      if (x != null)
-        'الحصص: ${[for (final group in ExchangeGroup.values)
-          if (x.countOf(group) > 0) '${group.labelAr} ${Fmt.num(x.countOf(group))}'].join(' · ')}',
-    ].join('\n');
+    return PlanTargets(
+      kcal: r.target.round(),
+      proteinG: g?.protein.round(),
+      carbG: g?.carb.round(),
+      fatG: g?.fat.round(),
+    );
   }
 
   @override
@@ -168,6 +192,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         header: true,
                         child: Text('حساب سريع', style: t.title),
                       ),
+                      if (widget.patient != null)
+                        Text(
+                          'لـ ${widget.patient!.fullName}',
+                          style: t.bodyStrong.copyWith(color: c.inkMuted),
+                        ),
                       const SizedBox(height: InkSpace.s4),
                       InkSegmented<CalcMethod>(
                         semanticLabel: 'طريقة الحساب',
@@ -253,8 +282,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 ? null
                 : () => openNewPlan(
                     context,
-                    patientName: widget.patientName,
-                    notes: _summary(r),
+                    patientId: widget.patient?.id,
+                    targets: _targets(r),
                   ),
           ),
         ],

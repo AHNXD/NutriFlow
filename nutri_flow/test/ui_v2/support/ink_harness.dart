@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/providers/pdf_preview_providers.dart';
+import 'package:nutri_flow/ui_v2/appearance.dart';
 import 'package:nutri_flow/ui_v2/ink_app.dart';
 import 'package:nutri_flow/ui_v2/shell/ink_shell.dart';
 
@@ -35,7 +37,13 @@ Widget inkApp({
   FakeBehaviour fakes = const FakeBehaviour(),
   List<Override> overrides = const [],
 }) => ProviderScope(
-  overrides: [...fakeOverrides(fakes), ...overrides],
+  overrides: [
+    ...fakeOverrides(fakes),
+    pdfPaletteProvider.overrideWith(
+      (ref) => ref.watch(appearanceProvider).palette.name,
+    ),
+    ...overrides,
+  ],
   child: NutriFlowInkApp(home: home),
 );
 

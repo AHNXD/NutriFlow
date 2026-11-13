@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/env.dart';
+import 'providers/pdf_preview_providers.dart';
 import 'screens/home/setup_required_screen.dart';
 import 'services/supabase_client_provider.dart';
 import 'theme/app_theme.dart';
@@ -40,7 +41,13 @@ Future<void> main() async {
   final appearance = await AppearanceStore.open();
   runApp(
     ProviderScope(
-      overrides: [appearanceStoreProvider.overrideWithValue(appearance)],
+      overrides: [
+        appearanceStoreProvider.overrideWithValue(appearance),
+        // The PDF follows the app's current colour identity.
+        pdfPaletteProvider.overrideWith(
+          (ref) => ref.watch(appearanceProvider).palette.name,
+        ),
+      ],
       child: const NutriFlowInkApp(),
     ),
   );

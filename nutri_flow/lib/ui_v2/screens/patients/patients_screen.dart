@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/patient.dart';
+import '../../../providers/patient_providers.dart';
 import '../../../providers/plan_providers.dart';
 import '../../charts/ring.dart';
 import '../../components/controls.dart';
@@ -16,17 +18,19 @@ import 'patient_profile_screen.dart';
 enum _Filter {
   all('الكل'),
   running('خطة جارية'),
-  fasting('صيام متقطع'),
-  returning('أكثر من خطة');
+  lose('نزول الوزن'),
+  maintain('ثبات الوزن'),
+  gain('زيادة الوزن');
 
   const _Filter(this.label);
   final String label;
 
-  bool test(Patient p) => switch (this) {
+  bool test(PatientEntry p) => switch (this) {
     _Filter.all => true,
     _Filter.running => p.hasRunningPlan,
-    _Filter.fasting => p.fasts,
-    _Filter.returning => p.plans.length > 1,
+    _Filter.lose => p.record.goal == PatientGoal.lose,
+    _Filter.maintain => p.record.goal == PatientGoal.maintain,
+    _Filter.gain => p.record.goal == PatientGoal.gain,
   };
 }
 
@@ -36,7 +40,7 @@ const _alphabet = [
   'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
 ];
 
-String _letterOf(Patient p) {
+String _letterOf(PatientEntry p) {
   final i = Fold.of(Fmt.initial(p.name));
   return _alphabet.contains(i) ? i : '#';
 }
@@ -78,7 +82,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   @override
   Widget build(BuildContext context) {
     final patients = ref.watch(patientsProvider);
-    final all = patients.valueOrNull ?? const <Patient>[];
+    final all = patients.valueOrNull ?? const <PatientEntry>[];
     final shown =
         [
           for (final p in all)
@@ -89,7 +93,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
           ).compareTo(_letterRank(_letterOf(b)));
           return r != 0 ? r : Fold.of(a.name).compareTo(Fold.of(b.name));
         });
-    final groups = <String, List<Patient>>{};
+    final groups = <String, List<PatientEntry>>{};
     for (final p in shown) {
       groups.putIfAbsent(_letterOf(p), () => []).add(p);
     }
@@ -99,7 +103,12 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
         InkRootPage(
           title: 'المرضى',
           eyebrow: patients.hasValue ? Fmt.patients(all.length) : null,
-          onRefresh: () => ref.read(planListProvider.notifier).refresh(),
+          onRefresh: () async {
+            await Future.wait([
+              ref.read(patientListProvider.notifier).refresh(),
+              ref.read(planListProvider.notifier).refresh(),
+            ]);
+          },
           slivers: [
             SliverInkWidth(
               sliver: SliverToBoxAdapter(
@@ -140,7 +149,10 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                     child: InkErrorInline(
                       title: 'تعذّر تحميل المرضى',
                       error: error,
-                      onRetry: () => ref.invalidate(planListProvider),
+                      onRetry: () {
+                      ref.invalidate(patientListProvider);
+                      ref.invalidate(planListProvider);
+                    },
                     ),
                   ),
                 _ when !patients.hasValue => const SliverToBoxAdapter(
@@ -148,9 +160,9 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                 ),
                 _ when all.isEmpty => SliverToBoxAdapter(
                   child: InkEmpty(
-                    line: 'لا مرضى بعد. يظهر المريض هنا مع أول خطة له.',
+                    line: 'لا مرضى بعد.',
                     actionLabel: 'أضف أول مريض',
-                    onAction: () => openNewPlan(context, newPatient: true),
+                    onAction: () => openNewPatient(context),
                   ),
                 ),
                 _ when shown.isEmpty => SliverToBoxAdapter(
@@ -211,7 +223,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
 class _Group extends StatelessWidget {
   const _Group({required this.patients});
 
-  final List<Patient> patients;
+  final List<PatientEntry> patients;
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +251,7 @@ class _Group extends StatelessWidget {
                           : Radius.zero,
                     ),
               closed: (context, open) => _PatientRow(patient: p, onTap: open),
-              open: (_) => PatientProfileScreen(patientKey: p.key),
+              open: (_) => PatientProfileScreen(patientId: p.id),
             ),
           ],
         ],
@@ -251,7 +263,7 @@ class _Group extends StatelessWidget {
 class _PatientRow extends StatelessWidget {
   const _PatientRow({required this.patient, required this.onTap});
 
-  final Patient patient;
+  final PatientEntry patient;
   final VoidCallback onTap;
 
   @override
@@ -264,15 +276,16 @@ class _PatientRow extends StatelessWidget {
         .firstOrNull;
     final last = patient.lastSeen;
     final meta = [
-      Fmt.plans(patient.plans.length),
+      if (patient.plans.isEmpty) 'لا خطط بعد' else Fmt.plans(patient.plans.length),
       if (last != null) 'آخر خطة ${Fmt.dayMonth(last)}',
     ].join(' · ');
     final status = running == null
         ? 'لا خطة جارية'
         : 'يوم ${running.$2.dayIndex} من ${running.$2.total}';
+    final goal = patient.record.goal?.labelAr;
     return Semantics(
       button: true,
-      label: '${patient.name}. $meta. $status',
+      label: '${patient.name}. ${goal == null ? '' : '$goal. '}$meta. $status',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -290,6 +303,8 @@ class _PatientRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(patient.name, style: t.bodyStrong),
+                    if (goal != null)
+                      Text(goal, style: t.captionStrong.copyWith(color: c.ink)),
                     Text(meta, style: t.caption.copyWith(color: c.inkMuted)),
                     // The patient's "tag": where they stand now, in words.
                     Text(

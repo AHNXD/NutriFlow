@@ -42,7 +42,10 @@ app calls through `supabase_flutter`, unless it says FastAPI.
 
 ## Ranked list
 
-### Required by the new UI (built on `ui-v2-support`)
+### Required by the new UI — built on `ui-v2-support`
+
+Migrations in `supabase/migrations/` (2026-11-14), each with tests in
+`NutriFlow-backend/tests/`; the app reads and writes the new fields.
 
 1. **Ownership and authorization for patients and plans.** Rows carry an
    `owner_id` (default `auth.uid()`); RLS lets a caller reach only rows

@@ -32,6 +32,11 @@ void main() {
     await settleInk(tester);
     expect(modeOf(tester), ThemeMode.system);
 
+    await tester.scrollUntilVisible(
+      find.text('داكن'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('داكن'));
     await settleInk(tester);
     expect(modeOf(tester), ThemeMode.dark);
@@ -63,6 +68,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await launch(tester, await AppearanceStore.open());
     await settleInk(tester);
+    await tester.scrollUntilVisible(
+      find.text('النظام'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     for (final label in ['المظهر', 'النظام', 'فاتح', 'داكن']) {
       expect(find.text(label), findsWidgets, reason: label);
     }

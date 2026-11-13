@@ -57,6 +57,18 @@ class DietitianProfileService {
     return DietitianProfile.fromMap(row);
   }
 
+  /// Saves the clinic contact columns (migration
+  /// 20261114140000_clinic_contact) on the existing row.
+  Future<DietitianProfile> saveContact(DietitianProfile profile) async {
+    final row = await _client
+        .from('dietitian_profile')
+        .update(profile.toContactMap())
+        .eq('id', profile.id)
+        .select()
+        .single();
+    return DietitianProfile.fromMap(row);
+  }
+
   Future<String> uploadLogo(Uint8List bytes) async {
     Uint8List toUpload = bytes;
     if (_compressionSupported) {
