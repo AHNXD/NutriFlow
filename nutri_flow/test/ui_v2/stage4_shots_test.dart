@@ -38,6 +38,13 @@ void main() {
       expect(find.text('سارة أحمد'), findsOneWidget);
     });
 
+    testWidgets('plans $look', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await shoot(tester, 'plans-$look', const InkShell(initial: InkTab.plans));
+      expect(find.text('جارية الآن'), findsOneWidget);
+    });
+
     testWidgets('patient profile $look', (tester) async {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
@@ -62,6 +69,18 @@ void main() {
     await settleInk(tester);
     expect(find.text('لا نتائج لـ «زينب».'), findsOneWidget);
     await capture(tester, 'patients-no-results');
+  });
+
+  testWidgets('plans empty', (tester) async {
+    setWindow(tester, phone);
+    setLook(tester);
+    await shoot(
+      tester,
+      'plans-empty',
+      const InkShell(initial: InkTab.plans),
+      fakes: const FakeBehaviour(fail: true),
+    );
+    expect(find.text('تعذّر تحميل الخطط'), findsOneWidget);
   });
 
   testWidgets('patients error', (tester) async {
