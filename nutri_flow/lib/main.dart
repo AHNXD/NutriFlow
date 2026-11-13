@@ -8,6 +8,8 @@ import 'config/env.dart';
 import 'screens/home/setup_required_screen.dart';
 import 'services/supabase_client_provider.dart';
 import 'theme/app_theme.dart';
+import 'ui_flag.dart';
+import 'ui_v2/ink_app.dart';
 import 'widgets/app_shell.dart';
 
 Future<void> main() async {
@@ -15,11 +17,22 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Cairo'], text);
+    for (final (pkg, file) in const [
+      ('Alexandria', 'OFL-Alexandria.txt'),
+      ('IBM Plex Sans Arabic', 'OFL-IBMPlexSansArabic.txt'),
+      ('Lucide', 'LICENSE-lucide.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        pkg,
+      ], await rootBundle.loadString('assets/fonts/$file'));
+    }
   });
   if (Env.isSupabaseConfigured) {
     await initSupabase();
   }
-  runApp(const ProviderScope(child: NutriFlowApp()));
+  runApp(
+    const ProviderScope(child: useUiV2 ? NutriFlowInkApp() : NutriFlowApp()),
+  );
 }
 
 class NutriFlowApp extends StatelessWidget {

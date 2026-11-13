@@ -1,0 +1,1023 @@
+import 'package:flutter/material.dart';
+
+import '../../../models/calc_step.dart';
+import '../../../models/energy_equations.dart';
+import '../../../models/exchange_math.dart';
+import '../../../models/nutrition_math.dart';
+import '../../charts/bars.dart';
+import '../../charts/ring.dart';
+import '../../components/buttons.dart';
+import '../../components/controls.dart';
+import '../../components/figures.dart';
+import '../../components/ink_icon.dart';
+import '../../components/page.dart';
+import '../../components/surfaces.dart';
+import '../../icons/ink_icons.dart';
+import '../../routes.dart';
+import '../../theme/ink_tokens.dart';
+import '../../util/format.dart';
+import '../food_bank/exchange_groups.dart';
+
+/// Pattern: Form, with a live result. One screen, no steps: inputs on top,
+/// the ring updating as they change, macros as three editable bars, the
+/// daily exchanges, and the working. "Use in a plan" is pinned.
+class CalculatorScreen extends StatefulWidget {
+  const CalculatorScreen({super.key});
+
+  @override
+  State<CalculatorScreen> createState() => _CalculatorScreenState();
+}
+
+class _Result {
+  _Result({
+    required this.estimate,
+    required this.other,
+    required this.target,
+    required this.macro,
+    required this.exchanges,
+    required this.bmiStep,
+    required this.bmi,
+  });
+
+  final EnergyEstimate estimate;
+  final EnergyEstimate other;
+  final double target;
+  final (MacroGrams, List<CalcStep>)? macro;
+  final ExchangeSolution? exchanges;
+  final CalcStep bmiStep;
+  final double bmi;
+}
+
+class _CalculatorScreenState extends State<CalculatorScreen> {
+  CalcMethod _method = CalcMethod.american;
+  Sex _sex = Sex.female;
+  double? _age;
+  double? _height;
+  double? _weight;
+  ActivityLevel _activity = ActivityLevel.moderate;
+  ChildActivity _childActivity = ChildActivity.lowActive;
+  CalorieGoal _goal = CalorieGoal.maintain;
+
+  /// A typed calorie target overrides the goal.
+  double? _customTarget;
+  double _protein = 30;
+  double _carb = 40;
+  double _fat = 30;
+  double? _milk = 2;
+  double? _vegetable = 3;
+  double? _fruit = 3;
+  MilkFat _milkFat = MilkFat.skim;
+  MeatFat _meatFat = MeatFat.lean;
+
+  /// Null follows the method (15 g US, 10 g UK).
+  double? _carbPortion;
+  bool _showWorking = false;
+
+  bool get _hasBody =>
+      (_age ?? 0) > 0 && (_height ?? 0) > 0 && (_weight ?? 0) > 0;
+  int get _ageYears => (_age ?? 0).round();
+  bool get _isChild => _ageYears < EnergyCalculator.adultFromAge;
+  bool get _usesChildActivity =>
+      _method == CalcMethod.american && _isChild && IomEer.covers(_ageYears);
+
+  MacroSplit get _split =>
+      MacroSplit(proteinPercent: _protein, carbPercent: _carb, fatPercent: _fat);
+
+  double get _portionGrams =>
+      _carbPortion ?? _method.carbPortionGrams.toDouble();
+
+  _Result? _compute() {
+    if (!_hasBody) return null;
+    EnergyEstimate run(CalcMethod m) => EnergyCalculator.estimate(
+      method: m,
+      sex: _sex,
+      weightKg: _weight!,
+      heightCm: _height!,
+      ageYears: _ageYears,
+      activity: _activity,
+      childActivity: _childActivity,
+    );
+    final estimate = run(_method);
+    final other = run(_method.other);
+    final target = _customTarget ?? (estimate.totalKcal + _goal.delta);
+    final macro = _split.isValid && target > 0
+        ? MacroGrams.fromSplit(kcal: target, split: _split)
+        : null;
+    final exchanges = macro == null
+        ? null
+        : ExchangeSolver.solve(
+            target: macro.$1,
+            milkExchanges: _milk ?? 0,
+            vegetableExchanges: _vegetable ?? 0,
+            fruitExchanges: _fruit ?? 0,
+            milkFat: _milkFat,
+            meatFat: _meatFat,
+            carbPortionGrams: _portionGrams,
+          );
+    return _Result(
+      estimate: estimate,
+      other: other,
+      target: target,
+      macro: macro,
+      exchanges: exchanges,
+      bmiStep: EnergyCalculator.bmiStep(weightKg: _weight!, heightCm: _height!),
+      bmi: NutritionMath.bmi(weightKg: _weight!, heightCm: _height!),
+    );
+  }
+
+  /// The prescription as text, for the new plan's notes.
+  String _summary(_Result r) {
+    final g = r.macro?.$1;
+    final x = r.exchanges;
+    return [
+      'السعرات المستهدفة: ${r.target.round()} سعرة يوميًا',
+      if (g != null)
+        'بروتين ${g.protein.round()} غ · كارب ${g.carb.round()} غ · دهون ${g.fat.round()} غ',
+      if (x != null)
+        'الحصص: ${[for (final group in ExchangeGroup.values) if (x.countOf(group) > 0) '${group.labelAr} ${Fmt.num(x.countOf(group))}'].join(' · ')}',
+    ].join('\n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _compute();
+    final t = context.type;
+    final c = context.ink;
+
+    return Scaffold(
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverSafeArea(
+                  bottom: false,
+                  sliver: SliverToBoxAdapter(child: const InkTopBar()),
+                ),
+                SliverInkWidth(
+                  sliver: SliverList.list(
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text('حساب سريع', style: t.title),
+                      ),
+                      const SizedBox(height: InkSpace.s4),
+                      InkSegmented<CalcMethod>(
+                        semanticLabel: 'طريقة الحساب',
+                        segments: [
+                          for (final m in CalcMethod.values) (m, m.labelAr),
+                        ],
+                        selected: _method,
+                        onChanged: (m) => setState(() => _method = m),
+                      ),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          top: InkSpace.s2,
+                          start: InkSpace.s1,
+                        ),
+                        child: Text(
+                          '${_method.sourceAr} · حصة الكارب ${_method.carbPortionGrams} غ',
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        ),
+                      ),
+                      const SizedBox(height: InkSpace.s5),
+                      _bodyInputs(context),
+                      const SizedBox(height: InkSpace.s5),
+                      _activityInputs(context),
+                      const SizedBox(height: InkSpace.s5),
+                      _goalInputs(context, r),
+                      const SizedBox(height: InkSpace.s6),
+                      _ResultTile(result: r, split: _split),
+                      InkSectionHeader('الماكروز'),
+                      _MacroEditor(
+                        protein: _protein,
+                        carb: _carb,
+                        fat: _fat,
+                        target: r?.target,
+                        onChanged: (m, v) => setState(() {
+                          switch (m) {
+                            case Macro.protein:
+                              _protein = v;
+                            case Macro.carbs:
+                              _carb = v;
+                            case Macro.fat:
+                              _fat = v;
+                          }
+                        }),
+                      ),
+                      InkSectionHeader('الحصص اليومية'),
+                      _exchangeInputs(context),
+                      const SizedBox(height: InkSpace.s4),
+                      if (r?.exchanges != null)
+                        _ExchangeResult(solution: r!.exchanges!)
+                      else
+                        Text(
+                          r == null
+                              ? 'تظهر الحصص بعد إدخال العمر والطول والوزن.'
+                              : 'صحّح نسب الماكروز ليصبح مجموعها 100٪.',
+                          style: t.body.copyWith(color: c.inkMuted),
+                        ),
+                      if (r != null) ...[
+                        InkSectionHeader('مقارنة الطريقتين'),
+                        _Compare(chosen: r.estimate, other: r.other),
+                        const SizedBox(height: InkSpace.s5),
+                        InkButton.secondary(
+                          label: _showWorking
+                              ? 'إخفاء خطوات الحساب'
+                              : 'عرض خطوات الحساب',
+                          icon: _showWorking ? InkIcons.minus : InkIcons.plus,
+                          expand: true,
+                          onPressed: () =>
+                              setState(() => _showWorking = !_showWorking),
+                        ),
+                        if (_showWorking) _Working(result: r),
+                      ],
+                      const SizedBox(height: InkSpace.s8),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _UseBar(
+            result: r,
+            onUse: r == null
+                ? null
+                : () => openNewPlan(context, notes: _summary(r)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bodyInputs(BuildContext context) {
+    final steppers = [
+      InkStepper(
+        label: 'العمر',
+        unit: 'سنة',
+        value: _age,
+        max: 120,
+        compact: true,
+        onChanged: (v) => setState(() => _age = v),
+      ),
+      InkStepper(
+        label: 'الطول',
+        unit: 'سم',
+        value: _height,
+        max: 250,
+        compact: true,
+        onChanged: (v) => setState(() => _height = v),
+      ),
+      InkStepper(
+        label: 'الوزن',
+        unit: 'كغ',
+        value: _weight,
+        max: 400,
+        step: 0.5,
+        decimals: 1,
+        compact: true,
+        onChanged: (v) => setState(() => _weight = v),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkSegmented<Sex>(
+          semanticLabel: 'الجنس',
+          segments: [for (final s in Sex.values) (s, s.labelAr)],
+          selected: _sex,
+          onChanged: (s) => setState(() => _sex = s),
+        ),
+        const SizedBox(height: InkSpace.s3),
+        LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth / 3 < 112 || largeText(context)) {
+              return Column(
+                children: [
+                  for (final s in steppers) ...[
+                    s,
+                    const SizedBox(height: InkSpace.s2),
+                  ],
+                ],
+              );
+            }
+            return Row(
+              children: [
+                for (var i = 0; i < steppers.length; i++) ...[
+                  if (i > 0) const SizedBox(width: InkSpace.s2),
+                  Expanded(child: steppers[i]),
+                ],
+              ],
+            );
+          },
+        ),
+        if (_hasBody && _isChild)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
+            child: Text(
+              _method == CalcMethod.british
+                  ? 'طفل/ة: معادلة Henry بالنطاق العمري المناسب.'
+                  : IomEer.covers(_ageYears)
+                  ? 'طفل/ة: معادلة IOM EER، وهي تعطي الطاقة الكلية مباشرة (تشمل النشاط والنمو).'
+                  : 'تحت 3 سنوات: لا توجد معادلة أمريكية بالوزن والطول، فتُستخدم Henry.',
+              style: context.type.caption.copyWith(color: context.ink.inkMuted),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _activityInputs(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    if (_usesChildActivity) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('مستوى النشاط (معامل PA)', style: t.captionStrong),
+          const SizedBox(height: InkSpace.s2),
+          Wrap(
+            spacing: InkSpace.s2,
+            runSpacing: InkSpace.s2,
+            children: [
+              for (final a in ChildActivity.values)
+                InkChip(
+                  label: a.labelAr,
+                  selected: _childActivity == a,
+                  onTap: () => setState(() => _childActivity = a),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('مستوى النشاط', style: t.captionStrong),
+        const SizedBox(height: InkSpace.s2),
+        Wrap(
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
+          children: [
+            for (final a in ActivityLevel.values)
+              InkChip(
+                label: a.labelAr,
+                selected: _activity == a,
+                onTap: () => setState(() => _activity = a),
+              ),
+          ],
+        ),
+        const SizedBox(height: InkSpace.s2),
+        Text(
+          '${Fmt.latin(_activity.descriptionAr)} · ${Fmt.ltr('×${_activity.factor}')}',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+      ],
+    );
+  }
+
+  Widget _goalInputs(BuildContext context, _Result? r) {
+    final t = context.type;
+    final c = context.ink;
+    final maintenance = r?.estimate.totalKcal;
+    final delta = r == null ? 0.0 : r.target - r.estimate.totalKcal;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('الهدف', style: t.captionStrong),
+        const SizedBox(height: InkSpace.s2),
+        Wrap(
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
+          children: [
+            for (final g in CalorieGoal.values)
+              InkChip(
+                label: g.delta == 0
+                    ? g.labelAr
+                    : '${g.labelAr} ${Fmt.ltr('${g.delta > 0 ? '+' : '−'}${g.delta.abs()}')}',
+                selected: _customTarget == null && _goal == g,
+                onTap: () => setState(() {
+                  _goal = g;
+                  _customTarget = null;
+                }),
+              ),
+            InkChip(
+              label: 'رقم مخصص',
+              selected: _customTarget != null,
+              onTap: () => setState(
+                () => _customTarget ??=
+                    ((maintenance ?? 2000) + _goal.delta).roundToDouble(),
+              ),
+            ),
+          ],
+        ),
+        if (_customTarget != null) ...[
+          const SizedBox(height: InkSpace.s3),
+          InkStepper(
+            label: 'السعرات المستهدفة',
+            unit: 'سعرة يوميًا',
+            value: _customTarget,
+            step: 50,
+            min: 0,
+            max: 9000,
+            onChanged: (v) => setState(() => _customTarget = v ?? 0),
+          ),
+        ],
+        if (r != null && delta.abs() >= 1) ...[
+          const SizedBox(height: InkSpace.s2),
+          Text(
+            '${delta < 0 ? 'عجز' : 'فائض'} ${delta.abs().round()} سعرة يوميًا '
+            '≈ ${NutritionMath.weeklyWeightChangeKg(delta).abs().toStringAsFixed(2)} كغ أسبوعيًا (تقديري)',
+            style: t.caption.copyWith(color: c.inkMuted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _exchangeInputs(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    final anchors = [
+      ('الحليب', _milk, (double? v) => _milk = v),
+      ('الخضار', _vegetable, (double? v) => _vegetable = v),
+      ('الفواكه', _fruit, (double? v) => _fruit = v),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'حدّد الحليب والخضار والفواكه؛ تُحسب النشويات والبروتين والدهون مما يتبقّى.',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+        const SizedBox(height: InkSpace.s3),
+        LayoutBuilder(
+          builder: (context, box) {
+            final steppers = [
+              for (final (label, value, set) in anchors)
+                InkStepper(
+                  label: label,
+                  unit: 'حصة',
+                  value: value,
+                  step: 0.5,
+                  decimals: 1,
+                  max: 20,
+                  compact: true,
+                  onChanged: (v) => setState(() => set(v)),
+                ),
+            ];
+            if (box.maxWidth / 3 < 112 || largeText(context)) {
+              return Column(
+                children: [
+                  for (final s in steppers) ...[
+                    s,
+                    const SizedBox(height: InkSpace.s2),
+                  ],
+                ],
+              );
+            }
+            return Row(
+              children: [
+                for (var i = 0; i < steppers.length; i++) ...[
+                  if (i > 0) const SizedBox(width: InkSpace.s2),
+                  Expanded(child: steppers[i]),
+                ],
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: InkSpace.s4),
+        Text('نوع الحليب', style: t.captionStrong),
+        const SizedBox(height: InkSpace.s2),
+        Wrap(
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
+          children: [
+            for (final m in MilkFat.values)
+              InkChip(
+                label: m.labelAr,
+                selected: _milkFat == m,
+                onTap: () => setState(() => _milkFat = m),
+              ),
+          ],
+        ),
+        const SizedBox(height: InkSpace.s4),
+        Text('نوع البروتين', style: t.captionStrong),
+        const SizedBox(height: InkSpace.s2),
+        Wrap(
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
+          children: [
+            for (final m in MeatFat.values)
+              InkChip(
+                label: m.labelAr,
+                selected: _meatFat == m,
+                onTap: () => setState(() => _meatFat = m),
+              ),
+          ],
+        ),
+        const SizedBox(height: InkSpace.s4),
+        Text('غرامات الكارب في حصة النشويات', style: t.captionStrong),
+        const SizedBox(height: InkSpace.s2),
+        Wrap(
+          spacing: InkSpace.s2,
+          runSpacing: InkSpace.s2,
+          children: [
+            InkChip(
+              label: 'حسب الطريقة (${_method.carbPortionGrams} غ)',
+              selected: _carbPortion == null,
+              onTap: () => setState(() => _carbPortion = null),
+            ),
+            for (final g in const [10.0, 15.0, 20.0, 30.0])
+              if (g != _method.carbPortionGrams)
+                InkChip(
+                  label: '${g.round()} غ',
+                  selected: _carbPortion == g,
+                  onTap: () => setState(() => _carbPortion = g),
+                ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The result on a brand tile: the ring split by macro share of energy,
+/// the target in lime at its centre, and the figures behind it.
+class _ResultTile extends StatelessWidget {
+  const _ResultTile({required this.result, required this.split});
+
+  final _Result? result;
+  final MacroSplit split;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    final r = result;
+    final total = split.total <= 0 ? 1 : split.total;
+    final segments = r == null
+        ? <RingSegment>[]
+        : [
+            RingSegment(split.proteinPercent / total, c.protein),
+            RingSegment(split.carbPercent / total, c.carbs),
+            RingSegment(split.fatPercent / total, c.fat),
+          ];
+    final ringSize = (MediaQuery.sizeOf(context).width * 0.62).clamp(200.0, 280.0);
+    final figures = r == null
+        ? const <(String, String)>[]
+        : [
+            ('الثبات', '${r.estimate.totalKcal.round()}'),
+            if (r.estimate.restingKcal != null)
+              (r.estimate.restingLabelAr ?? 'الأيض الأساسي', '${r.estimate.restingKcal!.round()}'),
+            (
+              'BMI',
+              _isAdultBmi(r) ? r.bmiStep.result : '${r.bmiStep.result}*',
+            ),
+          ];
+
+    return InkTile(
+      tone: InkTileTone.brand,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        InkSpace.s5,
+        InkSpace.s6,
+        InkSpace.s5,
+        InkSpace.s5,
+      ),
+      child: Column(
+        children: [
+          LiveRing(
+            segments: segments,
+            track: c.onBrand.withValues(alpha: 0.14),
+            stroke: 18,
+            size: ringSize,
+            semanticLabel: r == null
+                ? 'لا نتيجة بعد. أدخل العمر والطول والوزن'
+                : 'السعرات المستهدفة ${r.target.round()} سعرة يوميًا. '
+                      'بروتين ${Fmt.num(split.proteinPercent)}٪، كارب ${Fmt.num(split.carbPercent)}٪، دهون ${Fmt.num(split.fatPercent)}٪',
+            child: ExcludeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (r == null)
+                    Text('—', style: t.hero.copyWith(color: c.onBrandMuted))
+                  else
+                    CountUp(
+                      value: r.target,
+                      style: t.hero.copyWith(color: c.accent),
+                    ),
+                  Text(
+                    r == null ? 'أدخل العمر والطول والوزن' : 'سعرة يوميًا',
+                    textAlign: TextAlign.center,
+                    style: t.caption.copyWith(color: c.onBrandMuted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (r != null) ...[
+            const SizedBox(height: InkSpace.s5),
+            Row(
+              children: [
+                for (final (label, value) in figures)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          value,
+                          textDirection: TextDirection.ltr,
+                          style: t.number.copyWith(color: c.onBrand),
+                        ),
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: t.caption.copyWith(color: c.onBrandMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: InkSpace.s3),
+            Text(
+              _isAdultBmi(r)
+                  ? NutritionMath.bmiBand(r.bmi).labelAr
+                  : '* للأطفال يُقرأ BMI بمنحنيات النمو، لا بفئات البالغين',
+              textAlign: TextAlign.center,
+              style: t.captionStrong.copyWith(color: c.onBrand),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static bool _isAdultBmi(_Result r) => !r.estimate.isPediatric;
+}
+
+/// Three macro rows: colour, editable percentage, grams, and a bar in the
+/// macro's colour showing its share. The total must be 100; anything else
+/// is said in Danger with the number.
+class _MacroEditor extends StatelessWidget {
+  const _MacroEditor({
+    required this.protein,
+    required this.carb,
+    required this.fat,
+    required this.target,
+    required this.onChanged,
+  });
+
+  final double protein;
+  final double carb;
+  final double fat;
+  final double? target;
+  final void Function(Macro, double) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    final total = protein + carb + fat;
+    final valid = (total - 100).abs() < 0.01;
+    final values = {Macro.protein: protein, Macro.carbs: carb, Macro.fat: fat};
+    final perGram = {
+      Macro.protein: NutritionMath.proteinKcalPerGram,
+      Macro.carbs: NutritionMath.carbKcalPerGram,
+      Macro.fat: NutritionMath.fatKcalPerGram,
+    };
+    return InkTile(
+      padding: const EdgeInsetsDirectional.all(InkSpace.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final m in Macro.values) ...[
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: m.fill(c), shape: BoxShape.circle),
+                ),
+                const SizedBox(width: InkSpace.s2),
+                Expanded(child: Text(m.label, style: t.bodyStrong)),
+                if (target != null)
+                  Text(
+                    '${(target! * values[m]! / 100 / perGram[m]!).round()} غ',
+                    style: t.number.copyWith(color: m.text(c)),
+                  ),
+                const SizedBox(width: InkSpace.s2),
+                _PercentNudger(
+                  label: m.label,
+                  value: values[m]!,
+                  onChanged: (v) => onChanged(m, v),
+                ),
+              ],
+            ),
+            const SizedBox(height: InkSpace.s2),
+            MeterBar(value: values[m]!, target: 100, color: m.fill(c), height: 10),
+            const SizedBox(height: InkSpace.s4),
+          ],
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              children: [
+                InkIcon(
+                  valid ? InkIcons.check : InkIcons.error,
+                  size: InkSpace.iconSmall,
+                  color: valid ? c.ink : c.dangerText,
+                ),
+                const SizedBox(width: InkSpace.s2),
+                Expanded(
+                  child: Text(
+                    valid
+                        ? 'المجموع 100٪'
+                        : 'المجموع ${Fmt.num(total)}٪ — يجب أن يكون 100٪',
+                    style: t.captionStrong.copyWith(
+                      color: valid ? c.inkMuted : c.dangerText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// − 30% + : steps of 5, typed values allowed.
+class _PercentNudger extends StatelessWidget {
+  const _PercentNudger({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkIconButton(
+          icon: InkIcons.minus,
+          tooltip: 'إنقاص $label',
+          filled: true,
+          size: 36,
+          onPressed: value <= 0 ? null : () => onChanged((value - 5).clamp(0, 100)),
+        ),
+        SizedBox(
+          width: 52,
+          child: Text(
+            '${Fmt.num(value)}%',
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            style: t.number,
+          ),
+        ),
+        InkIconButton(
+          icon: InkIcons.plus,
+          tooltip: 'زيادة $label',
+          filled: true,
+          size: 36,
+          onPressed: value >= 100 ? null : () => onChanged((value + 5).clamp(0, 100)),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExchangeResult extends StatelessWidget {
+  const _ExchangeResult({required this.solution});
+
+  final ExchangeSolution solution;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    final d = solution.delta;
+    String signed(double v) =>
+        Fmt.ltr('${v >= 0 ? '+' : '−'}${v.abs().round()}');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            final cols = box.maxWidth >= 520 && !largeText(context) ? 6 : 3;
+            final w = (box.maxWidth - InkSpace.s2 * (cols - 1)) / cols;
+            return Wrap(
+              spacing: InkSpace.s2,
+              runSpacing: InkSpace.s2,
+              children: [
+                for (final g in ExchangeGroup.values)
+                  SizedBox(
+                    width: w,
+                    child: Semantics(
+                      label:
+                          '${g.labelAr}: ${Fmt.num(solution.countOf(g))} حصة، ${g.isAnchor ? 'محدَّد' : 'محسوب'}'
+                          '${solution.overshot.contains(g) ? '، تجاوز الهدف' : ''}',
+                      excludeSemantics: true,
+                      child: InkTile.card(
+                        tone: g.isAnchor ? InkTileTone.sunken : InkTileTone.surface,
+                        padding: const EdgeInsetsDirectional.all(InkSpace.s3),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkIcon(groupIcon(g), size: InkSpace.iconSmall, color: groupColor(g, c)),
+                            const SizedBox(height: InkSpace.s2),
+                            Text(
+                              Fmt.num(solution.countOf(g)),
+                              textDirection: TextDirection.ltr,
+                              style: t.number.copyWith(
+                                color: solution.overshot.contains(g) ? c.dangerText : c.ink,
+                              ),
+                            ),
+                            Text(g.labelAr, style: t.caption),
+                            Text(
+                              g.isAnchor ? 'محدَّد' : 'محسوب',
+                              style: t.caption.copyWith(color: c.inkMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: InkSpace.s3),
+        Text(
+          'ما تحققه فعليًا: كارب ${solution.achieved.carb.round()} غ (${signed(d.carb)}) · '
+          'بروتين ${solution.achieved.protein.round()} غ (${signed(d.protein)}) · '
+          'دهون ${solution.achieved.fat.round()} غ (${signed(d.fat)}). '
+          'التقريب لأنصاف الحصص لا يصيب الهدف بالضبط.',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+        Text(
+          'الكارب = ${solution.carbPortions.toStringAsFixed(1)} حصة '
+          '(${CalcStep.n(solution.carbPortionGrams)} غ للحصة)',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+        if (solution.overshot.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
+            child: Text(
+              'الحصص المحددة استهلكت الهدف قبل ${solution.overshot.map((g) => g.labelAr).join(' و')}. '
+              'قلّل الحليب أو الخضار أو الفواكه، أو ارفع السعرات.',
+              style: t.captionStrong.copyWith(color: c.dangerText),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Compare extends StatelessWidget {
+  const _Compare({required this.chosen, required this.other});
+
+  final EnergyEstimate chosen;
+  final EnergyEstimate other;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    final delta = other.totalKcal - chosen.totalKcal;
+    return InkGroup(
+      children: [
+        for (final (e, on) in [(chosen, true), (other, false)])
+          InkRow(
+            title: e.method.labelAr,
+            subtitle: Fmt.latin(e.basisAr),
+            titleStyle: on ? t.bodyStrong : t.body,
+            trailing: Text(
+              '${e.totalKcal.round()}',
+              textDirection: TextDirection.ltr,
+              style: t.number.copyWith(color: on ? c.ink : c.inkMuted),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsetsDirectional.all(InkSpace.s4),
+          child: Text(
+            delta.abs() < 25
+                ? 'الطريقتان متقاربتان (فرق ${delta.abs().round()} سعرة).'
+                : 'فرق ${delta.abs().round()} سعرة بين الطريقتين — اختر ما تعمل به عادةً.',
+            style: t.caption.copyWith(color: c.inkMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Every step as the code performed it.
+class _Working extends StatelessWidget {
+  const _Working({required this.result});
+  final _Result result;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      result.bmiStep,
+      ...result.estimate.steps,
+      ...?result.macro?.$2,
+      ...?result.exchanges?.steps,
+    ];
+    final t = context.type;
+    final c = context.ink;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
+      child: InkGroup(
+        children: [
+          for (final s in steps)
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: InkSpace.s4,
+                vertical: InkSpace.s3,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(Fmt.latin(s.label), style: t.captionStrong),
+                  Text(
+                    Fmt.latin(
+                      '${s.expression} = ${s.result}${s.unit == null ? '' : ' ${s.unit}'}',
+                    ),
+                    textDirection: TextDirection.ltr,
+                    style: t.numberSmall,
+                  ),
+                  if (s.note != null)
+                    Text(Fmt.latin(s.note!), style: t.caption.copyWith(color: c.inkMuted)),
+                  if (s.source != null)
+                    Text('المصدر: ${s.source}', style: t.caption.copyWith(color: c.inkMuted)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pinned at the bottom: the live target (so it is visible while typing
+/// with the keyboard up) and "Use in a plan".
+class _UseBar extends StatelessWidget {
+  const _UseBar({required this.result, required this.onUse});
+
+  final _Result? result;
+  final VoidCallback? onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final t = context.type;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: InkWidth(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(vertical: InkSpace.s3),
+            child: Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (result == null)
+                      Text('—', style: t.number.copyWith(color: c.inkMuted))
+                    else
+                      CountUp(value: result!.target, style: t.number, semanticsSuffix: ' سعرة'),
+                    Text('سعرة يوميًا', style: t.caption.copyWith(color: c.inkMuted)),
+                  ],
+                ),
+                const SizedBox(width: InkSpace.s4),
+                Expanded(
+                  child: InkButton(
+                    label: 'استخدمها في خطة',
+                    // Drawn pointing right (forward in LTR); mirrors to
+                    // point left, forward in Arabic.
+                    icon: InkIcons.arrowRight,
+                    expand: true,
+                    onPressed: onUse,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
