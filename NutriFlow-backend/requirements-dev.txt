@@ -1,0 +1,5 @@
+# Test-only dependencies. The database tests also need a local Postgres:
+# either `pgserver` (embedded, Python <= 3.13) or NUTRIFLOW_TEST_DATABASE_URL
+# pointing at a local/dev server (never production). Without one they skip.
+-r requirements.txt
+pytest==8.4.2
