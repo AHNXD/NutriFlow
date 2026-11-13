@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../icons/ink_icons.dart';
 import '../theme/ink_tokens.dart';
+import '../util/format.dart';
 import 'ink_icon.dart';
 
 /// Label above a filled field. Required fields say so in words.
@@ -474,6 +475,7 @@ class _InkStepperState extends State<InkStepper> {
                   decimal: widget.decimals > 0,
                 ),
                 inputFormatters: [
+                  const AsciiDigitsFormatter(),
                   FilteringTextInputFormatter.allow(
                     RegExp(widget.decimals > 0 ? r'[0-9.]' : r'[0-9]'),
                   ),
@@ -532,6 +534,7 @@ class _InkStepperState extends State<InkStepper> {
                         decimal: widget.decimals > 0,
                       ),
                       inputFormatters: [
+                        const AsciiDigitsFormatter(),
                         FilteringTextInputFormatter.allow(
                           RegExp(widget.decimals > 0 ? r'[0-9.]' : r'[0-9]'),
                         ),
@@ -758,6 +761,27 @@ class InkScale<T> extends StatelessWidget {
         if (caption != null)
           Text(caption!, style: t.caption.copyWith(color: c.inkMuted)),
       ],
+    );
+  }
+}
+
+
+/// Rewrites Arabic-Indic and Persian digits (and the Arabic decimal
+/// separator) to ASCII as they are typed, so a numeric field accepts any
+/// keyboard and always holds a parseable value.
+class AsciiDigitsFormatter extends TextInputFormatter {
+  const AsciiDigitsFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue value) {
+    final text = asciiDigits(value.text);
+    if (text == value.text) return value;
+    final offset = asciiDigits(
+      value.text.substring(0, value.selection.end.clamp(0, value.text.length)),
+    ).length;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: offset),
     );
   }
 }

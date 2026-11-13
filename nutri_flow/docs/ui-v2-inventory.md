@@ -170,3 +170,21 @@ rendered by the FastAPI service in `NutriFlow-backend/` from a plan id.
 
 - Shown when the build has no Supabase config. Plain statement, who can
   fix it, developer details folded away.
+
+## Gaps — what v2 could not carry over or build, and why
+
+- **Patients** are derived from plans by folded name. Two different people
+  with the same name merge into one profile.
+- **Measurements, goals, contact details, sign-in**: no data or backend for
+  them; the profile has no Measurements section and the PDF footer carries
+  the dietitian's name only.
+- **Calories/macros per meal and in the plan builder's bar**: meals and
+  recipes hold no nutrition values. The bar tracks the day's five slots
+  instead; there is no "over target" state to show.
+- **Needs on the profile and the PDF ring** exist only for plans created
+  through the calculator's "Use in a plan", read back from the notes text.
+- **Food bank** shows kcal per household portion (exchange data), not per
+  100 g.
+- **Persistence** of the haptics switch and of "later" on onboarding: no
+  local settings store; both reset on launch.
+- The "orchid" (purple) PDF palette is not offered in v2.

@@ -321,7 +321,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     householdMeasure: _measure.text.trim().isEmpty
         ? null
         : _measure.text.trim(),
-    grams: double.tryParse(_grams.text.trim()),
+    grams: double.tryParse(asciiDigits(_grams.text.trim())),
     allocations: [
       for (final e in _counts.entries)
         if (e.value > 0) ExchangeAllocation(group: e.key, count: e.value),
@@ -397,8 +397,9 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  inputFormatters: const [AsciiDigitsFormatter()],
                   validator: (v) =>
-                      v.trim().isEmpty || double.tryParse(v.trim()) != null
+                      v.trim().isEmpty || double.tryParse(asciiDigits(v.trim())) != null
                       ? null
                       : 'رقم فقط.',
                 ),

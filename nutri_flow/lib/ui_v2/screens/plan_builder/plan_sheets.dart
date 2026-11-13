@@ -530,7 +530,7 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
           style: t.caption.copyWith(color: c.inkMuted),
         ),
         if (items.isNotEmpty)
-          Row(
+          Wrap(
             children: [
               InkButton.ghost(
                 label: 'تحديد الكل',
