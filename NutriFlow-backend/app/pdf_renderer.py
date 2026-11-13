@@ -121,15 +121,18 @@ def _closing_view(plan: dict) -> dict:
 _KCAL_RE = re.compile(r"السعرات المستهدفة:\s*(\d+)")
 
 
-def _needs_from_notes(notes: str | None) -> dict | None:
-    """Daily needs as the app's calculator writes them into a plan's notes
-    ("السعرات المستهدفة: 1850 …" / "بروتين 120 غ · كارب 190 غ · دهون 60 غ").
+def _int(v) -> int | None:
+    try:
+        return int(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
 
-    Plans store no structured targets, so this reads that text back — the
-    same parse as `Needs.fromNotes` in the app (lib/ui_v2/screens/patients/
-    patient_profile_screen.dart). Absent when the notes were hand-written.
-    The ring arcs are precomputed here so the template only draws.
-    """
+
+def _targets_from_notes(notes: str | None) -> dict | None:
+    """Fallback for databases without the target columns: the calculator's
+    text in the plan notes ("السعرات المستهدفة: 1850 …" / "بروتين 120 غ ·
+    كارب 190 غ · دهون 60 غ"), the same format migration
+    20261114120000_plan_targets backfills from."""
     if not notes:
         return None
     kcal = _KCAL_RE.search(notes)
@@ -140,8 +143,24 @@ def _needs_from_notes(notes: str | None) -> dict | None:
         m = re.search(name + r"\s+(\d+)\s*غ", notes)
         return int(m.group(1)) if m else None
 
-    protein, carb, fat = grams("بروتين"), grams("كارب"), grams("دهون")
-    needs = {"kcal": int(kcal.group(1)), "protein": protein, "carb": carb, "fat": fat}
+    return {"kcal": int(kcal.group(1)), "protein": grams("بروتين"), "carb": grams("كارب"), "fat": grams("دهون")}
+
+
+def _needs(plan: dict) -> dict | None:
+    """The plan's daily targets: the target columns when set, else the
+    notes text. The ring arcs are precomputed so the template only draws."""
+    if plan.get("target_kcal") is not None:
+        needs = {
+            "kcal": _int(plan["target_kcal"]),
+            "protein": _int(plan.get("target_protein_g")),
+            "carb": _int(plan.get("target_carb_g")),
+            "fat": _int(plan.get("target_fat_g")),
+        }
+    else:
+        needs = _targets_from_notes(plan.get("general_notes"))
+    if not needs:
+        return None
+    protein, carb, fat = needs["protein"], needs["carb"], needs["fat"]
     if None in (protein, carb, fat):
         needs["arcs"] = []
         return needs
@@ -240,7 +259,7 @@ def _build_view_model(context: dict) -> dict:
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
         "patient_view": _patient_view(context.get("patient")),
-        "needs": _needs_from_notes(plan.get("general_notes")),
+        "needs": _needs(plan),
         # The dietitian's mark, stamped faintly over the content pages as a
         # record of who produced the plan. Opt-out per plan: a logo whose
         # colours fight a particular design can be left on the cover only.
