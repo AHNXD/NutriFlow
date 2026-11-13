@@ -1,7 +1,7 @@
 /* Fresh Ink — the app's own design system on paper.
-   Fixed palette (it ignores the plan's theme): forest #1E4B3C, lime
-   #C6F25B only on forest, ink #12201B, muted #5B6A63, hairline #DDD8CD,
-   macros protein #FF6A45 · carbs #F4B63A · fat #3FA7E0 · fiber #2FB5A0.
+   Fixed palette (it ignores the plan's theme): forest var(--fi-brand), lime
+   var(--fi-accent) only on forest, ink var(--fi-ink), muted var(--fi-muted), hairline var(--fi-hair),
+   macros protein var(--fi-protein) · carbs var(--fi-carbs) · fat var(--fi-fat) · fiber var(--fi-fiber).
    Display and every number: Alexandria. Body: IBM Plex Sans Arabic.
    WeasyPrint rules from shared.css apply: physical sides only (right =
    start in this RTL document), no flex gap, no shadows, tables for grids. */
@@ -24,82 +24,82 @@
 
 body.layout-fresh_ink {
   font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
-  color: #12201B;
+  color: var(--fi-ink);
   font-size: 11.5px;
   line-height: 1.6;
 }
 
 /* ---------- cover ---------- */
 .layout-fresh_ink .cover {
-  background: linear-gradient(160deg, #1E4B3C 0%, #163A2E 100%);
-  color: #FFFFFF;
+  background: linear-gradient(160deg, var(--fi-brand) 0%, var(--fi-brand-deep) 100%);
+  color: var(--fi-on-brand);
   padding: 22mm 18mm 18mm 18mm;
 }
 .fi-cover-head { width: 100%; border-collapse: collapse; }
 .fi-cover-head td { vertical-align: middle; }
 .fi-clinic { width: 64px; }
 .fi-logo {
-  width: 56px; height: 56px; border-radius: 16px; background: #FFFFFF;
+  width: 56px; height: 56px; border-radius: 16px; background: #FFFFFF; /* logos are drawn for white */
   text-align: center; overflow: hidden;
 }
 .fi-logo img { width: 56px; height: 56px; object-fit: contain; }
 .fi-logo span {
   font-family: "Alexandria"; font-weight: 800; font-size: 26px;
-  color: #1E4B3C; line-height: 56px;
+  color: var(--fi-brand); line-height: 56px;
 }
 .fi-clinic-name { padding-right: 12px; }
 .fi-clinic-title { font-family: "Alexandria"; font-weight: 700; font-size: 15px; }
-.fi-clinic-sub { font-size: 10.5px; color: #A9B6AF; }
+.fi-clinic-sub { font-size: 10.5px; color: var(--fi-on-brand-muted); }
 
 .fi-cover-kicker {
   margin-top: 52mm; font-family: "Alexandria"; font-weight: 600;
-  font-size: 15px; color: #A9B6AF;
+  font-size: 15px; color: var(--fi-on-brand-muted);
 }
 .fi-cover-name {
   font-family: "Alexandria"; font-weight: 800; font-size: 46px;
-  line-height: 1.15; color: #FFFFFF; margin-top: 4px;
+  line-height: 1.15; color: var(--fi-on-brand); margin-top: 4px;
 }
 
-.fi-contact { direction: ltr; text-align: right; margin-top: 4px; color: #EEF3EF; }
-.fi-cover-facts { font-size: 13px; color: #A9B6AF; margin-top: 4px; }
+.fi-contact { direction: ltr; text-align: right; margin-top: 4px; color: var(--fi-on-brand); }
+.fi-cover-facts { font-size: 13px; color: var(--fi-on-brand-muted); margin-top: 4px; }
 
 .fi-summary {
   width: 100%; margin-top: 14mm; border-collapse: collapse;
-  border-top: 1px solid #3C6B5B;
+  border-top: 1px solid var(--fi-on-brand-muted);
 }
 .fi-summary td { padding: 12px 0 0 0; vertical-align: top; width: 25%; }
 .fi-num {
   font-family: "Alexandria"; font-weight: 800; font-size: 34px;
-  line-height: 1.1; color: #FFFFFF; direction: ltr; text-align: right;
+  line-height: 1.1; color: var(--fi-on-brand); direction: ltr; text-align: right;
 }
-.fi-num.fi-lime { color: #C6F25B; }
-.fi-num-label { font-size: 10.5px; color: #A9B6AF; }
+.fi-num.fi-lime { color: var(--fi-accent); }
+.fi-num-label { font-size: 10.5px; color: var(--fi-on-brand-muted); }
 
 .fi-needs {
-  margin-top: 12mm; border-collapse: collapse; background: #163A2E;
+  margin-top: 12mm; border-collapse: collapse; background: var(--fi-brand-deep);
   border-radius: 18px;
 }
 .fi-needs td { vertical-align: middle; padding: 14px; }
 .fi-ring-cell { width: 140px; }
 .fi-needs-title { font-family: "Alexandria"; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
-.fi-legend-row { font-size: 12px; color: #EEF3EF; margin-bottom: 3px; }
+.fi-legend-row { font-size: 12px; color: var(--fi-on-brand); margin-bottom: 3px; }
 .fi-legend-row b { font-family: "Alexandria"; font-weight: 700; }
 
 .fi-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 4px;
   margin-left: 5px; margin-right: 8px;
 }
-.fi-protein { background: #FF6A45; }
-.fi-carb { background: #F4B63A; }
-.fi-fat { background: #3FA7E0; }
+.fi-protein { background: var(--fi-protein); }
+.fi-carb { background: var(--fi-carbs); }
+.fi-fat { background: var(--fi-fat); }
 
 .fi-ring-cell { text-align: center; }
-.fi-ring-caption { font-size: 10px; color: #A9B6AF; margin-top: -2px; }
+.fi-ring-caption { font-size: 10px; color: var(--fi-on-brand-muted); margin-top: -2px; }
 /* In flow, not absolute: an absolutely placed box measures against the
    content height in WeasyPrint, not the sheet, and lands mid-page. */
 .fi-cover-foot {
-  margin-top: 14mm; padding-top: 8px; border-top: 1px solid #3C6B5B;
-  font-size: 10.5px; color: #A9B6AF;
+  margin-top: 14mm; padding-top: 8px; border-top: 1px solid var(--fi-on-brand-muted);
+  font-size: 10.5px; color: var(--fi-on-brand-muted);
 }
 
 /* ---------- content pages ---------- */
@@ -109,32 +109,32 @@ body.layout-fresh_ink {
 .fi-head td { vertical-align: bottom; }
 .fi-head-num {
   width: 70px; font-family: "Alexandria"; font-weight: 800; font-size: 54px;
-  line-height: 0.95; color: #1E4B3C; direction: ltr; text-align: right;
+  line-height: 0.95; color: var(--fi-brand); direction: ltr; text-align: right;
 }
 .fi-head-mark { font-size: 40px; }
 .fi-head-titles { padding-right: 10px; }
-.fi-head-kicker { font-size: 10.5px; color: #5B6A63; font-weight: 600; }
+.fi-head-kicker { font-size: 10.5px; color: var(--fi-muted); font-weight: 600; }
 .fi-head-title { font-family: "Alexandria"; font-weight: 700; font-size: 19px; line-height: 1.3; }
 .fi-head-of {
   text-align: left; font-family: "Alexandria"; font-weight: 600;
-  font-size: 11px; color: #5B6A63;
+  font-size: 11px; color: var(--fi-muted);
 }
 
 /* The four macro colours as one signature rule under every header. */
 .fi-macro-band { margin: 8px 0 14px 0; height: 4px; font-size: 0; }
 .fi-macro-band span { display: inline-block; height: 4px; width: 25%; }
-.fi-macro-band .b1 { background: #FF6A45; }
-.fi-macro-band .b2 { background: #F4B63A; }
-.fi-macro-band .b3 { background: #3FA7E0; }
-.fi-macro-band .b4 { background: #2FB5A0; }
+.fi-macro-band .b1 { background: var(--fi-protein); }
+.fi-macro-band .b2 { background: var(--fi-carbs); }
+.fi-macro-band .b3 { background: var(--fi-fat); }
+.fi-macro-band .b4 { background: var(--fi-fiber); }
 
 .fi-message {
   font-family: "Alexandria"; font-weight: 600; font-size: 14px;
-  color: #1E4B3C; margin-bottom: 10px;
+  color: var(--fi-brand); margin-bottom: 10px;
 }
 .fi-target {
-  background: #F5F1E8; border-radius: 12px; padding: 7px 12px;
-  margin-bottom: 12px; font-size: 11px; color: #12201B;
+  background: var(--fi-paper); border-radius: 12px; padding: 7px 12px;
+  margin-bottom: 12px; font-size: 11px; color: var(--fi-ink);
 }
 .fi-target b { font-family: "Alexandria"; font-weight: 700; }
 
@@ -143,55 +143,55 @@ body.layout-fresh_ink {
 }
 .fi-meals th {
   text-align: right; font-family: "Alexandria"; font-weight: 600;
-  font-size: 10px; color: #5B6A63; padding: 6px 8px;
-  border-bottom: 1.5px solid #12201B;
+  font-size: 10px; color: var(--fi-muted); padding: 6px 8px;
+  border-bottom: 1.5px solid var(--fi-ink);
 }
 .fi-meals td {
-  vertical-align: top; padding: 9px 8px; border-bottom: 1px solid #DDD8CD;
+  vertical-align: top; padding: 9px 8px; border-bottom: 1px solid var(--fi-hair);
 }
 .fi-meals tr { break-inside: avoid; }
 .fi-meals .c-slot { width: 64px; }
 .fi-meals .c-steps { width: 38%; }
 .fi-slot {
   display: inline-block; font-family: "Alexandria"; font-weight: 700;
-  font-size: 10.5px; color: #FFFFFF; background: #1E4B3C;
+  font-size: 10.5px; color: var(--fi-on-brand); background: var(--fi-brand);
   border-radius: 10px; padding: 1px 9px;
 }
 .fi-meal-name { font-family: "Alexandria"; font-weight: 700; font-size: 13px; margin-bottom: 2px; }
 .fi-ings { margin: 0; padding: 0 14px 0 0; }
 .fi-ings li { margin: 0; }
-.fi-sub { font-size: 10px; color: #5B6A63; }
+.fi-sub { font-size: 10px; color: var(--fi-muted); }
 .fi-steps { margin: 0; padding: 0 16px 0 0; font-size: 10.5px; }
-.fi-tip { margin-top: 4px; font-size: 10.5px; color: #1F786A; }
-.fi-timing { font-size: 10.5px; color: #5B6A63; }
-.fi-faint { color: #5B6A63; }
+.fi-tip { margin-top: 4px; font-size: 10.5px; color: var(--fi-good); }
+.fi-timing { font-size: 10.5px; color: var(--fi-muted); }
+.fi-faint { color: var(--fi-muted); }
 
 .fi-h {
   font-family: "Alexandria"; font-weight: 700; font-size: 15px;
-  margin: 14px 0 6px 0; color: #12201B;
+  margin: 14px 0 6px 0; color: var(--fi-ink);
 }
 .fi-prose { font-size: 12px; white-space: pre-line; }
 .fi-big-line { font-size: 12px; }
-.fi-num-ink { font-family: "Alexandria"; font-weight: 800; font-size: 24px; color: #1E4B3C; }
+.fi-num-ink { font-family: "Alexandria"; font-weight: 800; font-size: 24px; color: var(--fi-brand); }
 
 .fi-lists { width: 100%; border-collapse: collapse; }
 .fi-lists td { width: 50%; vertical-align: top; padding-left: 10px; }
-.fi-cat { font-size: 10.5px; font-weight: 600; color: #5B6A63; margin: 8px 0 4px 0; }
+.fi-cat { font-size: 10.5px; font-weight: 600; color: var(--fi-muted); margin: 8px 0 4px 0; }
 .fi-item {
   display: inline-block; border-radius: 10px; padding: 1px 9px;
-  margin: 0 0 4px 4px; font-size: 11px; border: 1px solid #DDD8CD;
+  margin: 0 0 4px 4px; font-size: 11px; border: 1px solid var(--fi-hair);
 }
-.fi-item.ok { border-color: #1F786A; color: #1F786A; }
-.fi-item.no { border-color: #C63825; color: #C63825; }
+.fi-item.ok { border-color: var(--fi-good); color: var(--fi-good); }
+.fi-item.no { border-color: var(--fi-danger); color: var(--fi-danger); }
 
 /* ---------- closing ---------- */
 .fi-closing { text-align: right; }
 .fi-closing-text {
   margin-top: 90mm; font-family: "Alexandria"; font-weight: 800;
-  font-size: 34px; line-height: 1.3; color: #C6F25B;
+  font-size: 34px; line-height: 1.3; color: var(--fi-accent);
 }
-.fi-closing-sub { font-size: 14px; color: #A9B6AF; margin-top: 8px; }
+.fi-closing-sub { font-size: 14px; color: var(--fi-on-brand-muted); margin-top: 8px; }
 .fi-closing-sign {
-  margin-top: 24mm; padding-top: 8px; border-top: 1px solid #3C6B5B;
-  font-family: "Alexandria"; font-weight: 700; font-size: 14px; color: #FFFFFF;
+  margin-top: 24mm; padding-top: 8px; border-top: 1px solid var(--fi-on-brand-muted);
+  font-family: "Alexandria"; font-weight: 700; font-size: 14px; color: var(--fi-on-brand);
 }

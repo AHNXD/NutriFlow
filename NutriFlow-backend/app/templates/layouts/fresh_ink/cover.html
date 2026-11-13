@@ -2,6 +2,23 @@
    a summary block of facts as Latin numerals, and the daily needs ring in
    macro colours when the plan carries calculator targets. #}
 <style>
+  :root {
+    --fi-brand: {{ pdf_palette.brand }};
+    --fi-brand-deep: {{ pdf_palette.brandDeep }};
+    --fi-on-brand: {{ pdf_palette.onBrand }};
+    --fi-on-brand-muted: {{ pdf_palette.onBrandMuted }};
+    --fi-accent: {{ pdf_palette.onBrandAccent }};
+    --fi-paper: {{ pdf_palette.canvas }};
+    --fi-hair: {{ pdf_palette.hairline }};
+    --fi-ink: {{ pdf_palette.ink }};
+    --fi-muted: {{ pdf_palette.inkMuted }};
+    --fi-protein: {{ pdf_palette.protein }};
+    --fi-carbs: {{ pdf_palette.carbs }};
+    --fi-fat: {{ pdf_palette.fat }};
+    --fi-fiber: {{ pdf_palette.fiber }};
+    --fi-good: {{ pdf_palette.fiberText }};
+    --fi-danger: {{ pdf_palette.dangerText }};
+  }
   {# The dietitian's name in every content page's footer. Quotes are
      stripped: this is CSS, where an entity would print literally. #}
   @page content {
@@ -9,7 +26,7 @@
       content: "{{ ([dietitian.name or plan.dietitian_name or ''] + contact)|select|join(' · ')|replace('"', '')|replace('\\', '') }}";
       font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
       font-size: 8.5px;
-      color: #5B6A63;
+      color: {{ pdf_palette.inkMuted }};
       margin-top: -4mm;
       padding-right: 16mm;
     }
@@ -18,7 +35,7 @@
       font-family: "Alexandria", "Cairo", sans-serif;
       font-size: 8.5px;
       font-weight: 700;
-      color: #5B6A63;
+      color: {{ pdf_palette.inkMuted }};
       margin-top: -4mm;
       padding-left: 16mm;
     }
@@ -70,10 +87,10 @@
   <table class="fi-needs"><tr>
     <td class="fi-ring-cell">
       <svg width="132" height="132" viewBox="0 0 132 132">
-        <circle cx="66" cy="66" r="52" fill="none" stroke="#2A5A4A" stroke-width="14" />
+        <circle cx="66" cy="66" r="52" fill="none" stroke="{{ pdf_palette.onBrand }}" stroke-opacity="0.2" stroke-width="14" />
         {% for arc in needs.arcs %}
         <circle cx="66" cy="66" r="52" fill="none"
-          stroke="{{ {'protein': '#FF6A45', 'carb': '#F4B63A', 'fat': '#3FA7E0'}[arc.key] }}"
+          stroke="{{ {'protein': pdf_palette.protein, 'carb': pdf_palette.carbs, 'fat': pdf_palette.fat}[arc.key] }}"
           stroke-width="14" stroke-linecap="butt"
           stroke-dasharray="{{ '%.2f'|format(arc.dash) }} {{ '%.2f'|format(arc.rest) }}"
           stroke-dashoffset="{{ '%.2f'|format(arc.offset) }}"
@@ -81,7 +98,7 @@
         {% endfor %}
         {# Latin digits only inside SVG: WeasyPrint does not shape Arabic
            in SVG text, so the Arabic caption sits in HTML below. #}
-        <text x="66" y="75" text-anchor="middle" font-family="Alexandria" font-weight="800" font-size="27" fill="#C6F25B">{{ needs.kcal }}</text>
+        <text x="66" y="75" text-anchor="middle" font-family="Alexandria" font-weight="800" font-size="27" fill="{{ pdf_palette.onBrandAccent }}">{{ needs.kcal }}</text>
       </svg>
       <div class="fi-ring-caption">سعرة يوميًا</div>
     </td>

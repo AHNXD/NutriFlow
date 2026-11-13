@@ -1,9 +1,9 @@
 import logging
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Header, HTTPException, Response
 
-from .. import plan_repository
+from .. import access, plan_repository
 from ..pdf_renderer import render_plan_pdf
 from ..schemas import GeneratePlanPdfRequest
 from ..supabase_rest import SupabaseRestError
@@ -13,7 +13,21 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/generate-plan-pdf")
-async def generate_plan_pdf(payload: GeneratePlanPdfRequest) -> Response:
+async def generate_plan_pdf(
+    payload: GeneratePlanPdfRequest,
+    authorization: str | None = Header(default=None),
+) -> Response:
+    # Checked before anything is read with the service-role key.
+    try:
+        await access.check_plan_access(payload.plan_id, authorization)
+    except access.NotAuthenticated:
+        raise HTTPException(status_code=401, detail="يلزم تسجيل الدخول")
+    except access.AccessDenied:
+        # Same answer as a missing plan: existence is not revealed.
+        raise HTTPException(status_code=404, detail="الخطة غير موجودة")
+    except access.AccessCheckUnavailable:
+        raise HTTPException(status_code=503, detail="التحقق من الصلاحية غير مُعدّ")
+
     try:
         context = await plan_repository.get_plan_pdf_context(payload.plan_id)
     except plan_repository.PlanNotFoundError:
@@ -21,6 +35,7 @@ async def generate_plan_pdf(payload: GeneratePlanPdfRequest) -> Response:
     except SupabaseRestError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
+    context["palette"] = payload.palette
     try:
         pdf_bytes = render_plan_pdf(context)
     except Exception as exc:
