@@ -6,7 +6,7 @@
      stripped: this is CSS, where an entity would print literally. #}
   @page content {
     @bottom-right {
-      content: "{{ (dietitian.name or plan.dietitian_name or '')|replace('"', '')|replace('\\', '') }}";
+      content: "{{ ([dietitian.name or plan.dietitian_name or ''] + contact)|select|join(' · ')|replace('"', '')|replace('\\', '') }}";
       font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
       font-size: 8.5px;
       color: #5B6A63;
@@ -98,5 +98,6 @@
 
   <div class="fi-cover-foot">
     إعداد {{ plan.dietitian_name }}{% if plan.created_at %} · {{ plan.created_at[:10] }}{% endif %}
+    {% if contact %}<div class="fi-contact">{{ contact|join(" · ") }}</div>{% endif %}
   </div>
 </div>

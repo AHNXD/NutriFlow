@@ -258,6 +258,11 @@ def _build_view_model(context: dict) -> dict:
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
+        "contact": [
+            v.strip()
+            for v in (dietitian.get("phone"), dietitian.get("email"), dietitian.get("address"))
+            if isinstance(v, str) and v.strip()
+        ],
         "patient_view": _patient_view(context.get("patient")),
         "needs": _needs(plan),
         # The dietitian's mark, stamped faintly over the content pages as a
@@ -286,5 +291,10 @@ def render_plan_pdf(context: dict) -> bytes:
     in shared.css (`../fonts/Cairo-Variable.ttf`) and any relative asset
     URLs resolve correctly and offline.
     """
-    html = _env.get_template("plan.html").render(**_build_view_model(context))
+    html = render_plan_html(context)
     return HTML(string=html, base_url=str(TEMPLATES_DIR)).write_pdf()
+
+
+def render_plan_html(context: dict) -> str:
+    """The document as HTML, before WeasyPrint — what the tests inspect."""
+    return _env.get_template("plan.html").render(**_build_view_model(context))

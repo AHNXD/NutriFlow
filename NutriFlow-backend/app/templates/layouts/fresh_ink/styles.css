@@ -60,6 +60,7 @@ body.layout-fresh_ink {
   line-height: 1.15; color: #FFFFFF; margin-top: 4px;
 }
 
+.fi-contact { direction: ltr; text-align: right; margin-top: 4px; color: #EEF3EF; }
 .fi-cover-facts { font-size: 13px; color: #A9B6AF; margin-top: 4px; }
 
 .fi-summary {
