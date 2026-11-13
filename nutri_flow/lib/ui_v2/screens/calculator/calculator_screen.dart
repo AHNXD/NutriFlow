@@ -22,7 +22,10 @@ import '../food_bank/exchange_groups.dart';
 /// the ring updating as they change, macros as three editable bars, the
 /// daily exchanges, and the working. "Use in a plan" is pinned.
 class CalculatorScreen extends StatefulWidget {
-  const CalculatorScreen({super.key});
+  const CalculatorScreen({super.key, this.patientName});
+
+  /// When opened from a patient, "Use in a plan" starts their plan.
+  final String? patientName;
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -244,7 +247,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             result: r,
             onUse: r == null
                 ? null
-                : () => openNewPlan(context, notes: _summary(r)),
+                : () => openNewPlan(
+                    context,
+                    patientName: widget.patientName,
+                    notes: _summary(r),
+                  ),
           ),
         ],
       ),

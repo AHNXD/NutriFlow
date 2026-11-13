@@ -26,10 +26,14 @@ Future<void> openPatient(BuildContext context, String patientKey) =>
       inkRoute((_) => PatientProfileScreen(patientKey: patientKey)),
     );
 
-Future<void> openCalculator(BuildContext context) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(inkRoute((_) => const CalculatorScreen()));
+/// [patientName] carries through to "Use in a plan".
+Future<void> openCalculator(BuildContext context, {String? patientName}) =>
+    Navigator.of(context, rootNavigator: true).push(
+      inkRoute((_) => CalculatorScreen(patientName: patientName)),
+    );
+
+/// The plan builder as a widget, for container transforms.
+Widget planBuilderFor(String planId) => PlanBuilderScreen(planId: planId);
 
 Future<void> openPdf(BuildContext context, String planId) => Navigator.of(
   context,

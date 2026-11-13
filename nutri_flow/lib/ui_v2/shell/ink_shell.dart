@@ -284,7 +284,7 @@ Future<void> showCreateSheet(BuildContext context) {
                 InkIcons.calculator,
                 'حساب سريع',
                 'السعرات والماكروز والحصص',
-                () => go(openCalculator),
+                () => go((c) => openCalculator(c)),
               ),
               (
                 InkIcons.apple,
