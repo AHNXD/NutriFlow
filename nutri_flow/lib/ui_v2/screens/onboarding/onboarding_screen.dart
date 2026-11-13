@@ -1,9 +1,104 @@
 import 'package:flutter/material.dart';
 
-// Stage-4 placeholder; replaced by the real screen.
-class OnboardingScreen extends StatelessWidget {
+import '../../components/buttons.dart';
+import '../../components/page.dart';
+import '../../theme/ink_tokens.dart';
+import '../settings/profile_form.dart';
+
+/// Pattern: Form, centred. First run, when the clinic has no name: the name
+/// is what every PDF is signed with, so it is asked for once, up front.
+/// "Later" goes straight to the app.
+class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
+
   final VoidCallback onDone;
+
   @override
-  Widget build(BuildContext context) => const Scaffold();
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final _form = GlobalKey<ProfileFormState>();
+  bool _busy = false;
+
+  Future<void> _continue() async {
+    final form = _form.currentState;
+    if (form == null || !form.hasName) {
+      widget.onDone();
+      return;
+    }
+    setState(() => _busy = true);
+    final ok = await form.save();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: InkWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: InkSpace.s12),
+                      Text(
+                        'NutriFlow',
+                        style: t.number.copyWith(color: c.inkMuted),
+                      ),
+                      const SizedBox(height: InkSpace.s3),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'عيادتك أولًا.',
+                          style: t.hero.copyWith(color: c.ink),
+                        ),
+                      ),
+                      const SizedBox(height: InkSpace.s3),
+                      Text(
+                        'الاسم والشعار يُطبعان على غلاف كل خطة. يمكن تغييرهما لاحقًا من الإعدادات.',
+                        style: t.body.copyWith(color: c.inkMuted),
+                      ),
+                      const SizedBox(height: InkSpace.s8),
+                      ProfileForm(
+                        key: _form,
+                        autofocus: true,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            InkWidth(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(vertical: InkSpace.s3),
+                child: Row(
+                  children: [
+                    InkButton.ghost(label: 'لاحقًا', onPressed: widget.onDone),
+                    const SizedBox(width: InkSpace.s3),
+                    Expanded(
+                      child: InkButton(
+                        label: 'متابعة',
+                        expand: true,
+                        busy: _busy,
+                        onPressed: (_form.currentState?.hasName ?? false) ? _continue : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

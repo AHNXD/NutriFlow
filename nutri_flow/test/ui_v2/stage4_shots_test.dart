@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/ui_v2/screens/library/library_screen.dart';
 import 'package:nutri_flow/ui_v2/screens/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/ui_v2/screens/pdf/pdf_preview_screen.dart';
+import 'package:nutri_flow/ui_v2/screens/onboarding/onboarding_screen.dart';
+import 'package:nutri_flow/ui_v2/screens/onboarding/setup_screen.dart';
+import 'package:nutri_flow/ui_v2/screens/settings/settings_screen.dart';
 import '../support/screenshot.dart' show decodeImages;
 import 'package:nutri_flow/ui_v2/shell/ink_shell.dart';
 import 'package:nutri_flow/ui_v2/util/format.dart';
@@ -58,6 +61,30 @@ void main() {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
       await shoot(tester, 'library-recipes-$look', const LibraryScreen(kind: LibraryKind.recipes));
+    });
+
+    testWidgets('settings $look', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await shoot(tester, 'settings-$look', const SettingsScreen());
+      expect(find.text('لا تغييرات'), findsOneWidget);
+    });
+
+    testWidgets('onboarding $look', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await shoot(
+        tester,
+        'onboarding-$look',
+        OnboardingScreen(onDone: () {}),
+        fakes: const FakeBehaviour(noProfile: true),
+      );
+    });
+
+    testWidgets('setup $look', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await shoot(tester, 'setup-$look', const SetupScreen());
     });
 
     testWidgets('patient profile $look', (tester) async {
@@ -151,6 +178,19 @@ void main() {
       expect(find.textContaining(text), findsOneWidget);
     });
   }
+
+  testWidgets('settings: editing the name enables save', (tester) async {
+    setWindow(tester, phone);
+    setLook(tester);
+    await tester.pumpWidget(inkApp(home: const SettingsScreen()));
+    await settleInk(tester);
+    await tester.enterText(find.byType(TextField).first, 'عيادة النخيل');
+    await settleInk(tester);
+    expect(find.text('حفظ التغييرات'), findsOneWidget);
+    await tester.tap(find.text('حفظ التغييرات'));
+    await settleInk(tester);
+    expect(find.text('لا تغييرات'), findsOneWidget);
+  });
 
   testWidgets('patients error', (tester) async {
     setWindow(tester, phone);
