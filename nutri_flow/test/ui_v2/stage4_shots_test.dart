@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/ui_v2/screens/library/library_screen.dart';
 import 'package:nutri_flow/ui_v2/screens/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/ui_v2/screens/pdf/pdf_preview_screen.dart';
+import '../support/screenshot.dart' show decodeImages;
 import 'package:nutri_flow/ui_v2/shell/ink_shell.dart';
 import 'package:nutri_flow/ui_v2/util/format.dart';
 
@@ -120,6 +122,33 @@ void main() {
       await settleInk(tester);
       expect(tester.takeException(), isNull);
       await capture(tester, 'library-${kind.name}-form');
+    });
+  }
+
+  testWidgets('pdf preview: pages, then the design sheet', (tester) async {
+    setWindow(tester, phone);
+    setLook(tester);
+    await tester.pumpWidget(inkApp(home: const PdfPreviewScreen(planId: samplePlanId)));
+    await settleInk(tester);
+    await decodeImages(tester);
+    expect(find.text('مشاركة الملف'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'pdf-phone-light');
+    await tester.tap(find.text('التصميم'));
+    await settleInk(tester);
+    expect(find.text('حبر طازج'), findsWidgets);
+    await capture(tester, 'pdf-design-sheet');
+  });
+
+  for (final (name, fakes, text) in [
+    ('unavailable', const FakeBehaviour(pdfUnavailable: true), 'إنشاء الملفات غير متاح'),
+    ('error', const FakeBehaviour(pdfFails: true), 'تعذّر تجهيز الملف'),
+  ]) {
+    testWidgets('pdf preview $name', (tester) async {
+      setWindow(tester, phone);
+      setLook(tester);
+      await shoot(tester, 'pdf-$name', const PdfPreviewScreen(planId: samplePlanId), fakes: fakes);
+      expect(find.textContaining(text), findsOneWidget);
     });
   }
 

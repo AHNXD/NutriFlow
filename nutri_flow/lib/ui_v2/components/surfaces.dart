@@ -6,7 +6,10 @@ import '../theme/ink_tokens.dart';
 
 /// [hero] is brand with the system's one gradient; use it for the single
 /// hero tile of a screen. [brand] is the same colour, solid.
-enum InkTileTone { surface, brand, hero, inverse, sunken }
+///
+/// [selected] marks the chosen card in a pick list (same colours as a
+/// selected chip in each theme).
+enum InkTileTone { surface, brand, hero, inverse, sunken, selected }
 
 /// A tile (radius 28) or card (radius 18). Depth comes only from the
 /// contrast between [InkTileTone]s; nothing here casts a shadow.
@@ -55,6 +58,10 @@ class InkTile extends StatelessWidget {
         borderRadius: radius,
       ),
       InkTileTone.brand => BoxDecoration(color: c.brand, borderRadius: radius),
+      InkTileTone.selected => BoxDecoration(
+        color: c.selected,
+        borderRadius: radius,
+      ),
       // The one gradient the system allows: brand to a slightly deeper
       // brand, top-start to bottom-end, inside the hero tile.
       InkTileTone.hero => BoxDecoration(
@@ -69,6 +76,7 @@ class InkTile extends StatelessWidget {
     final fg = switch (tone) {
       InkTileTone.brand || InkTileTone.hero => c.onBrand,
       InkTileTone.inverse => c.onInverse,
+      InkTileTone.selected => c.onSelected,
       _ => c.ink,
     };
     Widget body = Padding(padding: padding, child: child);

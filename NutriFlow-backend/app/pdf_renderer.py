@@ -1,3 +1,5 @@
+import math
+import re
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -115,6 +117,56 @@ def _closing_view(plan: dict) -> dict:
     return {"text": DEFAULT_CLOSING_TEXT, "sub": DEFAULT_CLOSING_SUB}
 
 
+_KCAL_RE = re.compile(r"السعرات المستهدفة:\s*(\d+)")
+
+
+def _needs_from_notes(notes: str | None) -> dict | None:
+    """Daily needs as the app's calculator writes them into a plan's notes
+    ("السعرات المستهدفة: 1850 …" / "بروتين 120 غ · كارب 190 غ · دهون 60 غ").
+
+    Plans store no structured targets, so this reads that text back — the
+    same parse as `Needs.fromNotes` in the app (lib/ui_v2/screens/patients/
+    patient_profile_screen.dart). Absent when the notes were hand-written.
+    The ring arcs are precomputed here so the template only draws.
+    """
+    if not notes:
+        return None
+    kcal = _KCAL_RE.search(notes)
+    if not kcal:
+        return None
+
+    def grams(name: str) -> int | None:
+        m = re.search(name + r"\s+(\d+)\s*غ", notes)
+        return int(m.group(1)) if m else None
+
+    protein, carb, fat = grams("بروتين"), grams("كارب"), grams("دهون")
+    needs = {"kcal": int(kcal.group(1)), "protein": protein, "carb": carb, "fat": fat}
+    if None in (protein, carb, fat):
+        needs["arcs"] = []
+        return needs
+    energy = [("protein", protein * 4), ("carb", carb * 4), ("fat", fat * 9)]
+    total = sum(e for _, e in energy) or 1
+    # SVG circle r=52 → circumference 326.73; each arc is a dash on it,
+    # rotated to start where the previous one ended, with a small gap.
+    circumference = 2 * math.pi * 52
+    gap = 4.0
+    offset = 0.0
+    arcs = []
+    for key, e in energy:
+        length = circumference * e / total
+        arcs.append(
+            {
+                "key": key,
+                "dash": max(length - gap, 0.0),
+                "rest": circumference - max(length - gap, 0.0),
+                "offset": -offset,
+            }
+        )
+        offset += length
+    needs["arcs"] = arcs
+    return needs
+
+
 def _prepare_logo(context: dict, plan: dict) -> tuple[dict, str | None]:
     """Returns (dietitian, watermark).
 
@@ -164,6 +216,7 @@ def _build_view_model(context: dict) -> dict:
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
+        "needs": _needs_from_notes(plan.get("general_notes")),
         # The dietitian's mark, stamped faintly over the content pages as a
         # record of who produced the plan. Opt-out per plan: a logo whose
         # colours fight a particular design can be left on the cover only.

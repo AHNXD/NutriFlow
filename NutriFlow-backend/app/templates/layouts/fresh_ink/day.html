@@ -1,0 +1,70 @@
+{# One day: a header band with the day as a large numeral, the day's
+   message, the daily target in macro colours (when known), and the meals
+   as one clean table. #}
+<div class="page numbered fi-content">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
+  <table class="fi-head"><tr>
+    <td class="fi-head-num">{{ day.day_number }}</td>
+    <td class="fi-head-titles">
+      <div class="fi-head-kicker">اليوم</div>
+      <div class="fi-head-title">{{ plan.patient_name }}</div>
+    </td>
+    <td class="fi-head-of">من {{ days|length }}</td>
+  </tr></table>
+  <div class="fi-macro-band"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span></div>
+
+  {% if day.motivational_text %}
+  <div class="fi-message">«{{ day.motivational_text }}»</div>
+  {% endif %}
+
+  {% if needs %}
+  <div class="fi-target">
+    الهدف اليومي <b>{{ needs.kcal }}</b> سعرة
+    {% if needs.protein is not none %}
+    <span class="fi-dot fi-protein"></span>بروتين <b>{{ needs.protein }}</b> غ
+    <span class="fi-dot fi-carb"></span>كارب <b>{{ needs.carb }}</b> غ
+    <span class="fi-dot fi-fat"></span>دهون <b>{{ needs.fat }}</b> غ
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if day.meal_views %}
+  <table class="fi-meals">
+    <thead>
+      <tr><th class="c-slot">الوجبة</th><th class="c-name">الصنف والمكوّنات</th><th class="c-steps">التحضير</th></tr>
+    </thead>
+    <tbody>
+      {% for meal in day.meal_views %}
+      <tr>
+        <td class="c-slot"><span class="fi-slot">{{ meal.label }}</span></td>
+        <td class="c-name">
+          <div class="fi-meal-name">{{ meal.name }}</div>
+          {% if meal.ingredients %}
+          <ul class="fi-ings">
+            {% for ing in meal.ingredients %}
+            <li>{{ ing.line }}
+              {% if ing.has_sub %}
+              <div class="fi-sub">
+                {% if ing.sub_ingredients %}{{ ing.sub_ingredients|join(" · ") }}{% endif %}
+                {% if ing.sub_steps %}<br />{{ ing.sub_steps|join(" ← ") }}{% endif %}
+              </div>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% if meal.tip %}<div class="fi-tip">{{ meal.tip }}</div>{% endif %}
+        </td>
+        <td class="c-steps">
+          {% if meal.steps %}
+          <ol class="fi-steps">{% for step in meal.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+          {% else %}<span class="fi-faint">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="fi-faint">لم تُضَف وجبات لهذا اليوم.</p>
+  {% endif %}
+</div>

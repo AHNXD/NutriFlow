@@ -109,7 +109,7 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
                   ),
                   child: InkTile.card(
                     tone: m.text == _text.text
-                        ? InkTileTone.inverse
+                        ? InkTileTone.selected
                         : InkTileTone.sunken,
                     padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                     onTap: () => setState(() => _text.text = m.text),
@@ -117,7 +117,7 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
                     child: Text(
                       m.text,
                       style: t.body.copyWith(
-                        color: m.text == _text.text ? c.onInverse : c.ink,
+                        color: m.text == _text.text ? c.onSelected : c.ink,
                       ),
                     ),
                   ),
@@ -695,7 +695,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
                     ),
                     child: InkTile.card(
                       tone: _tip == tip.text
-                          ? InkTileTone.inverse
+                          ? InkTileTone.selected
                           : InkTileTone.sunken,
                       padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                       onTap: () => setState(() => _tip = tip.text),
@@ -707,14 +707,14 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
                             tip.category.labelAr,
                             style: t.captionStrong.copyWith(
                               color: _tip == tip.text
-                                  ? c.onInverseMuted
+                                  ? c.onSelected.withValues(alpha: 0.75)
                                   : c.inkMuted,
                             ),
                           ),
                           Text(
                             tip.text,
                             style: t.body.copyWith(
-                              color: _tip == tip.text ? c.onInverse : c.ink,
+                              color: _tip == tip.text ? c.onSelected : c.ink,
                             ),
                           ),
                         ],

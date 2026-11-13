@@ -16,6 +16,13 @@ Keep in sync with the Dart side — ``nutri_flow/lib/theme/pdf_layouts.dart``
 from __future__ import annotations
 
 LAYOUTS: dict[str, dict[str, str]] = {
+    # The app's own design system ("Fresh Ink"): forest cover, lime
+    # numerals, macro colours. Carries its own fixed palette — it ignores
+    # the plan's theme, since its colours are the brand.
+    "fresh_ink": {
+        "label": "حبر طازج",
+        "description": "هوية التطبيق: غلاف أخضر داكن، أرقام بارزة، وألوان الماكروز",
+    },
     "aurora": {
         "label": "أورورا",
         "description": "تدرّجات لونية ناعمة وبطاقات مستديرة — أسلوب حديث ومشرق",

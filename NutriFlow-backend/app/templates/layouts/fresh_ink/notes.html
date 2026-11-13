@@ -1,0 +1,103 @@
+{# Instructions, allowed/forbidden, supplements and drinks, closing —
+   all in the same table-and-hairline system as the days. #}
+{% macro head(title, mark) %}
+<table class="fi-head"><tr>
+  <td class="fi-head-num fi-head-mark">{{ mark }}</td>
+  <td class="fi-head-titles">
+    <div class="fi-head-kicker">{{ plan.patient_name }}</div>
+    <div class="fi-head-title">{{ title }}</div>
+  </td>
+  <td class="fi-head-of"></td>
+</tr></table>
+<div class="fi-macro-band"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span></div>
+{% endmacro %}
+
+{% if plan.fasting_hours or plan.fasting_notes or plan.general_notes %}
+<div class="page numbered fi-content">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
+  {{ head("التعليمات", "ت") }}
+  {% if plan.fasting_hours or plan.fasting_notes %}
+  <h3 class="fi-h">الصيام المتقطع</h3>
+  {% if plan.fasting_hours %}<p class="fi-big-line"><b class="fi-num-ink">{{ plan.fasting_hours }}</b> ساعة صيام يوميًا</p>{% endif %}
+  {% if plan.fasting_notes %}<p class="fi-prose">{{ plan.fasting_notes }}</p>{% endif %}
+  {% endif %}
+  {% if plan.general_notes %}
+  <h3 class="fi-h">ملاحظات عامة</h3>
+  <p class="fi-prose">{{ plan.general_notes }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if allowed_foods or forbidden_foods %}
+<div class="page numbered fi-content">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
+  {{ head("المسموح والممنوع", "م") }}
+  <table class="fi-lists"><tr>
+    <td>
+      <h3 class="fi-h">مسموح</h3>
+      {% for category, group in allowed_foods|groupby("category") %}
+      <div class="fi-cat">{{ category }}</div>
+      <div class="fi-items">{% for f in group %}<span class="fi-item ok">{{ f.item }}</span>{% endfor %}</div>
+      {% else %}<p class="fi-faint">لا أصناف.</p>{% endfor %}
+    </td>
+    <td>
+      <h3 class="fi-h">ممنوع</h3>
+      {% for category, group in forbidden_foods|groupby("category") %}
+      <div class="fi-cat">{{ category }}</div>
+      <div class="fi-items">{% for f in group %}<span class="fi-item no">{{ f.item }}</span>{% endfor %}</div>
+      {% else %}<p class="fi-faint">لا أصناف.</p>{% endfor %}
+    </td>
+  </tr></table>
+</div>
+{% endif %}
+
+{% if supplements or drinks %}
+<div class="page numbered fi-content">
+  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
+  {{ head("المكملات والمشروبات", "ك") }}
+  {% if supplements %}
+  <h3 class="fi-h">المكملات الغذائية</h3>
+  <table class="fi-meals">
+    <thead><tr><th>المكمّل</th><th>الجرعة</th><th>التوقيت</th><th>ملاحظات</th></tr></thead>
+    <tbody>
+      {% for s in supplements %}
+      <tr>
+        <td><b>{{ s.supplement.name if s.supplement else "—" }}</b></td>
+        <td>{{ (s.dose or (s.supplement.default_dose if s.supplement else "")) or "—" }}</td>
+        <td>{{ (s.timing or (s.supplement.default_timing if s.supplement else "")) or "—" }}</td>
+        <td>{{ (s.notes or (s.supplement.default_notes if s.supplement else "")) or "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if drinks %}
+  <h3 class="fi-h">المشروبات المساعدة</h3>
+  <table class="fi-meals">
+    <thead><tr><th class="c-name">المشروب والمكوّنات</th><th class="c-steps">التحضير</th></tr></thead>
+    <tbody>
+      {% for drink in drinks %}
+      <tr>
+        <td class="c-name">
+          <div class="fi-meal-name">{{ drink.name }}</div>
+          {% if drink.timing %}<div class="fi-timing">{{ drink.timing }}</div>{% endif %}
+          {% if drink.ingredient_views %}
+          <ul class="fi-ings">{% for ing in drink.ingredient_views %}<li>{{ ing.line }}</li>{% endfor %}</ul>
+          {% endif %}
+        </td>
+        <td class="c-steps">
+          {% if drink.step_views %}<ol class="fi-steps">{% for step in drink.step_views %}<li>{{ step }}</li>{% endfor %}</ol>{% else %}<span class="fi-faint">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="page cover fi-closing">
+  <div class="fi-closing-text">{{ closing.text }}</div>
+  {% if closing.sub %}<div class="fi-closing-sub">{{ closing.sub }}</div>{% endif %}
+  <div class="fi-closing-sign">{{ dietitian.name or plan.dietitian_name }}</div>
+</div>

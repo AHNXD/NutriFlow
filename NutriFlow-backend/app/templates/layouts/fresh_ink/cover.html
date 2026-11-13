@@ -1,0 +1,99 @@
+{# Fresh Ink cover: forest sheet, clinic header, the patient in large type,
+   a summary block of facts as Latin numerals, and the daily needs ring in
+   macro colours when the plan carries calculator targets. #}
+<style>
+  {# The dietitian's name in every content page's footer. Quotes are
+     stripped: this is CSS, where an entity would print literally. #}
+  @page content {
+    @bottom-right {
+      content: "{{ (dietitian.name or plan.dietitian_name or '')|replace('"', '')|replace('\\', '') }}";
+      font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
+      font-size: 8.5px;
+      color: #5B6A63;
+      margin-top: -4mm;
+      padding-right: 16mm;
+    }
+    @bottom-left {
+      content: "NutriFlow";
+      font-family: "Alexandria", "Cairo", sans-serif;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #5B6A63;
+      margin-top: -4mm;
+      padding-left: 16mm;
+    }
+  }
+</style>
+<div class="page cover">
+  <table class="fi-cover-head"><tr>
+    <td class="fi-clinic">
+      <div class="fi-logo">
+        {% if dietitian.logo_url %}
+        <img src="{{ dietitian.logo_url }}" />
+        {% else %}
+        <span>{{ (dietitian.name or plan.dietitian_name or "NF")[:1] }}</span>
+        {% endif %}
+      </div>
+    </td>
+    <td class="fi-clinic-name">
+      <div class="fi-clinic-title">{{ dietitian.name or plan.dietitian_name }}</div>
+      <div class="fi-clinic-sub">أخصائي التغذية العلاجية</div>
+    </td>
+  </tr></table>
+
+  <div class="fi-cover-kicker">الخطة الغذائية</div>
+  <div class="fi-cover-name">{{ plan.patient_name }}</div>
+
+  <table class="fi-summary"><tr>
+    <td>
+      <div class="fi-num fi-lime">{{ plan.duration_days }}</div>
+      <div class="fi-num-label">{{ "يوم" if plan.duration_days == 1 else "أيام" if plan.duration_days <= 10 else "يومًا" }}</div>
+    </td>
+    <td>
+      <div class="fi-num">{{ stats.meals }}</div>
+      <div class="fi-num-label">وجبة</div>
+    </td>
+    <td>
+      <div class="fi-num">{{ plan.fasting_hours or "—" }}</div>
+      <div class="fi-num-label">{{ "ساعة صيام" if plan.fasting_hours else "بلا صيام متقطع" }}</div>
+    </td>
+    <td>
+      <div class="fi-num">{{ stats.supplements }}</div>
+      <div class="fi-num-label">مكمّلات</div>
+    </td>
+  </tr></table>
+
+  {% if needs %}
+  <table class="fi-needs"><tr>
+    <td class="fi-ring-cell">
+      <svg width="132" height="132" viewBox="0 0 132 132">
+        <circle cx="66" cy="66" r="52" fill="none" stroke="#2A5A4A" stroke-width="14" />
+        {% for arc in needs.arcs %}
+        <circle cx="66" cy="66" r="52" fill="none"
+          stroke="{{ {'protein': '#FF6A45', 'carb': '#F4B63A', 'fat': '#3FA7E0'}[arc.key] }}"
+          stroke-width="14" stroke-linecap="butt"
+          stroke-dasharray="{{ '%.2f'|format(arc.dash) }} {{ '%.2f'|format(arc.rest) }}"
+          stroke-dashoffset="{{ '%.2f'|format(arc.offset) }}"
+          transform="rotate(-90 66 66)" />
+        {% endfor %}
+        {# Latin digits only inside SVG: WeasyPrint does not shape Arabic
+           in SVG text, so the Arabic caption sits in HTML below. #}
+        <text x="66" y="75" text-anchor="middle" font-family="Alexandria" font-weight="800" font-size="27" fill="#C6F25B">{{ needs.kcal }}</text>
+      </svg>
+      <div class="fi-ring-caption">سعرة يوميًا</div>
+    </td>
+    <td class="fi-needs-legend">
+      <div class="fi-needs-title">الاحتياج اليومي</div>
+      {% if needs.protein is not none %}
+      <div class="fi-legend-row"><span class="fi-dot fi-protein"></span>بروتين <b>{{ needs.protein }} غ</b></div>
+      <div class="fi-legend-row"><span class="fi-dot fi-carb"></span>كارب <b>{{ needs.carb }} غ</b></div>
+      <div class="fi-legend-row"><span class="fi-dot fi-fat"></span>دهون <b>{{ needs.fat }} غ</b></div>
+      {% endif %}
+    </td>
+  </tr></table>
+  {% endif %}
+
+  <div class="fi-cover-foot">
+    إعداد {{ plan.dietitian_name }}{% if plan.created_at %} · {{ plan.created_at[:10] }}{% endif %}
+  </div>
+</div>
