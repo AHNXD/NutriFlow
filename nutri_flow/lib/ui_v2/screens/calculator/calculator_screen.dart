@@ -614,7 +614,7 @@ class _ResultTile extends StatelessWidget {
                   else
                     CountUp(
                       value: r.target,
-                      style: t.hero.copyWith(color: c.accent),
+                      style: t.hero.copyWith(color: c.onBrandAccent),
                     ),
                   Text(
                     r == null ? 'أدخل العمر والطول والوزن' : 'سعرة يوميًا',

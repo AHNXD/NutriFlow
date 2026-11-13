@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../appearance.dart';
+import '../../theme/ink_palettes.dart';
 
 import '../../components/buttons.dart';
 import '../../components/haptics.dart';
@@ -61,6 +65,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onChanged: () => setState(() => _dirty = true),
                         ),
                       ),
+                      // TEMPORARY: palette picker, until one identity is
+                      // chosen. Remove this section and _PalettePicker then.
+                      const InkSectionHeader('لوحة الألوان (مؤقت)'),
+                      const _PalettePicker(),
                       const InkSectionHeader('التفضيلات'),
                       InkGroup(
                         children: [
@@ -127,6 +135,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// TEMPORARY — lets the team compare the three colour identities live.
+/// Delete this widget (and its section above) once one is chosen.
+class _PalettePicker extends ConsumerWidget {
+  const _PalettePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(appearanceProvider.select((a) => a.palette));
+    final t = context.type;
+    final c = context.ink;
+    final brightness = Theme.of(context).brightness;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final p in InkPalette.values) ...[
+          Builder(
+            builder: (context) {
+              final swatch = inkColorsFor(p, brightness);
+              final on = p == current;
+              return InkTile.card(
+                tone: on ? InkTileTone.selected : InkTileTone.surface,
+                onTap: () => ref.read(appearanceProvider.notifier).setPalette(p),
+                semanticLabel: '${p.labelAr}${on ? '، مختارة' : ''}',
+                child: ExcludeSemantics(
+                  child: Row(
+                    children: [
+                      for (final col in [swatch.brand, swatch.accent, swatch.canvas])
+                        Container(
+                          width: 28,
+                          height: 28,
+                          margin: const EdgeInsetsDirectional.only(end: InkSpace.s1),
+                          decoration: BoxDecoration(
+                            color: col,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.hairline),
+                          ),
+                        ),
+                      const SizedBox(width: InkSpace.s3),
+                      Expanded(
+                        child: Text(
+                          '${p.labelAr} · ${p.labelEn}',
+                          style: t.bodyStrong.copyWith(
+                            color: on ? c.onSelected : c.ink,
+                          ),
+                        ),
+                      ),
+                      if (on) InkIcon(InkIcons.check, color: c.onSelected),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: InkSpace.s2),
+        ],
+        Text(
+          'للمقارنة فقط؛ تُحذف بعد اختيار هوية واحدة.',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+      ],
     );
   }
 }

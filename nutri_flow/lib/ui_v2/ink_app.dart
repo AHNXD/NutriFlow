@@ -4,25 +4,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/env.dart';
 import '../providers/dietitian_profile_providers.dart';
+import 'appearance.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/onboarding/setup_screen.dart';
 import 'shell/ink_shell.dart';
 import 'theme/ink_theme.dart';
 
 /// The Fresh Ink app. Arabic, right to left, light/dark from the system.
-class NutriFlowInkApp extends StatelessWidget {
+class NutriFlowInkApp extends ConsumerWidget {
   const NutriFlowInkApp({super.key, this.home});
 
   /// Overrides the start screen (tests).
   final Widget? home;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = ref.watch(appearanceProvider.select((a) => a.palette));
     return MaterialApp(
       title: 'NutriFlow',
       debugShowCheckedModeBanner: false,
-      theme: buildInkTheme(Brightness.light),
-      darkTheme: buildInkTheme(Brightness.dark),
+      theme: buildInkTheme(Brightness.light, palette: palette),
+      darkTheme: buildInkTheme(Brightness.dark, palette: palette),
       themeMode: ThemeMode.system,
       themeAnimationStyle: AnimationStyle.noAnimation,
       builder: (context, child) {

@@ -237,7 +237,7 @@ class _HeroTile extends StatelessWidget {
                   // The hero number: lime on brand, the loudest thing here.
                   CountUp(
                     value: running.toDouble(),
-                    style: t.hero.copyWith(color: c.accent),
+                    style: t.hero.copyWith(color: c.onBrandAccent),
                     semanticsSuffix: ' خطط جارية اليوم',
                   ),
                   const SizedBox(width: InkSpace.s3),

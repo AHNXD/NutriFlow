@@ -73,7 +73,7 @@ class _InkButtonState extends State<InkButton> {
     // Disabled reads as disabled through its own colours, not through
     // opacity, so its label keeps 4.5:1.
     if (!enabled && !widget.busy && widget.kind != InkButtonKind.ghost) {
-      (bg, fg) = (c.sunken, c.inkMuted);
+      (bg, fg) = (c.disabled, c.onDisabled);
     }
     final height = widget.compact ? 40.0 : InkSpace.controlHeight;
     final content = Row(

@@ -3,7 +3,6 @@ import 'dart:ui' show FontFeature, lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-import 'ink_primitives.dart';
 
 /// Tier 2 of "Fresh Ink": semantic slots, named by role. Widgets read only
 /// these, through `context.ink`, `context.type`, `context.space` and
@@ -23,6 +22,7 @@ class InkColors extends ThemeExtension<InkColors> {
     required this.brandDeep,
     required this.onBrand,
     required this.onBrandMuted,
+    required this.onBrandAccent,
     required this.accent,
     required this.onAccent,
     required this.primary,
@@ -47,6 +47,9 @@ class InkColors extends ThemeExtension<InkColors> {
     required this.selected,
     required this.onSelected,
     required this.selectedMark,
+    required this.pressed,
+    required this.disabled,
+    required this.onDisabled,
   });
 
   /// Page background: warm paper / deep ink.
@@ -69,16 +72,19 @@ class InkColors extends ThemeExtension<InkColors> {
   final Color onBrand;
   final Color onBrandMuted;
 
-  /// Lime. Only ever placed on [brand], [inverse] or a dark [surface].
+  /// Key numbers on brand tiles: the accent hue where it reaches 4.5:1 on
+  /// the brand, otherwise [onBrand].
+  final Color onBrandAccent;
+
+  /// The accent. Only ever placed on [brand], [inverse] or a dark [surface].
   final Color accent;
   final Color onAccent;
 
-  /// Primary button fill: brand on paper, lime on ink (brand has 1.9:1
-  /// against the dark background, too little to read as a control).
+  /// Primary button fill: brand on paper, accent on ink.
   final Color primary;
   final Color onPrimary;
 
-  /// Progress fills on [surface]: brand in light, lime in dark.
+  /// Progress fills on [surface]: brand in light, accent in dark.
   final Color progress;
 
   /// The always-dark floating chrome (nav, totals bar, snackbars).
@@ -102,14 +108,20 @@ class InkColors extends ThemeExtension<InkColors> {
   final Color scrim;
 
   /// Selected chips, segments and day pills: the opposite of the page —
-  /// ink on paper, mist on ink. A dark pill on a dark track does not read
-  /// as selected, and lime stays reserved for numbers and the primary
-  /// action.
+  /// ink on paper, paper on ink. The accent stays reserved for numbers and
+  /// the primary action.
   final Color selected;
   final Color onSelected;
 
   /// The check mark inside a selected chip.
   final Color selectedMark;
+
+  /// Pressed-state overlay (ink or paper at low alpha).
+  final Color pressed;
+
+  /// Disabled controls: fill and label (the label keeps 4.5:1).
+  final Color disabled;
+  final Color onDisabled;
 
   static InkColors of(BuildContext context) {
     final ext = Theme.of(context).extension<InkColors>();
@@ -119,80 +131,6 @@ class InkColors extends ThemeExtension<InkColors> {
     );
     return ext!;
   }
-
-  static const light = InkColors(
-    canvas: InkPrimitives.paper88,
-    surface: InkPrimitives.paper100,
-    sunken: InkPrimitives.paper81,
-    hairline: InkPrimitives.paper72,
-    ink: InkPrimitives.ink015,
-    inkMuted: InkPrimitives.sage17,
-    brand: InkPrimitives.forest06,
-    brandDeep: InkPrimitives.forest04,
-    onBrand: InkPrimitives.paper100,
-    onBrandMuted: InkPrimitives.sage45,
-    accent: InkPrimitives.lime78,
-    onAccent: InkPrimitives.ink015,
-    primary: InkPrimitives.forest06,
-    onPrimary: InkPrimitives.paper100,
-    progress: InkPrimitives.forest06,
-    inverse: InkPrimitives.ink015,
-    onInverse: InkPrimitives.mist89,
-    onInverseMuted: InkPrimitives.sage45,
-    protein: InkPrimitives.protein30,
-    carbs: InkPrimitives.carbs53,
-    fat: InkPrimitives.fat34,
-    fiber: InkPrimitives.fiber36,
-    proteinText: InkPrimitives.protein17,
-    carbsText: InkPrimitives.carbs17,
-    fatText: InkPrimitives.fat17,
-    fiberText: InkPrimitives.fiber17,
-    danger: InkPrimitives.danger16,
-    onDanger: InkPrimitives.paper100,
-    dangerText: InkPrimitives.danger16,
-    shadow: InkPrimitives.ink015,
-    scrim: InkPrimitives.ink01,
-    selected: InkPrimitives.ink015,
-    onSelected: InkPrimitives.mist89,
-    selectedMark: InkPrimitives.lime78,
-  );
-
-  static const dark = InkColors(
-    canvas: InkPrimitives.ink01,
-    surface: InkPrimitives.ink01Surface,
-    sunken: InkPrimitives.ink02,
-    hairline: InkPrimitives.ink03,
-    ink: InkPrimitives.mist89,
-    inkMuted: InkPrimitives.sage33,
-    brand: InkPrimitives.forest06,
-    brandDeep: InkPrimitives.forest04,
-    onBrand: InkPrimitives.mist89,
-    onBrandMuted: InkPrimitives.sage45,
-    accent: InkPrimitives.lime78,
-    onAccent: InkPrimitives.ink015,
-    primary: InkPrimitives.lime78,
-    onPrimary: InkPrimitives.ink015,
-    progress: InkPrimitives.lime78,
-    inverse: InkPrimitives.ink03,
-    onInverse: InkPrimitives.mist89,
-    onInverseMuted: InkPrimitives.sage45,
-    protein: InkPrimitives.protein30,
-    carbs: InkPrimitives.carbs53,
-    fat: InkPrimitives.fat34,
-    fiber: InkPrimitives.fiber36,
-    proteinText: InkPrimitives.protein30,
-    carbsText: InkPrimitives.carbs53,
-    fatText: InkPrimitives.fat34,
-    fiberText: InkPrimitives.fiber36,
-    danger: InkPrimitives.danger16,
-    onDanger: InkPrimitives.paper100,
-    dangerText: InkPrimitives.danger25,
-    shadow: InkPrimitives.black,
-    scrim: InkPrimitives.black,
-    selected: InkPrimitives.mist89,
-    onSelected: InkPrimitives.ink015,
-    selectedMark: InkPrimitives.ink015,
-  );
 
   @override
   InkColors copyWith({Color? canvas, Color? surface, Color? ink}) => InkColors(
@@ -206,6 +144,7 @@ class InkColors extends ThemeExtension<InkColors> {
     brandDeep: brandDeep,
     onBrand: onBrand,
     onBrandMuted: onBrandMuted,
+    onBrandAccent: onBrandAccent,
     accent: accent,
     onAccent: onAccent,
     primary: primary,
@@ -230,6 +169,9 @@ class InkColors extends ThemeExtension<InkColors> {
     selected: selected,
     onSelected: onSelected,
     selectedMark: selectedMark,
+    pressed: pressed,
+    disabled: disabled,
+    onDisabled: onDisabled,
   );
 
   @override
@@ -247,6 +189,7 @@ class InkColors extends ThemeExtension<InkColors> {
       brandDeep: l(brandDeep, other.brandDeep),
       onBrand: l(onBrand, other.onBrand),
       onBrandMuted: l(onBrandMuted, other.onBrandMuted),
+      onBrandAccent: l(onBrandAccent, other.onBrandAccent),
       accent: l(accent, other.accent),
       onAccent: l(onAccent, other.onAccent),
       primary: l(primary, other.primary),
@@ -271,6 +214,9 @@ class InkColors extends ThemeExtension<InkColors> {
       selected: l(selected, other.selected),
       onSelected: l(onSelected, other.onSelected),
       selectedMark: l(selectedMark, other.selectedMark),
+      pressed: l(pressed, other.pressed),
+      disabled: l(disabled, other.disabled),
+      onDisabled: l(onDisabled, other.onDisabled),
     );
   }
 }

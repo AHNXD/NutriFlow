@@ -1,13 +1,17 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'ink_palettes.dart';
 import 'ink_tokens.dart';
 
 /// Material's own widgets (text fields, switches, sliders, snackbars,
 /// sheets) themed from the Fresh Ink slots, so they need no per-widget
 /// patching. No elevation anywhere: depth comes from surface contrast.
-ThemeData buildInkTheme(Brightness brightness) {
-  final c = brightness == Brightness.light ? InkColors.light : InkColors.dark;
+ThemeData buildInkTheme(
+  Brightness brightness, {
+  InkPalette palette = InkPalette.ocean,
+}) {
+  final c = inkColorsFor(palette, brightness);
   final t = InkType.forInk(c.ink);
   final space = InkSpace.forColors(c, brightness);
   const motion = InkMotion();
@@ -77,6 +81,10 @@ ThemeData buildInkTheme(Brightness brightness) {
     fontFamilyFallback: InkFonts.bodyFallback,
     textTheme: textTheme,
     splashFactory: InkRipple.splashFactory,
+    splashColor: c.pressed,
+    highlightColor: c.pressed,
+    hoverColor: c.pressed,
+    focusColor: c.pressed,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
     dividerTheme: DividerThemeData(color: c.hairline, thickness: 1, space: 1),

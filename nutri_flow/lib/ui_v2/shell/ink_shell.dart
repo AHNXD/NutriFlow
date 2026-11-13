@@ -342,12 +342,12 @@ class _CreateGrid extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i < 2 ? c.accent : c.surface,
+                            color: i < 2 ? c.onBrandAccent : c.surface,
                           ),
                           child: InkIcon(
                             icon,
                             size: InkSpace.iconSmall,
-                            color: i < 2 ? c.onAccent : c.ink,
+                            color: i < 2 ? c.brand : c.ink,
                           ),
                         ),
                         const SizedBox(width: InkSpace.s3),

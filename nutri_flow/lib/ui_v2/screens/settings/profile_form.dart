@@ -119,7 +119,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
                       )
                     : Text(
                         Fmt.initial(_name.text.isEmpty ? 'N' : _name.text),
-                        style: t.title.copyWith(color: c.accent),
+                        style: t.title.copyWith(color: c.onBrandAccent),
                       ),
               ),
             ),

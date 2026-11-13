@@ -324,7 +324,7 @@ class _Header extends SliverPersistentHeaderDelegate {
                                         style: (i == 0 ? t.hero : t.title)
                                             .copyWith(
                                               color: i == 0
-                                                  ? c.accent
+                                                  ? c.onBrandAccent
                                                   : c.onBrand,
                                             ),
                                       ),
@@ -493,7 +493,7 @@ class _PlanCard extends StatelessWidget {
                       .clamp(0, timing.total)
                       .toDouble(),
                   target: timing.total.toDouble(),
-                  color: timing.isRunning ? c.accent : c.inkMuted,
+                  color: timing.isRunning ? c.onBrandAccent : c.inkMuted,
                   track: timing.isRunning
                       ? c.onBrand.withValues(alpha: 0.15)
                       : c.sunken,
