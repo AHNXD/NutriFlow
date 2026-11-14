@@ -1,19 +1,75 @@
 {
   "@@locale": "en",
   "appearanceTitle": "Appearance",
-  "@appearanceTitle": { "description": "Settings section heading for light/dark mode." },
+  "@appearanceTitle": {
+    "description": "Settings section heading for light/dark mode."
+  },
   "appearanceSystem": "System",
-  "@appearanceSystem": { "description": "Theme mode option: follow the device setting." },
+  "@appearanceSystem": {
+    "description": "Theme mode option: follow the device setting."
+  },
   "appearanceLight": "Light",
-  "@appearanceLight": { "description": "Theme mode option: always light." },
+  "@appearanceLight": {
+    "description": "Theme mode option: always light."
+  },
   "appearanceDark": "Dark",
-  "@appearanceDark": { "description": "Theme mode option: always dark." },
+  "@appearanceDark": {
+    "description": "Theme mode option: always dark."
+  },
   "appearanceHint": "System follows your device's light or dark setting.",
-  "@appearanceHint": { "description": "Explains the System option, under the control." },
+  "@appearanceHint": {
+    "description": "Explains the System option, under the control."
+  },
   "appearancePreview": "Preview",
-  "@appearancePreview": { "description": "Accessible label for the small live preview of the chosen look." },
+  "@appearancePreview": {
+    "description": "Accessible label for the small live preview of the chosen look."
+  },
   "paletteTitle": "Palette (temporary)",
-  "@paletteTitle": { "description": "TEMPORARY settings section for comparing colour palettes." },
+  "@paletteTitle": {
+    "description": "TEMPORARY settings section for comparing colour palettes."
+  },
   "paletteHint": "For comparison only; removed once one palette is chosen.",
-  "@paletteHint": { "description": "TEMPORARY note under the palette picker." }
+  "@paletteHint": {
+    "description": "TEMPORARY note under the palette picker."
+  },
+  "signInTitle": "Sign in",
+  "signInLead": "Accounts are created by the administrator. There is no sign-up.",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "signInAction": "Sign in",
+  "fieldRequired": "This field is required.",
+  "emailInvalid": "Enter a valid email address.",
+  "authInvalidCredentials": "The email or password is incorrect.",
+  "authRateLimited": "Too many attempts. Wait a few minutes, then try again.",
+  "authNetwork": "No internet connection. Check the network and try again.",
+  "authSessionExpired": "Your session ended. Sign in again.",
+  "authAccountDisabled": "This account is disabled. Contact the administrator.",
+  "authNoAccount": "This user has no account in the app. Contact the administrator.",
+  "authWeakPassword": "That password is too weak. Choose a longer, more varied one.",
+  "authServiceNotConfigured": "This build is not connected to the accounts service.",
+  "authUnknown": "That did not work. Try again in a moment.",
+  "changePasswordTitle": "Choose a new password",
+  "changePasswordLead": "You signed in with a temporary password from the administrator. Choose your own before you continue.",
+  "newPasswordLabel": "New password",
+  "confirmPasswordLabel": "Confirm password",
+  "passwordRules": "At least ten characters, not digits only.",
+  "passwordTooShort": "At least ten characters.",
+  "passwordTooLong": "Longer than allowed.",
+  "passwordTooSimple": "Easy to guess. Mix more characters.",
+  "passwordMismatch": "The passwords do not match.",
+  "changePasswordAction": "Save and continue",
+  "signOutAction": "Sign out",
+  "sessionErrorTitle": "Could not load your account",
+  "accountSection": "Account",
+  "adminAreaTitle": "Administration",
+  "fieldRequiredNamed": "Enter {field}.",
+  "@fieldRequiredNamed": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  }
 }

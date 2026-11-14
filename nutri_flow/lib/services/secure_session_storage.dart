@@ -1,0 +1,73 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// The few calls the session store needs from a secure key-value store.
+/// The app uses the platform keychain / keystore; tests use a map.
+abstract interface class SecureStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class PlatformSecureStore implements SecureStore {
+  PlatformSecureStore()
+    : _s = const FlutterSecureStorage(
+        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        iOptions: IOSOptions(
+          accessibility: KeychainAccessibility.first_unlock_this_device,
+        ),
+        // The file-based keychain: the data-protection keychain needs a
+        // signed keychain-access-groups entitlement.
+        mOptions: MacOsOptions(useDataProtectionKeyChain: false),
+      );
+
+  final FlutterSecureStorage _s;
+
+  @override
+  Future<String?> read(String key) => _s.read(key: key);
+  @override
+  Future<void> write(String key, String value) =>
+      _s.write(key: key, value: value);
+  @override
+  Future<void> delete(String key) => _s.delete(key: key);
+}
+
+/// Where Supabase keeps the signed-in session (access + refresh token):
+/// the platform's secure storage, never shared preferences or a file.
+/// Nothing here logs or exposes the value.
+class SecureSessionStorage extends LocalStorage {
+  SecureSessionStorage(this._store, {this.key = 'nutriflow.session'});
+
+  final SecureStore _store;
+  final String key;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> hasAccessToken() async => (await _read()) != null;
+
+  /// Supabase's name for "the persisted session string".
+  @override
+  Future<String?> accessToken() => _read();
+
+  @override
+  Future<void> persistSession(String persistSessionString) =>
+      _store.write(key, persistSessionString);
+
+  @override
+  Future<void> removePersistedSession() => _store.delete(key);
+
+  Future<String?> _read() async {
+    try {
+      return await _store.read(key);
+    } catch (e) {
+      // A keystore that cannot be read (e.g. restored onto a new device)
+      // means signing in again, not a crash. The value is not logged.
+      debugPrint('session storage unreadable: ${e.runtimeType}');
+      await _store.delete(key).catchError((_) {});
+      return null;
+    }
+  }
+}

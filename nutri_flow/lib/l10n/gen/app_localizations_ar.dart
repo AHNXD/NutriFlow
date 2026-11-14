@@ -31,4 +31,111 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paletteHint => 'للمقارنة فقط؛ تُحذف بعد اختيار هوية واحدة.';
+
+  @override
+  String get signInTitle => 'تسجيل الدخول';
+
+  @override
+  String get signInLead =>
+      'الحسابات يُنشئها مسؤول النظام، ولا يوجد تسجيل ذاتي.';
+
+  @override
+  String get emailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get passwordLabel => 'كلمة المرور';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
+
+  @override
+  String get signInAction => 'دخول';
+
+  @override
+  String get fieldRequired => 'هذا الحقل مطلوب.';
+
+  @override
+  String get emailInvalid => 'اكتب بريدًا إلكترونيًا صحيحًا.';
+
+  @override
+  String get authInvalidCredentials => 'البريد أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authRateLimited =>
+      'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.';
+
+  @override
+  String get authNetwork =>
+      'لا اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.';
+
+  @override
+  String get authSessionExpired => 'انتهت الجلسة. سجّل الدخول من جديد.';
+
+  @override
+  String get authAccountDisabled => 'هذا الحساب موقوف. تواصل مع مسؤول النظام.';
+
+  @override
+  String get authNoAccount =>
+      'هذا المستخدم ليس له حساب في التطبيق. تواصل مع مسؤول النظام.';
+
+  @override
+  String get authWeakPassword =>
+      'كلمة المرور ضعيفة. اختر كلمة أطول وأكثر تنوعًا.';
+
+  @override
+  String get authServiceNotConfigured => 'هذه النسخة غير متصلة بخدمة الحسابات.';
+
+  @override
+  String get authUnknown => 'تعذّر الإكمال. أعد المحاولة بعد قليل.';
+
+  @override
+  String get changePasswordTitle => 'اختر كلمة مرور جديدة';
+
+  @override
+  String get changePasswordLead =>
+      'دخلت بكلمة مرور مؤقتة من المسؤول. اختر كلمة مرور خاصة بك قبل المتابعة.';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get passwordRules => 'عشرة أحرف على الأقل، وليست أرقامًا فقط.';
+
+  @override
+  String get passwordTooShort => 'عشرة أحرف على الأقل.';
+
+  @override
+  String get passwordTooLong => 'أطول من المسموح.';
+
+  @override
+  String get passwordTooSimple => 'سهلة التخمين. نوّع الأحرف أكثر.';
+
+  @override
+  String get passwordMismatch => 'كلمتا المرور غير متطابقتين.';
+
+  @override
+  String get changePasswordAction => 'حفظ ومتابعة';
+
+  @override
+  String get signOutAction => 'تسجيل الخروج';
+
+  @override
+  String get sessionErrorTitle => 'تعذّر تحميل حسابك';
+
+  @override
+  String get accountSection => 'الحساب';
+
+  @override
+  String get adminAreaTitle => 'لوحة المسؤول';
+
+  @override
+  String fieldRequiredNamed(String field) {
+    return 'اكتب $field.';
+  }
 }

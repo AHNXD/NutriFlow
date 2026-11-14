@@ -7,7 +7,9 @@ import '../l10n/gen/app_localizations.dart';
 import '../providers/dietitian_profile_providers.dart';
 import 'appearance.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/admin/admin_shell.dart';
 import 'screens/onboarding/setup_screen.dart';
+import 'session/session_gate.dart';
 import 'shell/ink_shell.dart';
 import 'theme/ink_theme.dart';
 import 'theme/ink_tokens.dart';
@@ -59,10 +61,22 @@ class NutriFlowInkApp extends ConsumerWidget {
       home:
           home ??
           (Env.isSupabaseConfigured
-              ? const _FirstRunGate()
+              ? const InkEntrance()
               : const SetupScreen()),
     );
   }
+}
+
+/// The signed-in app behind the session gate: dietitians get the app,
+/// admins the admin area, everyone else the sign-in screens.
+class InkEntrance extends StatelessWidget {
+  const InkEntrance({super.key});
+
+  @override
+  Widget build(BuildContext context) => SessionGate(
+    dietitian: (_) => const _FirstRunGate(),
+    admin: (_) => const AdminShell(),
+  );
 }
 
 /// Shows onboarding once per session when the clinic has no name yet (the

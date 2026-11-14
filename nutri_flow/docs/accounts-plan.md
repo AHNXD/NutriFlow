@@ -49,7 +49,7 @@ else.
     subscription,
   - exempt: the caller's own `accounts` row, `subscriptions`,
     `packages`, `dietitian_profile`, and the RPCs `my_status`,
-    `password_changed`, `admin_contact`.
+    `admin_contact`.
   RLS repeats the same checks (defence in depth).
 
 ## 3. New tables and fields (migrations in `supabase/migrations/`)
@@ -70,9 +70,9 @@ the caller's Supabase token (GoTrue `/auth/v1/user`) and their
 
 | Endpoint | Who | Step |
 |---|---|---|
-| Supabase Auth `/auth/v1/token`, `/logout`, `/user` (password change) | all | 1–2 |
+| Supabase Auth `/auth/v1/token`, `/logout`, `/user` | all | 1–2 |
 | `GET /rest/v1/accounts?id=eq.<me>` | self | 1 |
-| `POST /rest/v1/rpc/password_changed` | self | 2 |
+| `POST /account/password` (FastAPI: sets the password and clears the forced change together; rate limited) | self | 1–2 |
 | `POST /admin/dietitians` → `{account, temporary_password}` (shown once) | admin | 4 |
 | `POST /admin/dietitians/{id}/disable` · `/enable` · `/reset-password` | admin | 4 |
 | `POST /rest/v1/rpc/admin_dietitians` (search, status, days left) | admin | 4 |

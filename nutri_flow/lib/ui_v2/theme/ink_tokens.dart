@@ -3,7 +3,6 @@ import 'dart:ui' show FontFeature, lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-
 /// Tier 2 of "Fresh Ink": semantic slots, named by role. Widgets read only
 /// these, through `context.ink`, `context.type`, `context.space` and
 /// `context.motion`.
@@ -432,6 +431,10 @@ class InkSpace extends ThemeExtension<InkSpace> {
 
   /// Widest a reading column grows on tablets.
   static const maxContent = 720.0;
+
+  /// Single-column forms that stand alone (sign-in), so the fields do not
+  /// stretch across a tablet.
+  static const maxForm = 480.0;
   static const maxWide = 1180.0;
 
   static InkSpace of(BuildContext context) {

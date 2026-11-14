@@ -32,6 +32,7 @@ import 'package:nutri_flow/providers/patient_providers.dart';
 import 'package:nutri_flow/providers/plan_providers.dart';
 import 'package:nutri_flow/providers/recipe_providers.dart';
 import 'package:nutri_flow/providers/tips_providers.dart';
+import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/dietitian_profile_service.dart';
 import 'package:nutri_flow/services/drink_supplement_service.dart';
 import 'package:nutri_flow/services/exchange_food_service.dart';
@@ -42,6 +43,10 @@ import 'package:nutri_flow/services/plan_service.dart';
 import 'package:nutri_flow/services/recipe_service.dart';
 import 'package:nutri_flow/services/tips_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'fake_auth.dart';
+
+export 'fake_auth.dart';
 
 /// A client that is never called — every fake overrides the methods that
 /// would use it.
@@ -1000,7 +1005,10 @@ class FakeRasterizer implements PdfPageRasterizer {
 /// Provider overrides that point every service at its fake.
 List<Override> fakeOverrides([
   FakeBehaviour behaviour = const FakeBehaviour(),
+  AuthService? auth,
 ]) => [
+  // Signed in as a dietitian unless a test passes another.
+  authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
   planServiceProvider.overrideWithValue(FakePlanService(behaviour)),
   patientServiceProvider.overrideWithValue(FakePatientService(behaviour)),
   recipeServiceProvider.overrideWithValue(FakeRecipeService(behaviour)),

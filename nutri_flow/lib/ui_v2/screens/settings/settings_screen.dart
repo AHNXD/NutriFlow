@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../../providers/session_providers.dart';
 import '../../appearance.dart';
 import '../../theme/ink_palettes.dart';
 import '../../theme/ink_theme.dart';
@@ -95,6 +96,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
+                      InkSectionHeader(l10n.accountSection),
+                      const _AccountGroup(),
                       const InkSectionHeader('حول'),
                       InkGroup(
                         children: [
@@ -356,6 +359,35 @@ class _MiniScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Who is signed in, and signing out (which revokes the session on the
+/// server and forgets it on this device).
+class _AccountGroup extends ConsumerWidget {
+  const _AccountGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final account = ref.watch(currentAccountProvider);
+    final c = context.ink;
+    return InkGroup(
+      children: [
+        if (account != null)
+          InkRow(
+            leading: const InkIcon(InkIcons.patients),
+            title: account.fullName,
+            subtitle: account.email,
+          ),
+        InkRow(
+          leading: InkIcon(InkIcons.signOut, color: c.dangerText),
+          title: l10n.signOutAction,
+          titleStyle: context.type.bodyStrong.copyWith(color: c.dangerText),
+          onTap: () => ref.read(sessionProvider.notifier).signOut(),
+        ),
+      ],
     );
   }
 }

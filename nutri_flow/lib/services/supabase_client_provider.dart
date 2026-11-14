@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/env.dart';
+import 'secure_session_storage.dart';
 
 /// Call once from `main()` before `runApp`. No-ops (throws) if the app was
 /// built without `--dart-define=SUPABASE_URL=...` — callers should check
@@ -13,6 +14,14 @@ Future<void> initSupabase() async {
     // supabase_flutter's parameter is `publishableKey` in newer versions —
     // same value, new name (see Env.supabaseAnonKey doc comment).
     publishableKey: Env.supabaseAnonKey,
+    // The session (access + refresh token) lives in the platform's secure
+    // storage; the access token is refreshed before it expires.
+    authOptions: FlutterAuthClientOptions(
+      localStorage: SecureSessionStorage(PlatformSecureStore()),
+      autoRefreshToken: true,
+    ),
+    // No client logging: it would print auth events.
+    debug: false,
   );
 }
 

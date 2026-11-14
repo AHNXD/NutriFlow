@@ -145,6 +145,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For comparison only; removed once one palette is chosen.'**
   String get paletteHint;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// No description provided for @signInLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts are created by the administrator. There is no sign-up.'**
+  String get signInLead;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailLabel;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @signInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInAction;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get fieldRequired;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get emailInvalid;
+
+  /// No description provided for @authInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The email or password is incorrect.'**
+  String get authInvalidCredentials;
+
+  /// No description provided for @authRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a few minutes, then try again.'**
+  String get authRateLimited;
+
+  /// No description provided for @authNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check the network and try again.'**
+  String get authNetwork;
+
+  /// No description provided for @authSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended. Sign in again.'**
+  String get authSessionExpired;
+
+  /// No description provided for @authAccountDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is disabled. Contact the administrator.'**
+  String get authAccountDisabled;
+
+  /// No description provided for @authNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This user has no account in the app. Contact the administrator.'**
+  String get authNoAccount;
+
+  /// No description provided for @authWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is too weak. Choose a longer, more varied one.'**
+  String get authWeakPassword;
+
+  /// No description provided for @authServiceNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is not connected to the accounts service.'**
+  String get authServiceNotConfigured;
+
+  /// No description provided for @authUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again in a moment.'**
+  String get authUnknown;
+
+  /// No description provided for @changePasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get changePasswordTitle;
+
+  /// No description provided for @changePasswordLead.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in with a temporary password from the administrator. Choose your own before you continue.'**
+  String get changePasswordLead;
+
+  /// No description provided for @newPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPasswordLabel;
+
+  /// No description provided for @confirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPasswordLabel;
+
+  /// No description provided for @passwordRules.
+  ///
+  /// In en, this message translates to:
+  /// **'At least ten characters, not digits only.'**
+  String get passwordRules;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least ten characters.'**
+  String get passwordTooShort;
+
+  /// No description provided for @passwordTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer than allowed.'**
+  String get passwordTooLong;
+
+  /// No description provided for @passwordTooSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy to guess. Mix more characters.'**
+  String get passwordTooSimple;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords do not match.'**
+  String get passwordMismatch;
+
+  /// No description provided for @changePasswordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get changePasswordAction;
+
+  /// No description provided for @signOutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutAction;
+
+  /// No description provided for @sessionErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your account'**
+  String get sessionErrorTitle;
+
+  /// No description provided for @accountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSection;
+
+  /// No description provided for @adminAreaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get adminAreaTitle;
+
+  /// No description provided for @fieldRequiredNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {field}.'**
+  String fieldRequiredNamed(String field);
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/gen/app_localizations.dart';
 import '../icons/ink_icons.dart';
 import '../theme/ink_tokens.dart';
 import '../util/format.dart';
@@ -28,6 +29,12 @@ class InkField extends StatelessWidget {
     this.inputFormatters,
     this.focusNode,
     this.textCapitalization = TextCapitalization.sentences,
+    this.obscureText = false,
+    this.autofillHints,
+    this.textDirection,
+    this.trailing,
+    this.onSubmitted,
+    this.errorText,
   });
 
   final String label;
@@ -46,6 +53,20 @@ class InkField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final FocusNode? focusNode;
   final TextCapitalization textCapitalization;
+
+  /// Passwords: hidden, no suggestions, no autocorrect.
+  final bool obscureText;
+  final Iterable<String>? autofillHints;
+
+  /// Emails and other Latin-only values read left to right.
+  final TextDirection? textDirection;
+
+  /// An icon button inside the field's end (e.g. show password).
+  final Widget? trailing;
+  final ValueChanged<String>? onSubmitted;
+
+  /// An error from outside the validator (e.g. the server).
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -84,11 +105,19 @@ class InkField extends StatelessWidget {
           textCapitalization: textCapitalization,
           inputFormatters: inputFormatters,
           onChanged: onChanged,
+          onFieldSubmitted: onSubmitted,
+          obscureText: obscureText,
+          enableSuggestions: !obscureText,
+          autocorrect: !obscureText,
+          autofillHints: autofillHints,
+          textDirection: textDirection,
           style: t.body,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: (v) {
             final value = v ?? '';
-            if (required && value.trim().isEmpty) return 'اكتب $label.';
+            if (required && value.trim().isEmpty) {
+              return AppLocalizations.of(context).fieldRequiredNamed(label);
+            }
             return validator?.call(value);
           },
           decoration: InputDecoration(
@@ -98,6 +127,8 @@ class InkField extends StatelessWidget {
             errorMaxLines: 3,
             suffixText: suffix,
             suffixStyle: t.caption.copyWith(color: c.inkMuted),
+            suffixIcon: trailing,
+            errorText: errorText,
           ),
         ),
       ],
@@ -765,7 +796,6 @@ class InkScale<T> extends StatelessWidget {
   }
 }
 
-
 /// Rewrites Arabic-Indic and Persian digits (and the Arabic decimal
 /// separator) to ASCII as they are typed, so a numeric field accepts any
 /// keyboard and always holds a parseable value.
@@ -773,7 +803,10 @@ class AsciiDigitsFormatter extends TextInputFormatter {
   const AsciiDigitsFormatter();
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue value) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue old,
+    TextEditingValue value,
+  ) {
     final text = asciiDigits(value.text);
     if (text == value.text) return value;
     final offset = asciiDigits(
