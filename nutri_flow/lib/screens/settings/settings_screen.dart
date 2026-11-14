@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../models/dietitian_profile.dart';
 import '../../providers/dietitian_profile_providers.dart';
+import '../../providers/session_providers.dart';
 import '../../theme/tokens.dart';
 import '../../ui/buttons.dart';
 import '../../ui/content_width.dart';
@@ -52,6 +53,37 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             data: (p) => _ProfileForm(initial: p),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SectionHeader(title: 'الحساب')),
+        const SliverToBoxAdapter(child: _AccountPanel()),
+      ],
+    );
+  }
+}
+
+/// Who is signed in, and signing out (revokes the session on the server
+/// and forgets it on this device; the gate then shows sign-in).
+class _AccountPanel extends ConsumerWidget {
+  const _AccountPanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final account = ref.watch(currentAccountProvider);
+    final theme = Theme.of(context);
+    return Panel(
+      children: [
+        if (account != null) ...[
+          Text(account.fullName, style: theme.textTheme.titleMedium),
+          Text(account.email, style: theme.textTheme.bodyMedium),
+          SizedBox(height: context.metrics.s3),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppButton.secondary(
+            label: 'تسجيل الخروج',
+            icon: Icons.logout,
+            onPressed: () => ref.read(sessionProvider.notifier).signOut(),
           ),
         ),
       ],

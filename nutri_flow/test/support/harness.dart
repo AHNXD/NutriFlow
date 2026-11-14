@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/theme/app_theme.dart';
 import 'package:nutri_flow/widgets/app_shell.dart';
 
@@ -17,8 +18,9 @@ Widget testApp(
   Brightness b, {
   Widget home = const AppShell(),
   FakeBehaviour fakes = const FakeBehaviour(),
+  AuthService? auth,
 }) => ProviderScope(
-  overrides: fakeOverrides(fakes),
+  overrides: fakeOverrides(fakes, auth),
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: buildAppTheme(b),

@@ -108,3 +108,15 @@ Until it runs, owner-less rows are unreachable (not deleted).
 Step 7 gives every existing day the five blocks the builder always showed,
 in the old slot order (breakfast, lunch, dinner, salad, snack), and links
 each dish and food to the block of its type; no dish is changed or dropped.
+
+## 6. Security review (step 8)
+
+An independent review found and the branch fixed: the PDF printing the
+first clinic profile instead of the owner's; plans pointing at another
+dietitian's library rows (now refused by RLS and dropped by the PDF);
+server-side fetches of arbitrary image URLs (fetch allowlist, https-only
+image links in the database); sessions surviving a password change, reset
+or disable (revoked); `schema.sql` re-runs reopening tables (skipped once
+accounts exist); anon probes of account facts; forgeable moderation fields;
+internal error text; storage listing; SECURITY DEFINER search paths.
+Migrations `…160000_security_review`, `…170000_image_url_rule`.
