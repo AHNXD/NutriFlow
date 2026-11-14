@@ -227,4 +227,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currencyInvalid => 'Three capital letters, e.g. USD.';
+
+  @override
+  String get authPasswordUnchanged =>
+      'Choose a password different from the temporary one.';
 }

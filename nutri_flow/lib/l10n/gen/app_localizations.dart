@@ -457,6 +457,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Three capital letters, e.g. USD.'**
   String get currencyInvalid;
+
+  /// No description provided for @authPasswordUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password different from the temporary one.'**
+  String get authPasswordUnchanged;
 }
 
 class _AppLocalizationsDelegate

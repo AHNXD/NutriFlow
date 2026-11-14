@@ -229,4 +229,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get currencyInvalid => 'ثلاثة أحرف لاتينية كبيرة، مثل USD.';
+
+  @override
+  String get authPasswordUnchanged => 'اختر كلمة مرور مختلفة عن المؤقتة.';
 }

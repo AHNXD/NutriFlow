@@ -59,5 +59,6 @@
   "fieldTooLong": "أطول من المسموح.",
   "durationInvalid": "اكتب عدد أيام بين 1 و3660.",
   "priceInvalid": "اكتب سعرًا من 0 فأكثر.",
-  "currencyInvalid": "ثلاثة أحرف لاتينية كبيرة، مثل USD."
+  "currencyInvalid": "ثلاثة أحرف لاتينية كبيرة، مثل USD.",
+  "authPasswordUnchanged": "اختر كلمة مرور مختلفة عن المؤقتة."
 }

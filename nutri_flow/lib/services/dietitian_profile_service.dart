@@ -15,7 +15,10 @@ const _bucket = 'dietitian-logo';
 /// transparent pixel to black, which is what the logo used to turn into
 /// after upload. Recipe photos stay JPEG (see recipe_service.dart): they are
 /// photographs with no transparency, where JPEG is the right trade.
-const _logoPath = 'logo.png';
+///
+/// Stored under the account's own folder (`<user id>/logo.png`): storage
+/// lets each account write only there.
+const _logoName = 'logo.png';
 
 /// The pre-PNG path. New uploads replace it, so it is deleted on the way
 /// past rather than left behind as an orphan in the bucket.
@@ -86,10 +89,13 @@ class DietitianProfileService {
       }
     }
 
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw StateError('not signed in');
+    final logoPath = '$uid/$_logoName';
     await _client.storage
         .from(_bucket)
         .uploadBinary(
-          _logoPath,
+          logoPath,
           toUpload,
           fileOptions: const FileOptions(
             contentType: 'image/png',
@@ -100,12 +106,12 @@ class DietitianProfileService {
     // Best effort: a profile saved before the PNG switch still has a
     // logo.jpg sitting in the bucket that nothing points at any more.
     try {
-      await _client.storage.from(_bucket).remove([_legacyLogoPath]);
+      await _client.storage.from(_bucket).remove(['$uid/$_legacyLogoPath']);
     } catch (e) {
       debugPrint('could not remove legacy logo.jpg: $e');
     }
 
-    final publicUrl = _client.storage.from(_bucket).getPublicUrl(_logoPath);
+    final publicUrl = _client.storage.from(_bucket).getPublicUrl(logoPath);
     return '$publicUrl?v=${const Uuid().v4()}';
   }
 }

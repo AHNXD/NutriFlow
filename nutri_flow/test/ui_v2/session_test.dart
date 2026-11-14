@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/providers/session_providers.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/secure_session_storage.dart';
@@ -99,7 +100,22 @@ void main() {
     expect(passwordProblem('a-long-new-pass-9'), isNull);
   });
 
+  test('tokens go only to an https service (or this machine)', () {
+    expect(Env.isServiceUrlSecure('https://pdf.example.com'), isTrue);
+    expect(Env.isServiceUrlSecure('http://localhost:8000'), isTrue);
+    expect(Env.isServiceUrlSecure('http://10.0.2.2:8000'), isTrue);
+    expect(Env.isServiceUrlSecure('http://pdf.example.com'), isFalse);
+    expect(Env.isServiceUrlSecure(''), isFalse);
+  });
+
   test('server answers map to failure codes', () {
+    expect(
+      failureForPasswordResponse(
+        422,
+        '{"detail":{"code":"password_unchanged"}}',
+      ),
+      AuthFailureCode.passwordUnchanged,
+    );
     expect(
       failureForAuthException('400', 'invalid_credentials'),
       AuthFailureCode.invalidCredentials,

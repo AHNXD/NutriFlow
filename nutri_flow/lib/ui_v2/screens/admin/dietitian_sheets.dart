@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -202,6 +204,22 @@ class _TemporaryPassword extends StatefulWidget {
 class _TemporaryPasswordState extends State<_TemporaryPassword> {
   bool _copied = false;
 
+  /// The copy does not linger: cleared after a minute if still there,
+  /// whether or not this sheet is still open.
+  static const _clipboardLife = Duration(minutes: 1);
+  static Timer? _clear;
+
+  void _scheduleClear() {
+    _clear?.cancel();
+    final pw = widget.password;
+    _clear = Timer(_clipboardLife, () async {
+      final now = await Clipboard.getData(Clipboard.kTextPlain);
+      if (now?.text == pw) {
+        await Clipboard.setData(const ClipboardData(text: ''));
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.type;
@@ -245,6 +263,7 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
               icon: _copied ? InkIcons.check : InkIcons.copy,
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: widget.password));
+                _scheduleClear();
                 if (mounted) setState(() => _copied = true);
               },
             ),

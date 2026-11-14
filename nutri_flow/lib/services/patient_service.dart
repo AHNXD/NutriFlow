@@ -37,7 +37,8 @@ class PatientService {
   }
 
   /// Their plans stay (unlinked); their measurements go with them.
-  Future<void> delete(String id) => _client.from('patients').delete().eq('id', id);
+  Future<void> delete(String id) =>
+      _client.from('patients').delete().eq('id', id);
 
   Future<List<PatientMeasurement>> fetchMeasurements(String patientId) async {
     final rows = await _client
@@ -46,7 +47,10 @@ class PatientService {
         .eq('patient_id', patientId)
         .order('measured_on');
     return (rows as List)
-        .map((r) => PatientMeasurement.fromMap(Map<String, dynamic>.from(r as Map)))
+        .map(
+          (r) =>
+              PatientMeasurement.fromMap(Map<String, dynamic>.from(r as Map)),
+        )
         .toList();
   }
 

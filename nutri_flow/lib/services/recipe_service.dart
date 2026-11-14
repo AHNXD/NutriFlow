@@ -82,7 +82,11 @@ class RecipeService {
       }
     }
 
-    final path = '$recipeId.jpg';
+    // Under the account's own folder: storage lets each account write only
+    // there.
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw StateError('not signed in');
+    final path = '$uid/$recipeId.jpg';
     await _client.storage
         .from(_bucket)
         .uploadBinary(

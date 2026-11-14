@@ -135,5 +135,6 @@
   "fieldTooLong": "Too long.",
   "durationInvalid": "Enter a number of days between 1 and 3660.",
   "priceInvalid": "Enter a price of 0 or more.",
-  "currencyInvalid": "Three capital letters, e.g. USD."
+  "currencyInvalid": "Three capital letters, e.g. USD.",
+  "authPasswordUnchanged": "Choose a password different from the temporary one."
 }

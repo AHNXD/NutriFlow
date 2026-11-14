@@ -20,6 +20,7 @@ enum AuthFailureCode {
   accountDisabled,
   noAccount,
   weakPassword,
+  passwordUnchanged,
   serviceNotConfigured,
   unknown,
 }
@@ -249,6 +250,7 @@ AuthFailureCode? failureForPasswordResponse(int status, String body) {
     (401, _) => AuthFailureCode.sessionExpired,
     (403, 'account_disabled') => AuthFailureCode.accountDisabled,
     (403, 'no_account') => AuthFailureCode.noAccount,
+    (422, 'password_unchanged') => AuthFailureCode.passwordUnchanged,
     (422, _) => AuthFailureCode.weakPassword,
     (429, _) => AuthFailureCode.rateLimited,
     _ => AuthFailureCode.unknown,

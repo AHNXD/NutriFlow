@@ -15,5 +15,15 @@ class Env {
   static bool get isSupabaseConfigured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
-  static bool get isPdfServiceConfigured => pdfServiceUrl.isNotEmpty;
+  /// Configured, and safe to send a sign-in token to: https, or plain http
+  /// only to this machine (local development).
+  static bool get isPdfServiceConfigured => isServiceUrlSecure(pdfServiceUrl);
+
+  static bool isServiceUrlSecure(String url) {
+    final u = Uri.tryParse(url);
+    if (u == null || url.isEmpty) return false;
+    if (u.scheme == 'https') return true;
+    return u.scheme == 'http' &&
+        const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(u.host);
+  }
 }

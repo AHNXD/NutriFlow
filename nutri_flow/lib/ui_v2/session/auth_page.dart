@@ -153,6 +153,7 @@ String authFailureText(AppLocalizations l10n, AuthFailureCode code) =>
       AuthFailureCode.accountDisabled => l10n.authAccountDisabled,
       AuthFailureCode.noAccount => l10n.authNoAccount,
       AuthFailureCode.weakPassword => l10n.authWeakPassword,
+      AuthFailureCode.passwordUnchanged => l10n.authPasswordUnchanged,
       AuthFailureCode.serviceNotConfigured => l10n.authServiceNotConfigured,
       AuthFailureCode.unknown => l10n.authUnknown,
     };

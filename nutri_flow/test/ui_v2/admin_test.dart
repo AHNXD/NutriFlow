@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/models/subscription.dart';
@@ -105,12 +106,34 @@ void main() {
       await settleInk(tester);
       expect(admin.calls, contains('create:hala@clinic.io'));
       expect(find.text('Tmp7kQx9vWm2Pz'), findsOneWidget);
+      String? clipboard;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboard = (call.arguments as Map)['text'] as String?;
+          }
+          if (call.method == 'Clipboard.getData') return {'text': clipboard};
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
       await tester.tap(find.text('نسخ'));
       await settleInk(tester);
       expect(find.text('نُسخت'), findsOneWidget);
+      expect(clipboard, 'Tmp7kQx9vWm2Pz');
       await tester.tap(find.text('تم، سلّمتها'));
       await settleInk(tester);
       expect(find.text('Tmp7kQx9vWm2Pz'), findsNothing);
+      // The copy is cleared after a minute, even with the sheet closed.
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+      expect(clipboard, '');
     });
 
     testWidgets('a taken email is said in the form', (tester) async {
