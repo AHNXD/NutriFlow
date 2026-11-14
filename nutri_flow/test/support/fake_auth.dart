@@ -7,7 +7,8 @@ import 'package:nutri_flow/services/auth_service.dart';
 const sampleDietitian = Account(
   id: 'u-diet',
   email: 'lina@clinic.io',
-  fullName: 'د. لينا مراد',
+  // Not the clinic profile's name (tests look that up by text).
+  fullName: 'لينا مراد (حساب)',
   role: AccountRole.dietitian,
 );
 
