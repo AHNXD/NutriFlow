@@ -257,6 +257,8 @@ ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_NAME=... python -m app.cli create-admin
 python -m app.cli assign-existing-data --dietitian-id <uuid>
 ```
 
+Admin-only: `POST /admin/dietitians` (returns the temporary password once),
+`/admin/dietitians/{id}/disable` · `/enable` · `/reset-password`.
 `POST /account/password` sets a new password and clears the forced change
 (rate limited). `POST /generate-plan-pdf` requires the caller's token
 (`PDF_REQUIRE_AUTH=true` by default). See `../nutri_flow/docs/accounts-plan.md`.

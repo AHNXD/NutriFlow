@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .routers.account import router as account_router
+from .routers.admin import router as admin_router
 from .routers.plan_pdf import router as plan_pdf_router
 
 app = FastAPI(title="NutriFlow PDF Service", version="0.1.0")
@@ -36,6 +37,7 @@ async def security_headers(request, call_next):
 
 app.include_router(plan_pdf_router)
 app.include_router(account_router)
+app.include_router(admin_router)
 
 
 @app.get("/")

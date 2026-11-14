@@ -1,0 +1,163 @@
+"""Admin account routes: admin only, dietitian targets only, temporary
+passwords returned once and never logged."""
+
+import logging
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import gotrue
+from app import supabase_rest as db
+from app.main import app
+from app.routers import admin as admin_router
+
+ADMIN = {"id": "00000000-0000-0000-0000-0000000000aa", "email": "a@x.io", "full_name": "م", "role": "admin",
+         "disabled": False, "must_change_password": False}
+FRESH_ADMIN = {**ADMIN, "id": "00000000-0000-0000-0000-0000000000ab", "must_change_password": True}
+DIET = {"id": "00000000-0000-0000-0000-0000000000d1", "email": "d@x.io", "full_name": "د", "role": "dietitian",
+        "disabled": False, "must_change_password": False, "phone": None, "created_at": "2026-11-14T00:00:00Z"}
+TOKENS = {"tok-admin": ADMIN, "tok-fresh-admin": FRESH_ADMIN, "tok-diet": DIET}
+
+
+@pytest.fixture
+def world(monkeypatch):
+    rows = {r["id"]: dict(r) for r in (ADMIN, FRESH_ADMIN, DIET)}
+    log = {"gotrue": [], "insert": [], "update": [], "deleted": []}
+
+    async def get_user(token):
+        if token not in TOKENS:
+            raise gotrue.AuthError(401)
+        return {"id": TOKENS[token]["id"]}
+
+    async def select_one(path, params):
+        if "id" in params:
+            return rows.get(params["id"].removeprefix("eq."))
+        email = params["email"].removeprefix("eq.")
+        return next((r for r in rows.values() if r["email"] == email), None)
+
+    async def create_user(email, password):
+        log["gotrue"].append(("create", email))
+        return {"id": "00000000-0000-0000-0000-0000000000d2"}
+
+    async def update_user(uid, **fields):
+        log["gotrue"].append(("update", uid, sorted(fields), fields.get("ban_duration")))
+        return {"id": uid}
+
+    async def delete_user(uid):
+        log["deleted"].append(uid)
+
+    async def insert(path, row):
+        log["insert"].append((path, row))
+        rows[row["id"]] = {**row, "disabled": False, "created_at": "now"}
+        return rows[row["id"]]
+
+    async def update(path, params, values):
+        uid = params["id"].removeprefix("eq.")
+        log["update"].append((uid, values))
+        rows[uid].update(values)
+        return [rows[uid]]
+
+    monkeypatch.setattr(gotrue, "get_user", get_user)
+    monkeypatch.setattr(gotrue, "admin_create_user", create_user)
+    monkeypatch.setattr(gotrue, "admin_update_user", update_user)
+    monkeypatch.setattr(gotrue, "admin_delete_user", delete_user)
+    monkeypatch.setattr(db, "select_one", select_one)
+    monkeypatch.setattr(db, "insert", insert)
+    monkeypatch.setattr(db, "update", update)
+    admin_router.admin_limiter.reset()
+    return log
+
+
+client = TestClient(app)
+
+
+def auth(tok):
+    return {"Authorization": f"Bearer {tok}"}
+
+
+ROUTES = [
+    ("/admin/dietitians", {"email": "n@x.io", "full_name": "ن"}),
+    (f"/admin/dietitians/{DIET['id']}/disable", None),
+    (f"/admin/dietitians/{DIET['id']}/enable", None),
+    (f"/admin/dietitians/{DIET['id']}/reset-password", None),
+]
+
+
+@pytest.mark.parametrize("path,body", ROUTES)
+def test_only_an_admin_gets_through(world, path, body):
+    assert client.post(path, json=body).status_code == 401
+    r = client.post(path, json=body, headers=auth("tok-diet"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (403, "admin_only")
+    r = client.post(path, json=body, headers=auth("tok-fresh-admin"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (403, "password_change_required")
+    assert world["gotrue"] == [] and world["insert"] == [] and world["update"] == []
+
+
+def test_create_dietitian(world, caplog):
+    caplog.set_level(logging.DEBUG)
+    r = client.post(
+        "/admin/dietitians",
+        json={"email": "  New@Clinic.IO ", "full_name": " سارة ", "phone": ""},
+        headers=auth("tok-admin"),
+    )
+    assert r.status_code == 201
+    body = r.json()
+    pw = body["temporary_password"]
+    assert len(pw) == 14 and any(c.isdigit() for c in pw) and not set(pw) & set("0O1lI")
+    assert body["account"]["email"] == "new@clinic.io" and body["account"]["full_name"] == "سارة"
+    assert body["account"]["must_change_password"] is True
+    assert pw not in str(body["account"]) and "temporary_password" not in body["account"]
+    (_, row), = world["insert"]
+    assert row["role"] == "dietitian" and row["created_by"] == ADMIN["id"] and row["phone"] is None
+    assert r.headers["cache-control"] == "no-store"
+    assert pw not in caplog.text
+
+
+def test_create_refuses_bad_or_taken_input(world):
+    for body in ({"email": "nope", "full_name": "x"}, {"email": "a@b.io", "full_name": "  "}, {"email": "a@b.io"}):
+        assert client.post("/admin/dietitians", json=body, headers=auth("tok-admin")).status_code == 422
+    r = client.post("/admin/dietitians", json={"email": "D@x.io", "full_name": "x"}, headers=auth("tok-admin"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (409, "email_taken")
+    assert world["gotrue"] == []
+
+
+def test_a_failed_account_row_removes_the_sign_in_user(world, monkeypatch):
+    async def broken(path, row):
+        raise db.SupabaseRestError(500, "x")
+
+    monkeypatch.setattr(db, "insert", broken)
+    r = client.post("/admin/dietitians", json={"email": "z@x.io", "full_name": "ز"}, headers=auth("tok-admin"))
+    assert r.status_code == 502
+    assert world["deleted"] == ["00000000-0000-0000-0000-0000000000d2"]
+
+
+def test_disable_then_enable(world):
+    r = client.post(f"/admin/dietitians/{DIET['id']}/disable", headers=auth("tok-admin"))
+    assert r.status_code == 200
+    assert world["update"] == [(DIET["id"], {"disabled": True})]
+    assert world["gotrue"] == [("update", DIET["id"], ["ban_duration"], "876000h")]
+    client.post(f"/admin/dietitians/{DIET['id']}/enable", headers=auth("tok-admin"))
+    assert world["update"][-1] == (DIET["id"], {"disabled": False})
+    assert world["gotrue"][-1][3] == "none"
+
+
+def test_reset_password_forces_a_change(world, caplog):
+    caplog.set_level(logging.DEBUG)
+    r = client.post(f"/admin/dietitians/{DIET['id']}/reset-password", headers=auth("tok-admin"))
+    pw = r.json()["temporary_password"]
+    assert r.status_code == 200 and len(pw) == 14
+    assert world["gotrue"] == [("update", DIET["id"], ["password"], None)]
+    assert world["update"] == [(DIET["id"], {"must_change_password": True})]
+    assert pw not in caplog.text
+
+
+@pytest.mark.parametrize("target", [ADMIN["id"], "not-a-uuid", "00000000-0000-0000-0000-000000000999"])
+def test_only_dietitian_accounts_are_targets(world, target):
+    for action in ("disable", "enable", "reset-password"):
+        r = client.post(f"/admin/dietitians/{target}/{action}", headers=auth("tok-admin"))
+        assert r.status_code == 404
+    assert world["gotrue"] == [] and world["update"] == []
+
+
+def test_temporary_passwords_differ():
+    assert len({admin_router.temporary_password() for _ in range(50)}) == 50

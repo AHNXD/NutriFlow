@@ -64,3 +64,10 @@ async def admin_update_user(uid: str, **fields) -> dict:
     if r.status_code >= 400:
         raise AuthError(502, "auth service error")
     return r.json()
+
+
+async def admin_delete_user(uid: str) -> None:
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        r = await client.delete(f"{_base()}/admin/users/{uid}", headers=_admin_headers())
+    if r.status_code >= 400 and r.status_code != 404:
+        raise AuthError(502, "auth service error")
