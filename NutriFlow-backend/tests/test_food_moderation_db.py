@@ -21,7 +21,8 @@ def url():
 def shared_food(url, name="خبز"):
     with db.admin(url) as conn:
         return conn.execute(
-            "insert into exchange_foods (name, owner_id) values (%s, %s) returning id", (name, ADMIN)
+            "insert into exchange_foods (name, owner_id, visibility) values (%s, %s, 'public') returning id",
+            (name, ADMIN),
         ).fetchone()[0]
 
 
@@ -47,7 +48,9 @@ def test_admin_hides_a_shared_food(url):
 
 def test_an_owner_cannot_unhide_their_own_food(url):
     with db.as_user(url, A, commit=True) as c:
-        fid = c.execute("insert into exchange_foods (name) values ('صنفي') returning id").fetchone()[0]
+        fid = c.execute(
+            "insert into exchange_foods (name, visibility) values ('صنفي', 'public') returning id"
+        ).fetchone()[0]
     with db.as_user(url, ADMIN, commit=True) as c:
         c.execute("update exchange_foods set hidden = true where id = %s", (fid,))
     with db.as_user(url, A) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):

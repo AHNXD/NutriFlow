@@ -105,7 +105,8 @@ def test_cannot_create_rows_for_someone_else(url, a_rows):
 def test_admin_owned_foods_are_the_shared_bank(url):
     with db.admin(url) as conn:
         fid = conn.execute(
-            "insert into exchange_foods (name, owner_id) values ('صنف عام', %s) returning id", (ADMIN,)
+            "insert into exchange_foods (name, owner_id, visibility) values ('صنف عام', %s, 'public') returning id",
+            (ADMIN,),
         ).fetchone()[0]
     for who in (A, B):
         with db.as_user(url, who) as c:
