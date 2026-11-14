@@ -98,18 +98,29 @@ def fresh_db(before_migrations: str = "", accounts: tuple = ()) -> str:
     return url
 
 
-def make_account(conn, uid: str, role: str = "dietitian", *, must_change: bool = False, disabled: bool = False):
+def make_account(
+    conn,
+    uid: str,
+    role: str = "dietitian",
+    *,
+    must_change: bool = False,
+    disabled: bool = False,
+    subscribed: bool = True,
+    full_name: str | None = None,
+    email: str | None = None,
+):
     """Creates an auth user and its accounts row (as the service would)."""
-    conn.execute("insert into auth.users (id, email) values (%s, %s)", (uid, f"{uid[:8]}@test.local"))
+    email = email or f"{uid[:8]}@test.local"
+    conn.execute("insert into auth.users (id, email) values (%s, %s)", (uid, email))
     conn.execute(
         "insert into accounts (id, email, full_name, role, must_change_password, disabled)"
         " values (%s, %s, %s, %s, %s, %s)",
-        (uid, f"{uid[:8]}@test.local", f"user {uid[:4]}", role, must_change, disabled),
+        (uid, email, full_name or f"user {uid[:4]}", role, must_change, disabled),
     )
     # Step 3 adds subscriptions; give dietitians an active one when the
     # table exists so ownership tests are about ownership.
     has_subs = conn.execute("select to_regclass('public.subscriptions') is not null").fetchone()[0]
-    if has_subs and role == "dietitian":
+    if has_subs and role == "dietitian" and subscribed:
         give_subscription(conn, uid)
 
 
@@ -125,14 +136,14 @@ def give_subscription(conn, uid: str, days: int = 30, starts_days_ago: int = 1):
 
 
 @contextlib.contextmanager
-def as_user(url: str, user: str | None):
+def as_user(url: str, user: str | None, *, commit: bool = False):
     """A transaction running as PostgREST would for this caller: role
     `authenticated` with the JWT sub set, or `anon` when user is None.
-    Rolled back at the end."""
+    Rolled back at the end unless `commit`."""
     import psycopg
 
     with psycopg.connect(url) as conn:
-        with conn.transaction(force_rollback=True):
+        with conn.transaction(force_rollback=not commit):
             role = "anon" if user is None else "authenticated"
             conn.execute(f"set local role {role}")
             conn.execute("select set_config('request.jwt.claim.sub', %s, true)", (user or "",))
