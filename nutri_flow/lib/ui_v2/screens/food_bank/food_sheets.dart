@@ -104,16 +104,58 @@ class MacroDots extends StatelessWidget {
   }
 }
 
+/// "Save to my bank" on a public food: a private copy, once. Shows its
+/// saved state (icon and words), so a second tap does nothing new.
+class SaveFoodButton extends StatelessWidget {
+  const SaveFoodButton({super.key, required this.saved, required this.onSave});
+
+  final bool saved;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    return InkIconButton(
+      icon: saved ? InkIcons.bookmarkCheck : InkIcons.bookmark,
+      tooltip: saved ? 'محفوظ في بنكي' : 'حفظ في بنكي',
+      color: saved ? c.brand : c.ink,
+      onPressed: saved ? null : onSave,
+    );
+  }
+}
+
+/// Saves a public food into the caller's bank, with feedback.
+Future<bool> saveFoodToMyBank(
+  BuildContext context,
+  WidgetRef ref,
+  String place,
+  ExchangeFood food,
+) => runInk(
+  context,
+  () => ref.read(publicFoodsProvider(place).notifier).save(food),
+  success: 'حُفظ «${food.name}» في بنكك.',
+  failure: 'تعذّر الحفظ.',
+);
+
 MacroGrams _scale(MacroGrams g, double f) =>
     MacroGrams(carb: g.carb * f, protein: g.protein * f, fat: g.fat * f);
 
 /// A food's detail: the portion slider recomputes every value live.
-Future<void> showFoodSheet(BuildContext context, ExchangeFood food) =>
-    showInkSheet<void>(context, builder: (_) => _FoodSheet(food: food));
+/// Other dietitians' public foods open read-only, with their owner and
+/// "Save to my bank" ([place] is the search they came from).
+Future<void> showFoodSheet(
+  BuildContext context,
+  ExchangeFood food, {
+  String place = 'bank',
+}) => showInkSheet<void>(
+  context,
+  builder: (_) => _FoodSheet(food: food, place: place),
+);
 
 class _FoodSheet extends ConsumerStatefulWidget {
-  const _FoodSheet({required this.food});
+  const _FoodSheet({required this.food, required this.place});
   final ExchangeFood food;
+  final String place;
   @override
   ConsumerState<_FoodSheet> createState() => _FoodSheetState();
 }
@@ -144,7 +186,16 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
-    final f = widget.food;
+    // The saved state follows the list it came from.
+    final f = widget.food.isMine
+        ? widget.food
+        : ref
+                  .watch(publicFoodsProvider(widget.place))
+                  .valueOrNull
+                  ?.items
+                  .where((x) => x.id == widget.food.id)
+                  .firstOrNull ??
+              widget.food;
     final base = f.macros();
     final g = _scale(base, _portions);
     final group = mainGroup(f);
@@ -152,24 +203,40 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
       if ((f.householdMeasure ?? '').isNotEmpty) f.householdMeasure!,
       if (f.grams != null) '${Fmt.num(f.grams!)} غ',
     ].join(' · ');
+    final owner = !f.isMine && f.ownerName != null
+        ? 'من ${f.ownerName}'
+        : f.visibility == FoodVisibility.public
+        ? 'عام: يظهر لكل الأخصائيين باسمك'
+        : 'خاص: في بنكك وحدك';
     return InkSheetScaffold(
       title: f.name,
-      subtitle: measure.isEmpty ? null : 'الحصة: $measure',
-      trailing: InkIconButton(
-        icon: InkIcons.trash,
-        tooltip: 'حذف ${f.name}',
-        color: c.dangerText,
-        onPressed: _delete,
-      ),
-      primary: InkButton(
-        label: 'تعديل الصنف',
-        icon: InkIcons.edit,
-        expand: true,
-        onPressed: () {
-          Navigator.of(context).pop();
-          showFoodFormSheet(context, existing: f);
-        },
-      ),
+      subtitle: [if (measure.isNotEmpty) 'الحصة: $measure', owner].join('\n'),
+      trailing: f.isMine
+          ? InkIconButton(
+              icon: InkIcons.trash,
+              tooltip: 'حذف ${f.name}',
+              color: c.dangerText,
+              onPressed: _delete,
+            )
+          : null,
+      primary: f.isMine
+          ? InkButton(
+              label: 'تعديل الصنف',
+              icon: InkIcons.edit,
+              expand: true,
+              onPressed: () {
+                Navigator.of(context).pop();
+                showFoodFormSheet(context, existing: f);
+              },
+            )
+          : InkButton(
+              label: f.isSaved ? 'محفوظ في بنكي' : 'حفظ في بنكي',
+              icon: f.isSaved ? InkIcons.bookmarkCheck : InkIcons.bookmark,
+              expand: true,
+              onPressed: f.isSaved
+                  ? null
+                  : () => saveFoodToMyBank(context, ref, widget.place, f),
+            ),
       children: [
         GroupArt(group: group, height: 120, radius: InkSpace.cardRadius),
         const SizedBox(height: InkSpace.s5),
@@ -302,6 +369,8 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
               .fold<double>(0, (s, a) => s + a.count) ??
           0,
   };
+  late FoodVisibility _visibility =
+      widget.existing?.visibility ?? FoodVisibility.private;
   bool _busy = false;
   bool _showCountError = false;
 
@@ -327,6 +396,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
         if (e.value > 0) ExchangeAllocation(group: e.key, count: e.value),
     ],
     notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+    visibility: _visibility,
   );
 
   Future<void> _save() async {
@@ -399,7 +469,8 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
                   ),
                   inputFormatters: const [AsciiDigitsFormatter()],
                   validator: (v) =>
-                      v.trim().isEmpty || double.tryParse(asciiDigits(v.trim())) != null
+                      v.trim().isEmpty ||
+                          double.tryParse(asciiDigits(v.trim())) != null
                       ? null
                       : 'رقم فقط.',
                 ),
@@ -467,6 +538,25 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
             controller: _notes,
             minLines: 2,
             maxLines: 4,
+          ),
+          const SizedBox(height: InkSpace.s6),
+          Text('من يراه؟', style: t.section),
+          const SizedBox(height: InkSpace.s3),
+          InkSegmented<FoodVisibility>(
+            semanticLabel: 'من يرى الصنف',
+            segments: const [
+              (FoodVisibility.private, 'خاص'),
+              (FoodVisibility.public, 'عام'),
+            ],
+            selected: _visibility,
+            onChanged: (v) => setState(() => _visibility = v),
+          ),
+          const SizedBox(height: InkSpace.s2),
+          Text(
+            _visibility == FoodVisibility.public
+                ? 'يظهر لكل الأخصائيين في بحث «عام» باسمك، ويستطيعون حفظ نسخة منه. لا يعدّله غيرك.'
+                : 'في بنكك وحدك. يمكنك مشاركته لاحقًا.',
+            style: t.caption.copyWith(color: c.inkMuted),
           ),
         ],
       ),

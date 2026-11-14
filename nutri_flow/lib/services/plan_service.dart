@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/plan.dart';
 import '../models/plan_day.dart';
+import '../models/meal_food_item.dart';
 import '../models/plan_meal.dart';
 import '../models/plan_supplement.dart';
 
@@ -140,6 +141,27 @@ class PlanService {
 
   Future<void> deleteMeal(String id) =>
       _client.from('plan_meals').delete().eq('id', id);
+
+  Future<List<MealFoodItem>> fetchFoodsForDay(String planDayId) async {
+    final rows = await _client
+        .from('meal_food_items')
+        .select()
+        .eq('plan_day_id', planDayId)
+        .order('sort_order', ascending: true);
+    return [for (final r in rows) MealFoodItem.fromMap(r)];
+  }
+
+  Future<MealFoodItem> createFoodItem(MealFoodItem item) async {
+    final row = await _client
+        .from('meal_food_items')
+        .insert(item.toInsertMap())
+        .select()
+        .single();
+    return MealFoodItem.fromMap(row);
+  }
+
+  Future<void> deleteFoodItem(String id) =>
+      _client.from('meal_food_items').delete().eq('id', id);
 
   Future<List<String>> fetchPlanDrinkIds(String planId) async {
     final rows = await _client

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,8 @@ import '../../../providers/exchange_food_providers.dart';
 import '../../../providers/food_list_providers.dart';
 import '../../../providers/recipe_providers.dart';
 import '../../../providers/tips_providers.dart';
+import '../../../services/exchange_food_service.dart';
+import '../../components/buttons.dart';
 import '../../components/controls.dart';
 import '../../components/ink_icon.dart';
 import '../../components/page.dart';
@@ -21,34 +25,72 @@ import '../library/library_screen.dart';
 import 'exchange_groups.dart';
 import 'food_sheets.dart';
 
-/// Pattern: List / Index (grid view). The exchange foods as a two-column
-/// grid, filtered by sticky group chips; the other libraries plans draw on
-/// sit in a strip above.
+/// The bank's two tabs: everyone's public foods, and the caller's own.
+enum FoodTab { public, mine }
+
+/// Pattern: List / Index (grid view). Two tabs — public foods (with their
+/// owner, and "Save to my bank") and my bank — under one search that
+/// matches a food's name or its dietitian's; sticky group chips filter
+/// both. The other libraries plans draw on sit in a strip above.
 class FoodBankScreen extends ConsumerStatefulWidget {
-  const FoodBankScreen({super.key});
+  const FoodBankScreen({super.key, this.initialTab = FoodTab.mine});
+
+  final FoodTab initialTab;
 
   @override
   ConsumerState<FoodBankScreen> createState() => _FoodBankScreenState();
 }
 
+const _place = 'bank';
+
 class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
   final _search = TextEditingController();
+  Timer? _debounce;
   ExchangeGroup? _group;
+  late FoodTab _tab = widget.initialTab;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.text = ref.read(foodQueryProvider(_place)).text;
+  }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
+  void _onSearch(String text) {
+    setState(() {}); // my bank filters as you type
+    _debounce?.cancel();
+    _debounce = Timer(const InkMotion().change, () {
+      final q = ref.read(foodQueryProvider(_place));
+      ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
+        text: text.trim(),
+        by: q.by,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final foods = ref.watch(exchangeFoodListProvider);
+    final query = ref.watch(foodQueryProvider(_place));
+    final mineAsync = ref.watch(exchangeFoodListProvider);
+    final publicAsync = _tab == FoodTab.public
+        ? ref.watch(publicFoodsProvider(_place))
+        : null;
+    final foods = switch (_tab) {
+      FoodTab.mine => mineAsync,
+      FoodTab.public => publicAsync!.whenData((p) => p.items),
+    };
     final all = foods.valueOrNull ?? const <ExchangeFood>[];
     final shown = [
       for (final f in all)
         if ((_group == null || f.allocations.any((a) => a.group == _group)) &&
-            Fold.matches(f.name, _search.text))
+            // Public results are already searched on the server.
+            (_tab == FoodTab.public || Fold.matches(f.name, _search.text)))
           f,
     ];
     final c = context.ink;
@@ -62,9 +104,17 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
 
     return InkRootPage(
       title: 'بنك الأطعمة',
-      eyebrow: foods.hasValue ? Fmt.items(all.length) : null,
+      eyebrow: foods.hasValue
+          ? Fmt.items(
+              _tab == FoodTab.public
+                  ? publicAsync!.requireValue.total
+                  : all.length,
+            )
+          : null,
       max: InkSpace.maxWide,
-      onRefresh: () => ref.read(exchangeFoodListProvider.notifier).refresh(),
+      onRefresh: () => _tab == FoodTab.public
+          ? ref.refresh(publicFoodsProvider(_place).future)
+          : ref.read(exchangeFoodListProvider.notifier).refresh(),
       slivers: [
         SliverToBoxAdapter(
           child: InkWidth(
@@ -78,10 +128,42 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
           sliver: SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsetsDirectional.only(top: InkSpace.s5),
-              child: InkSearchField(
-                controller: _search,
-                hint: 'ابحث في الأصناف',
-                onChanged: (_) => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  InkSegmented<FoodTab>(
+                    semanticLabel: 'أي الأطعمة',
+                    segments: const [
+                      (FoodTab.public, 'عام'),
+                      (FoodTab.mine, 'بنكي'),
+                    ],
+                    selected: _tab,
+                    onChanged: (t) => setState(() => _tab = t),
+                  ),
+                  const SizedBox(height: InkSpace.s3),
+                  InkSearchField(
+                    controller: _search,
+                    hint:
+                        _tab == FoodTab.public && query.by == FoodSearchBy.owner
+                        ? 'ابحث باسم الأخصائي'
+                        : 'ابحث باسم الصنف',
+                    onChanged: _onSearch,
+                  ),
+                  if (_tab == FoodTab.public) ...[
+                    const SizedBox(height: InkSpace.s2),
+                    InkSegmented<FoodSearchBy>(
+                      semanticLabel: 'البحث في',
+                      segments: const [
+                        (FoodSearchBy.food, 'اسم الصنف'),
+                        (FoodSearchBy.owner, 'اسم الأخصائي'),
+                      ],
+                      selected: query.by,
+                      onChanged: (by) =>
+                          ref.read(foodQueryProvider(_place).notifier).state =
+                              FoodQuery(text: query.text, by: by),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -134,7 +216,9 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
               child: InkErrorInline(
                 title: 'تعذّر تحميل الأصناف',
                 error: error,
-                onRetry: () => ref.invalidate(exchangeFoodListProvider),
+                onRetry: () => _tab == FoodTab.public
+                    ? ref.invalidate(publicFoodsProvider(_place))
+                    : ref.invalidate(exchangeFoodListProvider),
               ),
             ),
             _ when !foods.hasValue => SliverGrid.count(
@@ -149,9 +233,29 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                   ),
               ],
             ),
+            _
+                when all.isEmpty &&
+                    _tab == FoodTab.public &&
+                    query.text.isNotEmpty =>
+              SliverToBoxAdapter(
+                child: InkEmpty(
+                  line: 'لا نتائج لـ «${query.text}».',
+                  actionLabel: 'مسح البحث',
+                  actionIcon: InkIcons.close,
+                  onAction: () {
+                    _search.clear();
+                    ref.read(foodQueryProvider(_place).notifier).state =
+                        FoodQuery(by: query.by);
+                  },
+                ),
+              ),
+            _ when all.isEmpty && _tab == FoodTab.public =>
+              const SliverToBoxAdapter(
+                child: InkEmpty(line: 'لم يشارك أحد أصنافًا بعد.'),
+              ),
             _ when all.isEmpty => SliverToBoxAdapter(
               child: InkEmpty(
-                line: 'بنك الأطعمة فارغ.',
+                line: 'بنكك فارغ. أضف صنفًا، أو احفظ أصنافًا من «عام».',
                 actionLabel: 'أضف أول صنف',
                 onAction: () => openNewFood(context),
               ),
@@ -172,12 +276,36 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                 crossAxisCount: cols,
                 mainAxisSpacing: InkSpace.s3,
                 crossAxisSpacing: InkSpace.s3,
-                mainAxisExtent: 96 + 104 * scale.clamp(1.0, 2.2),
+                mainAxisExtent: 96 + 156 * scale.clamp(1.0, 2.2),
               ),
               itemCount: shown.length,
-              itemBuilder: (context, i) => _FoodCard(food: shown[i]),
+              itemBuilder: (context, i) => _FoodCard(
+                food: shown[i],
+                onSave: _tab == FoodTab.public
+                    ? () => saveFoodToMyBank(context, ref, _place, shown[i])
+                    : null,
+              ),
             ),
           },
+        ),
+        if (_tab == FoodTab.public &&
+            (publicAsync?.valueOrNull?.hasMore ?? false))
+          SliverInkWidth(
+            max: InkSpace.maxWide,
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
+                child: InkButton.secondary(
+                  label: 'عرض المزيد',
+                  busy: publicAsync!.requireValue.loadingMore,
+                  onPressed: () =>
+                      ref.read(publicFoodsProvider(_place).notifier).loadMore(),
+                ),
+              ),
+            ),
+          ),
+        const SliverToBoxAdapter(
+          child: SizedBox(height: InkSpace.navClearance),
         ),
       ],
     );
@@ -209,9 +337,12 @@ class _ChipsHeader extends SliverPersistentHeaderDelegate {
 }
 
 class _FoodCard extends StatelessWidget {
-  const _FoodCard({required this.food});
+  const _FoodCard({required this.food, this.onSave});
 
   final ExchangeFood food;
+
+  /// Public foods: "Save to my bank".
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -223,8 +354,12 @@ class _FoodCard extends StatelessWidget {
         (food.grams == null ? '' : '${Fmt.num(food.grams!)} غ');
     return Semantics(
       button: true,
-      label:
-          '${food.name}. ${g.kcal.round()} سعرة للحصة${measure.isEmpty ? '' : '، $measure'}',
+      label: [
+        '${food.name}. ${g.kcal.round()} سعرة للحصة${measure.isEmpty ? '' : '، $measure'}',
+        if (!food.isMine && food.ownerName != null) 'من ${food.ownerName}',
+        if (food.isMine && food.visibility == FoodVisibility.public) 'عام',
+        if (food.isSaved) 'محفوظ في بنكك',
+      ].join('. '),
       excludeSemantics: true,
       child: Material(
         color: c.surface,
@@ -268,8 +403,39 @@ class _FoodCard extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (!food.isMine && food.ownerName != null)
+                        Text(
+                          food.ownerName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        )
+                      else if (food.visibility == FoodVisibility.public)
+                        Row(
+                          children: [
+                            InkIcon(
+                              InkIcons.globe,
+                              size: InkSpace.iconSmall,
+                              color: c.inkMuted,
+                            ),
+                            const SizedBox(width: InkSpace.s1),
+                            Text(
+                              'عام',
+                              style: t.caption.copyWith(color: c.inkMuted),
+                            ),
+                          ],
+                        ),
                       const Spacer(),
-                      MacroDots(grams: g),
+                      Row(
+                        children: [
+                          Expanded(child: MacroDots(grams: g)),
+                          if (onSave != null)
+                            SaveFoodButton(
+                              saved: food.isSaved,
+                              onSave: onSave!,
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

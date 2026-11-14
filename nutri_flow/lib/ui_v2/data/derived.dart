@@ -119,5 +119,9 @@ class PlanTiming {
 
 /// How many of a day's five slots hold at least one meal.
 int filledSlots(PlanDay day) => MealType.planMealTypes
-    .where((t) => day.meals.any((m) => m.mealType == t))
+    .where(
+      (t) =>
+          day.meals.any((m) => m.mealType == t) ||
+          day.foods.any((f) => f.mealType == t),
+    )
     .length;

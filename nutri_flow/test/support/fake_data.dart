@@ -13,6 +13,7 @@ import 'package:nutri_flow/models/exchange_math.dart';
 import 'package:nutri_flow/models/food_list_item.dart';
 import 'package:nutri_flow/models/helper_drink.dart';
 import 'package:nutri_flow/models/ingredient.dart';
+import 'package:nutri_flow/models/meal_food_item.dart';
 import 'package:nutri_flow/models/meal_type.dart';
 import 'package:nutri_flow/models/patient.dart';
 import 'package:nutri_flow/models/patient_measurement.dart';
@@ -497,6 +498,25 @@ class FakePlanService extends PlanService {
       motivationalText: text,
     );
   }
+
+  final foodItems = <MealFoodItem>[];
+
+  @override
+  Future<List<MealFoodItem>> fetchFoodsForDay(String planDayId) async => [
+    for (final f in foodItems)
+      if (f.planDayId == planDayId) f,
+  ];
+
+  @override
+  Future<MealFoodItem> createFoodItem(MealFoodItem item) async {
+    final saved = item.copyWith(id: 'fi${foodItems.length + 1}');
+    foodItems.add(saved);
+    return saved;
+  }
+
+  @override
+  Future<void> deleteFoodItem(String id) async =>
+      foodItems.removeWhere((f) => f.id == id);
 
   @override
   Future<List<PlanMeal>> fetchMealsForDay(String planDayId) async =>

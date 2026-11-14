@@ -840,6 +840,9 @@ Future<void> copyDays(
     for (final m in source.meals) {
       await notifier.saveMeal(_cloneMeal(m, target.id));
     }
+    for (final f in source.foods) {
+      await notifier.addFood(f.copyWith(planDayId: target.id, id: ''));
+    }
     final msg = source.motivationalText;
     if (msg != null &&
         msg.trim().isNotEmpty &&
@@ -870,5 +873,8 @@ Future<void> copyDay(
 }) async {
   for (final m in from.meals) {
     await notifier.saveMeal(_cloneMeal(m, to.id));
+  }
+  for (final f in from.foods) {
+    await notifier.addFood(f.copyWith(planDayId: to.id, id: ''));
   }
 }

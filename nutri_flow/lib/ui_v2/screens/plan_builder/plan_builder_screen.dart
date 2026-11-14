@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/meal_food_item.dart';
 import '../../../models/meal_type.dart';
 import '../../../models/plan_day.dart';
 import '../../../models/plan_meal.dart';
@@ -23,6 +24,7 @@ import '../../icons/ink_icons.dart';
 import '../../routes.dart';
 import '../../theme/ink_tokens.dart';
 import '../../util/format.dart';
+import 'food_picker_sheet.dart';
 import 'meal_sheet.dart';
 import 'plan_sheets.dart';
 
@@ -154,7 +156,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 
   void _more(PlanDetailState state) {
-    final empty = state.days.every((d) => d.meals.isEmpty);
+    final empty = state.days.every((d) => d.isEmpty);
     showInkSheet<void>(
       context,
       builder: (sheet) => InkSheetScaffold(
@@ -246,7 +248,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     }
     final dayIndex = _day.clamp(0, state.days.length - 1);
     final day = state.days[dayIndex];
-    final planEmpty = state.days.every((d) => d.meals.isEmpty);
+    final planEmpty = state.days.every((d) => d.isEmpty);
     final recipes = ref.watch(recipeListProvider);
     final names = {
       for (final r in recipes.valueOrNull ?? const <Recipe>[]) r.id: r,
@@ -325,19 +327,19 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   const SizedBox(height: InkSpace.s3),
                   _DayMessage(planId: plan.id, day: day),
                   if (day.meals.isNotEmpty &&
-                      state.days.any((d) => d.meals.isEmpty))
+                      state.days.any((d) => d.isEmpty))
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: InkButton.ghost(
                         label:
-                            'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة (${state.days.where((d) => d.meals.isEmpty).length})',
+                            'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة (${state.days.where((d) => d.isEmpty).length})',
                         icon: InkIcons.copy,
                         compact: true,
                         onPressed: () => runInk(
                           context,
                           () async {
                             for (final d in state.days.where(
-                              (d) => d.meals.isEmpty,
+                              (d) => d.isEmpty,
                             )) {
                               await copyDay(_notifier, from: day, to: d);
                             }
@@ -361,7 +363,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         slot: MealType.breakfast,
                       ),
                     )
-                  else if (day.meals.isEmpty && dayIndex > 0)
+                  else if (day.isEmpty && dayIndex > 0)
                     _RepeatDay(
                       from: state.days[dayIndex - 1],
                       onCopy: () => runInk(
@@ -391,6 +393,20 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         slot: slot,
                         sortOrder: _slotMeals(day, slot).length,
                       ),
+                      foods: [
+                        for (final f in day.foods)
+                          if (f.mealType == slot) f,
+                      ],
+                      onAddFood: () => showFoodPicker(
+                        context,
+                        planId: plan.id,
+                        planDayId: day.id,
+                        slot: slot,
+                        sortOrder: day.foods
+                            .where((f) => f.mealType == slot)
+                            .length,
+                      ),
+                      onRemoveFood: (f) => _removeFood(f),
                       onOpen: (m) => showMealSheet(
                         context,
                         planId: plan.id,
@@ -432,6 +448,31 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         ),
       ],
     );
+  }
+
+  /// Removes a food from a meal; Undo puts the same snapshot back.
+  Future<void> _removeFood(MealFoodItem f) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _notifier.removeFood(f.planDayId, f.id);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('حُذف ${f.name}.'),
+            action: SnackBarAction(
+              label: 'تراجع',
+              onPressed: () => _notifier.addFood(f.copyWith(id: '')),
+            ),
+          ),
+        );
+    } catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('تعذّر الحذف. ${describeError(e)}')),
+        );
+    }
   }
 
   /// The menu equivalent of every drag, plus edit and delete.
@@ -960,8 +1001,14 @@ class _SlotBlock extends StatefulWidget {
     required this.onOpen,
     required this.onDrop,
     required this.onMenu,
+    this.foods = const [],
+    this.onAddFood,
+    this.onRemoveFood,
   });
 
+  final List<MealFoodItem> foods;
+  final VoidCallback? onAddFood;
+  final ValueChanged<MealFoodItem>? onRemoveFood;
   final MealType slot;
   final bool last;
   final List<PlanMeal> meals;
@@ -983,7 +1030,7 @@ class _SlotBlockState extends State<_SlotBlock> {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
-    final filled = widget.meals.isNotEmpty;
+    final filled = widget.meals.isNotEmpty || widget.foods.isNotEmpty;
     return DragTarget<PlanMeal>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (d) => widget.onDrop(d.data, null),
@@ -1054,6 +1101,15 @@ class _SlotBlockState extends State<_SlotBlock> {
                                 ),
                               ),
                             ),
+                            if (widget.onAddFood != null) ...[
+                              InkIconButton(
+                                icon: InkIcons.apple,
+                                tooltip:
+                                    'صنف من بنك الأطعمة إلى ${widget.slot.labelAr}',
+                                onPressed: widget.onAddFood!,
+                              ),
+                              const SizedBox(width: InkSpace.s1),
+                            ],
                             Semantics(
                               label: 'إضافة ${widget.slot.labelAr}',
                               excludeSemantics: true,
@@ -1103,6 +1159,14 @@ class _SlotBlockState extends State<_SlotBlock> {
                             onDropBefore: (dragged) =>
                                 widget.onDrop(dragged, m.id),
                           ),
+                      for (final f in widget.foods)
+                        FoodItemRow(
+                          key: ValueKey('food-${f.id}'),
+                          item: f,
+                          onRemove: widget.onRemoveFood == null
+                              ? null
+                              : () => widget.onRemoveFood!(f),
+                        ),
                       if (filled) const SizedBox(height: InkSpace.s2),
                     ],
                   ),
@@ -1448,6 +1512,47 @@ class _BuilderSkeleton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A food from a bank inside a meal: its snapshot name, portions and
+/// calories, and remove (with Undo).
+class FoodItemRow extends StatelessWidget {
+  const FoodItemRow({super.key, required this.item, this.onRemove});
+
+  final MealFoodItem item;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    final portions = Fmt.num(item.portions);
+    final measure = (item.householdMeasure ?? '').isEmpty
+        ? '$portions حصة'
+        : '$portions × ${item.householdMeasure}';
+    return InkRow(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        InkSpace.s4,
+        InkSpace.s1,
+        InkSpace.s1,
+        InkSpace.s1,
+      ),
+      leading: InkIcon(InkIcons.apple, size: InkSpace.iconSmall, color: c.inkMuted),
+      title: item.name,
+      titleStyle: t.body,
+      subtitle: [
+        measure,
+        if (item.kcal != null) '${item.kcal!.round()} سعرة',
+      ].join(' · '),
+      trailing: onRemove == null
+          ? null
+          : InkIconButton(
+              icon: InkIcons.close,
+              tooltip: 'إزالة ${item.name}',
+              onPressed: onRemove!,
+            ),
     );
   }
 }

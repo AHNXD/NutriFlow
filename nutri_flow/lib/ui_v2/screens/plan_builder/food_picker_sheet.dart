@@ -1,0 +1,277 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../models/exchange_food.dart';
+import '../../../models/exchange_math.dart';
+import '../../../models/meal_food_item.dart';
+import '../../../models/meal_type.dart';
+import '../../../providers/exchange_food_providers.dart';
+import '../../../providers/plan_providers.dart';
+import '../../../services/exchange_food_service.dart';
+import '../../components/buttons.dart';
+import '../../components/controls.dart';
+import '../../components/sheets.dart';
+import '../../components/states.dart';
+import '../../components/surfaces.dart';
+import '../../theme/ink_tokens.dart';
+import '../../util/format.dart';
+import '../food_bank/food_bank_screen.dart' show FoodTab;
+import '../food_bank/food_sheets.dart';
+
+const _place = 'picker';
+
+/// Adds a food from either bank to one meal of a day, without leaving the
+/// builder: the same Public / My bank tabs, search and "Save to my bank"
+/// as the food bank; then how many portions.
+Future<void> showFoodPicker(
+  BuildContext context, {
+  required String planId,
+  required String planDayId,
+  required MealType slot,
+  required int sortOrder,
+}) => showInkSheet<void>(
+  context,
+  fullHeight: true,
+  builder: (_) => _FoodPicker(
+    planId: planId,
+    planDayId: planDayId,
+    slot: slot,
+    sortOrder: sortOrder,
+  ),
+);
+
+class _FoodPicker extends ConsumerStatefulWidget {
+  const _FoodPicker({
+    required this.planId,
+    required this.planDayId,
+    required this.slot,
+    required this.sortOrder,
+  });
+
+  final String planId;
+  final String planDayId;
+  final MealType slot;
+  final int sortOrder;
+
+  @override
+  ConsumerState<_FoodPicker> createState() => _FoodPickerState();
+}
+
+class _FoodPickerState extends ConsumerState<_FoodPicker> {
+  final _search = TextEditingController();
+  Timer? _debounce;
+  FoodTab _tab = FoodTab.mine;
+  ExchangeFood? _chosen;
+  double _portions = 1;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.text = ref.read(foodQueryProvider(_place)).text;
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String text) {
+    setState(() {});
+    _debounce?.cancel();
+    _debounce = Timer(const InkMotion().change, () {
+      final q = ref.read(foodQueryProvider(_place));
+      ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
+        text: text.trim(),
+        by: q.by,
+      );
+    });
+  }
+
+  Future<void> _add() async {
+    final food = _chosen;
+    if (food == null || _busy) return;
+    setState(() => _busy = true);
+    final nav = Navigator.of(context);
+    final ok = await runInk(
+      context,
+      () => ref
+          .read(planDetailProvider(widget.planId).notifier)
+          .addFood(
+            MealFoodItem.fromFood(
+              food,
+              planDayId: widget.planDayId,
+              mealType: widget.slot,
+              portions: _portions,
+              sortOrder: widget.sortOrder,
+            ),
+          ),
+      success: 'أُضيف ${food.name} إلى ${widget.slot.labelAr}.',
+      failure: 'تعذّرت الإضافة.',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = _chosen;
+    if (chosen != null) return _portionsStep(context, chosen);
+    final query = ref.watch(foodQueryProvider(_place));
+    final async = switch (_tab) {
+      FoodTab.mine => ref.watch(exchangeFoodListProvider),
+      FoodTab.public =>
+        ref.watch(publicFoodsProvider(_place)).whenData((p) => p.items),
+    };
+    final all = async.valueOrNull ?? const <ExchangeFood>[];
+    final shown = _tab == FoodTab.public
+        ? all
+        : [
+            for (final f in all)
+              if (Fold.matches(f.name, _search.text)) f,
+          ];
+    return InkSheetScaffold(
+      title: 'صنف إلى ${widget.slot.labelAr}',
+      children: [
+        InkSegmented<FoodTab>(
+          semanticLabel: 'أي الأطعمة',
+          segments: const [(FoodTab.public, 'عام'), (FoodTab.mine, 'بنكي')],
+          selected: _tab,
+          onChanged: (t) => setState(() => _tab = t),
+        ),
+        const SizedBox(height: InkSpace.s3),
+        InkSearchField(
+          controller: _search,
+          inSheet: true,
+          hint: _tab == FoodTab.public && query.by == FoodSearchBy.owner
+              ? 'ابحث باسم الأخصائي'
+              : 'ابحث باسم الصنف',
+          onChanged: _onSearch,
+        ),
+        if (_tab == FoodTab.public) ...[
+          const SizedBox(height: InkSpace.s2),
+          InkSegmented<FoodSearchBy>(
+            semanticLabel: 'البحث في',
+            segments: const [
+              (FoodSearchBy.food, 'اسم الصنف'),
+              (FoodSearchBy.owner, 'اسم الأخصائي'),
+            ],
+            selected: query.by,
+            onChanged: (by) =>
+                ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
+                  text: query.text,
+                  by: by,
+                ),
+          ),
+        ],
+        const SizedBox(height: InkSpace.s4),
+        switch (async) {
+          AsyncError(:final error) when !async.hasValue => InkErrorInline(
+            title: 'تعذّر تحميل الأصناف',
+            error: error,
+            onRetry: () => _tab == FoodTab.public
+                ? ref.invalidate(publicFoodsProvider(_place))
+                : ref.invalidate(exchangeFoodListProvider),
+          ),
+          _ when !async.hasValue => const DelayedReveal(
+            child: Skeleton(height: 220),
+          ),
+          _ when shown.isEmpty => InkEmpty(
+            line: _search.text.trim().isNotEmpty
+                ? 'لا نتائج لـ «${_search.text.trim()}».'
+                : _tab == FoodTab.public
+                ? 'لم يشارك أحد أصنافًا بعد.'
+                : 'بنكك فارغ. ابحث في «عام» واحفظ ما تحتاج.',
+          ),
+          _ => InkGroup(
+            children: [
+              for (final f in shown)
+                InkRow(
+                  title: f.name,
+                  subtitle: [
+                    '${f.macros().kcal.round()} سعرة',
+                    if ((f.householdMeasure ?? '').isNotEmpty)
+                      f.householdMeasure!,
+                    if (!f.isMine && f.ownerName != null) f.ownerName!,
+                  ].join(' · '),
+                  onTap: () => setState(() {
+                    _chosen = f;
+                    _portions = 1;
+                  }),
+                  trailing: _tab == FoodTab.public
+                      ? SaveFoodButton(
+                          saved: f.isSaved,
+                          onSave: () =>
+                              saveFoodToMyBank(context, ref, _place, f),
+                        )
+                      : null,
+                ),
+            ],
+          ),
+        },
+      ],
+    );
+  }
+
+  Widget _portionsStep(BuildContext context, ExchangeFood f) {
+    final t = context.type;
+    final c = context.ink;
+    final g = f.macros();
+    return InkSheetScaffold(
+      title: f.name,
+      subtitle: [
+        if ((f.householdMeasure ?? '').isNotEmpty)
+          'الحصة: ${f.householdMeasure}',
+        if (!f.isMine && f.ownerName != null) 'من ${f.ownerName}',
+      ].join(' · '),
+      secondary: InkButton.secondary(
+        label: 'رجوع',
+        onPressed: () => setState(() => _chosen = null),
+      ),
+      primary: InkButton(
+        label: 'أضف إلى ${widget.slot.labelAr}',
+        expand: true,
+        busy: _busy,
+        onPressed: _add,
+      ),
+      children: [
+        InkStepper(
+          label: 'عدد الحصص',
+          unit: 'حصة',
+          value: _portions,
+          step: 0.5,
+          min: 0.5,
+          max: 10,
+          decimals: 1,
+          onChanged: (v) => setState(() => _portions = v ?? 1),
+        ),
+        const SizedBox(height: InkSpace.s4),
+        Row(
+          children: [
+            Text('${(g.kcal * _portions).round()} سعرة', style: t.number),
+            const SizedBox(width: InkSpace.s3),
+            Expanded(
+              child: MacroDots(
+                grams: MacroGrams(
+                  carb: g.carb * _portions,
+                  protein: g.protein * _portions,
+                  fat: g.fat * _portions,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: InkSpace.s3),
+        Text(
+          'تُحفظ في الخطة نسخة من الصنف بقيمه الحالية، فلا تتغير الخطة إن عُدّل الصنف لاحقًا.',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+      ],
+    );
+  }
+}

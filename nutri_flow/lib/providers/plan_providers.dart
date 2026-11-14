@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/plan.dart';
+import '../models/meal_food_item.dart';
 import '../models/plan_day.dart';
 import '../models/plan_meal.dart';
 import '../models/plan_supplement.dart';
@@ -93,14 +94,8 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     final withMeals = <PlanDay>[];
     for (final day in days) {
       final meals = await _service.fetchMealsForDay(day.id);
-      withMeals.add(
-        PlanDay.fromMap({
-          'id': day.id,
-          'plan_id': day.planId,
-          'day_number': day.dayNumber,
-          'motivational_text': day.motivationalText,
-        }, meals: meals),
-      );
+      final foods = await _service.fetchFoodsForDay(day.id);
+      withMeals.add(day.copyWith(meals: meals, foods: foods));
     }
     final drinkIds = await _service.fetchPlanDrinkIds(_planId);
     final supplements = await _service.fetchPlanSupplements(_planId);
@@ -217,6 +212,33 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
               d,
         ],
       ),
+    );
+  }
+
+  void _updateDay(String dayId, PlanDay Function(PlanDay d) change) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        days: [
+          for (final d in current.days) d.id == dayId ? change(d) : d,
+        ],
+      ),
+    );
+  }
+
+  /// Adds a food (its own snapshot) to a day's meal.
+  Future<MealFoodItem> addFood(MealFoodItem item) async {
+    final saved = await _service.createFoodItem(item);
+    _updateDay(item.planDayId, (d) => d.copyWith(foods: [...d.foods, saved]));
+    return saved;
+  }
+
+  Future<void> removeFood(String planDayId, String itemId) async {
+    await _service.deleteFoodItem(itemId);
+    _updateDay(
+      planDayId,
+      (d) => d.copyWith(foods: [for (final f in d.foods) if (f.id != itemId) f]),
     );
   }
 
