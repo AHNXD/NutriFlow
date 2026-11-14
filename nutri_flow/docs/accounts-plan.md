@@ -48,8 +48,8 @@ else.
   - `subscription_expired` (402) for dietitians without an active
     subscription,
   - exempt: the caller's own `accounts` row, `subscriptions`,
-    `packages`, `dietitian_profile`, and the RPCs `my_status`,
-    `admin_contact`.
+    `packages`, `dietitian_profile` (the clinic profile), and the RPC
+    `my_status`.
   RLS repeats the same checks (defence in depth).
 
 ## 3. New tables and fields (migrations in `supabase/migrations/`)
@@ -57,7 +57,7 @@ else.
 | Step | Migration | Adds |
 |---|---|---|
 | 1 | `…_accounts` | `accounts`; helpers `is_admin()`, `is_active_dietitian()`; `owner_id` on `exchange_foods`, `recipes`, `helper_drinks`, `supplements`, `tips`, `motivational_messages`, `food_lists`, `dietitian_profile`; strict owner RLS on all of them and on plans/patients; storage writes only under the caller's own folder; `assign_existing_data(dietitian uuid)` |
-| 3 | `…_subscriptions` | `packages` (`name`, `duration_days`, `price`, `currency`, `active`, `features jsonb default '["all"]'`), `subscriptions` (`dietitian_id`, `package_id`, `starts_at`, `ends_at`, `status`, `activated_by`, `created_at`); `has_active_subscription()`; the pre-request gate; RPCs `activate_subscription`, `my_status`, `admin_dietitians`, `delete_package` |
+| 3 | `…_subscriptions` | `packages` (`name`, `duration_days`, `price`, `currency`, `active`, `features jsonb default '["all"]'`), `subscriptions` (`dietitian_id`, `package_id`, `starts_at`, `ends_at`, `status`, `activated_by`, `created_at`); `has_active_subscription(uid)`; `is_active_dietitian()` now requires a running subscription (so every owner policy does); the gate's `subscription_expired` (402); RPCs `activate_subscription` (renewal extends from the current end), `my_status`, `admin_dietitians(search, status_filter, page, page_size)`, `admin_overview`, `delete_package` (refuses a used package) |
 | 5 | `…_food_visibility` | `exchange_foods.visibility` (`public`/`private`), `hidden` (moderation), `source_food_id` (+ unique per owner); RPCs `search_foods(scope, query, by, page, page_size)` and `save_food_to_my_bank(food_id)` |
 | 5 | `…_meal_food_items` | `meal_food_items`: a food in a meal with its **own snapshot** (name, measure, grams, portions, exchanges, kcal, protein, carb, fat) and `food_id` → `on delete set null` |
 | 7 | `…_day_meals` | `day_meals` (`plan_day_id`, `meal_type` incl. `snack`, `title`, `position`); `plan_meals.day_meal_id`; `meal_food_items.day_meal_id`; trigger seeding new days; RPC `apply_meal_order_to_all_days(day_id)` |
@@ -75,11 +75,11 @@ the caller's Supabase token (GoTrue `/auth/v1/user`) and their
 | `POST /account/password` (FastAPI: sets the password and clears the forced change together; rate limited) | self | 1–2 |
 | `POST /admin/dietitians` → `{account, temporary_password}` (shown once) | admin | 4 |
 | `POST /admin/dietitians/{id}/disable` · `/enable` · `/reset-password` | admin | 4 |
-| `POST /rest/v1/rpc/admin_dietitians` (search, status, days left) | admin | 4 |
+| `POST /rest/v1/rpc/admin_dietitians` (search, status filter, days left, paged) · `admin_overview` | admin | 3 |
 | `packages` CRUD; `POST /rest/v1/rpc/delete_package` (refuses if used) | admin; read: all | 3 |
 | `POST /rest/v1/rpc/activate_subscription(dietitian, package)` | admin | 3 |
 | `GET /rest/v1/subscriptions` | admin: all; dietitian: own | 3 |
-| `POST /rest/v1/rpc/my_status`, `admin_contact` | self | 3 |
+| `POST /rest/v1/rpc/my_status` (active, days left, admin contact; works when expired) | self | 3 |
 | `POST /rest/v1/rpc/search_foods`, `save_food_to_my_bank` | dietitian | 5 |
 | `exchange_foods` update `hidden` / delete (any public food) | admin | 4–5 |
 | `POST /rest/v1/rpc/apply_meal_order_to_all_days` | owner | 7 |
