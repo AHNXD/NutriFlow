@@ -153,3 +153,34 @@ def test_rerunning_schema_sql_does_not_reopen_anything(url):
         assert c.execute("select count(*) from storage.objects").fetchone()[0] == 0
     with db.as_user(url, B) as c:
         assert c.execute("select count(*) from plans where patient_name = 'خاص'").fetchone()[0] == 0
+
+
+BAD_IMAGES = [
+    "http://169.254.169.254/latest/meta-data/",
+    "file:///etc/passwd",
+    "https://internal.example/admin",
+    "https://x.supabase.co/storage/v1/object/sign/recipe-images/a.jpg",
+]
+GOOD_IMAGE = "https://x.supabase.co/storage/v1/object/public/recipe-images/u/r.jpg?v=1"
+
+
+@pytest.mark.parametrize("bad", BAD_IMAGES)
+def test_image_links_must_be_public_storage_urls(url, b_plan, bad):
+    _, day = b_plan
+    for sql, args in (
+        ("insert into recipes (name, meal_type, image_url) values ('x', 'lunch', %s)", (bad,)),
+        ("insert into plan_meals (plan_day_id, meal_type, custom_name, custom_image_url) values (%s, 'lunch', 'x', %s)", (day, bad)),
+        ("insert into dietitian_profile (name, logo_url) values ('x', %s)", (bad,)),
+    ):
+        with db.as_user(url, B) as c, pytest.raises(psycopg.errors.CheckViolation):
+            c.execute(sql, args)
+
+
+def test_storage_image_links_are_accepted(url, b_plan):
+    _, day = b_plan
+    with db.as_user(url, B) as c:
+        c.execute("insert into recipes (name, meal_type, image_url) values ('x', 'lunch', %s)", (GOOD_IMAGE,))
+        c.execute(
+            "insert into plan_meals (plan_day_id, meal_type, custom_name, custom_image_url) values (%s, 'lunch', 'x', %s)",
+            (day, GOOD_IMAGE),
+        )

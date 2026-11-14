@@ -235,10 +235,10 @@ five-to-six-meal day clears one sheet.
 `../supabase/schema.sql` builds the base schema; `../supabase/migrations/`
 holds additive, re-runnable migrations applied after it in name order
 (owners and RLS for plans, patients, plan targets, measurements, clinic
-contact). Apply them to a dev database first. **Do not re-run
-`schema.sql` after them without removing the plan tables from its
-permissive `allow_all_v1` loop**: policies are OR'd, so it would reopen
-every plan to the anon key.
+contact, accounts, subscriptions, food visibility, meal order, security
+fixes). Apply them to a dev database first. Re-running `schema.sql` after
+them is safe: its permissive v1 policies are skipped once the `accounts`
+table exists.
 
 ## Accounts and the first admin
 
@@ -260,7 +260,13 @@ python -m app.cli assign-existing-data --dietitian-id <uuid>
 Admin-only: `POST /admin/dietitians` (returns the temporary password once),
 `/admin/dietitians/{id}/disable` · `/enable` · `/reset-password`.
 `POST /account/password` sets a new password and clears the forced change
-(rate limited). `POST /generate-plan-pdf` requires the caller's token
+(rate limited; refuses the temporary password; an ordinary change needs
+`current_password`; other sessions end). A password reset or disabling an
+account ends that account's sessions.
+
+PDF exports only load images from this project's public Storage
+(`app/fetch_policy.py`), and the database only accepts such https links
+for new images. Rate limits are per server instance (in memory). `POST /generate-plan-pdf` requires the caller's token
 (`PDF_REQUIRE_AUTH=true` by default). See `../nutri_flow/docs/accounts-plan.md`.
 
 ## Tests
