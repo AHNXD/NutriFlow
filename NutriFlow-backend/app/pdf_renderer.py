@@ -9,6 +9,7 @@ from weasyprint import HTML
 from .layouts import get_layout
 from .pdf_palettes import DEFAULT_PALETTE, PALETTES
 from .themes import get_theme
+from .fetch_policy import safe_url_fetcher
 from .logo_image import transparent_logo_uri
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -351,7 +352,9 @@ def render_plan_pdf(context: dict) -> bytes:
     URLs resolve correctly and offline.
     """
     html = render_plan_html(context)
-    return HTML(string=html, base_url=str(TEMPLATES_DIR)).write_pdf()
+    return HTML(
+        string=html, base_url=str(TEMPLATES_DIR), url_fetcher=safe_url_fetcher
+    ).write_pdf()
 
 
 def render_plan_html(context: dict) -> str:

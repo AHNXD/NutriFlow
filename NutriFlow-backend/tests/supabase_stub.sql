@@ -43,3 +43,7 @@ language sql immutable as $$
 $$;
 grant usage on schema storage to anon, authenticated;
 grant all on storage.objects to anon, authenticated, service_role;
+
+-- Supabase Auth's session tables (the columns revoke_user_sessions uses).
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null);
+create table if not exists auth.refresh_tokens (id bigserial primary key, user_id varchar(255), token varchar(255));

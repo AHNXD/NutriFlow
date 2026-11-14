@@ -5,13 +5,10 @@
 -- `supabase db push` if you set up the CLI). Safe to re-run: every statement
 -- is guarded with IF NOT EXISTS / OR REPLACE where possible.
 --
--- v1 has a single user (the dietitian) and no login flow (see spec §1, §8),
--- so RLS below is intentionally permissive: anyone holding the anon key can
--- read/write. That's an acceptable v1 trade-off ONLY because the anon key
--- is never shipped publicly (it lives in the compiled app / --dart-define).
--- The moment this app has more than one trusted holder of that key, add
--- Supabase Auth (email/password is enough) and tighten the policies marked
--- "TIGHTEN LATER" below to `using (auth.uid() is not null)`.
+-- The permissive v1 policies below exist only for a database that has not
+-- had the migrations yet. Once supabase/migrations/ have run (accounts,
+-- ownership, RLS) they are skipped on any re-run: the migrations own every
+-- policy. Never recreate them by hand.
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -220,10 +217,17 @@ create index if not exists idx_plan_supplements_plan on plan_supplements (plan_i
 -- ============================================================================
 -- Row Level Security — v1 permissive policies (see header note above)
 -- ============================================================================
+-- Once accounts exist (migration 20261115100000) the migrations own every
+-- policy: re-running this file must not recreate these permissive ones,
+-- since Postgres ORs policies and they would reopen every row to the anon
+-- key. Each block below is skipped on such a database.
 do $$
 declare
   t text;
 begin
+  if to_regclass('public.accounts') is not null then
+    return;
+  end if;
   foreach t in array array[
     'recipes','tips','motivational_messages','helper_drinks','supplements',
     'food_lists','exchange_foods','plans','plan_days','plan_meals','plan_drinks',
@@ -247,14 +251,18 @@ insert into storage.buckets (id, name, public)
 values ('recipe-images', 'recipe-images', true)
 on conflict (id) do nothing;
 
-drop policy if exists "recipe_images_public_read" on storage.objects;
-create policy "recipe_images_public_read" on storage.objects
-  for select using (bucket_id = 'recipe-images');
-
-drop policy if exists "recipe_images_write_v1" on storage.objects;
--- TIGHTEN LATER alongside the table policies above.
-create policy "recipe_images_write_v1" on storage.objects
-  for all using (bucket_id = 'recipe-images') with check (bucket_id = 'recipe-images');
+do $$
+begin
+  if to_regclass('public.accounts') is not null then
+    return; -- the accounts migration owns these policies now
+  end if;
+  drop policy if exists "recipe_images_public_read" on storage.objects;
+  create policy "recipe_images_public_read" on storage.objects
+    for select using (bucket_id = 'recipe-images');
+  drop policy if exists "recipe_images_write_v1" on storage.objects;
+  create policy "recipe_images_write_v1" on storage.objects
+    for all using (bucket_id = 'recipe-images') with check (bucket_id = 'recipe-images');
+end $$;
 
 -- ============================================================================
 -- Storage — dietitian's clinic logo
@@ -263,11 +271,15 @@ insert into storage.buckets (id, name, public)
 values ('dietitian-logo', 'dietitian-logo', true)
 on conflict (id) do nothing;
 
-drop policy if exists "dietitian_logo_public_read" on storage.objects;
-create policy "dietitian_logo_public_read" on storage.objects
-  for select using (bucket_id = 'dietitian-logo');
-
-drop policy if exists "dietitian_logo_write_v1" on storage.objects;
--- TIGHTEN LATER alongside the table policies above.
-create policy "dietitian_logo_write_v1" on storage.objects
-  for all using (bucket_id = 'dietitian-logo') with check (bucket_id = 'dietitian-logo');
+do $$
+begin
+  if to_regclass('public.accounts') is not null then
+    return; -- the accounts migration owns these policies now
+  end if;
+  drop policy if exists "dietitian_logo_public_read" on storage.objects;
+  create policy "dietitian_logo_public_read" on storage.objects
+    for select using (bucket_id = 'dietitian-logo');
+  drop policy if exists "dietitian_logo_write_v1" on storage.objects;
+  create policy "dietitian_logo_write_v1" on storage.objects
+    for all using (bucket_id = 'dietitian-logo') with check (bucket_id = 'dietitian-logo');
+end $$;

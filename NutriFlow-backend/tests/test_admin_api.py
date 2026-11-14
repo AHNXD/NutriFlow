@@ -22,7 +22,11 @@ TOKENS = {"tok-admin": ADMIN, "tok-fresh-admin": FRESH_ADMIN, "tok-diet": DIET}
 @pytest.fixture
 def world(monkeypatch):
     rows = {r["id"]: dict(r) for r in (ADMIN, FRESH_ADMIN, DIET)}
-    log = {"gotrue": [], "insert": [], "update": [], "deleted": []}
+    log = {"gotrue": [], "insert": [], "update": [], "deleted": [], "revoked": []}
+
+    async def rpc(name, args):
+        assert name == "revoke_user_sessions"
+        log["revoked"].append(args["uid"])
 
     async def get_user(token):
         if token not in TOKENS:
@@ -64,6 +68,7 @@ def world(monkeypatch):
     monkeypatch.setattr(db, "select_one", select_one)
     monkeypatch.setattr(db, "insert", insert)
     monkeypatch.setattr(db, "update", update)
+    monkeypatch.setattr(db, "rpc", rpc)
     admin_router.admin_limiter.reset()
     return log
 
@@ -136,6 +141,7 @@ def test_disable_then_enable(world):
     assert r.status_code == 200
     assert world["update"] == [(DIET["id"], {"disabled": True})]
     assert world["gotrue"] == [("update", DIET["id"], ["ban_duration"], "876000h")]
+    assert world["revoked"] == [DIET["id"]]  # its sessions end now
     client.post(f"/admin/dietitians/{DIET['id']}/enable", headers=auth("tok-admin"))
     assert world["update"][-1] == (DIET["id"], {"disabled": False})
     assert world["gotrue"][-1][3] == "none"
@@ -148,6 +154,7 @@ def test_reset_password_forces_a_change(world, caplog):
     assert r.status_code == 200 and len(pw) == 14
     assert world["gotrue"] == [("update", DIET["id"], ["password"], None)]
     assert world["update"] == [(DIET["id"], {"must_change_password": True})]
+    assert world["revoked"] == [DIET["id"]]
     assert pw not in caplog.text
 
 

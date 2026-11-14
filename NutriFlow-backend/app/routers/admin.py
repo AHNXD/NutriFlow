@@ -136,6 +136,7 @@ async def disable_dietitian(account_id: str, admin: Account = Depends(require_ad
         await gotrue.admin_update_user(account_id, ban_duration=_BAN)
     except gotrue.AuthError as e:
         raise _auth_failed(e)
+    await db.rpc("revoke_user_sessions", {"uid": account_id})
     return {"ok": True}
 
 
@@ -161,4 +162,6 @@ async def reset_password(account_id: str, admin: Account = Depends(require_admin
     except gotrue.AuthError as e:
         raise _auth_failed(e)
     await db.update("accounts", {"id": f"eq.{account_id}"}, {"must_change_password": True})
+    # Sessions opened with the old password end now.
+    await db.rpc("revoke_user_sessions", {"uid": account_id})
     return {"temporary_password": password}

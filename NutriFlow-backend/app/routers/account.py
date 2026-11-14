@@ -4,11 +4,12 @@ Setting the password and clearing `must_change_password` happen here,
 together, so the flag cannot be cleared without the password changing.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import gotrue
 from .. import supabase_rest as db
+from ..access import bearer_token
 from ..accounts import Account, current_account
 from ..ratelimit import RateLimiter
 
@@ -19,6 +20,8 @@ password_limiter = RateLimiter(limit=5, window_s=15 * 60)
 class PasswordChange(BaseModel):
     # bcrypt reads at most 72 bytes; Arabic letters are 2 bytes in UTF-8.
     new_password: str = Field(min_length=10, max_length=72)
+    # Required unless this is the forced change after a temporary password.
+    current_password: str | None = Field(default=None, max_length=72)
 
 
 def check_strength(pw: str) -> None:
@@ -28,10 +31,39 @@ def check_strength(pw: str) -> None:
         raise HTTPException(422, {"code": "password_weak", "message": "كلمة المرور ضعيفة"})
 
 
+def _unavailable() -> HTTPException:
+    return HTTPException(502, {"code": "auth_unavailable", "message": "خدمة الحسابات غير متاحة"})
+
+
 @router.post("/password")
-async def change_password(body: PasswordChange, account: Account = Depends(current_account)) -> dict:
+async def change_password(
+    body: PasswordChange,
+    account: Account = Depends(current_account),
+    authorization: str | None = Header(default=None),
+) -> dict:
     password_limiter.hit(account.id)
     check_strength(body.new_password)
-    await gotrue.admin_update_user(account.id, password=body.new_password)
+    try:
+        if not account.must_change_password:
+            # An ordinary change proves who is asking: a stolen access
+            # token alone must not be enough to take the account over.
+            if not body.current_password or not await gotrue.password_works(
+                account.email, body.current_password
+            ):
+                raise HTTPException(
+                    403, {"code": "current_password_wrong", "message": "كلمة المرور الحالية غير صحيحة"}
+                )
+        # Not the temporary (or current) password again: whoever knew it —
+        # the admin who issued it — must not still know the new one.
+        if await gotrue.password_works(account.email, body.new_password):
+            raise HTTPException(
+                422, {"code": "password_unchanged", "message": "اختر كلمة مرور مختلفة عن الحالية"}
+            )
+        await gotrue.admin_update_user(account.id, password=body.new_password)
+        # Every other session (e.g. one opened with the temporary password)
+        # ends; this one stays.
+        await gotrue.logout_others(bearer_token(authorization) or "")
+    except gotrue.AuthError:
+        raise _unavailable()
     await db.update("accounts", {"id": f"eq.{account.id}"}, {"must_change_password": False})
     return {"ok": True}

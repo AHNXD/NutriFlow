@@ -15,6 +15,8 @@ ROWS = {
                  "disabled": False, "must_change_password": True},
     "tok-admin": {"id": "u-admin", "email": "a@x.io", "full_name": "م", "role": "admin",
                   "disabled": False, "must_change_password": False},
+    "tok-plain": {"id": "u-plain", "email": "p@x.io", "full_name": "ع", "role": "dietitian",
+                  "disabled": False, "must_change_password": False},
     "tok-off": {"id": "u-off", "email": "o@x.io", "full_name": "و", "role": "dietitian",
                 "disabled": True, "must_change_password": False},
     "tok-ghost": None,  # signed in, but no accounts row
@@ -23,7 +25,15 @@ ROWS = {
 
 @pytest.fixture
 def calls(monkeypatch):
-    log = {"gotrue": [], "update": []}
+    log = {"gotrue": [], "update": [], "logout_others": []}
+    # What each account's password is right now (the temporary one for d@x.io).
+    passwords = {"d@x.io": "Tmp7kQx9vWm2Pz", "p@x.io": "current-pass-9"}
+
+    async def password_works(email, password):
+        return passwords.get(email) == password
+
+    async def logout_others(token):
+        log["logout_others"].append(token)
 
     async def get_user(token):
         if token not in ROWS:
@@ -44,6 +54,8 @@ def calls(monkeypatch):
         return [values]
 
     monkeypatch.setattr(gotrue, "get_user", get_user)
+    monkeypatch.setattr(gotrue, "password_works", password_works)
+    monkeypatch.setattr(gotrue, "logout_others", logout_others)
     monkeypatch.setattr(gotrue, "admin_update_user", admin_update_user)
     monkeypatch.setattr(db, "select_one", select_one)
     monkeypatch.setattr(db, "update", update)
@@ -80,6 +92,27 @@ def test_password_change_sets_it_and_clears_the_flag(calls):
     assert r.status_code == 200
     assert calls["gotrue"] == [("u-diet", ["password"])]
     assert calls["update"] == [("accounts", {"id": "eq.u-diet"}, {"must_change_password": False})]
+    # Sessions opened with the temporary password end; this one stays.
+    assert calls["logout_others"] == ["tok-diet"]
+
+
+def test_the_temporary_password_cannot_be_kept(calls):
+    r = client.post("/account/password", json={"new_password": "Tmp7kQx9vWm2Pz"}, headers=auth("tok-diet"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (422, "password_unchanged")
+    assert calls["gotrue"] == [] and calls["update"] == []
+
+
+def test_an_ordinary_change_needs_the_current_password(calls):
+    for body in ({"new_password": GOOD}, {"new_password": GOOD, "current_password": "wrong-pass-1"}):
+        r = client.post("/account/password", json=body, headers=auth("tok-plain"))
+        assert (r.status_code, r.json()["detail"]["code"]) == (403, "current_password_wrong")
+    assert calls["gotrue"] == []
+    r = client.post(
+        "/account/password",
+        json={"new_password": GOOD, "current_password": "current-pass-9"},
+        headers=auth("tok-plain"),
+    )
+    assert r.status_code == 200 and calls["logout_others"] == ["tok-plain"]
 
 
 @pytest.mark.parametrize("pw", ["short", "1234567890123", "aaaaaaaaaaaa", "ب" * 40])
@@ -91,10 +124,10 @@ def test_weak_or_too_long_passwords_are_refused(calls, pw):
 
 def test_password_change_is_rate_limited(calls):
     codes = [
-        client.post("/account/password", json={"new_password": GOOD}, headers=auth("tok-diet")).status_code
+        client.post("/account/password", json={"new_password": "1234567890123"}, headers=auth("tok-diet")).status_code
         for _ in range(6)
     ]
-    assert codes == [200] * 5 + [429]
+    assert codes == [422] * 5 + [429]
 
 
 def test_only_admins_pass_require_admin(calls):

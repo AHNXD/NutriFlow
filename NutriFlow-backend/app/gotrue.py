@@ -71,3 +71,36 @@ async def admin_delete_user(uid: str) -> None:
         r = await client.delete(f"{_base()}/admin/users/{uid}", headers=_admin_headers())
     if r.status_code >= 400 and r.status_code != 404:
         raise AuthError(502, "auth service error")
+
+
+def _anon_headers(token: str | None = None) -> dict:
+    key = get_settings().supabase_anon_key
+    return {"apikey": key, "Authorization": f"Bearer {token or key}"}
+
+
+async def password_works(email: str, password: str) -> bool:
+    """Whether [password] signs [email] in. A session it opens is closed at
+    once. Subject to Supabase Auth's own sign-in rate limit."""
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.post(
+            f"{_base()}/token",
+            params={"grant_type": "password"},
+            headers=_anon_headers(),
+            json={"email": email, "password": password},
+        )
+        if r.status_code != 200:
+            if r.status_code in (400, 401, 403, 422):
+                return False
+            raise AuthError(502, "auth service error")
+        token = r.json().get("access_token")
+        if token:
+            await client.post(f"{_base()}/logout", params={"scope": "local"}, headers=_anon_headers(token))
+        return True
+
+
+async def logout_others(token: str) -> None:
+    """Ends every session of the token's user except this one."""
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.post(f"{_base()}/logout", params={"scope": "others"}, headers=_anon_headers(token))
+    if r.status_code >= 400:
+        raise AuthError(502, "auth service error")

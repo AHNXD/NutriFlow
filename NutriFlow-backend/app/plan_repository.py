@@ -59,16 +59,32 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         for day in days:
             day["foods"] = [f for f in (foods or []) if f["plan_day_id"] == day["id"]]
 
+    # Everything below is read with the service-role key, which skips RLS:
+    # keep only rows the plan's owner owns (a plan could otherwise point at
+    # another dietitian's library row and print it).
+    owner = plan.get("owner_id")
+
+    def owned(row: dict | None) -> bool:
+        return bool(row) and (owner is None or row.get("owner_id") in (None, owner))
+
+    for day in days:
+        for meal in day.get("meals") or []:
+            if meal.get("recipe") and not owned(meal["recipe"]):
+                meal["recipe"] = None
+
     drink_links = await db.select(
         "plan_drinks",
         {"plan_id": f"eq.{plan_id}", "select": "drink:helper_drinks(*)"},
     )
-    drinks = [link["drink"] for link in drink_links if link.get("drink")]
+    drinks = [link["drink"] for link in drink_links if owned(link.get("drink"))]
 
     supplement_links = await db.select(
         "plan_supplements",
         {"plan_id": f"eq.{plan_id}", "select": "*,supplement:supplements(*)"},
     )
+    for link in supplement_links:
+        if link.get("supplement") and not owned(link["supplement"]):
+            link["supplement"] = None
 
     # Allowed/forbidden items are picked per plan. The bank in `food_lists`
     # is shared, so before this every plan printed the identical pages; only
@@ -89,10 +105,15 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         chosen = set()
 
     if chosen:
-        food_lists = await db.select(
-            "food_lists", {"select": "*", "order": "list_type,category"}
-        )
-        food_lists = [f for f in food_lists if f["id"] in chosen]
+        params = {
+            "id": f"in.({','.join(sorted(chosen))})",
+            "select": "*",
+            "order": "list_type,category",
+        }
+        if owner:
+            params["owner_id"] = f"eq.{owner}"
+        food_lists = await db.select("food_lists", params)
+        food_lists = [f for f in food_lists if f["id"] in chosen and owned(f)]
     else:
         food_lists = []
 
@@ -105,8 +126,16 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
     # updated schema.sql migration is applied to a given deployment the
     # table won't exist at all — that must degrade to "no branding" on the
     # PDF, not break every export with a 502.
+    # Each dietitian has their own clinic profile (one per owner): the
+    # plan's owner's, never "the first row".
     try:
-        profile_rows = await db.select("dietitian_profile", {"select": "*", "limit": "1"})
+        profile_rows = (
+            await db.select(
+                "dietitian_profile", {"owner_id": f"eq.{owner}", "select": "*", "limit": "1"}
+            )
+            if owner
+            else []
+        )
         profile = profile_rows[0] if profile_rows else {}
     except db.SupabaseRestError:
         profile = {}

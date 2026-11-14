@@ -21,6 +21,8 @@ import logging
 from functools import lru_cache
 
 import httpx
+
+from .fetch_policy import allowed_image_url
 from PIL import Image
 
 logger = logging.getLogger(__name__)
@@ -102,16 +104,25 @@ def transparent_logo_uri(logo_url: str) -> str:
     # simply fail on the scheme.
     if not logo_url.lower().startswith(("http://", "https://")):
         return logo_url
+    # Only this project's public storage: never an address a user typed
+    # (internal hosts, metadata services). No redirects, a size cap.
+    if not allowed_image_url(logo_url):
+        logger.warning("logo URL outside the fetch policy; leaving it out")
+        return ""
 
     try:
         # httpx rather than urllib: it is already the project's HTTP client
         # (see supabase_rest.py) and ships its own CA bundle, so this does
         # not depend on the host's certificate store.
-        response = httpx.get(logo_url, timeout=_FETCH_TIMEOUT, follow_redirects=True)
-        response.raise_for_status()
-        raw = response.content
-        if len(raw) > _MAX_BYTES:
-            raise ValueError(f"logo larger than {_MAX_BYTES} bytes")
+        chunks, size = [], 0
+        with httpx.stream("GET", logo_url, timeout=_FETCH_TIMEOUT, follow_redirects=False) as response:
+            response.raise_for_status()
+            for chunk in response.iter_bytes():
+                size += len(chunk)
+                if size > _MAX_BYTES:
+                    raise ValueError(f"logo larger than {_MAX_BYTES} bytes")
+                chunks.append(chunk)
+        raw = b"".join(chunks)
 
         img = Image.open(io.BytesIO(raw))
         img.thumbnail((_MAX_EDGE, _MAX_EDGE))
@@ -123,5 +134,5 @@ def transparent_logo_uri(logo_url: str) -> str:
         return f"data:image/png;base64,{encoded}"
     except Exception:
         # Worth knowing about, never worth failing an export over.
-        logger.warning("watermark preprocessing failed for %s", logo_url, exc_info=True)
+        logger.warning("watermark preprocessing failed", exc_info=True)
         return logo_url
