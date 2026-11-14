@@ -1,3 +1,4 @@
+import 'day_meal.dart';
 import 'meal_food_item.dart';
 import 'plan_meal.dart';
 
@@ -11,6 +12,9 @@ class PlanDay {
   /// Foods from the banks placed in this day's meals.
   final List<MealFoodItem> foods;
 
+  /// The day's meals in order (empty before the day_meals migration).
+  final List<DayMeal> blocks;
+
   const PlanDay({
     required this.id,
     required this.planId,
@@ -18,6 +22,7 @@ class PlanDay {
     this.motivationalText,
     this.meals = const [],
     this.foods = const [],
+    this.blocks = const [],
   });
 
   factory PlanDay.fromMap(
@@ -38,6 +43,7 @@ class PlanDay {
   PlanDay copyWith({
     List<PlanMeal>? meals,
     List<MealFoodItem>? foods,
+    List<DayMeal>? blocks,
     String? Function()? motivationalText,
   }) => PlanDay(
     id: id,
@@ -48,7 +54,12 @@ class PlanDay {
         : motivationalText(),
     meals: meals ?? this.meals,
     foods: foods ?? this.foods,
+    blocks: blocks ?? this.blocks,
   );
+
+  /// Blocks in order.
+  List<DayMeal> get orderedBlocks =>
+      [...blocks]..sort((a, b) => a.position.compareTo(b.position));
 
   Map<String, dynamic> toInsertMap() => {
     'plan_id': planId,

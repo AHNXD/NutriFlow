@@ -16,8 +16,24 @@ void main() {
   setUpAll(loadInkFonts);
 
   Future<void> openFromBuilder(WidgetTester tester, Finder target) async {
-    await tester.pumpWidget(inkApp(home: const PlanBuilderScreen(planId: samplePlanId)));
+    await tester.pumpWidget(
+      inkApp(home: const PlanBuilderScreen(planId: samplePlanId)),
+    );
     await settleInk(tester);
+    // Scrolls down until [target] is built (a `.first` finder throws while
+    // nothing matches, so scrollUntilVisible cannot take it).
+    bool built() {
+      try {
+        return target.evaluate().isNotEmpty;
+      } on StateError {
+        return false;
+      }
+    }
+
+    for (var i = 0; i < 20 && !built(); i++) {
+      await tester.drag(_vertical, const Offset(0, -200));
+      await tester.pump();
+    }
     await tester.ensureVisible(target);
     await settleInk(tester);
     await tester.tap(target, warnIfMissed: false);
@@ -61,7 +77,11 @@ void main() {
       await closeSheet(tester);
       for (final name in ['المكملات', 'المسموح والممنوع', 'رسالة الختام']) {
         // Back to the top, where the extras strip is built.
-        await tester.fling(find.byType(CustomScrollView).first, const Offset(0, 3000), 4000);
+        await tester.fling(
+          find.byType(CustomScrollView).first,
+          const Offset(0, 3000),
+          4000,
+        );
         await settleInk(tester);
         await tester.ensureVisible(find.text(name).first);
         await settleInk(tester);
@@ -77,7 +97,9 @@ void main() {
     testWidgets('food sheets ($look)', (tester) async {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
-      await tester.pumpWidget(inkApp(home: const InkShell(initial: InkTab.food)));
+      await tester.pumpWidget(
+        inkApp(home: const InkShell(initial: InkTab.food)),
+      );
       await settleInk(tester);
       await tester.tap(find.bySemanticsLabel(RegExp('^إنشاء')));
       await settleInk(tester);
@@ -88,19 +110,24 @@ void main() {
     });
   }
 
-  testWidgets('reduced motion: screens reach their end state with no animation', (tester) async {
-    setWindow(tester, phone);
-    setLook(tester, reduceMotion: true);
-    await tester.pumpWidget(inkApp());
-    // One frame plus the icon decode: no tween is left running.
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
-    await tester.pump();
-    await tester.pump();
-    expect(tester.hasRunningAnimations, isFalse);
-    expect(find.text('نظرة اليوم'), findsOneWidget);
-    await capture(tester, 'sweep-reduced-motion-home');
-  });
+  testWidgets(
+    'reduced motion: screens reach their end state with no animation',
+    (tester) async {
+      setWindow(tester, phone);
+      setLook(tester, reduceMotion: true);
+      await tester.pumpWidget(inkApp());
+      // One frame plus the icon decode: no tween is left running.
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(find.text('نظرة اليوم'), findsOneWidget);
+      await capture(tester, 'sweep-reduced-motion-home');
+    },
+  );
 
   testWidgets('calculator accepts Arabic-keyboard digits', (tester) async {
     setWindow(tester, phone);
@@ -125,15 +152,22 @@ void main() {
     const f = AsciiDigitsFormatter();
     final out = f.formatEditUpdate(
       TextEditingValue.empty,
-      const TextEditingValue(text: '٤٥', selection: TextSelection.collapsed(offset: 2)),
+      const TextEditingValue(
+        text: '٤٥',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
     );
     expect(out.text, '45');
   });
 
-  testWidgets('builder: a meal dragged onto another slot moves there', (tester) async {
+  testWidgets('builder: a meal dragged onto another slot moves there', (
+    tester,
+  ) async {
     setWindow(tester, phone);
     setLook(tester);
-    await tester.pumpWidget(inkApp(home: const PlanBuilderScreen(planId: samplePlanId)));
+    await tester.pumpWidget(
+      inkApp(home: const PlanBuilderScreen(planId: samplePlanId)),
+    );
     await settleInk(tester);
     final grip = find.byTooltip(RegExp('^اسحب لنقل')).first;
     final lunch = find.text('غداء').first;
@@ -142,16 +176,31 @@ void main() {
     final gesture = await tester.startGesture(from);
     await tester.pump(const Duration(milliseconds: 50));
     for (var i = 1; i <= 10; i++) {
-      await gesture.moveTo(Offset.lerp(from, to + const Offset(0, 30), i / 10)!);
+      await gesture.moveTo(
+        Offset.lerp(from, to + const Offset(0, 30), i / 10)!,
+      );
       await tester.pump(const Duration(milliseconds: 16));
     }
     await gesture.up();
     await settleInk(tester);
     expect(tester.takeException(), isNull);
     // The breakfast meal now sits below the lunch heading.
+    await tester.scrollUntilVisible(
+      find.text('بيض مسلوق مع خبز أسمر'),
+      200,
+      scrollable: _vertical,
+    );
     final moved = tester.getCenter(find.text('بيض مسلوق مع خبز أسمر').first).dy;
     expect(moved, greaterThan(tester.getCenter(find.text('غداء').first).dy));
     await capture(tester, 'sweep-after-drag');
   });
 }
 
+/// The builder's main (vertical) scroll view.
+Finder get _vertical => find
+    .byWidgetPredicate(
+      (w) =>
+          w is Scrollable &&
+          axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+    )
+    .first;

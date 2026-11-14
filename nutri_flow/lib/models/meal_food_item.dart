@@ -13,6 +13,7 @@ class MealFoodItem {
     required this.mealType,
     required this.name,
     this.sortOrder = 0,
+    this.dayMealId,
     this.foodId,
     this.householdMeasure,
     this.grams,
@@ -28,6 +29,9 @@ class MealFoodItem {
   final String planDayId;
   final MealType mealType;
   final int sortOrder;
+
+  /// The block of the day it sits in.
+  final String? dayMealId;
   final String? foodId;
   final String name;
   final String? householdMeasure;
@@ -48,6 +52,7 @@ class MealFoodItem {
     required MealType mealType,
     required double portions,
     int sortOrder = 0,
+    String? dayMealId,
   }) {
     final g = food.macros();
     return MealFoodItem(
@@ -55,6 +60,7 @@ class MealFoodItem {
       planDayId: planDayId,
       mealType: mealType,
       sortOrder: sortOrder,
+      dayMealId: dayMealId,
       foodId: food.id,
       name: food.name,
       householdMeasure: food.householdMeasure,
@@ -81,6 +87,7 @@ class MealFoodItem {
     planDayId: m['plan_day_id'] as String,
     mealType: MealType.fromValue(m['meal_type'] as String? ?? 'snack'),
     sortOrder: (m['sort_order'] as num?)?.toInt() ?? 0,
+    dayMealId: m['day_meal_id'] as String?,
     foodId: m['food_id'] as String?,
     name: m['name'] as String? ?? '',
     householdMeasure: m['household_measure'] as String?,
@@ -97,6 +104,7 @@ class MealFoodItem {
     'plan_day_id': planDayId,
     'meal_type': mealType.value,
     'sort_order': sortOrder,
+    if (dayMealId != null) 'day_meal_id': dayMealId,
     'food_id': foodId,
     'name': name,
     'household_measure': householdMeasure,
@@ -109,11 +117,16 @@ class MealFoodItem {
     'fat_g': fatG,
   };
 
-  MealFoodItem copyWith({String? planDayId, String? id}) => MealFoodItem(
+  MealFoodItem copyWith({
+    String? planDayId,
+    String? id,
+    String? Function()? dayMealId,
+  }) => MealFoodItem(
     id: id ?? this.id,
     planDayId: planDayId ?? this.planDayId,
     mealType: mealType,
     sortOrder: sortOrder,
+    dayMealId: dayMealId == null ? this.dayMealId : dayMealId(),
     foodId: foodId,
     name: name,
     householdMeasure: householdMeasure,

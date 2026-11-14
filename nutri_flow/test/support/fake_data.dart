@@ -13,6 +13,7 @@ import 'package:nutri_flow/models/exchange_math.dart';
 import 'package:nutri_flow/models/food_list_item.dart';
 import 'package:nutri_flow/models/helper_drink.dart';
 import 'package:nutri_flow/models/ingredient.dart';
+import 'package:nutri_flow/models/day_meal.dart';
 import 'package:nutri_flow/models/meal_food_item.dart';
 import 'package:nutri_flow/models/meal_type.dart';
 import 'package:nutri_flow/models/patient.dart';
@@ -533,9 +534,76 @@ class FakePlanService extends PlanService {
       customIngredients: meal.customIngredients,
       customSteps: meal.customSteps,
       customImageUrl: meal.customImageUrl,
+      dayMealId: meal.dayMealId,
     );
     _meals.add(created);
     return created;
+  }
+
+  /// Blocks per day, seeded with the defaults on first read (as the
+  /// database trigger does).
+  final blocks = <String, List<DayMeal>>{};
+  final blockCalls = <String>[];
+
+  List<DayMeal> _blocksOf(String dayId) => blocks.putIfAbsent(
+    dayId,
+    () => [
+      for (final (i, t) in defaultDayMealTypes.indexed)
+        DayMeal(id: 'b-$dayId-$i', planDayId: dayId, mealType: t, position: i),
+    ],
+  );
+
+  @override
+  Future<List<DayMeal>> fetchBlocksForDay(String planDayId) async =>
+      [..._blocksOf(planDayId)]
+        ..sort((a, b) => a.position.compareTo(b.position));
+
+  @override
+  Future<DayMeal> createBlock(DayMeal block) async {
+    final list = _blocksOf(block.planDayId);
+    final created = DayMeal(
+      id: 'b-${block.planDayId}-new${_next++}',
+      planDayId: block.planDayId,
+      mealType: block.mealType,
+      title: block.title,
+      position: block.position,
+    );
+    list.add(created);
+    blockCalls.add('create:${block.mealType.value}');
+    return created;
+  }
+
+  @override
+  Future<void> renameBlock(String id, String? title) async {
+    for (final list in blocks.values) {
+      final i = list.indexWhere((b) => b.id == id);
+      if (i >= 0) list[i] = list[i].copyWith(title: () => title);
+    }
+    blockCalls.add('rename:$id:$title');
+  }
+
+  @override
+  Future<void> deleteBlock(String id) async {
+    for (final list in blocks.values) {
+      list.removeWhere((b) => b.id == id);
+    }
+    _meals.removeWhere((m) => m.dayMealId == id);
+    foodItems.removeWhere((f) => f.dayMealId == id);
+    blockCalls.add('delete:$id');
+  }
+
+  @override
+  Future<void> setBlockOrder(String planDayId, List<String> ids) async {
+    final list = _blocksOf(planDayId);
+    for (var i = 0; i < list.length; i++) {
+      list[i] = list[i].copyWith(position: ids.indexOf(list[i].id));
+    }
+    blockCalls.add('order:$planDayId:${ids.length}');
+  }
+
+  @override
+  Future<void> applyOrderToAllDays(String planDayId) async {
+    blockCalls.add('apply:$planDayId');
   }
 
   @override

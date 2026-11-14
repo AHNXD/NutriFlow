@@ -31,6 +31,8 @@ Future<void> showFoodPicker(
   required String planDayId,
   required MealType slot,
   required int sortOrder,
+  String? dayMealId,
+  String? label,
 }) => showInkSheet<void>(
   context,
   fullHeight: true,
@@ -39,6 +41,8 @@ Future<void> showFoodPicker(
     planDayId: planDayId,
     slot: slot,
     sortOrder: sortOrder,
+    dayMealId: dayMealId,
+    label: label ?? slot.labelAr,
   ),
 );
 
@@ -48,8 +52,12 @@ class _FoodPicker extends ConsumerStatefulWidget {
     required this.planDayId,
     required this.slot,
     required this.sortOrder,
+    required this.label,
+    this.dayMealId,
   });
 
+  final String? dayMealId;
+  final String label;
   final String planId;
   final String planDayId;
   final MealType slot;
@@ -108,9 +116,10 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
               mealType: widget.slot,
               portions: _portions,
               sortOrder: widget.sortOrder,
+              dayMealId: widget.dayMealId,
             ),
           ),
-      success: 'أُضيف ${food.name} إلى ${widget.slot.labelAr}.',
+      success: 'أُضيف ${food.name} إلى ${widget.label}.',
       failure: 'تعذّرت الإضافة.',
     );
     if (!mounted) return;
@@ -136,7 +145,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
               if (Fold.matches(f.name, _search.text)) f,
           ];
     return InkSheetScaffold(
-      title: 'صنف إلى ${widget.slot.labelAr}',
+      title: 'صنف إلى ${widget.label}',
       children: [
         InkSegmented<FoodTab>(
           semanticLabel: 'أي الأطعمة',
@@ -234,7 +243,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         onPressed: () => setState(() => _chosen = null),
       ),
       primary: InkButton(
-        label: 'أضف إلى ${widget.slot.labelAr}',
+        label: 'أضف إلى ${widget.label}',
         expand: true,
         busy: _busy,
         onPressed: _add,

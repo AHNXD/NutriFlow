@@ -28,6 +28,7 @@ Future<bool> showMealSheet(
   required String planDayId,
   required int dayNumber,
   required MealType slot,
+  String? dayMealId,
   PlanMeal? existing,
   int sortOrder = 0,
 }) async {
@@ -39,6 +40,7 @@ Future<bool> showMealSheet(
       planDayId: planDayId,
       dayNumber: dayNumber,
       slot: slot,
+      dayMealId: dayMealId,
       existing: existing,
       sortOrder: sortOrder,
     ),
@@ -54,7 +56,11 @@ class _MealSheet extends ConsumerStatefulWidget {
     required this.slot,
     required this.existing,
     required this.sortOrder,
+    this.dayMealId,
   });
+
+  /// The block it was opened from; kept while the type is unchanged.
+  final String? dayMealId;
 
   final String planId;
   final String planDayId;
@@ -149,6 +155,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               customSteps: _fromBank && !_adjust ? null : _steps,
               customImageUrl: _fromBank ? null : imageUrl,
               sortOrder: widget.existing?.sortOrder ?? widget.sortOrder,
+              dayMealId: _slot == widget.slot ? widget.dayMealId : null,
             ),
           );
       if (!_fromBank && _saveCopy) {

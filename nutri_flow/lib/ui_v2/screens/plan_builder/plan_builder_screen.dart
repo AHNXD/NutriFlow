@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/gen/app_localizations.dart';
+import '../../../models/day_meal.dart';
 import '../../../models/meal_food_item.dart';
 import '../../../models/meal_type.dart';
 import '../../../models/plan_day.dart';
@@ -11,6 +13,7 @@ import '../../../providers/drink_supplement_providers.dart';
 import '../../../providers/plan_providers.dart';
 import '../../../providers/recipe_providers.dart';
 import '../../components/buttons.dart';
+import '../../components/controls.dart';
 import '../../components/figures.dart';
 import '../../components/haptics.dart';
 import '../../components/ink_icon.dart';
@@ -55,10 +58,34 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     for (final m in day.meals) _pending[m.id] ?? m,
   ];
 
-  List<PlanMeal> _slotMeals(PlanDay day, MealType slot) {
+  /// The day's meals in order. Before the day_meals migration there are
+  /// none stored: the five default slots stand in (ids `virtual:<type>`).
+  List<DayMeal> _blocks(PlanDay day) => day.blocks.isNotEmpty
+      ? day.orderedBlocks
+      : [
+          for (final (i, t) in defaultDayMealTypes.indexed)
+            DayMeal(
+              id: 'virtual:${t.value}',
+              planDayId: day.id,
+              mealType: t,
+              position: i,
+            ),
+        ];
+
+  /// A dish's block: its own, or (no block yet) the first of its type.
+  bool _inBlock(PlanDay day, String? dayMealId, MealType type, DayMeal b) {
+    if (dayMealId != null) return dayMealId == b.id;
+    if (b.mealType != type) return false;
+    return _blocks(day).firstWhere((x) => x.mealType == type).id == b.id;
+  }
+
+  static String? _realId(DayMeal b) =>
+      b.id.startsWith('virtual:') ? null : b.id;
+
+  List<PlanMeal> _blockMeals(PlanDay day, DayMeal block) {
     final list = [
       for (final m in _effective(day))
-        if (m.mealType == slot) m,
+        if (_inBlock(day, m.dayMealId, m.mealType, block)) m,
     ];
     final order = {
       for (var i = 0; i < day.meals.length; i++) day.meals[i].id: i,
@@ -70,16 +97,18 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     return list;
   }
 
-  /// Puts [meal] into [slot], before [beforeId] (or last), renumbers that
-  /// slot, shows the result at once and saves the meals that changed.
+  /// Puts [meal] into [block], before [beforeId] (or last), renumbers
+  /// that block, shows the result at once and saves the meals that changed.
   Future<void> _move(
     PlanDay day,
     PlanMeal meal,
-    MealType slot, {
+    DayMeal block, {
     String? beforeId,
   }) async {
+    final slot = block.mealType;
+    final blockId = _realId(block);
     final target = [
-      for (final m in _slotMeals(day, slot))
+      for (final m in _blockMeals(day, block))
         if (m.id != meal.id) m,
     ];
     var at = beforeId == null
@@ -89,8 +118,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     target.insert(at, meal);
     final changed = <PlanMeal>[
       for (var i = 0; i < target.length; i++)
-        if (target[i].sortOrder != i || target[i].mealType != slot)
-          _withPlace(target[i], slot, i),
+        if (target[i].sortOrder != i ||
+            target[i].mealType != slot ||
+            target[i].dayMealId != blockId)
+          _withPlace(target[i], slot, i, blockId),
     ];
     if (changed.isEmpty) return;
     setState(() {
@@ -101,7 +132,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     commitHaptic();
     SemanticsService.sendAnnouncement(
       View.of(context),
-      'نُقلت إلى ${slot.labelAr}',
+      'نُقلت إلى ${dayMealLabels(_blocks(day))[block.id] ?? slot.labelAr}',
       Directionality.of(context),
     );
     try {
@@ -125,17 +156,159 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     }
   }
 
-  PlanMeal _withPlace(PlanMeal m, MealType type, int order) => PlanMeal(
-    id: m.id,
-    planDayId: m.planDayId,
-    mealType: type,
-    recipeId: m.recipeId,
-    customName: m.customName,
-    customIngredients: m.customIngredients,
-    customSteps: m.customSteps,
-    customImageUrl: m.customImageUrl,
-    sortOrder: order,
+  PlanMeal _withPlace(PlanMeal m, MealType type, int order, String? block) =>
+      PlanMeal(
+        id: m.id,
+        planDayId: m.planDayId,
+        mealType: type,
+        recipeId: m.recipeId,
+        customName: m.customName,
+        customIngredients: m.customIngredients,
+        customSteps: m.customSteps,
+        customImageUrl: m.customImageUrl,
+        sortOrder: order,
+        dayMealId: block,
+      );
+
+  /// Moves [block] to [index] in the day's order.
+  Future<void> _moveBlock(PlanDay day, DayMeal block, int index) async {
+    final ids = [
+      for (final b in _blocks(day))
+        if (b.id != block.id) b.id,
+    ];
+    ids.insert(index.clamp(0, ids.length), block.id);
+    if (ids.join() == _blocks(day).map((b) => b.id).join()) return;
+    final label = dayMealLabels(_blocks(day))[block.id];
+    commitHaptic();
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'نُقل $label إلى الموضع ${index + 1}',
+      Directionality.of(context),
+    );
+    try {
+      await _notifier.reorderBlocks(day.id, ids);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذّر حفظ الترتيب. ${describeError(e)}')),
+        );
+      }
+    }
+  }
+
+  Future<void> _addSnack(PlanDay day, int index) => runInk(
+    context,
+    () => _notifier.addSnack(day.id, index),
+    success: 'أُضيف سناك.',
+    failure: 'تعذّرت إضافة السناك.',
   );
+
+  Future<void> _renameBlock(PlanDay day, DayMeal block, String label) async {
+    final name = await showRenameSheet(context, current: block.title ?? label);
+    if (name == null || !mounted) return;
+    await runInk(
+      context,
+      () => _notifier.renameBlock(day.id, block.id, name),
+      success: name.trim().isEmpty ? 'عاد الاسم إلى «سناك».' : 'سُمّي «$name».',
+      failure: 'تعذّرت التسمية.',
+    );
+  }
+
+  Future<void> _deleteBlock(PlanDay day, DayMeal block, String label) async {
+    final count =
+        _blockMeals(day, block).length +
+        day.foods
+            .where((f) => _inBlock(day, f.dayMealId, f.mealType, block))
+            .length;
+    if (count > 0) {
+      final ok = await confirmInk(
+        context,
+        title: 'حذف «$label»؟',
+        body: 'يُحذف مع ${Fmt.items(count)} فيه من هذا اليوم.',
+        confirmLabel: 'حذف $label',
+      );
+      if (!ok || !mounted) return;
+    }
+    await runInk(
+      context,
+      () => _notifier.deleteBlock(day.id, block.id),
+      success: 'حُذف $label.',
+      failure: 'تعذّر الحذف.',
+    );
+  }
+
+  /// The menu equivalent of dragging a block, plus rename and delete.
+  void _blockMenu(PlanDay day, DayMeal block, String label) {
+    final blocks = _blocks(day);
+    final index = blocks.indexWhere((b) => b.id == block.id);
+    showInkSheet<void>(
+      context,
+      builder: (sheet) {
+        void act(VoidCallback f) {
+          Navigator.of(sheet).pop();
+          f();
+        }
+
+        return InkSheetScaffold(
+          title: label,
+          subtitle: 'اليوم ${day.dayNumber}',
+          children: [
+            InkGroup(
+              children: [
+                if (index > 0)
+                  InkRow(
+                    leading: const InkIcon(InkIcons.chevronDown),
+                    title: 'قبل ${dayMealLabels(blocks)[blocks[index - 1].id]}',
+                    onTap: () => act(() => _moveBlock(day, block, index - 1)),
+                  ),
+                if (index < blocks.length - 1)
+                  InkRow(
+                    leading: const InkIcon(InkIcons.chevronDown),
+                    title: 'بعد ${dayMealLabels(blocks)[blocks[index + 1].id]}',
+                    onTap: () => act(() => _moveBlock(day, block, index + 1)),
+                  ),
+                if (block.isSnack)
+                  InkRow(
+                    leading: const InkIcon(InkIcons.edit),
+                    title: 'تسمية السناك',
+                    onTap: () => act(() => _renameBlock(day, block, label)),
+                  ),
+                if (block.isSnack)
+                  InkRow(
+                    leading: InkIcon(
+                      InkIcons.trash,
+                      color: context.ink.dangerText,
+                    ),
+                    title: 'حذف $label',
+                    titleStyle: context.type.bodyStrong.copyWith(
+                      color: context.ink.dangerText,
+                    ),
+                    onTap: () => act(() => _deleteBlock(day, block, label)),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _applyOrder(PlanDetailState state, PlanDay day) async {
+    final ok = await confirmInk(
+      context,
+      title: 'تطبيق ترتيب اليوم ${day.dayNumber} على كل الأيام؟',
+      body:
+          'تأخذ الأيام الأخرى ترتيب وجباته وأسماء سناكاته. لا يُحذف شيء: ما ينقص يوم يُضاف فارغًا، وما يزيد يبقى في آخره.',
+      confirmLabel: 'تطبيق على ${Fmt.days(state.days.length - 1)}',
+    );
+    if (!ok || !mounted) return;
+    await runInk(
+      context,
+      () => _notifier.applyOrderToAllDays(day.id),
+      success: 'طُبّق الترتيب على كل الأيام.',
+      failure: 'تعذّر التطبيق.',
+    );
+  }
 
   Future<void> _deletePlan(PlanDetailState state) async {
     final confirmed = await confirmInk(
@@ -248,6 +421,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     }
     final dayIndex = _day.clamp(0, state.days.length - 1);
     final day = state.days[dayIndex];
+    final blocks = _blocks(day);
+    final labels = dayMealLabels(blocks);
     final planEmpty = state.days.every((d) => d.isEmpty);
     final recipes = ref.watch(recipeListProvider);
     final names = {
@@ -326,8 +501,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 children: [
                   const SizedBox(height: InkSpace.s3),
                   _DayMessage(planId: plan.id, day: day),
-                  if (day.meals.isNotEmpty &&
-                      state.days.any((d) => d.isEmpty))
+                  if (day.meals.isNotEmpty && state.days.any((d) => d.isEmpty))
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: InkButton.ghost(
@@ -377,12 +551,36 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         failure: 'تعذّر النسخ.',
                       ),
                     ),
-                  for (final (i, slot) in MealType.planMealTypes.indexed)
+                  if (day.blocks.isNotEmpty && state.days.length > 1)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: InkButton.ghost(
+                        label: 'طبّق هذا الترتيب على كل الأيام',
+                        icon: InkIcons.copy,
+                        compact: true,
+                        onPressed: () => _applyOrder(state, day),
+                      ),
+                    ),
+                  for (final (i, block) in blocks.indexed) ...[
+                    if (day.blocks.isNotEmpty)
+                      _InsertSnack(
+                        key: ValueKey('insert-${day.id}-$i'),
+                        onAdd: () => _addSnack(day, i),
+                        onDropBlock: (b) => _moveBlock(
+                          day,
+                          b,
+                          i > blocks.indexWhere((x) => x.id == b.id)
+                              ? i - 1
+                              : i,
+                        ),
+                      ),
                     _SlotBlock(
-                      key: ValueKey('${day.id}-${slot.value}'),
-                      slot: slot,
-                      last: i == MealType.planMealTypes.length - 1,
-                      meals: _slotMeals(day, slot),
+                      key: ValueKey('${day.id}-${block.id}'),
+                      slot: block.mealType,
+                      block: day.blocks.isEmpty ? null : block,
+                      label: labels[block.id]!,
+                      last: i == blocks.length - 1,
+                      meals: _blockMeals(day, block),
                       recipes: names,
                       recipesLoading: recipes.isLoading && !recipes.hasValue,
                       onAdd: () => showMealSheet(
@@ -390,20 +588,26 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         planId: plan.id,
                         planDayId: day.id,
                         dayNumber: day.dayNumber,
-                        slot: slot,
-                        sortOrder: _slotMeals(day, slot).length,
+                        slot: block.mealType,
+                        dayMealId: _realId(block),
+                        sortOrder: _blockMeals(day, block).length,
                       ),
                       foods: [
                         for (final f in day.foods)
-                          if (f.mealType == slot) f,
+                          if (_inBlock(day, f.dayMealId, f.mealType, block)) f,
                       ],
                       onAddFood: () => showFoodPicker(
                         context,
                         planId: plan.id,
                         planDayId: day.id,
-                        slot: slot,
+                        slot: block.mealType,
+                        dayMealId: _realId(block),
+                        label: labels[block.id]!,
                         sortOrder: day.foods
-                            .where((f) => f.mealType == slot)
+                            .where(
+                              (f) =>
+                                  _inBlock(day, f.dayMealId, f.mealType, block),
+                            )
                             .length,
                       ),
                       onRemoveFood: (f) => _removeFood(f),
@@ -413,11 +617,22 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         planDayId: day.id,
                         dayNumber: day.dayNumber,
                         slot: m.mealType,
+                        dayMealId: m.dayMealId,
                         existing: m,
                       ),
                       onDrop: (m, beforeId) =>
-                          _move(day, m, slot, beforeId: beforeId),
+                          _move(day, m, block, beforeId: beforeId),
                       onMenu: (m) => _mealMenu(day, m, names),
+                      onBlockMenu: day.blocks.isEmpty
+                          ? null
+                          : () => _blockMenu(day, block, labels[block.id]!),
+                    ),
+                  ],
+                  if (day.blocks.isNotEmpty)
+                    _InsertSnack(
+                      key: ValueKey('insert-${day.id}-end'),
+                      onAdd: () => _addSnack(day, blocks.length),
+                      onDropBlock: (b) => _moveBlock(day, b, blocks.length - 1),
                     ),
                   // Room to scroll the last block clear of the pinned bar,
                   // which grows with the text size.
@@ -477,7 +692,13 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   /// The menu equivalent of every drag, plus edit and delete.
   void _mealMenu(PlanDay day, PlanMeal meal, Map<String, Recipe> recipes) {
-    final siblings = _slotMeals(day, meal.mealType);
+    final blocks = _blocks(day);
+    final labels = dayMealLabels(blocks);
+    final home = blocks.firstWhere(
+      (b) => _inBlock(day, meal.dayMealId, meal.mealType, b),
+      orElse: () => blocks.first,
+    );
+    final siblings = _blockMeals(day, home);
     final index = siblings.indexWhere((m) => m.id == meal.id);
     final name = mealName(meal, recipes, false);
     showInkSheet<void>(
@@ -490,7 +711,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
         return InkSheetScaffold(
           title: name,
-          subtitle: '${meal.mealType.labelAr} · اليوم ${day.dayNumber}',
+          subtitle: '${labels[home.id]} · اليوم ${day.dayNumber}',
           children: [
             Text('نقل إلى', style: context.type.captionStrong),
             const SizedBox(height: InkSpace.s2),
@@ -498,12 +719,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               spacing: InkSpace.s2,
               runSpacing: InkSpace.s2,
               children: [
-                for (final slot in MealType.planMealTypes)
-                  if (slot != meal.mealType)
+                for (final b in blocks)
+                  if (b.id != home.id)
                     InkButton.secondary(
-                      label: slot.labelAr,
+                      label: labels[b.id]!,
                       compact: true,
-                      onPressed: () => act(() => _move(day, meal, slot)),
+                      onPressed: () => act(() => _move(day, meal, b)),
                     ),
               ],
             ),
@@ -518,7 +739,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       () => _move(
                         day,
                         meal,
-                        meal.mealType,
+                        home,
                         beforeId: siblings[index - 1].id,
                       ),
                     ),
@@ -531,7 +752,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       () => _move(
                         day,
                         meal,
-                        meal.mealType,
+                        home,
                         beforeId: index + 2 < siblings.length
                             ? siblings[index + 2].id
                             : null,
@@ -548,6 +769,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       planDayId: day.id,
                       dayNumber: day.dayNumber,
                       slot: meal.mealType,
+                      dayMealId: meal.dayMealId,
                       existing: meal,
                     ),
                   ),
@@ -578,6 +800,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                           customSteps: meal.customSteps,
                           customImageUrl: meal.customImageUrl,
                           sortOrder: meal.sortOrder,
+                          dayMealId: meal.dayMealId,
                         ),
                       ),
                     ),
@@ -1004,8 +1227,16 @@ class _SlotBlock extends StatefulWidget {
     this.foods = const [],
     this.onAddFood,
     this.onRemoveFood,
+    this.block,
+    this.label,
+    this.onBlockMenu,
   });
 
+  /// The stored block (null before the day_meals migration: no drag, no
+  /// menu).
+  final DayMeal? block;
+  final String? label;
+  final VoidCallback? onBlockMenu;
   final List<MealFoodItem> foods;
   final VoidCallback? onAddFood;
   final ValueChanged<MealFoodItem>? onRemoveFood;
@@ -1092,29 +1323,43 @@ class _SlotBlockState extends State<_SlotBlock> {
                         ),
                         child: Row(
                           children: [
+                            if (widget.block != null)
+                              _BlockHandle(
+                                block: widget.block!,
+                                label: widget.label ?? widget.slot.labelAr,
+                              ),
                             Expanded(
                               child: Semantics(
                                 header: true,
                                 child: Text(
-                                  widget.slot.labelAr,
+                                  widget.label ?? widget.slot.labelAr,
                                   style: t.section,
                                 ),
                               ),
                             ),
+                            if (widget.onBlockMenu != null)
+                              InkIconButton(
+                                icon: InkIcons.more,
+                                tooltip:
+                                    'خيارات ${widget.label ?? widget.slot.labelAr}',
+                                onPressed: widget.onBlockMenu!,
+                              ),
                             if (widget.onAddFood != null) ...[
                               InkIconButton(
                                 icon: InkIcons.apple,
                                 tooltip:
-                                    'صنف من بنك الأطعمة إلى ${widget.slot.labelAr}',
+                                    'صنف من بنك الأطعمة إلى ${widget.label ?? widget.slot.labelAr}',
                                 onPressed: widget.onAddFood!,
                               ),
                               const SizedBox(width: InkSpace.s1),
                             ],
                             Semantics(
-                              label: 'إضافة ${widget.slot.labelAr}',
+                              label:
+                                  'إضافة ${widget.label ?? widget.slot.labelAr}',
                               excludeSemantics: true,
                               child: Tooltip(
-                                message: 'إضافة ${widget.slot.labelAr}',
+                                message:
+                                    'إضافة ${widget.label ?? widget.slot.labelAr}',
                                 child: InkButton.secondary(
                                   label: 'إضافة',
                                   icon: InkIcons.plus,
@@ -1539,7 +1784,11 @@ class FoodItemRow extends StatelessWidget {
         InkSpace.s1,
         InkSpace.s1,
       ),
-      leading: InkIcon(InkIcons.apple, size: InkSpace.iconSmall, color: c.inkMuted),
+      leading: InkIcon(
+        InkIcons.apple,
+        size: InkSpace.iconSmall,
+        color: c.inkMuted,
+      ),
       title: item.name,
       titleStyle: t.body,
       subtitle: [
@@ -1553,6 +1802,154 @@ class FoodItemRow extends StatelessWidget {
               tooltip: 'إزالة ${item.name}',
               onPressed: onRemove!,
             ),
+    );
+  }
+}
+
+/// The grip on a block's header: long-press and drag the block to another
+/// place in the day (or use its menu).
+class _BlockHandle extends StatelessWidget {
+  const _BlockHandle({required this.block, required this.label});
+
+  final DayMeal block;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    final handle = Padding(
+      padding: const EdgeInsetsDirectional.only(end: InkSpace.s2),
+      child: InkIcon(InkIcons.grip, color: c.inkMuted),
+    );
+    return Semantics(
+      label: 'اسحب لنقل $label',
+      child: LongPressDraggable<DayMeal>(
+        data: block,
+        hapticFeedbackOnStart: true,
+        feedback: Material(
+          color: c.surface,
+          shape: const RoundedRectangleBorder(
+            borderRadius: InkSpace.cardRadius,
+          ),
+          elevation: 0,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: InkSpace.s4,
+              vertical: InkSpace.s3,
+            ),
+            child: Text(label, style: context.type.section),
+          ),
+        ),
+        child: handle,
+      ),
+    );
+  }
+}
+
+/// Between two blocks: "add a snack here", and where a dragged block
+/// lands.
+class _InsertSnack extends StatelessWidget {
+  const _InsertSnack({
+    super.key,
+    required this.onAdd,
+    required this.onDropBlock,
+  });
+
+  final VoidCallback onAdd;
+  final ValueChanged<DayMeal> onDropBlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ink;
+    return DragTarget<DayMeal>(
+      onAcceptWithDetails: (d) => onDropBlock(d.data),
+      builder: (context, candidates, _) {
+        final hovering = candidates.isNotEmpty;
+        return AnimatedContainer(
+          duration: context.motionFor(context.motion.quick),
+          margin: const EdgeInsetsDirectional.only(start: 28 + InkSpace.s2),
+          decoration: BoxDecoration(
+            color: hovering ? c.selected : null,
+            borderRadius: InkSpace.innerRadius,
+          ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: hovering
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.all(InkSpace.s3),
+                    child: Text(
+                      'أفلت هنا',
+                      style: context.type.captionStrong.copyWith(
+                        color: c.onSelected,
+                      ),
+                    ),
+                  )
+                : InkButton.ghost(
+                    label: 'سناك هنا',
+                    icon: InkIcons.plus,
+                    compact: true,
+                    onPressed: onAdd,
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Names a snack ("سناك الصباح"). Empty puts back the plain name.
+Future<String?> showRenameSheet(
+  BuildContext context, {
+  required String current,
+}) => showInkSheet<String>(
+  context,
+  builder: (_) => _RenameSheet(current: current),
+);
+
+class _RenameSheet extends StatefulWidget {
+  const _RenameSheet({required this.current});
+  final String current;
+  @override
+  State<_RenameSheet> createState() => _RenameSheetState();
+}
+
+class _RenameSheetState extends State<_RenameSheet> {
+  late final _name = TextEditingController(text: widget.current);
+  final _form = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_form.currentState?.validate() ?? false) {
+      Navigator.of(context).pop(_name.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return InkSheetScaffold(
+      title: 'تسمية السناك',
+      subtitle: 'يظهر الاسم في الخطة وملف PDF. اتركه فارغًا ليعود «سناك».',
+      primary: InkButton(label: 'حفظ', expand: true, onPressed: _save),
+      children: [
+        Form(
+          key: _form,
+          child: InkField(
+            label: 'الاسم',
+            controller: _name,
+            autofocus: true,
+            hint: 'مثال: سناك الصباح',
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            validator: (v) => v.trim().length > 60 ? l10n.fieldTooLong : null,
+          ),
+        ),
+      ],
     );
   }
 }

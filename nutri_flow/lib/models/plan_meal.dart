@@ -21,6 +21,10 @@ class PlanMeal {
   final String? customImageUrl;
   final int sortOrder;
 
+  /// The block of the day this dish sits in (null: the first block of its
+  /// type, which the server fills in).
+  final String? dayMealId;
+
   const PlanMeal({
     required this.id,
     required this.planDayId,
@@ -31,6 +35,7 @@ class PlanMeal {
     this.customSteps,
     this.customImageUrl,
     this.sortOrder = 0,
+    this.dayMealId,
   });
 
   factory PlanMeal.fromMap(Map<String, dynamic> map) => PlanMeal(
@@ -47,6 +52,7 @@ class PlanMeal {
         ?.map((e) => e.toString())
         .toList(),
     sortOrder: (map['sort_order'] as num?)?.toInt() ?? 0,
+    dayMealId: map['day_meal_id'] as String?,
   );
 
   Map<String, dynamic> toInsertMap() => {
@@ -60,5 +66,7 @@ class PlanMeal {
     'custom_steps': customSteps,
     'custom_image_url': customImageUrl,
     'sort_order': sortOrder,
+    // Only sent when set, so databases before day_meals keep accepting it.
+    if (dayMealId != null) 'day_meal_id': dayMealId,
   };
 }

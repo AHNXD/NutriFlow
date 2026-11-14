@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/meal_type.dart';
 import '../models/plan.dart';
+import '../models/day_meal.dart';
 import '../models/meal_food_item.dart';
 import '../models/plan_day.dart';
 import '../models/plan_meal.dart';
@@ -95,7 +97,8 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     for (final day in days) {
       final meals = await _service.fetchMealsForDay(day.id);
       final foods = await _service.fetchFoodsForDay(day.id);
-      withMeals.add(day.copyWith(meals: meals, foods: foods));
+      final blocks = await _service.fetchBlocksForDay(day.id);
+      withMeals.add(day.copyWith(meals: meals, foods: foods, blocks: blocks));
     }
     final drinkIds = await _service.fetchPlanDrinkIds(_planId);
     final supplements = await _service.fetchPlanSupplements(_planId);
@@ -171,16 +174,7 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
       current.copyWith(
         days: [
           for (final d in current.days)
-            if (d.id == dayId)
-              PlanDay(
-                id: d.id,
-                planId: d.planId,
-                dayNumber: d.dayNumber,
-                motivationalText: text,
-                meals: d.meals,
-              )
-            else
-              d,
+            if (d.id == dayId) d.copyWith(motivationalText: () => text) else d,
         ],
       ),
     );
@@ -197,11 +191,7 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
         days: [
           for (final d in current.days)
             if (d.id == meal.planDayId)
-              PlanDay(
-                id: d.id,
-                planId: d.planId,
-                dayNumber: d.dayNumber,
-                motivationalText: d.motivationalText,
+              d.copyWith(
                 meals: [
                   for (final m in d.meals)
                     if (m.id == saved.id) saved else m,
@@ -220,11 +210,128 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     if (current == null) return;
     state = AsyncData(
       current.copyWith(
-        days: [
-          for (final d in current.days) d.id == dayId ? change(d) : d,
+        days: [for (final d in current.days) d.id == dayId ? change(d) : d],
+      ),
+    );
+  }
+
+  PlanDay? _day(String dayId) =>
+      state.valueOrNull?.days.where((d) => d.id == dayId).firstOrNull;
+
+  /// Moves the day's blocks into [ids]' order: shown at once, saved in one
+  /// call, put back if the save fails.
+  Future<void> reorderBlocks(String dayId, List<String> ids) async {
+    final before = _day(dayId)?.blocks;
+    if (before == null) return;
+    _updateDay(
+      dayId,
+      (d) => d.copyWith(
+        blocks: [
+          for (final b in d.blocks) b.copyWith(position: ids.indexOf(b.id)),
         ],
       ),
     );
+    try {
+      await _service.setBlockOrder(dayId, ids);
+    } catch (_) {
+      _updateDay(dayId, (d) => d.copyWith(blocks: before));
+      rethrow;
+    }
+  }
+
+  /// A new snack at [index] in the day's order.
+  Future<DayMeal> addSnack(String dayId, int index, {String? title}) async {
+    final day = _day(dayId);
+    if (day == null) throw StateError('no such day');
+    final created = await _service.createBlock(
+      DayMeal(
+        id: '',
+        planDayId: dayId,
+        mealType: MealType.snack,
+        title: title,
+        position: day.blocks.length,
+      ),
+    );
+    final ordered = day.orderedBlocks.map((b) => b.id).toList()
+      ..insert(index.clamp(0, day.blocks.length), created.id);
+    _updateDay(dayId, (d) => d.copyWith(blocks: [...d.blocks, created]));
+    await reorderBlocks(dayId, ordered);
+    return created;
+  }
+
+  Future<void> renameBlock(String dayId, String blockId, String? title) async {
+    final clean = (title ?? '').trim().isEmpty ? null : title!.trim();
+    await _service.renameBlock(blockId, clean);
+    _updateDay(
+      dayId,
+      (d) => d.copyWith(
+        blocks: [
+          for (final b in d.blocks)
+            b.id == blockId ? b.copyWith(title: () => clean) : b,
+        ],
+      ),
+    );
+  }
+
+  /// Removes a block with the dishes and foods in it.
+  Future<void> deleteBlock(String dayId, String blockId) async {
+    await _service.deleteBlock(blockId);
+    _updateDay(
+      dayId,
+      (d) => d.copyWith(
+        blocks: [
+          for (final b in d.blocks)
+            if (b.id != blockId) b,
+        ],
+        meals: [
+          for (final m in d.meals)
+            if (m.dayMealId != blockId) m,
+        ],
+        foods: [
+          for (final f in d.foods)
+            if (f.dayMealId != blockId) f,
+        ],
+      ),
+    );
+  }
+
+  /// Every other day takes this day's order and snack names.
+  Future<void> applyOrderToAllDays(String dayId) async {
+    await _service.applyOrderToAllDays(dayId);
+    state = await AsyncValue.guard(_load);
+  }
+
+  /// For copying a day: each block of [from] mapped to [to]'s block of the
+  /// same type and rank (the 2nd snack to the 2nd snack), creating any
+  /// that [to] lacks.
+  Future<Map<String, String>> matchBlocks(PlanDay from, PlanDay to) async {
+    final target = _day(to.id) ?? to;
+    final byType = <MealType, List<DayMeal>>{};
+    for (final b in target.orderedBlocks) {
+      byType.putIfAbsent(b.mealType, () => []).add(b);
+    }
+    final seen = <MealType, int>{};
+    final map = <String, String>{};
+    for (final b in from.orderedBlocks) {
+      final rank = seen[b.mealType] = (seen[b.mealType] ?? 0) + 1;
+      final same = byType[b.mealType] ?? const <DayMeal>[];
+      if (same.length >= rank) {
+        map[b.id] = same[rank - 1].id;
+      } else {
+        final created = await _service.createBlock(
+          DayMeal(
+            id: '',
+            planDayId: to.id,
+            mealType: b.mealType,
+            title: b.title,
+            position: b.position,
+          ),
+        );
+        _updateDay(to.id, (d) => d.copyWith(blocks: [...d.blocks, created]));
+        map[b.id] = created.id;
+      }
+    }
+    return map;
   }
 
   /// Adds a food (its own snapshot) to a day's meal.
@@ -238,7 +345,12 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     await _service.deleteFoodItem(itemId);
     _updateDay(
       planDayId,
-      (d) => d.copyWith(foods: [for (final f in d.foods) if (f.id != itemId) f]),
+      (d) => d.copyWith(
+        foods: [
+          for (final f in d.foods)
+            if (f.id != itemId) f,
+        ],
+      ),
     );
   }
 
@@ -251,13 +363,7 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
         days: [
           for (final d in current.days)
             if (d.id == planDayId)
-              PlanDay(
-                id: d.id,
-                planId: d.planId,
-                dayNumber: d.dayNumber,
-                motivationalText: d.motivationalText,
-                meals: d.meals.where((m) => m.id != mealId).toList(),
-              )
+              d.copyWith(meals: d.meals.where((m) => m.id != mealId).toList())
             else
               d,
         ],

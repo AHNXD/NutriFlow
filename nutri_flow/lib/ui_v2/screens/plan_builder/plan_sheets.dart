@@ -837,11 +837,18 @@ Future<void> copyDays(
         .where((d) => d.dayNumber == target.dayNumber)
         .firstOrNull;
     if (source == null) continue;
+    final blocks = await notifier.matchBlocks(source, target);
     for (final m in source.meals) {
-      await notifier.saveMeal(_cloneMeal(m, target.id));
+      await notifier.saveMeal(_cloneMeal(m, target.id, blocks[m.dayMealId]));
     }
     for (final f in source.foods) {
-      await notifier.addFood(f.copyWith(planDayId: target.id, id: ''));
+      await notifier.addFood(
+        f.copyWith(
+          planDayId: target.id,
+          id: '',
+          dayMealId: () => blocks[f.dayMealId],
+        ),
+      );
     }
     final msg = source.motivationalText;
     if (msg != null &&
@@ -853,7 +860,7 @@ Future<void> copyDays(
   commitHaptic();
 }
 
-PlanMeal _cloneMeal(PlanMeal m, String dayId) => PlanMeal(
+PlanMeal _cloneMeal(PlanMeal m, String dayId, String? block) => PlanMeal(
   id: 'new-${m.id}-$dayId',
   planDayId: dayId,
   mealType: m.mealType,
@@ -863,6 +870,7 @@ PlanMeal _cloneMeal(PlanMeal m, String dayId) => PlanMeal(
   customSteps: m.customSteps,
   customImageUrl: m.customImageUrl,
   sortOrder: m.sortOrder,
+  dayMealId: block,
 );
 
 /// Copies one day's meals into another (the "repeat yesterday" shortcut).
@@ -871,10 +879,17 @@ Future<void> copyDay(
   required PlanDay from,
   required PlanDay to,
 }) async {
+  final blocks = await notifier.matchBlocks(from, to);
   for (final m in from.meals) {
-    await notifier.saveMeal(_cloneMeal(m, to.id));
+    await notifier.saveMeal(_cloneMeal(m, to.id, blocks[m.dayMealId]));
   }
   for (final f in from.foods) {
-    await notifier.addFood(f.copyWith(planDayId: to.id, id: ''));
+    await notifier.addFood(
+      f.copyWith(
+        planDayId: to.id,
+        id: '',
+        dayMealId: () => blocks[f.dayMealId],
+      ),
+    );
   }
 }

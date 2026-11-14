@@ -61,7 +61,7 @@ else.
 | 4 | `…_food_moderation` | `exchange_foods.hidden`, `hidden_at`, `hidden_by`; only an admin changes `hidden` (trigger); hidden foods leave everyone's bank but the owner's |
 | 5 | `…_food_visibility` | `exchange_foods.visibility` (`public`/`private`), `source_food_id` (+ unique per owner); RPCs `search_foods(scope, query, by, page, page_size)` and `save_food_to_my_bank(food_id)` |
 | 5 | `…_meal_food_items` | `meal_food_items`: a food in a meal with its **own snapshot** (name, measure, grams, portions, exchanges, kcal, protein, carb, fat) and `food_id` → `on delete set null` |
-| 7 | `…_day_meals` | `day_meals` (`plan_day_id`, `meal_type` incl. `snack`, `title`, `position`); `plan_meals.day_meal_id`; `meal_food_items.day_meal_id`; trigger seeding new days; RPC `apply_meal_order_to_all_days(day_id)` |
+| 7 | `…_day_meals` | `day_meals` (`plan_day_id`, `meal_type` incl. `snack`, `title`, `position`); `plan_meals.day_meal_id`, `meal_food_items.day_meal_id` (a row without a block joins the first block of its type, so older clients keep working); new days seeded with the five default blocks; RPCs `set_day_meal_order(day, ids)` and `apply_meal_order_to_all_days(day)` |
 
 ## 4. Endpoints
 
@@ -105,6 +105,6 @@ creates the first dietitian (or `create-dietitian` via the API) →
 
 Until it runs, owner-less rows are unreachable (not deleted).
 
-Step 7 moves every existing day to `day_meals`: one block per meal type
-used, in the old slot order (breakfast, lunch, dinner, salad, snack),
-each dish linked to its block; no dish is changed or dropped.
+Step 7 gives every existing day the five blocks the builder always showed,
+in the old slot order (breakfast, lunch, dinner, salad, snack), and links
+each dish and food to the block of its type; no dish is changed or dropped.

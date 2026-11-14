@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/plan.dart';
 import '../models/plan_day.dart';
+import '../models/day_meal.dart';
 import '../models/meal_food_item.dart';
 import '../models/plan_meal.dart';
 import '../models/plan_supplement.dart';
@@ -159,6 +160,48 @@ class PlanService {
         .single();
     return MealFoodItem.fromMap(row);
   }
+
+  Future<List<DayMeal>> fetchBlocksForDay(String planDayId) async {
+    try {
+      final rows = await _client
+          .from('day_meals')
+          .select()
+          .eq('plan_day_id', planDayId)
+          .order('position', ascending: true);
+      return [for (final r in rows) DayMeal.fromMap(r)];
+    } on PostgrestException {
+      return const []; // a database before the day_meals migration
+    }
+  }
+
+  Future<DayMeal> createBlock(DayMeal block) async {
+    final row = await _client
+        .from('day_meals')
+        .insert(block.toInsertMap())
+        .select()
+        .single();
+    return DayMeal.fromMap(row);
+  }
+
+  Future<void> renameBlock(String id, String? title) =>
+      _client.from('day_meals').update({'title': title}).eq('id', id);
+
+  /// Deletes the block and the dishes and foods in it.
+  Future<void> deleteBlock(String id) =>
+      _client.from('day_meals').delete().eq('id', id);
+
+  /// Saves a day's order in one call (every block, once).
+  Future<void> setBlockOrder(String planDayId, List<String> ids) =>
+      _client.rpc<dynamic>(
+        'set_day_meal_order',
+        params: {'day': planDayId, 'ids': ids},
+      );
+
+  /// Gives every other day of the plan this day's order and snack names.
+  Future<void> applyOrderToAllDays(String planDayId) => _client.rpc<dynamic>(
+    'apply_meal_order_to_all_days',
+    params: {'day': planDayId},
+  );
 
   Future<void> deleteFoodItem(String id) =>
       _client.from('meal_food_items').delete().eq('id', id);
