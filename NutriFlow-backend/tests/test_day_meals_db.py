@@ -179,3 +179,16 @@ def test_deleting_a_block_takes_its_dishes(url):
         c.execute("insert into plan_meals (plan_day_id, meal_type, custom_name) values (%s, 'snack', 'x')", (d1,))
         c.execute("delete from day_meals where id = %s", (b["snack"],))
         assert c.execute("select count(*) from plan_meals where plan_day_id = %s", (d1,)).fetchone()[0] == 0
+
+
+def test_changing_only_the_type_moves_the_dish(url):
+    _, (d1, _) = new_plan(url)
+    with db.as_user(url, A, commit=True) as c:
+        b = {r[1]: r[0] for r in blocks(c, d1)}
+        mid = c.execute(
+            "insert into plan_meals (plan_day_id, meal_type, custom_name) values (%s, 'lunch', 'رز') returning id", (d1,)
+        ).fetchone()[0]
+        row = c.execute(
+            "update plan_meals set meal_type = 'dinner' where id = %s returning meal_type, day_meal_id", (mid,)
+        ).fetchone()
+    assert row == ("dinner", b["dinner"])
