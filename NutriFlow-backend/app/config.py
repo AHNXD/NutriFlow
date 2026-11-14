@@ -18,9 +18,10 @@ class Settings(BaseSettings):
     # Used only to look a plan up *as the caller* before exporting it
     # (app/access.py). The public anon key, not a secret.
     supabase_anon_key: str = ""
-    # When true, POST /generate-plan-pdf needs the caller's Supabase access
-    # token. Off by default: the app has no sign-in yet.
-    pdf_require_auth: bool = False
+    # POST /generate-plan-pdf needs the caller's Supabase access token.
+    # On by default now that the app signs users in; false only for local
+    # experiments with the old sign-in-less app.
+    pdf_require_auth: bool = True
 
     @property
     def is_configured(self) -> bool:

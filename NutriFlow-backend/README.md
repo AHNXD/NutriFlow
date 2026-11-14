@@ -240,6 +240,27 @@ contact). Apply them to a dev database first. **Do not re-run
 permissive `allow_all_v1` loop**: policies are OR'd, so it would reopen
 every plan to the anon key.
 
+## Accounts and the first admin
+
+Sign-in is Supabase Auth (email + password; bcrypt; short-lived access
+tokens with rotating refresh tokens). In the Supabase dashboard of a
+**dev** project: disable sign-ups, set the access-token expiry to 900 s,
+keep refresh-token rotation on. Then, in this order:
+
+```bash
+# 1. apply ../supabase/migrations (dev database)
+# 2. the first admin — values come from your shell, never a file in git
+ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_NAME=... python -m app.cli create-admin
+# 3. the admin creates the first dietitian in the app (Admin → Dietitians)
+# 4. hand existing rows to their owners: foods → the admin (shared bank),
+#    plans, patients and libraries → that dietitian
+python -m app.cli assign-existing-data --dietitian-id <uuid>
+```
+
+`POST /account/password` sets a new password and clears the forced change
+(rate limited). `POST /generate-plan-pdf` requires the caller's token
+(`PDF_REQUIRE_AUTH=true` by default). See `../nutri_flow/docs/accounts-plan.md`.
+
 ## Tests
 
 ```bash

@@ -48,3 +48,29 @@ async def select(path: str, params: dict) -> list[dict]:
 async def select_one(path: str, params: dict) -> dict | None:
     rows = await select(path, params)
     return rows[0] if rows else None
+
+
+async def insert(path: str, row: dict) -> dict:
+    async with _client() as client:
+        response = await client.post(f"/{path}", json=row, headers={"Prefer": "return=representation"})
+    if response.status_code >= 400:
+        raise SupabaseRestError(response.status_code, response.text)
+    return response.json()[0]
+
+
+async def update(path: str, params: dict, values: dict) -> list[dict]:
+    async with _client() as client:
+        response = await client.patch(
+            f"/{path}", params=params, json=values, headers={"Prefer": "return=representation"}
+        )
+    if response.status_code >= 400:
+        raise SupabaseRestError(response.status_code, response.text)
+    return response.json()
+
+
+async def rpc(name: str, args: dict):
+    async with _client() as client:
+        response = await client.post(f"/rpc/{name}", json=args)
+    if response.status_code >= 400:
+        raise SupabaseRestError(response.status_code, response.text)
+    return response.json()

@@ -23,7 +23,7 @@ insert into plans (patient_name, dietitian_name, created_at) values
 
 @pytest.fixture(scope="module")
 def url():
-    return db.fresh_db(before_migrations=LEGACY)
+    return db.fresh_db(before_migrations=LEGACY, accounts=((A, "dietitian"), (B, "dietitian")))
 
 
 def test_backfill_makes_one_patient_per_name_and_links_plans(url):
@@ -37,9 +37,12 @@ def test_backfill_makes_one_patient_per_name_and_links_plans(url):
         assert sara == 1
 
 
-def test_backfilled_patients_are_reachable_without_sign_in(url):
-    with db.as_user(url, None) as conn:
-        assert conn.execute("select count(*) from patients").fetchone()[0] == 2
+def test_backfilled_patients_are_unreachable_without_an_owner(url):
+    for who in (None, A):
+        with db.as_user(url, who) as conn:
+            assert conn.execute(
+                "select count(*) from patients where owner_id is null"
+            ).fetchone()[0] == 0
 
 
 def test_validation(url):

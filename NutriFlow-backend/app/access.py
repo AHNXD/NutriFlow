@@ -7,9 +7,9 @@ their Supabase access token, the plan is looked up *as that caller* —
 anon key plus their bearer token — so the same RLS policies that guard the
 app decide: no row, no PDF.
 
-Callers without a token are allowed only while PDF_REQUIRE_AUTH is off,
-which keeps today's sign-in-less app working; turn it on once the app
-signs users in.
+A token is required (PDF_REQUIRE_AUTH, on by default). The request gate
+in Postgres answers for disabled accounts and expired subscriptions; its
+status and code are passed through.
 """
 
 from __future__ import annotations
@@ -31,6 +31,16 @@ class AccessCheckUnavailable(Exception):
     """The service is not configured to check tokens."""
 
 
+class Refused(Exception):
+    """The database's request gate refused the caller (disabled account,
+    password change pending, subscription expired). Carries its answer."""
+
+    def __init__(self, status: int, body: dict):
+        super().__init__(f"refused {status}")
+        self.status = status
+        self.body = body
+
+
 def bearer_token(authorization: str | None) -> str | None:
     if not authorization:
         return None
@@ -48,6 +58,12 @@ async def _visible_plan_ids(plan_id: str, token: str) -> list[str]:
         response = await client.get("/plans", params={"id": f"eq.{plan_id}", "select": "id"})
     if response.status_code == 401:
         raise NotAuthenticated()
+    if response.status_code in (402, 403):
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        raise Refused(response.status_code, {"code": body.get("code"), "message": body.get("message")})
     response.raise_for_status()
     return [row["id"] for row in response.json()]
 

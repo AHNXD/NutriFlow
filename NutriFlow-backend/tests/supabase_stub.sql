@@ -22,3 +22,24 @@ alter table storage.objects enable row level security;
 
 grant usage on schema public, auth, storage to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
+
+-- Supabase Auth's user table (only the columns the schema references).
+create table if not exists auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text
+);
+
+-- PostgREST connects as `authenticator` and switches to anon/authenticated.
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'authenticator') then
+    create role authenticator nologin;
+  end if;
+end $$;
+
+-- Supabase Storage helper: the folders of an object path.
+create or replace function storage.foldername(name text) returns text[]
+language sql immutable as $$
+  select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+$$;
+grant usage on schema storage to anon, authenticated;
+grant all on storage.objects to anon, authenticated, service_role;

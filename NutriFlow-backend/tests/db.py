@@ -58,9 +58,11 @@ def _with_db(url: str, name: str) -> str:
     return urlunsplit(parts._replace(path="/" + name))
 
 
-def fresh_db(before_migrations: str = "") -> str:
+def fresh_db(before_migrations: str = "", accounts: tuple = ()) -> str:
     """A new database with the schema applied. SQL in `before_migrations`
-    runs after schema.sql and before the migrations (legacy rows)."""
+    runs after schema.sql and before the migrations (legacy rows).
+    `accounts` is (id, role) pairs created afterwards as active accounts
+    (password already changed)."""
     import psycopg
 
     admin = _admin_url()
@@ -71,6 +73,13 @@ def fresh_db(before_migrations: str = "") -> str:
     schema = SCHEMA.read_text()
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(STUB.read_text())
+        # What Supabase grants the API roles: default privileges, applied
+        # as objects are created — so a migration's own REVOKE sticks.
+        conn.execute(
+            "alter default privileges in schema public grant all on tables to anon, authenticated, service_role;"
+            "alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;"
+            "alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;"
+        )
         # Supabase ships pgcrypto; a bare embedded server may not. The
         # schema only needs gen_random_uuid(), built in since Postgres 13,
         # so the extension line is dropped only where it cannot load.
@@ -83,13 +92,36 @@ def fresh_db(before_migrations: str = "") -> str:
             conn.execute(before_migrations)
         for m in MIGRATIONS:
             conn.execute(m.read_text())
-        # What Supabase grants the API roles on public tables.
-        conn.execute(
-            "grant all on all tables in schema public to anon, authenticated, service_role;"
-            "grant all on all sequences in schema public to anon, authenticated, service_role;"
-            "grant execute on all functions in schema public to anon, authenticated, service_role;"
-        )
+
+        for uid, role in accounts:
+            make_account(conn, uid, role)
     return url
+
+
+def make_account(conn, uid: str, role: str = "dietitian", *, must_change: bool = False, disabled: bool = False):
+    """Creates an auth user and its accounts row (as the service would)."""
+    conn.execute("insert into auth.users (id, email) values (%s, %s)", (uid, f"{uid[:8]}@test.local"))
+    conn.execute(
+        "insert into accounts (id, email, full_name, role, must_change_password, disabled)"
+        " values (%s, %s, %s, %s, %s, %s)",
+        (uid, f"{uid[:8]}@test.local", f"user {uid[:4]}", role, must_change, disabled),
+    )
+    # Step 3 adds subscriptions; give dietitians an active one when the
+    # table exists so ownership tests are about ownership.
+    has_subs = conn.execute("select to_regclass('public.subscriptions') is not null").fetchone()[0]
+    if has_subs and role == "dietitian":
+        give_subscription(conn, uid)
+
+
+def give_subscription(conn, uid: str, days: int = 30, starts_days_ago: int = 1):
+    pkg = conn.execute(
+        "insert into packages (name, duration_days, price) values ('test', %s, 0) returning id", (days,)
+    ).fetchone()[0]
+    conn.execute(
+        "insert into subscriptions (dietitian_id, package_id, starts_at, ends_at, status)"
+        " values (%s, %s, now() - make_interval(days => %s), now() - make_interval(days => %s) + make_interval(days => %s), 'active')",
+        (uid, pkg, starts_days_ago, starts_days_ago, days),
+    )
 
 
 @contextlib.contextmanager

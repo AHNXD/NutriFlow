@@ -88,6 +88,32 @@ create table if not exists food_lists (
 );
 create index if not exists idx_food_lists_type on food_lists (list_type);
 
+-- ========== بنك الحصص الغذائية (Global) ==========
+-- أصناف مُقوَّمة بالحصص لا بالوصفات: "بيضتان = حصتان بروتين". هذا البنك
+-- هو ما تُبنى منه خطط الحصص، مقابل جدول recipes الذي تُبنى منه خطط
+-- الوصفات.
+--
+-- `exchanges` مصفوفة jsonb لا عمودَين (مجموعة + عدد)، لأن الصنف الواحد قد
+-- يقع في أكثر من مجموعة: شريحة البيتزا نشويات وبروتين ودهون في الوقت
+-- نفسه، وضغطها في مجموعة واحدة يُخطئ تقويم كل خطة تدخلها.
+--   [{"group":"meat","count":2},{"group":"fat","count":1}]
+-- قيم group معرّفة في nutri_flow/lib/models/exchange_math.dart
+-- (ExchangeGroup.value) ويجب أن تبقى متطابقة.
+create table if not exists exchange_foods (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  household_measure text,      -- المقياس المنزلي: "٢ حبة" / "كوب"
+  grams numeric,               -- وزن نفس الحصة، لمن يفضّل الوزن
+  exchanges jsonb not null default '[]'::jsonb,
+  notes text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+create index if not exists idx_exchange_foods_name on exchange_foods (name);
+drop trigger if exists trg_exchange_foods_updated_at on exchange_foods;
+create trigger trg_exchange_foods_updated_at before update on exchange_foods
+  for each row execute function set_updated_at();
+
 -- ========== ملف الأخصائية (شعار + اسم يُستخدمان في كل ملفات PDF) ==========
 -- صف واحد فقط (single-user app) — التطبيق يقرأ/يحدّث نفس الصف دائمًا.
 create table if not exists dietitian_profile (
@@ -200,8 +226,8 @@ declare
 begin
   foreach t in array array[
     'recipes','tips','motivational_messages','helper_drinks','supplements',
-    'food_lists','plans','plan_days','plan_meals','plan_drinks','plan_supplements',
-    'plan_food_lists','dietitian_profile'
+    'food_lists','exchange_foods','plans','plan_days','plan_meals','plan_drinks',
+    'plan_supplements','plan_food_lists','dietitian_profile'
   ]
   loop
     execute format('alter table %I enable row level security;', t);

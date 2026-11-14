@@ -24,7 +24,7 @@ values ('00000000-0000-0000-0000-00000000000a', 1);
 
 @pytest.fixture(scope="module")
 def url():
-    return db.fresh_db(before_migrations=LEGACY)
+    return db.fresh_db(before_migrations=LEGACY, accounts=((A, "dietitian"), (B, "dietitian")))
 
 
 def _plan(conn) -> str:
@@ -33,10 +33,12 @@ def _plan(conn) -> str:
     ).fetchone()[0]
 
 
-def test_existing_plans_stay_reachable_without_sign_in(url):
-    with db.as_user(url, None) as conn:
-        assert conn.execute("select count(*) from plans").fetchone()[0] == 1
-        assert conn.execute("select count(*) from plan_days").fetchone()[0] == 1
+def test_owner_less_rows_are_unreachable_until_assigned(url):
+    for who in (None, A, B):
+        with db.as_user(url, who) as conn:
+            assert conn.execute(
+                "select count(*) from plans where id = '00000000-0000-0000-0000-00000000000a'"
+            ).fetchone()[0] == 0
 
 
 def test_owner_is_the_caller_by_default(url):

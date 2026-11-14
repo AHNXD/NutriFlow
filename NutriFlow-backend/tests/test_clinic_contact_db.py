@@ -10,10 +10,13 @@ pytestmark = pytest.mark.database
 
 
 def test_contact_columns_and_validation():
-    url = db.fresh_db()
-    with db.as_user(url, None) as c:
+    import uuid
+
+    a = str(uuid.uuid4())
+    url = db.fresh_db(accounts=((a, "dietitian"),))
+    with db.as_user(url, a) as c:
         c.execute(
             "insert into dietitian_profile (name, phone, email, address) values ('ع', '+966 1', 'a@b.co', 'الرياض')"
         )
         with pytest.raises(psycopg.errors.CheckViolation), c.transaction():
-            c.execute("insert into dietitian_profile (name, email) values ('ع', 'not-an-email')")
+            c.execute("update dietitian_profile set email = 'not-an-email'")

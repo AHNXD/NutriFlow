@@ -33,6 +33,9 @@ def test_backfill_reads_the_notes():
 
 
 def test_out_of_range_targets_are_rejected():
-    url = db.fresh_db()
-    with db.as_user(url, None) as conn, pytest.raises(psycopg.errors.CheckViolation):
+    import uuid
+
+    a = str(uuid.uuid4())
+    url = db.fresh_db(accounts=((a, "dietitian"),))
+    with db.as_user(url, a) as conn, pytest.raises(psycopg.errors.CheckViolation):
         conn.execute("insert into plans (patient_name, dietitian_name, target_kcal) values ('x', 'y', 100)")

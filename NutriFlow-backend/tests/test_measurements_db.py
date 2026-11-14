@@ -16,7 +16,7 @@ B = str(uuid.uuid4())
 
 @pytest.fixture(scope="module")
 def url():
-    return db.fresh_db()
+    return db.fresh_db(accounts=((A, "dietitian"), (B, "dietitian")))
 
 
 def _patient(url, owner):

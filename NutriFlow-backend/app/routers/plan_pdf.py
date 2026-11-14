@@ -25,6 +25,8 @@ async def generate_plan_pdf(
     except access.AccessDenied:
         # Same answer as a missing plan: existence is not revealed.
         raise HTTPException(status_code=404, detail="الخطة غير موجودة")
+    except access.Refused as e:
+        raise HTTPException(status_code=e.status, detail=e.body)
     except access.AccessCheckUnavailable:
         raise HTTPException(status_code=503, detail="التحقق من الصلاحية غير مُعدّ")
 
