@@ -744,6 +744,7 @@ class FakeExchangeFoodService extends ExchangeFoodService {
       allocations: food.allocations,
       notes: food.notes,
       createdAt: DateTime(2026, 11, 12),
+      visibility: food.visibility,
     );
     _items.insert(0, created);
     return created;
@@ -757,6 +758,74 @@ class FakeExchangeFoodService extends ExchangeFoodService {
 
   @override
   Future<void> delete(String id) async => _items.removeWhere((x) => x.id == id);
+
+  /// Other dietitians' public foods.
+  late final publicItems = [
+    const ExchangeFood(
+      id: 'pub1',
+      name: 'منقوشة زعتر',
+      householdMeasure: 'نصف رغيف',
+      allocations: [
+        ExchangeAllocation(group: ExchangeGroup.starch, count: 2),
+        ExchangeAllocation(group: ExchangeGroup.fat, count: 1),
+      ],
+      visibility: FoodVisibility.public,
+      ownerName: 'د. عمر حداد',
+      isMine: false,
+    ),
+    const ExchangeFood(
+      id: 'pub2',
+      name: 'فول مدمس',
+      householdMeasure: 'نصف كوب',
+      allocations: [
+        ExchangeAllocation(group: ExchangeGroup.starch, count: 1),
+        ExchangeAllocation(group: ExchangeGroup.meat, count: 1),
+      ],
+      visibility: FoodVisibility.public,
+      ownerName: 'رنا سليمان',
+      isMine: false,
+    ),
+  ];
+  final searches = <String>[];
+  final saved = <String>[];
+
+  @override
+  Future<FoodPage> search({
+    FoodScope scope = FoodScope.public,
+    String query = '',
+    FoodSearchBy by = FoodSearchBy.food,
+    int page = 0,
+    int pageSize = 40,
+  }) async {
+    await behaviour.gate();
+    searches.add('${scope.name}:${by.name}:$query');
+    final rows = [
+      for (final f in publicItems)
+        if (query.isEmpty ||
+            (by == FoodSearchBy.food ? f.name : f.ownerName ?? '').contains(
+              query,
+            ))
+          f,
+    ];
+    return FoodPage(rows, rows.length);
+  }
+
+  @override
+  Future<String> saveToMyBank(String foodId) async {
+    final src = publicItems.firstWhere((f) => f.id == foodId);
+    final existing = _items.where((f) => f.sourceFoodId == foodId).firstOrNull;
+    if (existing != null) return existing.id;
+    saved.add(foodId);
+    final copy = ExchangeFood(
+      id: 'copy-$foodId',
+      name: src.name,
+      householdMeasure: src.householdMeasure,
+      allocations: src.allocations,
+      sourceFoodId: foodId,
+    );
+    _items.add(copy);
+    return copy.id;
+  }
 }
 
 class FakeSupplementService extends SupplementService {

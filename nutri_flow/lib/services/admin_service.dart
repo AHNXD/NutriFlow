@@ -217,12 +217,25 @@ class SupabaseAdminService implements AdminService {
 
   @override
   Future<List<SharedFood>> sharedFoods({String query = ''}) => _guard(() async {
-    var q = _db
-        .from('exchange_foods')
-        .select('id,name,household_measure,hidden,owner:accounts(full_name)');
-    if (query.trim().isNotEmpty) q = q.ilike('name', '%${query.trim()}%');
-    final rows = await q.order('name').limit(200);
-    return [for (final r in rows) SharedFood.fromMap(r)];
+    // Public foods only: a dietitian's private foods are not the admin's
+    // to see. Hidden ones are included, marked.
+    final rows = await _db.rpc<dynamic>(
+      'search_foods',
+      params: {
+        'scope': 'public',
+        'query': query.trim(),
+        'by': 'food',
+        'page': 0,
+        'page_size': 100,
+      },
+    );
+    return [
+      for (final r in rows as List)
+        SharedFood.fromMap({
+          ...r as Map<String, dynamic>,
+          'owner': {'full_name': r['owner_name']},
+        }),
+    ];
   });
 
   @override

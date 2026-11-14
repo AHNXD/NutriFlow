@@ -30,6 +30,15 @@ class ExchangeAllocation {
       list.map((e) => e.toMap()).toList();
 }
 
+/// Who sees a food: everyone (with the owner's name) or its owner only.
+enum FoodVisibility {
+  public,
+  private;
+
+  static FoodVisibility parse(String? v) =>
+      v == 'public' ? FoodVisibility.public : FoodVisibility.private;
+}
+
 /// A food in the exchange bank, priced in exchanges rather than in grams
 /// of macros — two eggs are "2 protein exchanges".
 ///
@@ -52,6 +61,28 @@ class ExchangeFood {
   final String? notes;
   final DateTime? createdAt;
 
+  final FoodVisibility visibility;
+
+  /// Null on foods read before accounts (and in tests).
+  final String? ownerId;
+
+  /// Shown on public foods.
+  final String? ownerName;
+
+  /// The caller owns it (editable). Foods from the "my bank" list are.
+  final bool isMine;
+
+  /// The public food this is a saved copy of.
+  final String? sourceFoodId;
+
+  /// The caller's saved copy of this public food, if any.
+  final String? savedCopyId;
+
+  /// Hidden by an admin: out of everyone's search but its owner's.
+  final bool hidden;
+
+  bool get isSaved => savedCopyId != null;
+
   const ExchangeFood({
     required this.id,
     required this.name,
@@ -60,6 +91,13 @@ class ExchangeFood {
     this.allocations = const [],
     this.notes,
     this.createdAt,
+    this.visibility = FoodVisibility.private,
+    this.ownerId,
+    this.ownerName,
+    this.isMine = true,
+    this.sourceFoodId,
+    this.savedCopyId,
+    this.hidden = false,
   });
 
   /// Macros this entry contributes, summed over its groups.
@@ -104,6 +142,13 @@ class ExchangeFood {
     createdAt: map['created_at'] != null
         ? DateTime.tryParse(map['created_at'] as String)
         : null,
+    visibility: FoodVisibility.parse(map['visibility'] as String?),
+    ownerId: map['owner_id'] as String?,
+    ownerName: map['owner_name'] as String?,
+    isMine: map['is_mine'] as bool? ?? true,
+    sourceFoodId: map['source_food_id'] as String?,
+    savedCopyId: map['saved_copy_id'] as String?,
+    hidden: map['hidden'] as bool? ?? false,
   );
 
   Map<String, dynamic> toInsertMap() => {
@@ -112,6 +157,7 @@ class ExchangeFood {
     'grams': grams,
     'exchanges': ExchangeAllocation.listToJson(allocations),
     'notes': notes,
+    'visibility': visibility.name,
   };
 
   ExchangeFood copyWith({
@@ -120,6 +166,8 @@ class ExchangeFood {
     double? grams,
     List<ExchangeAllocation>? allocations,
     String? notes,
+    FoodVisibility? visibility,
+    String? Function()? savedCopyId,
   }) => ExchangeFood(
     id: id,
     name: name ?? this.name,
@@ -128,5 +176,12 @@ class ExchangeFood {
     allocations: allocations ?? this.allocations,
     notes: notes ?? this.notes,
     createdAt: createdAt,
+    visibility: visibility ?? this.visibility,
+    ownerId: ownerId,
+    ownerName: ownerName,
+    isMine: isMine,
+    sourceFoodId: sourceFoodId,
+    savedCopyId: savedCopyId == null ? this.savedCopyId : savedCopyId(),
+    hidden: hidden,
   );
 }
