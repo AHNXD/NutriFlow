@@ -12,6 +12,7 @@ import '../components/states.dart';
 import '../theme/ink_tokens.dart';
 import 'change_password_screen.dart';
 import 'sign_in_screen.dart';
+import 'subscription_expired_screen.dart';
 
 /// The app's only entrance. Shows exactly one area for the session
 /// ([destinationFor]); when the area changes (signed out, password changed,
@@ -57,8 +58,13 @@ class SessionGate extends ConsumerWidget {
         ),
       ),
       SessionDestination.changePassword => own(const ChangePasswordScreen()),
+      SessionDestination.subscriptionExpired => own(
+        const SubscriptionExpiredScreen(),
+      ),
       SessionDestination.admin => admin(context),
-      SessionDestination.dietitian => dietitian(context),
+      SessionDestination.dietitian => SubscriptionFrame(
+        child: dietitian(context),
+      ),
     };
     return KeyedSubtree(key: ValueKey(destination), child: child);
   }
@@ -113,6 +119,33 @@ class _SessionError extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The dietitian app, under the ending-soon banner when there is one.
+class SubscriptionFrame extends ConsumerWidget {
+  const SubscriptionFrame({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final soon = ref.watch(
+      subscriptionStatusProvider.select((s) => s?.endingSoon ?? false),
+    );
+    if (!soon) return child;
+    return Column(
+      children: [
+        const SubscriptionBanner(),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: child,
+          ),
+        ),
+      ],
     );
   }
 }

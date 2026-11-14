@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:nutri_flow/models/account.dart';
+import 'package:nutri_flow/models/subscription.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 
 const sampleDietitian = Account(
@@ -36,6 +37,19 @@ class FakeAuthService implements AuthService {
   AuthFailureCode? signInFailure;
   AuthFailureCode? fetchFailure;
   AuthFailureCode? changeFailure;
+
+  SubscriptionStatus status = const SubscriptionStatus(
+    active: true,
+    daysLeft: 120,
+    currentPackage: 'سنوي',
+    adminContact: AdminContact(
+      name: 'مسؤول النظام',
+      email: 'admin@clinic.io',
+      phone: '+961 1 234 567',
+    ),
+  );
+  List<Subscription> history = const [];
+  int statusChecks = 0;
 
   int signOuts = 0;
   final changedPasswords = <String>[];
@@ -91,6 +105,17 @@ class FakeAuthService implements AuthService {
     changedPasswords.add(newPassword);
     account = account.copyWith(mustChangePassword: false);
   }
+
+  @override
+  Future<SubscriptionStatus> fetchStatus() async {
+    statusChecks++;
+    final f = fetchFailure;
+    if (f != null) throw AuthFailure(f);
+    return status;
+  }
+
+  @override
+  Future<List<Subscription>> myHistory() async => history;
 
   @override
   Future<String?> freshAccessToken() async =>

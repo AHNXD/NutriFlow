@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../../models/subscription.dart';
 import '../../../providers/session_providers.dart';
 import '../../appearance.dart';
 import '../../theme/ink_palettes.dart';
@@ -15,6 +16,7 @@ import '../../components/page.dart';
 import '../../components/surfaces.dart';
 import '../../icons/ink_icons.dart';
 import '../../theme/ink_tokens.dart';
+import '../../util/format.dart';
 import 'profile_form.dart';
 
 /// Pattern: Settings / Configuration. The clinic's identity (what every
@@ -96,6 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
+                      const _SubscriptionCard(),
                       InkSectionHeader(l10n.accountSection),
                       const _AccountGroup(),
                       const InkSectionHeader('حول'),
@@ -388,6 +391,95 @@ class _AccountGroup extends ConsumerWidget {
           onTap: () => ref.read(sessionProvider.notifier).signOut(),
         ),
       ],
+    );
+  }
+}
+
+/// The dietitian's subscription: until when, how many days, and the
+/// history of what was activated.
+class _SubscriptionCard extends ConsumerWidget {
+  const _SubscriptionCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(subscriptionStatusProvider);
+    if (status == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final t = context.type;
+    final c = context.ink;
+    final history = ref.watch(mySubscriptionHistoryProvider);
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkSectionHeader(l10n.subscriptionSection),
+        InkTile.card(
+          tone: status.endingSoon ? InkTileTone.sunken : InkTileTone.brand,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                status.currentPackage ?? l10n.subscriptionSection,
+                style: t.bodyStrong.copyWith(
+                  color: status.endingSoon ? c.ink : c.onBrand,
+                ),
+              ),
+              if (status.endsAt != null)
+                Text(
+                  l10n.subscriptionActiveUntil(
+                    Fmt.dayMonthYear(status.endsAt!),
+                  ),
+                  style: t.body.copyWith(
+                    color: status.endingSoon ? c.inkMuted : c.onBrandMuted,
+                  ),
+                ),
+              const SizedBox(height: InkSpace.s2),
+              Text(
+                l10n.subscriptionDaysLeft(status.daysLeft),
+                style: t.number.copyWith(
+                  color: status.endingSoon ? c.dangerText : c.onBrand,
+                ),
+              ),
+            ],
+          ),
+        ),
+        switch (history) {
+          AsyncData(:final value) when value.isNotEmpty => Padding(
+            padding: const EdgeInsetsDirectional.only(top: InkSpace.s3),
+            child: InkGroup(
+              children: [
+                for (final s in value) _HistoryRow(subscription: s, now: now),
+              ],
+            ),
+          ),
+          _ => const SizedBox.shrink(),
+        },
+      ],
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({required this.subscription, required this.now});
+
+  final Subscription subscription;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final s = subscription;
+    final running = s.runningAt(now);
+    return InkRow(
+      leading: InkIcon(
+        running ? InkIcons.success : InkIcons.calendar,
+        color: running ? context.ink.brand : context.ink.inkMuted,
+      ),
+      title: s.packageName ?? '—',
+      subtitle: l10n.subscriptionPeriod(
+        Fmt.dayMonthYear(s.startsAt),
+        Fmt.dayMonthYear(s.endsAt),
+      ),
     );
   }
 }

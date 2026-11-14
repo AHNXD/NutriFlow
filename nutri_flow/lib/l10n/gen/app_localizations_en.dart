@@ -142,4 +142,89 @@ class AppLocalizationsEn extends AppLocalizations {
   String fieldRequiredNamed(String field) {
     return 'Enter $field.';
   }
+
+  @override
+  String get subscriptionExpiredTitle => 'Your subscription has ended';
+
+  @override
+  String subscriptionExpiredLead(String date) {
+    return 'It ended on $date. Renew it with the administrator to keep working.';
+  }
+
+  @override
+  String get subscriptionExpiredLeadNever =>
+      'This account has no subscription yet. The administrator activates one.';
+
+  @override
+  String get subscriptionDataKept =>
+      'Your patients, plans and foods are kept as they are. They open again as soon as the subscription is renewed.';
+
+  @override
+  String get subscriptionCheckAgain => 'Check again';
+
+  @override
+  String get subscriptionContactAdmin => 'Contact the administrator';
+
+  @override
+  String get contactCall => 'Call';
+
+  @override
+  String get contactEmail => 'Email';
+
+  @override
+  String subscriptionEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Your subscription ends in $days days.',
+      one: 'Your subscription ends tomorrow.',
+      zero: 'Your subscription ends today.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionRenewWith(String name) {
+    return 'Renew with $name.';
+  }
+
+  @override
+  String get subscriptionSection => 'Subscription';
+
+  @override
+  String subscriptionActiveUntil(String date) {
+    return 'Active until $date';
+  }
+
+  @override
+  String subscriptionDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: 'one day left',
+      zero: 'ends today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subscriptionHistory => 'History';
+
+  @override
+  String subscriptionPeriod(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get fieldTooLong => 'Too long.';
+
+  @override
+  String get durationInvalid => 'Enter a number of days between 1 and 3660.';
+
+  @override
+  String get priceInvalid => 'Enter a price of 0 or more.';
+
+  @override
+  String get currencyInvalid => 'Three capital letters, e.g. USD.';
 }

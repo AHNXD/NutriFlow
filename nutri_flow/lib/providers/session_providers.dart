@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/account.dart';
+import '../models/subscription.dart';
 import '../services/auth_service.dart';
 
 /// The session, resolved once per signed-in user.
@@ -14,8 +15,12 @@ final class SignedOut extends SessionState {
 }
 
 final class SignedIn extends SessionState {
-  const SignedIn(this.account);
+  const SignedIn(this.account, {this.status});
   final Account account;
+
+  /// A dietitian's subscription standing (null for admins, and until the
+  /// password has been changed).
+  final SubscriptionStatus? status;
 }
 
 /// Where the app may be, given the session. The one place that decides
@@ -28,6 +33,7 @@ enum SessionDestination {
   signIn,
   changePassword,
   admin,
+  subscriptionExpired,
   dietitian,
 }
 
@@ -39,6 +45,8 @@ SessionDestination destinationFor(AsyncValue<SessionState> session) =>
         SessionDestination.changePassword,
       AsyncData(value: SignedIn(:final account)) when account.isAdmin =>
         SessionDestination.admin,
+      AsyncData(value: SignedIn(:final status?)) when !status.active =>
+        SessionDestination.subscriptionExpired,
       AsyncData(value: SignedIn()) => SessionDestination.dietitian,
       AsyncError() => SessionDestination.error,
       _ => SessionDestination.loading,
@@ -47,6 +55,18 @@ SessionDestination destinationFor(AsyncValue<SessionState> session) =>
 final sessionProvider = AsyncNotifierProvider<SessionNotifier, SessionState>(
   SessionNotifier.new,
 );
+
+/// The dietitian's subscription standing, for the banner and Settings.
+final subscriptionStatusProvider = Provider<SubscriptionStatus?>((ref) {
+  final s = ref.watch(sessionProvider).valueOrNull;
+  return s is SignedIn ? s.status : null;
+});
+
+/// The dietitian's own subscription history, newest first.
+final mySubscriptionHistoryProvider =
+    FutureProvider.autoDispose<List<Subscription>>(
+      (ref) => ref.watch(authServiceProvider).myHistory(),
+    );
 
 /// The signed-in account, for screens inside a signed-in area.
 final currentAccountProvider = Provider<Account?>((ref) {
@@ -76,7 +96,10 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
       if (account.disabled) {
         return await _signOutFor(SignOutReason.accountDisabled);
       }
-      return SignedIn(account);
+      if (account.isAdmin || account.mustChangePassword) {
+        return SignedIn(account);
+      }
+      return SignedIn(account, status: await auth.fetchStatus());
     } on AuthFailure catch (f) {
       return switch (f.code) {
         AuthFailureCode.accountDisabled => _signOutFor(

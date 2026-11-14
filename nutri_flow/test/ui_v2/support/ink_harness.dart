@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/providers/pdf_preview_providers.dart';
+import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/ui_v2/appearance.dart';
 import 'package:nutri_flow/ui_v2/ink_app.dart';
@@ -13,7 +14,13 @@ import 'package:nutri_flow/ui_v2/shell/ink_shell.dart';
 import '../../support/fake_data.dart';
 
 export '../../support/fake_data.dart'
-    show FakeBehaviour, samplePlanId, FakeAuthService, sampleAdmin, sampleDietitian;
+    show
+        FakeBehaviour,
+        samplePlanId,
+        FakeAuthService,
+        FakeAdminService,
+        sampleAdmin,
+        sampleDietitian;
 export '../../support/screenshot.dart' show capture, setWindow;
 
 const phone = Size(390, 844);
@@ -39,9 +46,12 @@ Widget inkApp({
   FakeBehaviour fakes = const FakeBehaviour(),
   List<Override> overrides = const [],
   AuthService? auth,
+  AdminService? admin,
+  List<ProviderObserver>? observers,
 }) => ProviderScope(
+  observers: observers,
   overrides: [
-    ...fakeOverrides(fakes, auth),
+    ...fakeOverrides(fakes, auth, admin),
     pdfPaletteProvider.overrideWith(
       (ref) => ref.watch(appearanceProvider).palette.name,
     ),

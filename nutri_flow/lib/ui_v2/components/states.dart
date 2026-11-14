@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../providers/gate_errors.dart';
 import '../../services/pdf_export_service.dart';
 import '../icons/ink_icons.dart';
 import '../theme/ink_tokens.dart';
@@ -122,6 +125,16 @@ String describeError(Object error) {
   if (error is PdfServiceNotConfiguredException) {
     return 'هذه النسخة غير متصلة بخدمة إنشاء الملفات.';
   }
+  switch (gateCodeOf(error)) {
+    case 'subscription_expired':
+      return 'انتهى الاشتراك. بياناتك محفوظة؛ جدّده مع المسؤول.';
+    case 'account_disabled':
+      return 'هذا الحساب موقوف. تواصل مع المسؤول.';
+    case 'password_change_required':
+      return 'غيّر كلمة المرور المؤقتة أولًا.';
+    case 'no_account':
+      return 'هذا المستخدم ليس له حساب في التطبيق.';
+  }
   final s = error.toString().toLowerCase();
   if (s.contains('socket') ||
       s.contains('network') ||
@@ -231,6 +244,9 @@ Future<bool> runInk(
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));
+    if (context.mounted) {
+      recheckOnGateError(ProviderScope.containerOf(context, listen: false), e);
+    }
     return false;
   }
 }

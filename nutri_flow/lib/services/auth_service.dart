@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/env.dart';
 import '../models/account.dart';
+import '../models/subscription.dart';
 import 'supabase_client_provider.dart';
 
 /// Why a sign-in or account call failed, as something the UI can word.
@@ -56,6 +57,12 @@ abstract interface class AuthService {
 
   /// Sets a new password and clears the forced change. Throws [AuthFailure].
   Future<void> changePassword(String newPassword);
+
+  /// The caller's subscription standing (my_status). Throws [AuthFailure].
+  Future<SubscriptionStatus> fetchStatus();
+
+  /// The caller's own subscription history, newest first.
+  Future<List<Subscription>> myHistory();
 
   /// A current access token for the backend service, refreshed first if
   /// it is about to expire.
@@ -137,6 +144,33 @@ class SupabaseAuthService implements AuthService {
     } on http.ClientException {
       throw const AuthFailure(AuthFailureCode.network);
     }
+  }
+
+  @override
+  Future<SubscriptionStatus> fetchStatus() async {
+    try {
+      final m = await _client.rpc<dynamic>('my_status');
+      if (m == null) throw const AuthFailure(AuthFailureCode.noAccount);
+      return SubscriptionStatus.fromMap(m as Map<String, dynamic>);
+    } on PostgrestException catch (e) {
+      throw AuthFailure(failureForGateCode(e.code));
+    } on SocketException {
+      throw const AuthFailure(AuthFailureCode.network);
+    } on http.ClientException {
+      throw const AuthFailure(AuthFailureCode.network);
+    }
+  }
+
+  @override
+  Future<List<Subscription>> myHistory() async {
+    final uid = currentUserId;
+    if (uid == null) return const [];
+    final rows = await _client
+        .from('subscriptions')
+        .select()
+        .eq('dietitian_id', uid)
+        .order('starts_at', ascending: false);
+    return [for (final r in rows) Subscription.fromMap(r)];
   }
 
   @override

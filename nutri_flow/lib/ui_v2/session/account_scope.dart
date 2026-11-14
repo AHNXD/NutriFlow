@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/gate_errors.dart';
 import '../../services/auth_service.dart';
 
 /// One provider container per signed-in user. When the user changes —
@@ -46,6 +47,7 @@ class _AccountScopeState extends State<AccountScope> {
   @override
   Widget build(BuildContext context) => ProviderScope(
     key: ValueKey(_uid ?? '-'),
+    observers: [SessionGateObserver()],
     overrides: [
       authServiceProvider.overrideWithValue(widget.auth),
       ...widget.overrides,

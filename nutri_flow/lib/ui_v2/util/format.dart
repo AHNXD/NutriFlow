@@ -43,6 +43,10 @@ abstract final class Fmt {
   /// "4 نوفمبر".
   static String dayMonth(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
+  /// "4 نوفمبر 2026".
+  static String dayMonthYear(DateTime d) =>
+      '${d.day} ${_months[d.month - 1]} ${d.year}';
+
   static String weekdayInitial(DateTime d) => _weekdayShort[d.weekday - 1];
   static String weekday(DateTime d) => _weekdayLong[d.weekday - 1];
 

@@ -343,6 +343,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter {field}.'**
   String fieldRequiredNamed(String field);
+
+  /// No description provided for @subscriptionExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription has ended'**
+  String get subscriptionExpiredTitle;
+
+  /// No description provided for @subscriptionExpiredLead.
+  ///
+  /// In en, this message translates to:
+  /// **'It ended on {date}. Renew it with the administrator to keep working.'**
+  String subscriptionExpiredLead(String date);
+
+  /// No description provided for @subscriptionExpiredLeadNever.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no subscription yet. The administrator activates one.'**
+  String get subscriptionExpiredLeadNever;
+
+  /// No description provided for @subscriptionDataKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Your patients, plans and foods are kept as they are. They open again as soon as the subscription is renewed.'**
+  String get subscriptionDataKept;
+
+  /// No description provided for @subscriptionCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get subscriptionCheckAgain;
+
+  /// No description provided for @subscriptionContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact the administrator'**
+  String get subscriptionContactAdmin;
+
+  /// No description provided for @contactCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get contactCall;
+
+  /// No description provided for @contactEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get contactEmail;
+
+  /// No description provided for @subscriptionEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Your subscription ends today.} =1{Your subscription ends tomorrow.} other{Your subscription ends in {days} days.}}'**
+  String subscriptionEndsIn(int days);
+
+  /// No description provided for @subscriptionRenewWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew with {name}.'**
+  String subscriptionRenewWith(String name);
+
+  /// No description provided for @subscriptionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subscriptionSection;
+
+  /// No description provided for @subscriptionActiveUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Active until {date}'**
+  String subscriptionActiveUntil(String date);
+
+  /// No description provided for @subscriptionDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{ends today} =1{one day left} other{{days} days left}}'**
+  String subscriptionDaysLeft(int days);
+
+  /// No description provided for @subscriptionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get subscriptionHistory;
+
+  /// No description provided for @subscriptionPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String subscriptionPeriod(String from, String to);
+
+  /// No description provided for @fieldTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long.'**
+  String get fieldTooLong;
+
+  /// No description provided for @durationInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of days between 1 and 3660.'**
+  String get durationInvalid;
+
+  /// No description provided for @priceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a price of 0 or more.'**
+  String get priceInvalid;
+
+  /// No description provided for @currencyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Three capital letters, e.g. USD.'**
+  String get currencyInvalid;
 }
 
 class _AppLocalizationsDelegate
