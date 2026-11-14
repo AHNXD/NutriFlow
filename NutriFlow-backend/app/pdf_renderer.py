@@ -97,6 +97,63 @@ def _meal_view(meal: dict) -> dict:
     }
 
 
+def _food_view(item: dict, label: str, badge: str) -> dict:
+    """A bank food in a meal, from the plan's own snapshot of it."""
+    portions = item.get("portions") or 1
+    portions_txt = f"{portions:g}"
+    measure = (item.get("household_measure") or "").strip()
+    line = f"{portions_txt} × {measure}" if measure else f"{portions_txt} حصة"
+    if item.get("kcal") is not None:
+        line += f" · {round(item['kcal'])} سعرة"
+    return {
+        "label": label,
+        "badge": badge,
+        "name": item.get("name") or "—",
+        "ingredients": [{"line": line, "sub_ingredients": [], "sub_steps": [], "has_sub": False}],
+        "steps": [],
+        "image_url": None,
+        "tip": None,
+    }
+
+
+def _day_meal_views(day: dict) -> list[dict]:
+    """The day's meals in the dietitian's order, each under its block's name
+    (a renamed snack prints its name; several snacks are numbered).
+
+    Without blocks (an older database) meals print in the stored order
+    under their type, as before. Empty blocks print nothing.
+    """
+    meals = day.get("meals") or []
+    foods = day.get("foods") or []
+    blocks = day.get("blocks")
+    if blocks is None:
+        return [_meal_view(m) for m in meals] + [
+            _food_view(f, *MEAL_META.get(f.get("meal_type"), ("وجبة", "•"))) for f in foods
+        ]
+
+    totals: dict[str, int] = {}
+    for b in blocks:
+        totals[b["meal_type"]] = totals.get(b["meal_type"], 0) + 1
+    seen: dict[str, int] = {}
+    views: list[dict] = []
+    for b in blocks:
+        kind = b["meal_type"]
+        seen[kind] = seen.get(kind, 0) + 1
+        label, badge = MEAL_META.get(kind, (kind or "وجبة", "•"))
+        if (b.get("title") or "").strip():
+            label = b["title"].strip()
+        elif totals[kind] > 1:
+            label = f"{label} {seen[kind]}"
+        for m in sorted(
+            (m for m in meals if m.get("day_meal_id") == b["id"]),
+            key=lambda m: m.get("sort_order") or 0,
+        ):
+            views.append({**_meal_view(m), "label": label, "badge": badge})
+        for f in (f for f in foods if f.get("day_meal_id") == b["id"]):
+            views.append(_food_view(f, label, badge))
+    return views
+
+
 # Closing page copy used when a plan has no `closing_message` of its own.
 # Deliberately not second-person: the patient may be a man or a woman, and
 # Arabic marks gender on verbs (see the note at the top of shared.css).
@@ -240,7 +297,7 @@ def _build_view_model(context: dict) -> dict:
     plan = context.get("plan") or {}
     days = context.get("days") or []
     for day in days:
-        day["meal_views"] = [_meal_view(meal) for meal in (day.get("meals") or [])]
+        day["meal_views"] = _day_meal_views(day)
 
     drinks = context.get("drinks") or []
     for drink in drinks:

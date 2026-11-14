@@ -44,6 +44,21 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         for day in days:
             day["meals"] = meals_by_day[day["id"]]
 
+        # The day's meal order and names, and the bank foods placed in its
+        # meals. Optional: a database before those migrations prints as it
+        # always did.
+        blocks = await _optional_select(
+            "day_meals", {"plan_day_id": f"in.({day_ids})", "select": "*", "order": "position"}
+        )
+        foods = await _optional_select(
+            "meal_food_items", {"plan_day_id": f"in.({day_ids})", "select": "*", "order": "sort_order"}
+        )
+        if blocks is not None:
+            for day in days:
+                day["blocks"] = [b for b in blocks if b["plan_day_id"] == day["id"]]
+        for day in days:
+            day["foods"] = [f for f in (foods or []) if f["plan_day_id"] == day["id"]]
+
     drink_links = await db.select(
         "plan_drinks",
         {"plan_id": f"eq.{plan_id}", "select": "drink:helper_drinks(*)"},
@@ -121,3 +136,11 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         "allowed_foods": allowed,
         "forbidden_foods": forbidden,
     }
+
+
+async def _optional_select(path: str, params: dict) -> list[dict] | None:
+    """None when the table does not exist yet (an older database)."""
+    try:
+        return await db.select(path, params)
+    except db.SupabaseRestError:
+        return None
