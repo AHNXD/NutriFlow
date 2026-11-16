@@ -6,11 +6,11 @@ full product/technical spec this app implements.
 ## What's here
 
 - **بنك الأكلات / النصائح / المشروبات / المكملات / المسموح-الممنوع** — full
-  CRUD banks backed by Supabase (`lib/screens/*_bank`, `lib/screens/food_lists`).
+  CRUD banks backed by Supabase (`lib/ui/screens/food_bank`, `lib/ui/screens/library`).
 - **خطط المريضات** — create a plan, then build it day-by-day: pick a bank
   recipe (optionally overriding quantities for that patient) or write a meal
   by hand, plus attach helper drinks and supplements to the plan
-  (`lib/screens/plan_builder`).
+  (`lib/ui/screens/plan_builder`).
 - **تصدير PDF** — wired up to call the FastAPI service in
   `../NutriFlow-backend` and share the result via `share_plus`.
 

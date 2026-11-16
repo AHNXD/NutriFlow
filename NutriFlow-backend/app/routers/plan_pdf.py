@@ -49,7 +49,6 @@ async def generate_plan_pdf(
         logger.exception("reading plan for PDF failed")
         raise HTTPException(status_code=502, detail="تعذّر قراءة الخطة. أعد المحاولة بعد قليل")
 
-    context["palette"] = payload.palette
     try:
         pdf_bytes = render_plan_pdf(context)
     except Exception:

@@ -103,21 +103,12 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/
-    # Cairo's licence, registered with LicenseRegistry in main().
-    - assets/fonts/OFL.txt
-    # Fresh Ink (ui_v2) licences, registered with LicenseRegistry in main().
+    # Font and icon licences, registered with LicenseRegistry in main().
     - assets/fonts/OFL-Alexandria.txt
     - assets/fonts/OFL-IBMPlexSansArabic.txt
     - assets/fonts/LICENSE-lucide.txt
 
   fonts:
-    # Same file the PDF service embeds, so the app and the document it
-    # exports are set in one typeface. Variable font: Flutter drives the
-    # `wght` axis from the requested FontWeight.
-    - family: Cairo
-      fonts:
-        - asset: assets/fonts/Cairo-Variable.ttf
     # Fresh Ink display face and every number. Variable: FontWeight drives
     # the `wght` axis (100–900).
     - family: Alexandria

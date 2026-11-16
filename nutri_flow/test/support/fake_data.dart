@@ -1037,16 +1037,15 @@ class FakePdfExportService extends PdfExportService {
   FakePdfExportService(this.behaviour);
   final FakeBehaviour behaviour;
 
-  /// The palette of the last request (tests check what was sent).
-  String? lastPalette;
+  /// The plan of the last request (tests check what was sent).
+  String? lastPlanId;
 
   @override
   Future<Uint8List> generatePlanPdf(
     String planId, {
-    String? palette,
     String? accessToken,
   }) async {
-    lastPalette = palette;
+    lastPlanId = planId;
     if (behaviour.pdfLatency > Duration.zero) {
       await Future<void>.delayed(behaviour.pdfLatency);
     }

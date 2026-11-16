@@ -1,4 +1,4 @@
-"""POST /generate-plan-pdf: authorization and the palette field."""
+"""POST /generate-plan-pdf: authorization and request shape."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -106,11 +106,11 @@ def test_a_token_without_a_configured_anon_key_cannot_be_checked(client, monkeyp
     assert r.status_code == 503
 
 
-def test_palette_is_validated_and_passed_to_the_renderer(client, monkeypatch):
+def test_older_clients_sending_a_palette_still_work(client, monkeypatch):
     settings(monkeypatch)
-    assert client.post("/generate-plan-pdf", json={"plan_id": "p1", "palette": "neon"}).status_code == 422
-    assert client.post("/generate-plan-pdf", json={"plan_id": "p1", "palette": "sunset"}).status_code == 200
-    assert client.rendered["context"]["palette"] == "sunset"
+    r = client.post("/generate-plan-pdf", json={"plan_id": "p1", "palette": "sunset"})
+    assert r.status_code == 200
+    assert "palette" not in client.rendered["context"]
 
 
 def test_bearer_parsing():

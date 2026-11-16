@@ -6,8 +6,7 @@ supplements) into a formatted, RTL, Arabic PDF — see
 
 ## Endpoints
 
-- `POST /generate-plan-pdf` — body `{"plan_id": "<uuid>", "palette":
-  "ocean" | "sunset" | "midnight" (optional)}`, returns the PDF as
+- `POST /generate-plan-pdf` — body `{"plan_id": "<uuid>"}`, returns the PDF as
   `application/pdf`. Send `Authorization: Bearer <Supabase access token>`
   to have the plan looked up as that caller (RLS decides; 404 if they
   cannot see it). Set `PDF_REQUIRE_AUTH=true` to refuse calls without one,

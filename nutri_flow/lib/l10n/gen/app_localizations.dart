@@ -134,18 +134,6 @@ abstract class AppLocalizations {
   /// **'Preview'**
   String get appearancePreview;
 
-  /// TEMPORARY settings section for comparing colour palettes.
-  ///
-  /// In en, this message translates to:
-  /// **'Palette (temporary)'**
-  String get paletteTitle;
-
-  /// TEMPORARY note under the palette picker.
-  ///
-  /// In en, this message translates to:
-  /// **'For comparison only; removed once one palette is chosen.'**
-  String get paletteHint;
-
   /// No description provided for @signInTitle.
   ///
   /// In en, this message translates to:
@@ -421,12 +409,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days, plural, =0{ends today} =1{one day left} other{{days} days left}}'**
   String subscriptionDaysLeft(int days);
-
-  /// No description provided for @subscriptionHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get subscriptionHistory;
 
   /// No description provided for @subscriptionPeriod.
   ///

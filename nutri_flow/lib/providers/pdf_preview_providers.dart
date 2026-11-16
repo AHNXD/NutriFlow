@@ -12,10 +12,6 @@ final pdfExportServiceProvider = Provider<PdfExportService>(
   (ref) => PdfExportService(),
 );
 
-/// The colour identity the PDF should use. Null keeps the service default;
-/// the v2 app overrides it with its current palette.
-final pdfPaletteProvider = Provider<String?>((ref) => null);
-
 /// Reads the signed-in user's access token at the moment of the call
 /// (refreshed first if about to expire), never a cached one.
 final pdfAccessTokenProvider = Provider<Future<String?> Function()>((ref) {
@@ -71,7 +67,6 @@ class PdfPreviewNotifier
         .read(pdfExportServiceProvider)
         .generatePlanPdf(
           planId,
-          palette: ref.read(pdfPaletteProvider),
           accessToken: await ref.read(pdfAccessTokenProvider)(),
         );
     final pages = await ref.read(pdfRasterizerProvider).pages(bytes);

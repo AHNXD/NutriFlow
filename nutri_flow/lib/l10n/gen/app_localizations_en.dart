@@ -28,13 +28,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearancePreview => 'Preview';
 
   @override
-  String get paletteTitle => 'Palette (temporary)';
-
-  @override
-  String get paletteHint =>
-      'For comparison only; removed once one palette is chosen.';
-
-  @override
   String get signInTitle => 'Sign in';
 
   @override
@@ -207,9 +200,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get subscriptionHistory => 'History';
 
   @override
   String subscriptionPeriod(String from, String to) {

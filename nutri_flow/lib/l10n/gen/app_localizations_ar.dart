@@ -27,12 +27,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appearancePreview => 'معاينة';
 
   @override
-  String get paletteTitle => 'لوحة الألوان (مؤقت)';
-
-  @override
-  String get paletteHint => 'للمقارنة فقط؛ تُحذف بعد اختيار هوية واحدة.';
-
-  @override
   String get signInTitle => 'تسجيل الدخول';
 
   @override
@@ -209,9 +203,6 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get subscriptionHistory => 'السجل';
 
   @override
   String subscriptionPeriod(String from, String to) {

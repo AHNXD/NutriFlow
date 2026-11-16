@@ -14,12 +14,10 @@ class PdfExportService {
   /// throws [http.ClientException]/[Exception] on network/HTTP failure —
   /// callers should surface those as retryable errors.
   ///
-  /// [palette] picks the Fresh Ink colour identity (ignored by older
-  /// services). [accessToken], when the user is signed in, lets the service
+  /// [accessToken], when the user is signed in, lets the service
   /// check that this caller may see the plan.
   Future<Uint8List> generatePlanPdf(
     String planId, {
-    String? palette,
     String? accessToken,
   }) async {
     if (!Env.isPdfServiceConfigured) {
@@ -32,7 +30,7 @@ class PdfExportService {
         'Content-Type': 'application/json',
         if (accessToken != null) 'Authorization': 'Bearer $accessToken',
       },
-      body: jsonEncode({'plan_id': planId, 'palette': ?palette}),
+      body: jsonEncode({'plan_id': planId}),
     );
     if (response.statusCode != 200) {
       throw Exception(

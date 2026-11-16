@@ -7,7 +7,7 @@ from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 
 from .layouts import get_layout
-from .pdf_palettes import DEFAULT_PALETTE, PALETTES
+from .pdf_palettes import PALETTE
 from .themes import get_theme
 from .fetch_policy import safe_url_fetcher
 from .logo_image import transparent_logo_uri
@@ -317,7 +317,7 @@ def _build_view_model(context: dict) -> dict:
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
-        "pdf_palette": PALETTES.get(context.get("palette") or "", PALETTES[DEFAULT_PALETTE]),
+        "pdf_palette": PALETTE,
         "contact": [
             v.strip()
             for v in (dietitian.get("phone"), dietitian.get("email"), dietitian.get("address"))

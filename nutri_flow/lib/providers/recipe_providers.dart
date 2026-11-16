@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/meal_type.dart';
 import '../models/recipe.dart';
 import '../services/recipe_service.dart';
 import '../services/supabase_client_provider.dart';
@@ -56,41 +55,3 @@ class RecipeListNotifier extends AsyncNotifier<List<Recipe>> {
     return _service.uploadImage(recipeId: recipeId, bytes: bytes);
   }
 }
-
-/// UI filter state for the recipe bank list (search text + meal type).
-class RecipeBankFilter {
-  final String query;
-  final MealType? mealType;
-  const RecipeBankFilter({this.query = '', this.mealType});
-
-  RecipeBankFilter copyWith({
-    String? query,
-    MealType? mealType,
-    bool clearMealType = false,
-  }) => RecipeBankFilter(
-    query: query ?? this.query,
-    mealType: clearMealType ? null : (mealType ?? this.mealType),
-  );
-}
-
-final recipeBankFilterProvider = StateProvider<RecipeBankFilter>(
-  (ref) => const RecipeBankFilter(),
-);
-
-final filteredRecipesProvider = Provider<AsyncValue<List<Recipe>>>((ref) {
-  final recipes = ref.watch(recipeListProvider);
-  final filter = ref.watch(recipeBankFilterProvider);
-  return recipes.whenData((list) {
-    return list.where((r) {
-      final matchesType =
-          filter.mealType == null || r.mealType == filter.mealType;
-      final matchesQuery =
-          filter.query.trim().isEmpty ||
-          r.name.toLowerCase().contains(filter.query.trim().toLowerCase()) ||
-          r.tags.any(
-            (t) => t.toLowerCase().contains(filter.query.trim().toLowerCase()),
-          );
-      return matchesType && matchesQuery;
-    }).toList();
-  });
-});

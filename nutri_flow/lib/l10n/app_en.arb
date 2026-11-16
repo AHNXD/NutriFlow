@@ -24,14 +24,6 @@
   "@appearancePreview": {
     "description": "Accessible label for the small live preview of the chosen look."
   },
-  "paletteTitle": "Palette (temporary)",
-  "@paletteTitle": {
-    "description": "TEMPORARY settings section for comparing colour palettes."
-  },
-  "paletteHint": "For comparison only; removed once one palette is chosen.",
-  "@paletteHint": {
-    "description": "TEMPORARY note under the palette picker."
-  },
   "signInTitle": "Sign in",
   "signInLead": "Accounts are created by the administrator. There is no sign-up.",
   "emailLabel": "Email",
@@ -120,7 +112,6 @@
       }
     }
   },
-  "subscriptionHistory": "History",
   "subscriptionPeriod": "{from} – {to}",
   "@subscriptionPeriod": {
     "placeholders": {
