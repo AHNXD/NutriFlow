@@ -44,26 +44,21 @@ async def change_password(
     password_limiter.hit(account.id)
     check_strength(body.new_password)
     try:
-        if not account.must_change_password:
-            # An ordinary change proves who is asking: a stolen access
-            # token alone must not be enough to take the account over.
-            if not body.current_password or not await gotrue.password_works(
-                account.email, body.current_password
-            ):
-                raise HTTPException(
-                    403, {"code": "current_password_wrong", "message": "كلمة المرور الحالية غير صحيحة"}
-                )
+        # An ordinary change proves who is asking: a stolen access token
+        # alone must not be enough to take the account over.
+        if not account.must_change_password and (
+            not body.current_password or not await gotrue.password_works(account.email, body.current_password)
+        ):
+            raise HTTPException(403, {"code": "current_password_wrong", "message": "كلمة المرور الحالية غير صحيحة"})
         # Not the temporary (or current) password again: whoever knew it —
         # the admin who issued it — must not still know the new one.
         if await gotrue.password_works(account.email, body.new_password):
-            raise HTTPException(
-                422, {"code": "password_unchanged", "message": "اختر كلمة مرور مختلفة عن الحالية"}
-            )
+            raise HTTPException(422, {"code": "password_unchanged", "message": "اختر كلمة مرور مختلفة عن الحالية"})
         await gotrue.admin_update_user(account.id, password=body.new_password)
         # Every other session (e.g. one opened with the temporary password)
         # ends; this one stays.
         await gotrue.logout_others(bearer_token(authorization) or "")
     except gotrue.AuthError:
-        raise _unavailable()
+        raise _unavailable() from None
     await db.update("accounts", {"id": f"eq.{account.id}"}, {"must_change_password": False})
     return {"ok": True}

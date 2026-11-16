@@ -1,5 +1,5 @@
 """PDF color palettes. Keep in sync with the Dart side —
-``nutri_flow/lib/theme/pdf_themes.dart`` — same ids, same hex values. The
+``nutri_flow/lib/theme/pdf_theme.dart`` — same ids, same hex values. The
 `id` is what's stored in `plans.theme` and picks the palette injected into
 the rendered PDF's CSS custom properties (see templates/base.html).
 

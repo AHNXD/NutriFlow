@@ -1,5 +1,12 @@
-# Test-only dependencies. The database tests also need a local Postgres:
-# either `pgserver` (embedded, Python <= 3.13) or NUTRIFLOW_TEST_DATABASE_URL
-# pointing at a local/dev server (never production). Without one they skip.
+# Test, lint and preview-tool dependencies. The database tests need a local
+# Postgres: either `pgserver` (embedded, Python <= 3.13) or
+# NUTRIFLOW_TEST_DATABASE_URL pointing at a local throwaway server (never
+# production). Without one they skip.
 -r requirements.txt
 pytest==8.4.2
+psycopg[binary]==3.2.13
+ruff==0.17.5
+pip-audit==2.9.0
+# tools/preview_pdf.py, tools/make_sample_photos.py, tools/rasterize.sh
+pillow==11.3.0
+pypdf==6.1.1

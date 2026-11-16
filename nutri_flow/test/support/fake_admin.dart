@@ -1,4 +1,4 @@
-import 'package:nutri_flow/models/subscription.dart';
+import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 
 /// The admin area without a server.

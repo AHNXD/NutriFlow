@@ -1,0 +1,25 @@
+# Tooling only: the service is deployed from requirements.txt + Dockerfile.
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "SIM", "RUF", "UP"]
+ignore = [
+    "E501",    # long SQL and Arabic messages read better unwrapped
+    "RUF001",  # Arabic text legitimately contains ambiguous-looking letters
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection idiom, not a mutable default.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query", "fastapi.File", "fastapi.Form"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Database tests skip before importing psycopg; tools put the app on sys.path first.
+"tests/*" = ["E402"]
+"tools/*" = ["E402"]

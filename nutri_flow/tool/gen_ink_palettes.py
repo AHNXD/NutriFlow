@@ -1,4 +1,4 @@
-"""Generates lib/ui/theme/ink_palettes.dart from the four brand seed
+"""Generates lib/theme/ink_palettes.dart from the four brand seed
 colours (brand, accent, paper, ink) plus macro and danger hues.
 
 Every other slot is derived, and every text colour is *solved*: its
@@ -7,7 +7,7 @@ contrast against every background it is drawn on. The script fails if any
 pair cannot be solved, so the output is AA by construction; the Dart test
 test/ui/ink_contrast_test.dart re-checks the result.
 
-    python3 tool/gen_ink_palettes.py > lib/ui/theme/ink_palettes.dart
+    python3 tool/gen_ink_palettes.py > lib/theme/ink_palettes.dart
     python3 tool/gen_ink_palettes.py --python > ../NutriFlow-backend/app/pdf_palettes.py
 """
 
@@ -273,7 +273,7 @@ def main() -> None:
         "",
         "import 'dart:ui' show Brightness, Color;",
         "",
-        "import 'ink_tokens.dart';",
+        "import 'package:nutri_flow/theme/ink_tokens.dart';",
         "",
         "/// The app's colours for [brightness].",
         "InkColors inkColorsFor(Brightness brightness) =>",

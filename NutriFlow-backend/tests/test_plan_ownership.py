@@ -36,9 +36,12 @@ def _plan(conn) -> str:
 def test_owner_less_rows_are_unreachable_until_assigned(url):
     for who in (None, A, B):
         with db.as_user(url, who) as conn:
-            assert conn.execute(
-                "select count(*) from plans where id = '00000000-0000-0000-0000-00000000000a'"
-            ).fetchone()[0] == 0
+            assert (
+                conn.execute("select count(*) from plans where id = '00000000-0000-0000-0000-00000000000a'").fetchone()[
+                    0
+                ]
+                == 0
+            )
 
 
 def test_owner_is_the_caller_by_default(url):
@@ -79,6 +82,4 @@ def test_cannot_write_into_another_users_plan(url):
 
 def test_cannot_claim_someone_elses_ownership(url):
     with db.as_user(url, None) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
-        c.execute(
-            "insert into plans (patient_name, dietitian_name, owner_id) values ('x', 'y', %s)", (A,)
-        )
+        c.execute("insert into plans (patient_name, dietitian_name, owner_id) values ('x', 'y', %s)", (A,))

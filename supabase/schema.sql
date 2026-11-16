@@ -94,7 +94,7 @@ create index if not exists idx_food_lists_type on food_lists (list_type);
 -- يقع في أكثر من مجموعة: شريحة البيتزا نشويات وبروتين ودهون في الوقت
 -- نفسه، وضغطها في مجموعة واحدة يُخطئ تقويم كل خطة تدخلها.
 --   [{"group":"meat","count":2},{"group":"fat","count":1}]
--- قيم group معرّفة في nutri_flow/lib/models/exchange_math.dart
+-- قيم group معرّفة في nutri_flow/lib/core/nutrition/exchange_math.dart
 -- (ExchangeGroup.value) ويجب أن تبقى متطابقة.
 create table if not exists exchange_foods (
   id uuid primary key default gen_random_uuid(),

@@ -38,8 +38,8 @@ async def current_account(authorization: str | None = Header(default=None)) -> A
         user = await gotrue.get_user(token)
     except gotrue.AuthError as e:
         if e.status == 401:
-            raise _error(401, "not_authenticated", "انتهت الجلسة. سجّل الدخول من جديد")
-        raise _error(502, "auth_unavailable", "خدمة الدخول غير متاحة")
+            raise _error(401, "not_authenticated", "انتهت الجلسة. سجّل الدخول من جديد") from None
+        raise _error(502, "auth_unavailable", "خدمة الدخول غير متاحة") from None
     row = await db.select_one("accounts", {"id": f"eq.{user['id']}", "select": "*"})
     if row is None:
         raise _error(403, "no_account", "هذا المستخدم ليس له حساب في التطبيق")

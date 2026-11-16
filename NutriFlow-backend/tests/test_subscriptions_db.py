@@ -8,7 +8,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -143,10 +143,14 @@ def test_without_a_subscription_data_is_refused_but_kept(url):
     with db.admin(url) as conn:
         db.make_account(conn, lapsed)  # subscribed
     with db.as_user(url, lapsed, commit=True) as c:
-        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[0]
+        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[
+            0
+        ]
         c.execute("insert into dietitian_profile (name) values ('عيادتي')")
     with db.admin(url) as conn:  # the subscription runs out
-        conn.execute("update subscriptions set ends_at = now() - interval '1 minute' where dietitian_id = %s", (lapsed,))
+        conn.execute(
+            "update subscriptions set ends_at = now() - interval '1 minute' where dietitian_id = %s", (lapsed,)
+        )
 
     with pytest.raises(psycopg.Error) as e:
         gate(url, lapsed, "/plans")

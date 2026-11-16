@@ -6,16 +6,16 @@ full product/technical spec this app implements.
 ## What's here
 
 - **بنك الأكلات / النصائح / المشروبات / المكملات / المسموح-الممنوع** — full
-  CRUD banks backed by Supabase (`lib/ui/screens/food_bank`, `lib/ui/screens/library`).
+  CRUD banks backed by Supabase (`lib/features/food_bank`, `lib/features/library`).
 - **خطط المريضات** — create a plan, then build it day-by-day: pick a bank
   recipe (optionally overriding quantities for that patient) or write a meal
   by hand, plus attach helper drinks and supplements to the plan
-  (`lib/ui/screens/plan_builder`).
+  (`lib/features/plan_builder`).
 - **تصدير PDF** — wired up to call the FastAPI service in
   `../NutriFlow-backend` and share the result via `share_plus`.
 
-State is managed with Riverpod (`lib/providers`); data access lives in
-`lib/services`; `lib/models` mirrors `../supabase/schema.sql`.
+State is managed with Riverpod (`lib/data/providers`); data access lives in
+`lib/data/repositories`; `lib/core/models` mirrors `../supabase/schema.sql`.
 
 ## Running it
 
@@ -144,4 +144,4 @@ short Arabic `اقرأني.txt` for the tester). What the tester sees:
   finalized.
 - Image compression (`flutter_image_compress`) only has native codecs on
   Android/iOS/macOS/Web; on Windows/Linux desktop builds it uploads the
-  original image instead of failing (see `lib/services/recipe_service.dart`).
+  original image instead of failing (see `lib/data/repositories/recipe_repository.dart`).

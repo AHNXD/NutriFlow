@@ -1,0 +1,88 @@
+import 'package:nutri_flow/routing/library_kind.dart';
+import 'package:nutri_flow/core/models/plan_targets.dart';
+import 'package:flutter/material.dart';
+
+import 'package:nutri_flow/core/models/patient.dart';
+
+import 'package:nutri_flow/features/calculator/calculator_screen.dart';
+import 'package:nutri_flow/widgets/food/food_sheets.dart';
+import 'package:nutri_flow/features/library/library_screen.dart';
+import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
+import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
+import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
+import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
+import 'package:nutri_flow/features/settings/settings_screen.dart';
+
+/// Every v2 navigation lives here, so screens never import each other.
+
+Route<T> inkRoute<T>(WidgetBuilder builder) =>
+    MaterialPageRoute<T>(builder: builder);
+
+Future<void> openPlan(BuildContext context, String planId) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(inkRoute((_) => PlanBuilderScreen(planId: planId)));
+
+Future<void> openPatient(BuildContext context, String patientId) =>
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(inkRoute((_) => PatientProfileScreen(patientId: patientId)));
+
+/// Adds a patient record, then opens their profile.
+Future<void> openNewPatient(BuildContext context) async {
+  final created = await showPatientFormSheet(context);
+  if (created != null && context.mounted) {
+    await openPatient(context, created.id);
+  }
+}
+
+/// From a patient, the calculator starts from their record (sex, age,
+/// height, latest weight) and "Use in a plan" plans for them.
+Future<void> openCalculator(
+  BuildContext context, {
+  Patient? patient,
+  double? latestWeightKg,
+}) => Navigator.of(context, rootNavigator: true).push(
+  inkRoute(
+    (_) => CalculatorScreen(patient: patient, latestWeightKg: latestWeightKg),
+  ),
+);
+
+/// The plan builder as a widget, for container transforms.
+Widget planBuilderFor(String planId) => PlanBuilderScreen(planId: planId);
+
+Future<void> openPdf(BuildContext context, String planId) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(inkRoute((_) => PdfPreviewScreen(planId: planId)));
+
+Future<void> openSettings(BuildContext context) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(inkRoute((_) => const SettingsScreen()));
+
+Future<void> openLibrary(BuildContext context, LibraryKind kind) =>
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(inkRoute((_) => LibraryScreen(kind: kind)));
+
+/// New plan sheet; on create, opens the plan builder.
+Future<void> openNewPlan(
+  BuildContext context, {
+  bool newPatient = false,
+  String? patientId,
+  PlanTargets? targets,
+}) async {
+  final id = await showNewPlanSheet(
+    context,
+    newPatient: newPatient,
+    patientId: patientId,
+    targets: targets,
+  );
+  if (id != null && context.mounted) await openPlan(context, id);
+}
+
+Future<void> openNewFood(BuildContext context) => showFoodFormSheet(context);

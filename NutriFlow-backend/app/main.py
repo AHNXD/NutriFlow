@@ -19,7 +19,6 @@ app.add_middleware(
 )
 
 
-
 @app.middleware("http")
 async def security_headers(request, call_next):
     """An API that serves JSON and PDFs: nothing to frame, sniff or cache."""

@@ -9,7 +9,7 @@ Each id maps 1:1 to a directory under ``templates/layouts/<id>/`` holding
 ``cover.html``, ``day.html``, ``notes.html`` and ``styles.css``. Adding a
 design means adding a directory plus an entry here — nothing else.
 
-Keep in sync with the Dart side — ``nutri_flow/lib/theme/pdf_layouts.dart``
+Keep in sync with the Dart side — ``nutri_flow/lib/features/pdf_preview/pdf_layout.dart``
 — same ids, since the id is stored in ``plans.pdf_layout``.
 """
 

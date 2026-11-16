@@ -6,12 +6,12 @@ import asyncio
 import copy
 
 import pytest
+from fake_rest import FakeRest
 from fastapi.testclient import TestClient
 
 from app import fetch_policy
 from app.config import Settings
 from app.plan_repository import get_plan_pdf_context
-from fake_rest import FakeRest
 
 A, B = "owner-a", "owner-b"
 PLAN = {"id": "p1", "patient_name": "م", "dietitian_name": "د", "owner_id": B}

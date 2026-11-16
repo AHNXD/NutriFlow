@@ -130,9 +130,7 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
     # plan's owner's, never "the first row".
     try:
         profile_rows = (
-            await db.select(
-                "dietitian_profile", {"owner_id": f"eq.{owner}", "select": "*", "limit": "1"}
-            )
+            await db.select("dietitian_profile", {"owner_id": f"eq.{owner}", "select": "*", "limit": "1"})
             if owner
             else []
         )
@@ -146,9 +144,7 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
     patient = None
     if plan.get("patient_id"):
         try:
-            patient = await db.select_one(
-                "patients", {"id": f"eq.{plan['patient_id']}", "select": "*"}
-            )
+            patient = await db.select_one("patients", {"id": f"eq.{plan['patient_id']}", "select": "*"})
         except db.SupabaseRestError:
             patient = None
 

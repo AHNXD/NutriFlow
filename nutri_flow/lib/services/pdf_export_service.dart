@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import '../config/env.dart';
+import 'package:nutri_flow/config/env.dart';
 
 class PdfServiceNotConfiguredException implements Exception {}
 

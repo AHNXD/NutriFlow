@@ -4,7 +4,17 @@ from app.pdf_palettes import PALETTE
 from app.pdf_renderer import render_plan_html
 
 BASE = {
-    "plan": {"id": "p1", "patient_name": "سارة", "dietitian_name": "د", "pdf_layout": "fresh_ink", "duration_days": 7, "target_kcal": 1800, "target_protein_g": 120, "target_carb_g": 180, "target_fat_g": 60},
+    "plan": {
+        "id": "p1",
+        "patient_name": "سارة",
+        "dietitian_name": "د",
+        "pdf_layout": "fresh_ink",
+        "duration_days": 7,
+        "target_kcal": 1800,
+        "target_protein_g": 120,
+        "target_carb_g": 180,
+        "target_fat_g": 60,
+    },
     "dietitian": {"name": "ع"},
     "days": [],
     "drinks": [],

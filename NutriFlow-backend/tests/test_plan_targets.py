@@ -6,7 +6,13 @@ NOTES = "السعرات المستهدفة: 1850 سعرة يوميًا\nبروت
 
 
 def test_columns_win_over_notes():
-    plan = {"target_kcal": 2000, "target_protein_g": 150, "target_carb_g": 200, "target_fat_g": 67, "general_notes": NOTES}
+    plan = {
+        "target_kcal": 2000,
+        "target_protein_g": 150,
+        "target_carb_g": 200,
+        "target_fat_g": 67,
+        "general_notes": NOTES,
+    }
     n = _needs(plan)
     assert (n["kcal"], n["protein"], n["carb"], n["fat"]) == (2000, 150, 200, 67)
     assert len(n["arcs"]) == 3

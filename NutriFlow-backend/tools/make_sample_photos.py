@@ -29,16 +29,14 @@ def make(name: str, colors: tuple) -> None:
 
     # Plate.
     draw.ellipse((W * 0.14, H * 0.10, W * 0.86, H * 0.98), fill=(255, 255, 255, 255))
-    draw.ellipse((W * 0.20, H * 0.18, W * 0.80, H * 0.90), fill=mid + (255,))
+    draw.ellipse((W * 0.20, H * 0.18, W * 0.80, H * 0.90), fill=(*mid, 255))
 
     # A few "portions" on the plate.
-    for i, (cx, cy, r) in enumerate(
-        [(0.40, 0.42, 0.10), (0.60, 0.50, 0.13), (0.47, 0.68, 0.08)]
-    ):
+    for i, (cx, cy, r) in enumerate([(0.40, 0.42, 0.10), (0.60, 0.50, 0.13), (0.47, 0.68, 0.08)]):
         fill = dark if i % 2 else tuple(min(255, c + 40) for c in dark)
         draw.ellipse(
             (W * (cx - r), H * (cy - r * 1.5), W * (cx + r), H * (cy + r * 1.5)),
-            fill=fill + (235,),
+            fill=(*fill, 235),
         )
 
     img.save(OUT_DIR / f"{name}.png")

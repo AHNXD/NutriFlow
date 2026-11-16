@@ -3,7 +3,13 @@
 from app.pdf_renderer import render_plan_html
 
 BASE = {
-    "plan": {"id": "p1", "patient_name": "سارة", "dietitian_name": "د. لينا", "pdf_layout": "fresh_ink", "duration_days": 7},
+    "plan": {
+        "id": "p1",
+        "patient_name": "سارة",
+        "dietitian_name": "د. لينا",
+        "pdf_layout": "fresh_ink",
+        "duration_days": 7,
+    },
     "days": [],
     "drinks": [],
     "supplements": [],

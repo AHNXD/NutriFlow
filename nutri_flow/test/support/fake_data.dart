@@ -7,44 +7,44 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nutri_flow/models/dietitian_profile.dart';
-import 'package:nutri_flow/models/exchange_food.dart';
-import 'package:nutri_flow/models/exchange_math.dart';
-import 'package:nutri_flow/models/food_list_item.dart';
-import 'package:nutri_flow/models/helper_drink.dart';
-import 'package:nutri_flow/models/ingredient.dart';
-import 'package:nutri_flow/models/day_meal.dart';
-import 'package:nutri_flow/models/meal_food_item.dart';
-import 'package:nutri_flow/models/meal_type.dart';
-import 'package:nutri_flow/models/patient.dart';
-import 'package:nutri_flow/models/patient_measurement.dart';
-import 'package:nutri_flow/models/plan.dart';
-import 'package:nutri_flow/models/plan_day.dart';
-import 'package:nutri_flow/models/plan_meal.dart';
-import 'package:nutri_flow/models/plan_supplement.dart';
-import 'package:nutri_flow/models/recipe.dart';
-import 'package:nutri_flow/models/supplement.dart';
-import 'package:nutri_flow/models/tip.dart';
-import 'package:nutri_flow/providers/dietitian_profile_providers.dart';
-import 'package:nutri_flow/providers/exchange_food_providers.dart';
-import 'package:nutri_flow/providers/pdf_preview_providers.dart';
-import 'package:nutri_flow/providers/drink_supplement_providers.dart';
-import 'package:nutri_flow/providers/food_list_providers.dart';
-import 'package:nutri_flow/providers/patient_providers.dart';
-import 'package:nutri_flow/providers/plan_providers.dart';
-import 'package:nutri_flow/providers/recipe_providers.dart';
-import 'package:nutri_flow/providers/tips_providers.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
+import 'package:nutri_flow/core/models/exchange_food.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/core/models/food_list_item.dart';
+import 'package:nutri_flow/core/models/helper_drink.dart';
+import 'package:nutri_flow/core/models/ingredient.dart';
+import 'package:nutri_flow/core/models/day_meal.dart';
+import 'package:nutri_flow/core/models/meal_food_item.dart';
+import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/patient.dart';
+import 'package:nutri_flow/core/models/patient_measurement.dart';
+import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_day.dart';
+import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_supplement.dart';
+import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/core/models/supplement.dart';
+import 'package:nutri_flow/core/models/tip.dart';
+import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
+import 'package:nutri_flow/data/providers/food_list_providers.dart';
+import 'package:nutri_flow/data/providers/patient_providers.dart';
+import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/data/providers/recipe_providers.dart';
+import 'package:nutri_flow/data/providers/tips_providers.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/auth_service.dart';
-import 'package:nutri_flow/services/dietitian_profile_service.dart';
-import 'package:nutri_flow/services/drink_supplement_service.dart';
-import 'package:nutri_flow/services/exchange_food_service.dart';
-import 'package:nutri_flow/services/food_list_service.dart';
-import 'package:nutri_flow/services/patient_service.dart';
+import 'package:nutri_flow/data/repositories/dietitian_profile_repository.dart';
+import 'package:nutri_flow/data/repositories/drink_supplement_repository.dart';
+import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/data/repositories/food_list_repository.dart';
+import 'package:nutri_flow/data/repositories/patient_repository.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
-import 'package:nutri_flow/services/plan_service.dart';
-import 'package:nutri_flow/services/recipe_service.dart';
-import 'package:nutri_flow/services/tips_service.dart';
+import 'package:nutri_flow/data/repositories/plan_repository.dart';
+import 'package:nutri_flow/data/repositories/recipe_repository.dart';
+import 'package:nutri_flow/data/repositories/tips_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fake_admin.dart';
@@ -295,8 +295,8 @@ final sampleFoodList = <FoodListItem>[
   ),
 ];
 
-class FakePlanService extends PlanService {
-  FakePlanService(this.behaviour) : super(_unusedClient) {
+class FakePlanRepository extends PlanRepository {
+  FakePlanRepository(this.behaviour) : super(_unusedClient) {
     _plans = [
       Plan(
         id: samplePlanId,
@@ -671,8 +671,8 @@ class FakePlanService extends PlanService {
       _supps.removeWhere((s) => s.id == id);
 }
 
-class FakeRecipeService extends RecipeService {
-  FakeRecipeService(this.behaviour) : super(_unusedClient);
+class FakeRecipeRepository extends RecipeRepository {
+  FakeRecipeRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late final _items = behaviour.noRecipes ? <Recipe>[] : List.of(sampleRecipes);
 
@@ -707,8 +707,8 @@ class FakeRecipeService extends RecipeService {
   Future<void> delete(String id) async => _items.removeWhere((r) => r.id == id);
 }
 
-class FakeTipsService extends TipsService {
-  FakeTipsService(this.behaviour) : super(_unusedClient);
+class FakeTipsRepository extends TipsRepository {
+  FakeTipsRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late final _tips = behaviour.noTips ? <Tip>[] : List.of(sampleTips);
   late final _messages = behaviour.noMessages
@@ -773,8 +773,8 @@ class FakeTipsService extends TipsService {
       _messages.removeWhere((x) => x.id == id);
 }
 
-class FakeDrinkService extends HelperDrinkService {
-  FakeDrinkService(this.behaviour) : super(_unusedClient);
+class FakeDrinkRepository extends HelperDrinkRepository {
+  FakeDrinkRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late final _items = behaviour.noDrinks
       ? <HelperDrink>[]
@@ -809,8 +809,8 @@ class FakeDrinkService extends HelperDrinkService {
   Future<void> delete(String id) async => _items.removeWhere((d) => d.id == id);
 }
 
-class FakeExchangeFoodService extends ExchangeFoodService {
-  FakeExchangeFoodService(this.behaviour) : super(_unusedClient);
+class FakeExchangeFoodRepository extends ExchangeFoodRepository {
+  FakeExchangeFoodRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late final _items = behaviour.noExchangeFoods
       ? <ExchangeFood>[]
@@ -916,8 +916,8 @@ class FakeExchangeFoodService extends ExchangeFoodService {
   }
 }
 
-class FakeSupplementService extends SupplementService {
-  FakeSupplementService(this.behaviour) : super(_unusedClient);
+class FakeSupplementRepository extends SupplementRepository {
+  FakeSupplementRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late final _items = behaviour.noSupplements
       ? <Supplement>[]
@@ -952,8 +952,8 @@ class FakeSupplementService extends SupplementService {
   Future<void> delete(String id) async => _items.removeWhere((x) => x.id == id);
 }
 
-class FakeFoodListService extends FoodListService {
-  FakeFoodListService(this.behaviour) : super(_unusedClient);
+class FakeFoodListRepository extends FoodListRepository {
+  FakeFoodListRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late final _items = behaviour.noFoodList
       ? <FoodListItem>[]
@@ -987,8 +987,8 @@ class FakeFoodListService extends FoodListService {
   Future<void> delete(String id) async => _items.removeWhere((x) => x.id == id);
 }
 
-class FakeProfileService extends DietitianProfileService {
-  FakeProfileService(this.behaviour) : super(_unusedClient);
+class FakeProfileRepository extends DietitianProfileRepository {
+  FakeProfileRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   late DietitianProfile? _profile = behaviour.noProfile
       ? null
@@ -1055,8 +1055,8 @@ class FakePdfExportService extends PdfExportService {
   }
 }
 
-class FakePatientService extends PatientService {
-  FakePatientService(this.behaviour) : super(_unusedClient);
+class FakePatientRepository extends PatientRepository {
+  FakePatientRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
   var _next = 1;
 
@@ -1171,18 +1171,24 @@ List<Override> fakeOverrides([
   // Signed in as a dietitian unless a test passes another.
   authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
   adminServiceProvider.overrideWithValue(admin ?? FakeAdminService()),
-  planServiceProvider.overrideWithValue(FakePlanService(behaviour)),
-  patientServiceProvider.overrideWithValue(FakePatientService(behaviour)),
-  recipeServiceProvider.overrideWithValue(FakeRecipeService(behaviour)),
-  tipsServiceProvider.overrideWithValue(FakeTipsService(behaviour)),
-  helperDrinkServiceProvider.overrideWithValue(FakeDrinkService(behaviour)),
-  supplementServiceProvider.overrideWithValue(FakeSupplementService(behaviour)),
-  exchangeFoodServiceProvider.overrideWithValue(
-    FakeExchangeFoodService(behaviour),
+  planRepositoryProvider.overrideWithValue(FakePlanRepository(behaviour)),
+  patientRepositoryProvider.overrideWithValue(FakePatientRepository(behaviour)),
+  recipeRepositoryProvider.overrideWithValue(FakeRecipeRepository(behaviour)),
+  tipsRepositoryProvider.overrideWithValue(FakeTipsRepository(behaviour)),
+  helperDrinkRepositoryProvider.overrideWithValue(
+    FakeDrinkRepository(behaviour),
   ),
-  foodListServiceProvider.overrideWithValue(FakeFoodListService(behaviour)),
-  dietitianProfileServiceProvider.overrideWithValue(
-    FakeProfileService(behaviour),
+  supplementRepositoryProvider.overrideWithValue(
+    FakeSupplementRepository(behaviour),
+  ),
+  exchangeFoodRepositoryProvider.overrideWithValue(
+    FakeExchangeFoodRepository(behaviour),
+  ),
+  foodListRepositoryProvider.overrideWithValue(
+    FakeFoodListRepository(behaviour),
+  ),
+  dietitianProfileRepositoryProvider.overrideWithValue(
+    FakeProfileRepository(behaviour),
   ),
   pdfExportServiceProvider.overrideWithValue(FakePdfExportService(behaviour)),
   pdfRasterizerProvider.overrideWithValue(const FakeRasterizer()),

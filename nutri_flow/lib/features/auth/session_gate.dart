@@ -1,0 +1,151 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/states.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/features/auth/change_password_screen.dart';
+import 'package:nutri_flow/features/auth/sign_in_screen.dart';
+import 'package:nutri_flow/features/auth/subscription_expired_screen.dart';
+
+/// The app's only entrance. Shows exactly one area for the session
+/// ([destinationFor]); when the area changes (signed out, password changed,
+/// role), everything pushed on top — screens, sheets, dialogs — is closed,
+/// so no screen of one area stays reachable from another.
+class SessionGate extends ConsumerWidget {
+  const SessionGate({
+    super.key,
+    required this.dietitian,
+    required this.admin,
+    this.frame,
+  });
+
+  final WidgetBuilder dietitian;
+  final WidgetBuilder admin;
+
+  /// Wraps the gate's own screens (the legacy app gives them the Fresh
+  /// Ink theme).
+  final Widget Function(Widget child)? frame;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(sessionProvider, (prev, next) {
+      if (prev == null) return;
+      if (destinationFor(prev) != destinationFor(next)) {
+        Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+      }
+    });
+    final session = ref.watch(sessionProvider);
+    final destination = destinationFor(session);
+    Widget own(Widget w) => frame?.call(w) ?? w;
+    final child = switch (destination) {
+      SessionDestination.loading => own(const _Waiting()),
+      SessionDestination.error => own(
+        _SessionError(error: session.error ?? const Object()),
+      ),
+      SessionDestination.signIn => own(
+        SignInScreen(
+          reason: switch (session.valueOrNull) {
+            SignedOut(:final reason) => reason,
+            _ => null,
+          },
+        ),
+      ),
+      SessionDestination.changePassword => own(const ChangePasswordScreen()),
+      SessionDestination.subscriptionExpired => own(
+        const SubscriptionExpiredScreen(),
+      ),
+      SessionDestination.admin => admin(context),
+      SessionDestination.dietitian => SubscriptionFrame(
+        child: dietitian(context),
+      ),
+    };
+    return KeyedSubtree(key: ValueKey(destination), child: child);
+  }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: DelayedReveal(
+        child: CircularProgressIndicator(color: context.ink.inkMuted),
+      ),
+    ),
+  );
+}
+
+/// Signed in, but the account could not be read (offline, server down).
+class _SessionError extends ConsumerWidget {
+  const _SessionError({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final notifier = ref.read(sessionProvider.notifier);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: InkWidth(
+            max: InkSpace.maxForm,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InkErrorInline(
+                  title: l10n.sessionErrorTitle,
+                  error: error is AuthFailure
+                      ? error
+                      : const AuthFailure(AuthFailureCode.unknown),
+                  onRetry: () => unawaited(notifier.retry()),
+                ),
+                const SizedBox(height: InkSpace.s4),
+                InkButton.ghost(
+                  label: l10n.signOutAction,
+                  onPressed: () => unawaited(notifier.signOut()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The dietitian app, under the ending-soon banner when there is one.
+class SubscriptionFrame extends ConsumerWidget {
+  const SubscriptionFrame({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final soon = ref.watch(
+      subscriptionStatusProvider.select((s) => s?.endingSoon ?? false),
+    );
+    if (!soon) return child;
+    return Column(
+      children: [
+        const SubscriptionBanner(),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
+}

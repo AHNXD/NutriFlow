@@ -3,9 +3,10 @@
 import asyncio
 from datetime import date
 
+from fake_rest import FakeRest
+
 from app import plan_repository
 from app.pdf_renderer import _patient_view
-from fake_rest import FakeRest
 
 PLAN = {"id": "p1", "patient_name": "سارة", "dietitian_name": "د", "patient_id": "pt1"}
 PATIENT = {"id": "pt1", "full_name": "سارة", "birth_date": "1990-06-15", "height_cm": 165, "goal": "lose"}

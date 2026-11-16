@@ -21,9 +21,9 @@ import logging
 from functools import lru_cache
 
 import httpx
+from PIL import Image
 
 from .fetch_policy import allowed_image_url
-from PIL import Image
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ _MAX_EDGE = 700
 
 
 def _distance(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
-    return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+    return sum((x - y) ** 2 for x, y in zip(a, b, strict=False)) ** 0.5
 
 
 def _background_colour(img: Image.Image) -> tuple[int, int, int] | None:
@@ -56,9 +56,7 @@ def _background_colour(img: Image.Image) -> tuple[int, int, int] | None:
 
 def _already_transparent(img: Image.Image) -> bool:
     """True if the image ships its own alpha channel that is actually used."""
-    if img.mode not in ("RGBA", "LA") and not (
-        img.mode == "P" and "transparency" in img.info
-    ):
+    if img.mode not in ("RGBA", "LA") and not (img.mode == "P" and "transparency" in img.info):
         return False
     alpha = img.convert("RGBA").getchannel("A")
     return alpha.getextrema()[0] < 250

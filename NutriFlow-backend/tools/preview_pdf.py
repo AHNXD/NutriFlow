@@ -27,9 +27,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.layouts import LAYOUTS  # noqa: E402
-from app.pdf_renderer import render_plan_pdf  # noqa: E402
-from app.themes import THEMES  # noqa: E402
+from app.layouts import LAYOUTS
+from app.pdf_renderer import render_plan_pdf
+from app.themes import THEMES
 
 OUT_DIR = Path("/tmp/nutriflow-previews")
 REPO_ROOT = ROOT.parent
@@ -306,9 +306,7 @@ def main() -> None:
     parser.add_argument("--layout", help="render a single layout id")
     parser.add_argument("--theme", default="emerald")
     parser.add_argument("--all-themes", action="store_true")
-    parser.add_argument(
-        "--no-watermark", action="store_true", help="render with the stamp off"
-    )
+    parser.add_argument("--no-watermark", action="store_true", help="render with the stamp off")
     parser.add_argument(
         "--logo-url",
         help="use a remote logo (e.g. the real one in Supabase storage) "
@@ -316,8 +314,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--closing",
-        help="closing-page message, as if picked from the tips bank "
-        "(omit to render the built-in default)",
+        help="closing-page message, as if picked from the tips bank (omit to render the built-in default)",
     )
     args = parser.parse_args()
 
@@ -328,9 +325,9 @@ def main() -> None:
     for layout_id in layout_ids:
         for theme_id in theme_ids:
             name = f"{layout_id}-{theme_id}.pdf"
-            pdf = render_plan_pdf(build_context(
-                layout_id, theme_id, args.closing, not args.no_watermark, args.logo_url
-            ))
+            pdf = render_plan_pdf(
+                build_context(layout_id, theme_id, args.closing, not args.no_watermark, args.logo_url)
+            )
             (OUT_DIR / name).write_bytes(pdf)
             print(f"{OUT_DIR / name}  ({len(pdf) // 1024} KB)")
 

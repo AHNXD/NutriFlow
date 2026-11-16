@@ -48,7 +48,7 @@ async def create_admin() -> str:
     try:
         user = await gotrue.admin_create_user(email, password)
     except gotrue.AuthError as e:
-        raise CliError("could not create the sign-in user" + (f": {e.detail}" if e.detail else ""))
+        raise CliError("could not create the sign-in user" + (f": {e.detail}" if e.detail else "")) from None
     await db.insert(
         "accounts",
         {
@@ -67,11 +67,11 @@ async def assign_existing_data(dietitian_id: str) -> dict:
     try:
         uuid.UUID(dietitian_id)
     except ValueError:
-        raise CliError("--dietitian-id is not a uuid")
+        raise CliError("--dietitian-id is not a uuid") from None
     try:
         return await db.rpc("assign_existing_data", {"dietitian": dietitian_id})
     except db.SupabaseRestError as e:
-        raise CliError(f"assign_existing_data failed ({e.status_code})")
+        raise CliError(f"assign_existing_data failed ({e.status_code})") from None
 
 
 def main(argv: list[str] | None = None) -> int:

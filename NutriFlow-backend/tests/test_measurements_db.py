@@ -6,7 +6,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -49,9 +49,9 @@ def test_others_cannot_read_or_write_them(url):
         conn.execute("insert into patient_measurements (patient_id, weight_kg) values (%s, 70)", (pid,))
     for other in (B, None):
         with db.as_user(url, other) as c:
-            assert c.execute(
-                "select count(*) from patient_measurements where patient_id = %s", (pid,)
-            ).fetchone()[0] == 0
+            assert (
+                c.execute("select count(*) from patient_measurements where patient_id = %s", (pid,)).fetchone()[0] == 0
+            )
         with db.as_user(url, other) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
             c.execute("insert into patient_measurements (patient_id, weight_kg) values (%s, 60)", (pid,))
 
@@ -73,6 +73,6 @@ def test_deleting_a_patient_deletes_their_measurements(url):
     with db.admin(url) as conn:
         conn.execute("insert into patient_measurements (patient_id, weight_kg) values (%s, 70)", (pid,))
         conn.execute("delete from patients where id = %s", (pid,))
-        assert conn.execute(
-            "select count(*) from patient_measurements where patient_id = %s", (pid,)
-        ).fetchone()[0] == 0
+        assert (
+            conn.execute("select count(*) from patient_measurements where patient_id = %s", (pid,)).fetchone()[0] == 0
+        )

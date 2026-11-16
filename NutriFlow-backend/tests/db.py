@@ -142,12 +142,11 @@ def as_user(url: str, user: str | None, *, commit: bool = False):
     Rolled back at the end unless `commit`."""
     import psycopg
 
-    with psycopg.connect(url) as conn:
-        with conn.transaction(force_rollback=not commit):
-            role = "anon" if user is None else "authenticated"
-            conn.execute(f"set local role {role}")
-            conn.execute("select set_config('request.jwt.claim.sub', %s, true)", (user or "",))
-            yield conn
+    with psycopg.connect(url) as conn, conn.transaction(force_rollback=not commit):
+        role = "anon" if user is None else "authenticated"
+        conn.execute(f"set local role {role}")
+        conn.execute("select set_config('request.jwt.claim.sub', %s, true)", (user or "",))
+        yield conn
 
 
 def admin(url: str):

@@ -9,6 +9,7 @@ logged.
 
 from __future__ import annotations
 
+import contextlib
 import re
 import secrets
 import string
@@ -79,7 +80,7 @@ async def _dietitian(account_id: str) -> dict:
     try:
         uuid.UUID(account_id)
     except ValueError:
-        raise _error(404, "not_found", "الحساب غير موجود")
+        raise _error(404, "not_found", "الحساب غير موجود") from None
     row = await db.select_one("accounts", {"id": f"eq.{account_id}", "select": PUBLIC_FIELDS})
     if row is None or row["role"] != "dietitian":
         raise _error(404, "not_found", "الحساب غير موجود")
@@ -101,7 +102,7 @@ async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_
     try:
         user = await gotrue.admin_create_user(body.email, password)
     except gotrue.AuthError as e:
-        raise _auth_failed(e)
+        raise _auth_failed(e) from None
     try:
         row = await db.insert(
             "accounts",
@@ -117,11 +118,9 @@ async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_
         )
     except db.SupabaseRestError:
         # No half-made accounts: a sign-in user without an accounts row.
-        try:
+        with contextlib.suppress(gotrue.AuthError):
             await gotrue.admin_delete_user(user["id"])
-        except gotrue.AuthError:
-            pass
-        raise _error(502, "create_failed", "تعذّر إنشاء الحساب")
+        raise _error(502, "create_failed", "تعذّر إنشاء الحساب") from None
     return {"account": {k: row.get(k) for k in PUBLIC_FIELDS.split(",")}, "temporary_password": password}
 
 
@@ -135,7 +134,7 @@ async def disable_dietitian(account_id: str, admin: Account = Depends(require_ad
     try:
         await gotrue.admin_update_user(account_id, ban_duration=_BAN)
     except gotrue.AuthError as e:
-        raise _auth_failed(e)
+        raise _auth_failed(e) from None
     await db.rpc("revoke_user_sessions", {"uid": account_id})
     return {"ok": True}
 
@@ -147,7 +146,7 @@ async def enable_dietitian(account_id: str, admin: Account = Depends(require_adm
     try:
         await gotrue.admin_update_user(account_id, ban_duration="none")
     except gotrue.AuthError as e:
-        raise _auth_failed(e)
+        raise _auth_failed(e) from None
     await db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": False})
     return {"ok": True}
 
@@ -160,7 +159,7 @@ async def reset_password(account_id: str, admin: Account = Depends(require_admin
     try:
         await gotrue.admin_update_user(account_id, password=password)
     except gotrue.AuthError as e:
-        raise _auth_failed(e)
+        raise _auth_failed(e) from None
     await db.update("accounts", {"id": f"eq.{account_id}"}, {"must_change_password": True})
     # Sessions opened with the old password end now.
     await db.rpc("revoke_user_sessions", {"uid": account_id})

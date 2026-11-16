@@ -6,11 +6,11 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 
+from .fetch_policy import safe_url_fetcher
 from .layouts import get_layout
+from .logo_image import transparent_logo_uri
 from .pdf_palettes import PALETTE
 from .themes import get_theme
-from .fetch_policy import safe_url_fetcher
-from .logo_image import transparent_logo_uri
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -51,9 +51,7 @@ def _ingredient_view(ing: dict) -> dict:
     """
     sub = ing.get("sub")
     sub = sub if isinstance(sub, dict) else {}
-    sub_ingredients = [
-        _ingredient_line(i) for i in (sub.get("ingredients") or []) if i
-    ]
+    sub_ingredients = [_ingredient_line(i) for i in (sub.get("ingredients") or []) if i]
     sub_steps = _steps(sub.get("steps"))
 
     return {
@@ -69,9 +67,7 @@ def _meal_view(meal: dict) -> dict:
     from a linked bank recipe or from per-plan overrides) into the handful
     of plain fields a template actually paints."""
     recipe = meal.get("recipe") or {}
-    label, badge = MEAL_META.get(
-        meal.get("meal_type"), (meal.get("meal_type") or "وجبة", "•")
-    )
+    label, badge = MEAL_META.get(meal.get("meal_type"), (meal.get("meal_type") or "وجبة", "•"))
 
     # `custom_ingredients` being an explicit empty list means "this meal has
     # no ingredient list", which is different from it being absent (fall
@@ -302,9 +298,7 @@ def _build_view_model(context: dict) -> dict:
 
     drinks = context.get("drinks") or []
     for drink in drinks:
-        drink["ingredient_views"] = [
-            _ingredient_view(ing) for ing in (drink.get("ingredients") or []) if ing
-        ]
+        drink["ingredient_views"] = [_ingredient_view(ing) for ing in (drink.get("ingredients") or []) if ing]
         drink["step_views"] = _steps(drink.get("steps"))
 
     supplements = context.get("supplements") or []
@@ -352,9 +346,7 @@ def render_plan_pdf(context: dict) -> bytes:
     URLs resolve correctly and offline.
     """
     html = render_plan_html(context)
-    return HTML(
-        string=html, base_url=str(TEMPLATES_DIR), url_fetcher=safe_url_fetcher
-    ).write_pdf()
+    return HTML(string=html, base_url=str(TEMPLATES_DIR), url_fetcher=safe_url_fetcher).write_pdf()
 
 
 def render_plan_html(context: dict) -> str:

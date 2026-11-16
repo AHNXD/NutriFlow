@@ -24,4 +24,3 @@ PALETTE: dict[str, str] = {
     "fiberText": "#5A7A25",
     "dangerText": "#BF3624",
 }
-

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -65,7 +65,7 @@ class SecureSessionStorage extends LocalStorage {
     } catch (e) {
       // A keystore that cannot be read (e.g. restored onto a new device)
       // means signing in again, not a crash. The value is not logged.
-      debugPrint('session storage unreadable: ${e.runtimeType}');
+      debugLog('session storage unreadable: ${e.runtimeType}');
       await _store.delete(key).catchError((_) {});
       return null;
     }

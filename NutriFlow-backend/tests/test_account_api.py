@@ -11,14 +11,38 @@ from app.main import app
 from app.routers import account as account_router
 
 ROWS = {
-    "tok-diet": {"id": "u-diet", "email": "d@x.io", "full_name": "د", "role": "dietitian",
-                 "disabled": False, "must_change_password": True},
-    "tok-admin": {"id": "u-admin", "email": "a@x.io", "full_name": "م", "role": "admin",
-                  "disabled": False, "must_change_password": False},
-    "tok-plain": {"id": "u-plain", "email": "p@x.io", "full_name": "ع", "role": "dietitian",
-                  "disabled": False, "must_change_password": False},
-    "tok-off": {"id": "u-off", "email": "o@x.io", "full_name": "و", "role": "dietitian",
-                "disabled": True, "must_change_password": False},
+    "tok-diet": {
+        "id": "u-diet",
+        "email": "d@x.io",
+        "full_name": "د",
+        "role": "dietitian",
+        "disabled": False,
+        "must_change_password": True,
+    },
+    "tok-admin": {
+        "id": "u-admin",
+        "email": "a@x.io",
+        "full_name": "م",
+        "role": "admin",
+        "disabled": False,
+        "must_change_password": False,
+    },
+    "tok-plain": {
+        "id": "u-plain",
+        "email": "p@x.io",
+        "full_name": "ع",
+        "role": "dietitian",
+        "disabled": False,
+        "must_change_password": False,
+    },
+    "tok-off": {
+        "id": "u-off",
+        "email": "o@x.io",
+        "full_name": "و",
+        "role": "dietitian",
+        "disabled": True,
+        "must_change_password": False,
+    },
     "tok-ghost": None,  # signed in, but no accounts row
 }
 
@@ -177,8 +201,18 @@ def test_cli_create_admin_never_prints_the_password(monkeypatch, capsys):
     assert cli.main(["create-admin"]) == 0
     out = capsys.readouterr()
     assert secret not in out.out + out.err
-    assert inserted == [("accounts", {"id": "u-new", "email": "boss@clinic.io", "full_name": "المدير",
-                                      "role": "admin", "must_change_password": False})]
+    assert inserted == [
+        (
+            "accounts",
+            {
+                "id": "u-new",
+                "email": "boss@clinic.io",
+                "full_name": "المدير",
+                "role": "admin",
+                "must_change_password": False,
+            },
+        )
+    ]
 
 
 def test_cli_refuses_missing_or_weak_input(monkeypatch, capsys):

@@ -1,0 +1,453 @@
+import 'package:nutri_flow/core/models/plan.dart';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/services/pdf_export_service.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_layout.dart';
+import 'package:nutri_flow/theme/pdf_theme.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/sheets.dart';
+import 'package:nutri_flow/widgets/states.dart';
+import 'package:nutri_flow/widgets/surfaces.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+
+/// The designs v2 offers: its own first, then the existing five.
+const _freshInk = PdfLayout(
+  id: freshInkLayoutId,
+  labelAr: 'حبر طازج',
+  descriptionAr: 'هوية التطبيق: غلاف أخضر داكن، أرقام بارزة، وألوان الماكروز',
+);
+const _designs = [_freshInk, ...PdfLayouts.all];
+
+/// Palettes offered for the older designs. Fresh Ink has a fixed palette.
+/// "orchid" is not offered: the design system has no purple. A plan that
+/// already uses it keeps it.
+final _palettes = [
+  for (final t in PdfThemes.all)
+    if (t.id != 'orchid') t,
+];
+
+/// Pattern: Detail / Record. The plan's PDF exactly as it will be sent,
+/// page by page, with Share as the primary action at the bottom and the
+/// document's design in a sheet.
+class PdfPreviewScreen extends ConsumerWidget {
+  const PdfPreviewScreen({super.key, required this.planId});
+
+  final String planId;
+
+  Future<void> _share(
+    BuildContext context,
+    PdfPreviewData data,
+    String name,
+  ) async {
+    final box = context.findRenderObject() as RenderBox?;
+    await runInk(context, () async {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/nutriflow-$planId.pdf');
+      await file.writeAsBytes(data.bytes);
+      final origin = box != null && box.attached
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'الخطة الغذائية — $name',
+          sharePositionOrigin: origin,
+        ),
+      );
+    }, failure: 'تعذّرت مشاركة الملف.');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preview = ref.watch(pdfPreviewProvider(planId));
+    final plan = ref.watch(planDetailProvider(planId)).valueOrNull?.plan;
+    final t = context.type;
+    final c = context.ink;
+    final data = preview.valueOrNull;
+    final updating = preview.isLoading && data != null;
+
+    return Scaffold(
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverSafeArea(
+                  bottom: false,
+                  sliver: SliverToBoxAdapter(
+                    child: InkTopBar(
+                      actions: [
+                        if (updating)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: InkSpace.s3,
+                            ),
+                            child: Semantics(
+                              liveRegion: true,
+                              label: 'جارٍ تحديث المعاينة',
+                              child: SizedBox.square(
+                                dimension: InkSpace.iconSmall,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: c.ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverInkWidth(
+                  sliver: SliverList.list(
+                    children: [
+                      Text(
+                        'ملف الخطة',
+                        style: t.captionStrong.copyWith(color: c.inkMuted),
+                      ),
+                      Semantics(
+                        header: true,
+                        child: Text(plan?.patientName ?? '…', style: t.title),
+                      ),
+                      if (data != null)
+                        Text(
+                          '${data.pages.length} صفحات · ${_designs.where((d) => d.id == plan?.pdfLayout).firstOrNull?.labelAr ?? ''}',
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        ),
+                      const SizedBox(height: InkSpace.s5),
+                      switch (preview) {
+                        _ when data != null => _Pages(
+                          data: data,
+                          updating: updating,
+                        ),
+                        AsyncError(:final error)
+                            when error is PdfServiceNotConfiguredException =>
+                          const InkEmpty(
+                            line:
+                                'إنشاء الملفات غير متاح في هذه النسخة. الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
+                          ),
+                        AsyncError(:final error) => InkErrorInline(
+                          title: 'تعذّر تجهيز الملف',
+                          error: error,
+                          onRetry: () =>
+                              ref.invalidate(pdfPreviewProvider(planId)),
+                        ),
+                        _ => const _Preparing(),
+                      },
+                      const SizedBox(height: InkSpace.s8),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.canvas,
+              border: Border(top: BorderSide(color: c.hairline)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: InkWidth(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    vertical: InkSpace.s3,
+                  ),
+                  child: Row(
+                    children: [
+                      InkButton.secondary(
+                        label: 'التصميم',
+                        icon: InkIcons.palette,
+                        onPressed: plan == null
+                            ? null
+                            : () => showInkSheet<void>(
+                                context,
+                                fullHeight: true,
+                                builder: (_) => _StyleSheet(planId: planId),
+                              ),
+                      ),
+                      const SizedBox(width: InkSpace.s3),
+                      Expanded(
+                        child: Builder(
+                          builder: (context) => InkButton(
+                            label: data == null
+                                ? 'جارٍ التجهيز…'
+                                : 'مشاركة الملف',
+                            icon: InkIcons.share,
+                            expand: true,
+                            onPressed: data == null || updating
+                                ? null
+                                : () => _share(
+                                    context,
+                                    data,
+                                    plan?.patientName ?? '',
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pages extends StatelessWidget {
+  const _Pages({required this.data, required this.updating});
+
+  final PdfPreviewData data;
+  final bool updating;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    return AnimatedOpacity(
+      opacity: updating ? 0.5 : 1,
+      duration: context.motionFor(context.motion.quick),
+      child: Column(
+        children: [
+          for (final (i, page) in data.pages.indexed) ...[
+            Semantics(
+              image: true,
+              label: 'الصفحة ${i + 1} من ${data.pages.length}',
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: InkSpace.cardRadius,
+                  border: Border.all(color: c.hairline),
+                ),
+                child: ClipRRect(
+                  borderRadius: InkSpace.cardRadius,
+                  child: Image.memory(
+                    page,
+                    fit: BoxFit.fitWidth,
+                    gaplessPlayback: true,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                vertical: InkSpace.s3,
+              ),
+              child: ExcludeSemantics(
+                child: Text(
+                  '${i + 1} / ${data.pages.length}',
+                  textDirection: TextDirection.ltr,
+                  style: t.numberSmall.copyWith(color: c.inkMuted),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// First build: an A4-shaped placeholder and why it may take a while.
+class _Preparing extends StatelessWidget {
+  const _Preparing();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final c = context.ink;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text('جارٍ تجهيز الملف…', style: t.bodyStrong),
+        ),
+        Text(
+          'عادةً ثوانٍ قليلة، وقد يصل إلى دقيقة في أول ملف من اليوم.',
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+        const SizedBox(height: InkSpace.s4),
+        const AspectRatio(
+          aspectRatio: 210 / 297,
+          child: Skeleton(radius: InkSpace.cardRadius),
+        ),
+      ],
+    );
+  }
+}
+
+/// Design, palette and watermark. Each change saves at once and rebuilds
+/// the preview; the old pages stay visible meanwhile.
+class _StyleSheet extends ConsumerWidget {
+  const _StyleSheet({required this.planId});
+
+  final String planId;
+
+  Future<void> _apply(
+    BuildContext context,
+    WidgetRef ref,
+    Future<void> Function() f,
+  ) async {
+    final ok = await runInk(context, f, failure: 'تعذّر حفظ التصميم.');
+    if (ok) ref.read(pdfPreviewProvider(planId).notifier).regenerate();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.type;
+    final c = context.ink;
+    final plan = ref.watch(planDetailProvider(planId)).valueOrNull?.plan;
+    if (plan == null) return const SizedBox.shrink();
+    final n = ref.read(planDetailProvider(planId).notifier);
+    final fresh = plan.pdfLayout == freshInkLayoutId;
+    return InkSheetScaffold(
+      title: 'تصميم الملف',
+      primary: InkButton(
+        label: 'تم',
+        expand: true,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      children: [
+        Text('التصميم', style: t.section),
+        const SizedBox(height: InkSpace.s3),
+        for (final d in _designs) ...[
+          InkTile.card(
+            tone: d.id == plan.pdfLayout
+                ? InkTileTone.selected
+                : InkTileTone.sunken,
+            padding: const EdgeInsetsDirectional.all(InkSpace.s3),
+            onTap: d.id == plan.pdfLayout
+                ? null
+                : () => _apply(context, ref, () => n.updatePdfLayout(d.id)),
+            semanticLabel:
+                '${d.labelAr}. ${d.descriptionAr}${d.id == plan.pdfLayout ? '. مختار' : ''}',
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          d.labelAr,
+                          style: t.bodyStrong.copyWith(
+                            color: d.id == plan.pdfLayout
+                                ? c.onSelected
+                                : c.ink,
+                          ),
+                        ),
+                        Text(
+                          d.descriptionAr,
+                          style: t.caption.copyWith(
+                            color: d.id == plan.pdfLayout
+                                ? c.onSelected.withValues(alpha: 0.75)
+                                : c.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (d.id == plan.pdfLayout)
+                    InkIcon(InkIcons.check, color: c.onSelected),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: InkSpace.s2),
+        ],
+        const SizedBox(height: InkSpace.s4),
+        Text('الألوان', style: t.section),
+        const SizedBox(height: InkSpace.s2),
+        if (fresh)
+          Text(
+            'لتصميم «حبر طازج» ألوانه الثابتة: الأخضر الداكن وألوان الماكروز.',
+            style: t.body.copyWith(color: c.inkMuted),
+          )
+        else ...[
+          Wrap(
+            spacing: InkSpace.s3,
+            runSpacing: InkSpace.s3,
+            children: [
+              for (final p in _palettes)
+                Semantics(
+                  button: true,
+                  selected: p.id == plan.theme,
+                  label: p.labelAr,
+                  excludeSemantics: true,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () =>
+                        _apply(context, ref, () => n.updateTheme(p.id)),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: p.primary,
+                            border: Border.all(
+                              color: p.id == plan.theme ? c.ink : c.hairline,
+                              width: p.id == plan.theme ? 3 : 1,
+                            ),
+                          ),
+                          child: p.id == plan.theme
+                              ? Center(
+                                  child: InkIcon(
+                                    InkIcons.check,
+                                    color: c.onBrand,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: InkSpace.s1),
+                        Text(
+                          p.labelAr,
+                          style: (p.id == plan.theme
+                              ? t.captionStrong
+                              : t.caption),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (!_palettes.any((p) => p.id == plan.theme))
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
+              child: Text(
+                'اللون الحالي: ${PdfThemes.byId(plan.theme).labelAr}',
+                style: t.caption.copyWith(color: c.inkMuted),
+              ),
+            ),
+        ],
+        const SizedBox(height: InkSpace.s4),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: plan.logoWatermark,
+          onChanged: (v) =>
+              _apply(context, ref, () => n.updateLogoWatermark(v)),
+          title: Text('الشعار كعلامة مائية', style: t.bodyStrong),
+          subtitle: Text(
+            'يظهر خفيفًا خلف محتوى الصفحات، ويبقى على الغلاف في الحالتين.',
+            style: t.caption.copyWith(color: c.inkMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}

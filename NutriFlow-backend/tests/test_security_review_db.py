@@ -7,7 +7,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -24,7 +24,9 @@ def url():
 def a_rows(url):
     with db.as_user(url, A, commit=True) as c:
         ids = {
-            "recipe": c.execute("insert into recipes (name, meal_type) values ('سر أ', 'lunch') returning id").fetchone()[0],
+            "recipe": c.execute(
+                "insert into recipes (name, meal_type) values ('سر أ', 'lunch') returning id"
+            ).fetchone()[0],
             "drink": c.execute("insert into helper_drinks (name) values ('مشروب أ') returning id").fetchone()[0],
             "supplement": c.execute("insert into supplements (name) values ('مكمل أ') returning id").fetchone()[0],
             "list": c.execute(
@@ -38,8 +40,12 @@ def a_rows(url):
 @pytest.fixture(scope="module")
 def b_plan(url):
     with db.as_user(url, B, commit=True) as c:
-        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('ب', 'د') returning id").fetchone()[0]
-        day = c.execute("insert into plan_days (plan_id, day_number) values (%s, 1) returning id", (plan,)).fetchone()[0]
+        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('ب', 'د') returning id").fetchone()[
+            0
+        ]
+        day = c.execute("insert into plan_days (plan_id, day_number) values (%s, 1) returning id", (plan,)).fetchone()[
+            0
+        ]
     return plan, day
 
 
@@ -50,7 +56,10 @@ def b_plan(url):
         ("insert into plan_drinks (plan_id, drink_id) values (%(plan)s, %(id)s)", "drink"),
         ("insert into plan_supplements (plan_id, supplement_id) values (%(plan)s, %(id)s)", "supplement"),
         ("insert into plan_food_lists (plan_id, food_list_id) values (%(plan)s, %(id)s)", "list"),
-        ("insert into meal_food_items (plan_day_id, meal_type, food_id, name) values (%(day)s, 'lunch', %(id)s, 'x')", "food"),
+        (
+            "insert into meal_food_items (plan_day_id, meal_type, food_id, name) values (%(day)s, 'lunch', %(id)s, 'x')",
+            "food",
+        ),
     ],
 )
 def test_a_plan_cannot_point_at_another_dietitians_rows(url, a_rows, b_plan, sql, key):
@@ -60,12 +69,14 @@ def test_a_plan_cannot_point_at_another_dietitians_rows(url, a_rows, b_plan, sql
 
 
 def test_own_and_public_rows_still_attach(url, b_plan):
-    plan, day = b_plan
+    _plan, day = b_plan
     with db.as_user(url, B, commit=True) as c:
         r = c.execute("insert into recipes (name, meal_type) values ('وصفتي', 'lunch') returning id").fetchone()[0]
         c.execute("insert into plan_meals (plan_day_id, meal_type, recipe_id) values (%s, 'lunch', %s)", (day, r))
     with db.as_user(url, A, commit=True) as c:
-        pub = c.execute("insert into exchange_foods (name, visibility) values ('عام أ', 'public') returning id").fetchone()[0]
+        pub = c.execute(
+            "insert into exchange_foods (name, visibility) values ('عام أ', 'public') returning id"
+        ).fetchone()[0]
     with db.as_user(url, B) as c:
         c.execute(
             "insert into meal_food_items (plan_day_id, meal_type, food_id, name) values (%s, 'lunch', %s, 'عام أ')",
@@ -94,7 +105,9 @@ def test_food_moderation_and_source_fields_cannot_be_forged(url, a_rows):
         c.execute("update exchange_foods set hidden_by = %s where id = %s", (ADMIN, fid))
     # save_food_to_my_bank still records the source.
     with db.as_user(url, A, commit=True) as c:
-        pub = c.execute("insert into exchange_foods (name, visibility) values ('للحفظ', 'public') returning id").fetchone()[0]
+        pub = c.execute(
+            "insert into exchange_foods (name, visibility) values ('للحفظ', 'public') returning id"
+        ).fetchone()[0]
     with db.as_user(url, B) as c:
         copy = c.execute("select public.save_food_to_my_bank(%s)", (pub,)).fetchone()[0]
         assert c.execute("select source_food_id from exchange_foods where id = %s", (copy,)).fetchone()[0] == pub
@@ -131,12 +144,12 @@ def test_revoke_user_sessions_is_service_role_only(url):
 
 def test_no_bucket_wide_listing(url):
     with db.admin(url) as conn:
-        conn.execute(
-            "insert into storage.objects (bucket_id, name) values ('recipe-images', %s)", (f"{A}/r.jpg",)
-        )
+        conn.execute("insert into storage.objects (bucket_id, name) values ('recipe-images', %s)", (f"{A}/r.jpg",))
     for who in (None, B):
         with db.as_user(url, who) as c:
-            assert c.execute("select count(*) from storage.objects where bucket_id = 'recipe-images'").fetchone()[0] == 0
+            assert (
+                c.execute("select count(*) from storage.objects where bucket_id = 'recipe-images'").fetchone()[0] == 0
+            )
 
 
 def test_rerunning_schema_sql_does_not_reopen_anything(url):
@@ -144,9 +157,7 @@ def test_rerunning_schema_sql_does_not_reopen_anything(url):
         c.execute("insert into plans (patient_name, dietitian_name) values ('خاص', 'د')")
     with db.admin(url) as conn:
         # The embedded Postgres has no pgcrypto (gen_random_uuid is built in).
-        text = "\n".join(
-            line for line in SCHEMA.read_text().splitlines() if "create extension" not in line.lower()
-        )
+        text = "\n".join(line for line in SCHEMA.read_text().splitlines() if "create extension" not in line.lower())
         conn.execute(text)
     with db.as_user(url, None) as c:
         assert c.execute("select count(*) from plans").fetchone()[0] == 0
@@ -169,7 +180,10 @@ def test_image_links_must_be_public_storage_urls(url, b_plan, bad):
     _, day = b_plan
     for sql, args in (
         ("insert into recipes (name, meal_type, image_url) values ('x', 'lunch', %s)", (bad,)),
-        ("insert into plan_meals (plan_day_id, meal_type, custom_name, custom_image_url) values (%s, 'lunch', 'x', %s)", (day, bad)),
+        (
+            "insert into plan_meals (plan_day_id, meal_type, custom_name, custom_image_url) values (%s, 'lunch', 'x', %s)",
+            (day, bad),
+        ),
         ("insert into dietitian_profile (name, logo_url) values ('x', %s)", (bad,)),
     ):
         with db.as_user(url, B) as c, pytest.raises(psycopg.errors.CheckViolation):

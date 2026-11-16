@@ -4,7 +4,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 

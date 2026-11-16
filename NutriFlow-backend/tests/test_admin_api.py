@@ -11,11 +11,25 @@ from app import supabase_rest as db
 from app.main import app
 from app.routers import admin as admin_router
 
-ADMIN = {"id": "00000000-0000-0000-0000-0000000000aa", "email": "a@x.io", "full_name": "م", "role": "admin",
-         "disabled": False, "must_change_password": False}
+ADMIN = {
+    "id": "00000000-0000-0000-0000-0000000000aa",
+    "email": "a@x.io",
+    "full_name": "م",
+    "role": "admin",
+    "disabled": False,
+    "must_change_password": False,
+}
 FRESH_ADMIN = {**ADMIN, "id": "00000000-0000-0000-0000-0000000000ab", "must_change_password": True}
-DIET = {"id": "00000000-0000-0000-0000-0000000000d1", "email": "d@x.io", "full_name": "د", "role": "dietitian",
-        "disabled": False, "must_change_password": False, "phone": None, "created_at": "2026-11-14T00:00:00Z"}
+DIET = {
+    "id": "00000000-0000-0000-0000-0000000000d1",
+    "email": "d@x.io",
+    "full_name": "د",
+    "role": "dietitian",
+    "disabled": False,
+    "must_change_password": False,
+    "phone": None,
+    "created_at": "2026-11-14T00:00:00Z",
+}
 TOKENS = {"tok-admin": ADMIN, "tok-fresh-admin": FRESH_ADMIN, "tok-diet": DIET}
 
 
@@ -112,7 +126,7 @@ def test_create_dietitian(world, caplog):
     assert body["account"]["email"] == "new@clinic.io" and body["account"]["full_name"] == "سارة"
     assert body["account"]["must_change_password"] is True
     assert pw not in str(body["account"]) and "temporary_password" not in body["account"]
-    (_, row), = world["insert"]
+    ((_, row),) = world["insert"]
     assert row["role"] == "dietitian" and row["created_by"] == ADMIN["id"] and row["phone"] is None
     assert r.headers["cache-control"] == "no-store"
     assert pw not in caplog.text

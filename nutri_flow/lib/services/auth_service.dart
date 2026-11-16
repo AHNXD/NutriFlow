@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/env.dart';
-import '../models/account.dart';
-import '../models/subscription.dart';
-import 'supabase_client_provider.dart';
+import 'package:nutri_flow/config/env.dart';
+import 'package:nutri_flow/core/models/account.dart';
+import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/services/supabase_client.dart';
 
 /// Why a sign-in or account call failed, as something the UI can word.
 enum AuthFailureCode {

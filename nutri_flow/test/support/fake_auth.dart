@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:nutri_flow/models/account.dart';
-import 'package:nutri_flow/models/subscription.dart';
+import 'package:nutri_flow/core/models/account.dart';
+import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 
 const sampleDietitian = Account(

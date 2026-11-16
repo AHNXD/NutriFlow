@@ -7,7 +7,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -38,9 +38,13 @@ def blocks(conn, day):
 
 def new_plan(url, days=2):
     with db.as_user(url, A, commit=True) as c:
-        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[0]
+        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[
+            0
+        ]
         ids = [
-            c.execute("insert into plan_days (plan_id, day_number) values (%s, %s) returning id", (plan, n)).fetchone()[0]
+            c.execute("insert into plan_days (plan_id, day_number) values (%s, %s) returning id", (plan, n)).fetchone()[
+                0
+            ]
             for n in range(1, days + 1)
         ]
     return plan, ids
@@ -58,9 +62,12 @@ def test_existing_days_keep_every_dish_in_the_old_order(url):
             (OLD_DAY,),
         ).fetchall()
         assert dict(by_block) == {"breakfast": "بيض,خبز", "dinner": "لبن", "snack": "تفاحة"}
-        assert conn.execute(
-            "select count(*) from plan_meals where plan_day_id = %s and day_meal_id is null", (OLD_DAY,)
-        ).fetchone()[0] == 0
+        assert (
+            conn.execute(
+                "select count(*) from plan_meals where plan_day_id = %s and day_meal_id is null", (OLD_DAY,)
+            ).fetchone()[0]
+            == 0
+        )
 
 
 def test_new_days_start_with_the_default_meals(url):
@@ -125,7 +132,7 @@ def test_reorder_is_validated_and_owner_only(url):
     with db.as_user(url, A) as c:
         ids = [r[0] for r in blocks(c, d1)]
         other = blocks(c, d2)[0][0]
-    for bad in (ids[:-1], ids[:-1] + [other], ids[:-1] + [ids[0]]):
+    for bad in (ids[:-1], [*ids[:-1], other], [*ids[:-1], ids[0]]):
         with db.as_user(url, A) as c, pytest.raises(psycopg.Error):
             c.execute("select public.set_day_meal_order(%s, %s)", (d1, bad))
     for who in (B, ADMIN):
@@ -159,16 +166,25 @@ def test_apply_this_order_to_all_days(url):
         before = c.execute("select count(*) from plan_meals where plan_day_id = %s", (d3,)).fetchone()[0]
         assert c.execute("select public.apply_meal_order_to_all_days(%s)", (d1,)).fetchone()[0] == 2
     with db.as_user(url, A) as c:
-        want = [("snack", "سناك الصباح"), ("breakfast", None), ("lunch", None), ("snack", "سناك العصر"),
-                ("dinner", None), ("salad", None)]
+        want = [
+            ("snack", "سناك الصباح"),
+            ("breakfast", None),
+            ("lunch", None),
+            ("snack", "سناك العصر"),
+            ("dinner", None),
+            ("salad", None),
+        ]
         assert [(r[1], r[2]) for r in blocks(c, d2)] == want
         got3 = blocks(c, d3)
         assert [(r[1], r[2]) for r in got3][: len(want)] == want
-        assert [r[1] for r in got3][len(want):] == ["salad"]  # its extra block, after
+        assert [r[1] for r in got3][len(want) :] == ["salad"]  # its extra block, after
         assert c.execute("select count(*) from plan_meals where plan_day_id = %s", (d3,)).fetchone()[0] == before
-        assert c.execute(
-            "select b.meal_type from plan_meals m join day_meals b on b.id = m.day_meal_id where m.custom_name = 'شوربة'"
-        ).fetchone()[0] == "dinner"
+        assert (
+            c.execute(
+                "select b.meal_type from plan_meals m join day_meals b on b.id = m.day_meal_id where m.custom_name = 'شوربة'"
+            ).fetchone()[0]
+            == "dinner"
+        )
         assert b3["dinner"] in [r[0] for r in got3]
 
 
@@ -186,7 +202,8 @@ def test_changing_only_the_type_moves_the_dish(url):
     with db.as_user(url, A, commit=True) as c:
         b = {r[1]: r[0] for r in blocks(c, d1)}
         mid = c.execute(
-            "insert into plan_meals (plan_day_id, meal_type, custom_name) values (%s, 'lunch', 'رز') returning id", (d1,)
+            "insert into plan_meals (plan_day_id, meal_type, custom_name) values (%s, 'lunch', 'رز') returning id",
+            (d1,),
         ).fetchone()[0]
         row = c.execute(
             "update plan_meals set meal_type = 'dinner' where id = %s returning meal_type, day_meal_id", (mid,)

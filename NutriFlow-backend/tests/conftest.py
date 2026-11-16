@@ -6,7 +6,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import db as _db  # noqa: E402
+import db as _db
 
 
 def pytest_collection_modifyitems(config, items):

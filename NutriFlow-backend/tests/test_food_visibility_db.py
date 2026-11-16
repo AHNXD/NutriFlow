@@ -7,7 +7,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -27,10 +27,12 @@ def url():
 def add_food(url, who, name, visibility=None):
     with db.as_user(url, who, commit=True) as c:
         if visibility:
-            return str(c.execute(
-                "insert into exchange_foods (name, visibility, exchanges) values (%s, %s, '[{\"group\":\"starch\",\"count\":1}]') returning id",
-                (name, visibility),
-            ).fetchone()[0])
+            return str(
+                c.execute(
+                    'insert into exchange_foods (name, visibility, exchanges) values (%s, %s, \'[{"group":"starch","count":1}]\') returning id',
+                    (name, visibility),
+                ).fetchone()[0]
+            )
         return str(c.execute("insert into exchange_foods (name) values (%s) returning id", (name,)).fetchone()[0])
 
 
@@ -66,7 +68,7 @@ def test_new_foods_are_private_and_stay_with_their_owner(url):
 def test_public_foods_show_their_owner_and_only_owner_or_admin_edit(url):
     fid = add_food(url, A, "فول مدمس", "public")
     assert sees(url, B, fid)
-    row = [r for r in search(url, B, "public") if r[0] == "فول مدمس"][0]
+    row = next(r for r in search(url, B, "public") if r[0] == "فول مدمس")
     assert row[1] == "أحمد سالم" and row[2] is False
     with db.as_user(url, B) as c:
         assert c.execute("update exchange_foods set name = 'x' where id = %s", (fid,)).rowcount == 0
@@ -126,7 +128,7 @@ def test_hidden_foods_leave_search_except_for_admins(url):
     fid = add_food(url, B, "مخفي عام", "public")
     with db.as_user(url, ADMIN, commit=True) as c:
         c.execute("update exchange_foods set hidden = true where id = %s", (fid,))
-    assert [r for r in search(url, A, "public", "مخفي") ] == []
+    assert [r for r in search(url, A, "public", "مخفي")] == []
     assert [r[6] for r in search(url, ADMIN, "public", "مخفي")] == [True]
     assert [r[0] for r in search(url, B, "mine", "مخفي")] == ["مخفي عام"]
 
@@ -143,7 +145,7 @@ def test_save_to_my_bank(url):
         ).fetchone()
     assert (str(row[0]), row[1], str(row[2]), row[3]) == (A, "private", src, "زعتر")
     assert row[4] == [{"group": "starch", "count": 1}]
-    saved = [r for r in search(url, A, "public", "زعتر")][0]
+    saved = next(iter(search(url, A, "public", "زعتر")))
     assert str(saved[3]) == str(copy)
     with db.as_user(url, A) as c:  # own food: itself
         mine = add_food(url, A, "لي")
@@ -181,8 +183,12 @@ def test_expired_dietitians_cannot_search_or_save(url):
 def test_plan_items_keep_their_own_snapshot(url):
     food = add_food(url, A, "شوفان", "public")
     with db.as_user(url, A, commit=True) as c:
-        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[0]
-        day = c.execute("insert into plan_days (plan_id, day_number) values (%s, 1) returning id", (plan,)).fetchone()[0]
+        plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[
+            0
+        ]
+        day = c.execute("insert into plan_days (plan_id, day_number) values (%s, 1) returning id", (plan,)).fetchone()[
+            0
+        ]
         item = c.execute(
             "insert into meal_food_items (plan_day_id, meal_type, food_id, name, household_measure, portions, exchanges, kcal)"
             " values (%s, 'breakfast', %s, 'شوفان', 'نصف كوب', 2, '[{\"group\":\"starch\",\"count\":2}]', 160) returning id",

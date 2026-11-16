@@ -6,7 +6,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -40,9 +40,7 @@ def test_backfill_makes_one_patient_per_name_and_links_plans(url):
 def test_backfilled_patients_are_unreachable_without_an_owner(url):
     for who in (None, A):
         with db.as_user(url, who) as conn:
-            assert conn.execute(
-                "select count(*) from patients where owner_id is null"
-            ).fetchone()[0] == 0
+            assert conn.execute("select count(*) from patients where owner_id is null").fetchone()[0] == 0
 
 
 def test_validation(url):

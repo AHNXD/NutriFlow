@@ -8,7 +8,7 @@ import pytest
 
 psycopg = pytest.importorskip("psycopg", reason="database tests need psycopg and a local Postgres")
 
-import db  # noqa: E402
+import db
 
 pytestmark = pytest.mark.database
 
@@ -184,9 +184,9 @@ def test_assign_existing_data(url, a_rows):
         assert counts["plans"] == 1 and counts["foods_to_admin"] == 1 and counts["library_rows"] == 1
         again = conn.execute("select public.assign_existing_data(%s)", (A,)).fetchone()[0]
         assert again["plans"] == 0  # idempotent
-        assert conn.execute(
-            "select owner_id from exchange_foods where name = 'خبز قديم'"
-        ).fetchone()[0] == uuid.UUID(ADMIN)
+        assert conn.execute("select owner_id from exchange_foods where name = 'خبز قديم'").fetchone()[0] == uuid.UUID(
+            ADMIN
+        )
     with db.as_user(url, A) as c:
         assert c.execute("select count(*) from plans where patient_name = 'قديم'").fetchone()[0] == 1
     with db.as_user(url, B) as c:
