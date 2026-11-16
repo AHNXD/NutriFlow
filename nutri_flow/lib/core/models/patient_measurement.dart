@@ -11,17 +11,6 @@ class PatientMeasurement {
     this.notes,
   });
 
-  final String id;
-  final String patientId;
-  final DateTime measuredOn;
-  final double? weightKg;
-  final double? waistCm;
-  final double? bodyFatPct;
-  final String? notes;
-
-  bool get hasValue =>
-      weightKg != null || waistCm != null || bodyFatPct != null;
-
   factory PatientMeasurement.fromMap(Map<String, dynamic> map) =>
       PatientMeasurement(
         id: map['id'] as String,
@@ -32,6 +21,17 @@ class PatientMeasurement {
         bodyFatPct: (map['body_fat_pct'] as num?)?.toDouble(),
         notes: map['notes'] as String?,
       );
+
+  final String id;
+  final String patientId;
+  final DateTime measuredOn;
+  final double? weightKg;
+  final double? waistCm;
+  final double? bodyFatPct;
+  final String? notes;
+
+  bool get hasValue =>
+      weightKg != null || waistCm != null || bodyFatPct != null;
 
   Map<String, dynamic> toInsertMap() => {
     'patient_id': patientId,

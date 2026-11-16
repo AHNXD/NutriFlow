@@ -1,13 +1,12 @@
-import 'package:nutri_flow/services/debug_log.dart';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
-
-import 'package:nutri_flow/core/models/dietitian_profile.dart';
 
 const _bucket = 'dietitian-logo';
 
@@ -74,7 +73,7 @@ class DietitianProfileRepository {
   }
 
   Future<String> uploadLogo(Uint8List bytes) async {
-    Uint8List toUpload = bytes;
+    var toUpload = bytes;
     if (_compressionSupported) {
       try {
         toUpload = await FlutterImageCompress.compressWithList(

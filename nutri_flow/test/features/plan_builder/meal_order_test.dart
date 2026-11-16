@@ -6,8 +6,8 @@ import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
 
-import '../../support/fake_data.dart' show FakePlanRepository, fakeOverrides;
 import '../../support/app_harness.dart';
+import '../../support/fake_data.dart' show FakePlanRepository, fakeOverrides;
 
 ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -68,7 +68,7 @@ void main() {
     expect(find.text('سناك المساء'), findsWidgets);
   });
 
-  testWidgets('blocks move from their menu (the drag\'s equivalent)', (
+  testWidgets("blocks move from their menu (the drag's equivalent)", (
     tester,
   ) async {
     await pumpBuilder(tester);
@@ -128,7 +128,8 @@ void main() {
     addTearDown(c.dispose);
     final n = c.read(planDetailProvider(samplePlanId).notifier);
     var st = await c.read(planDetailProvider(samplePlanId).future);
-    final d1 = st.days[0], d2 = st.days[1];
+    final d1 = st.days[0];
+    final d2 = st.days[1];
     await n.addSnack(d1.id, 0);
     st = c.read(planDetailProvider(samplePlanId)).requireValue;
     final from = st.days[0];

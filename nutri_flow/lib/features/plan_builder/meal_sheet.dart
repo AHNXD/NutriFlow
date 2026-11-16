@@ -3,23 +3,22 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:uuid/uuid.dart';
-
 import 'package:nutri_flow/core/models/ingredient.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/list_editors.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/fold.dart';
+import 'package:uuid/uuid.dart';
 
 /// Adds or edits a meal in one day. Returns true when saved.
 Future<bool> showMealSheet(

@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 
-final adminOverviewProvider = FutureProvider.autoDispose<AdminOverview>(
-  (ref) => ref.watch(adminServiceProvider).overview(),
-);
+final AutoDisposeFutureProvider<AdminOverview> adminOverviewProvider =
+    FutureProvider.autoDispose<AdminOverview>(
+      (ref) => ref.watch(adminServiceProvider).overview(),
+    );
 
 /// The dietitian list's search text and status filter.
 class DietitianQuery {
@@ -43,7 +44,8 @@ class DietitianList {
 }
 
 /// Paged: the first page for the current query, more on demand.
-final dietitiansProvider =
+final AutoDisposeAsyncNotifierProvider<DietitiansNotifier, DietitianList>
+dietitiansProvider =
     AsyncNotifierProvider.autoDispose<DietitiansNotifier, DietitianList>(
       DietitiansNotifier.new,
     );
@@ -58,7 +60,7 @@ class DietitiansNotifier extends AutoDisposeAsyncNotifier<DietitianList> {
     _page = 0;
     final page = await ref
         .read(adminServiceProvider)
-        .dietitians(search: q.search, standing: q.standing, pageSize: pageSize);
+        .dietitians(search: q.search, standing: q.standing);
     return DietitianList(page.items, page.total);
   }
 
@@ -72,12 +74,7 @@ class DietitiansNotifier extends AutoDisposeAsyncNotifier<DietitianList> {
     try {
       final next = await ref
           .read(adminServiceProvider)
-          .dietitians(
-            search: q.search,
-            standing: q.standing,
-            page: _page + 1,
-            pageSize: pageSize,
-          );
+          .dietitians(search: q.search, standing: q.standing, page: _page + 1);
       _page++;
       state = AsyncData(
         DietitianList([...current.items, ...next.items], next.total),
@@ -96,12 +93,14 @@ class DietitiansNotifier extends AutoDisposeAsyncNotifier<DietitianList> {
   }
 }
 
-final dietitianHistoryProvider = FutureProvider.autoDispose
+final AutoDisposeFutureProviderFamily<List<Subscription>, String>
+dietitianHistoryProvider = FutureProvider.autoDispose
     .family<List<Subscription>, String>(
       (ref, id) => ref.watch(adminServiceProvider).history(id),
     );
 
-final packagesProvider =
+final AutoDisposeAsyncNotifierProvider<PackagesNotifier, List<Package>>
+packagesProvider =
     AsyncNotifierProvider.autoDispose<PackagesNotifier, List<Package>>(
       PackagesNotifier.new,
     );
@@ -127,7 +126,8 @@ class PackagesNotifier extends AutoDisposeAsyncNotifier<List<Package>> {
 
 final sharedFoodQueryProvider = StateProvider<String>((ref) => '');
 
-final sharedFoodsProvider =
+final AutoDisposeAsyncNotifierProvider<SharedFoodsNotifier, List<SharedFood>>
+sharedFoodsProvider =
     AsyncNotifierProvider.autoDispose<SharedFoodsNotifier, List<SharedFood>>(
       SharedFoodsNotifier.new,
     );

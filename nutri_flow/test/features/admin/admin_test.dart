@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
-import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
 import 'package:nutri_flow/features/admin/dietitians_screen.dart';
 import 'package:nutri_flow/features/admin/packages_screen.dart';
 import 'package:nutri_flow/features/admin/shared_foods_screen.dart';
-import 'package:nutri_flow/features/settings/settings_screen.dart';
 import 'package:nutri_flow/features/auth/session_gate.dart';
 import 'package:nutri_flow/features/auth/subscription_expired_screen.dart';
+import 'package:nutri_flow/features/settings/settings_screen.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -312,7 +312,7 @@ void main() {
           tester,
           SubscriptionStatus(
             active: false,
-            endsAt: DateTime(2026, 11, 1),
+            endsAt: DateTime(2026, 11),
             adminContact: const AdminContact(
               name: 'مسؤول النظام',
               phone: '+961 1 234 567',

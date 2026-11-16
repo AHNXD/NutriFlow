@@ -1,22 +1,21 @@
-import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
-
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_targets.dart';
+import 'package:nutri_flow/core/text/fold.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/core/text/fold.dart';
+import 'package:uuid/uuid.dart';
 
 /// Creates a plan (and, for a name typed fresh, its patient record).
 /// Returns the new plan's id, or null if dismissed.

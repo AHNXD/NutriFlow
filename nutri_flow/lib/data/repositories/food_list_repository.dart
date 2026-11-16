@@ -1,6 +1,5 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/core/models/food_list_item.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FoodListRepository {
   FoodListRepository(this._client);

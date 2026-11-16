@@ -4,9 +4,10 @@ enum TipCategory {
   hydration('hydration', 'الترطيب'),
   motivation('motivation', 'تحفيز');
 
+  const TipCategory(this.value, this.labelAr);
+
   final String value;
   final String labelAr;
-  const TipCategory(this.value, this.labelAr);
 
   static TipCategory fromValue(String? value) => TipCategory.values.firstWhere(
     (e) => e.value == value,
@@ -15,10 +16,6 @@ enum TipCategory {
 }
 
 class Tip {
-  final String id;
-  final String text;
-  final TipCategory category;
-
   const Tip({
     required this.id,
     required this.text,
@@ -30,6 +27,9 @@ class Tip {
     text: map['text'] as String? ?? '',
     category: TipCategory.fromValue(map['category'] as String?),
   );
+  final String id;
+  final String text;
+  final TipCategory category;
 
   Map<String, dynamic> toInsertMap() => {
     'text': text,
@@ -38,9 +38,6 @@ class Tip {
 }
 
 class MotivationalMessage {
-  final String id;
-  final String text;
-
   const MotivationalMessage({required this.id, required this.text});
 
   factory MotivationalMessage.fromMap(Map<String, dynamic> map) =>
@@ -48,6 +45,8 @@ class MotivationalMessage {
         id: map['id'] as String,
         text: map['text'] as String? ?? '',
       );
+  final String id;
+  final String text;
 
   Map<String, dynamic> toInsertMap() => {'text': text};
 }

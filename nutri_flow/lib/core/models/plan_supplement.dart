@@ -1,11 +1,4 @@
 class PlanSupplement {
-  final String id;
-  final String planId;
-  final String? supplementId;
-  final String? dose;
-  final String? timing;
-  final String? notes;
-
   const PlanSupplement({
     required this.id,
     required this.planId,
@@ -23,6 +16,12 @@ class PlanSupplement {
     timing: map['timing'] as String?,
     notes: map['notes'] as String?,
   );
+  final String id;
+  final String planId;
+  final String? supplementId;
+  final String? dose;
+  final String? timing;
+  final String? notes;
 
   Map<String, dynamic> toInsertMap() => {
     'plan_id': planId,

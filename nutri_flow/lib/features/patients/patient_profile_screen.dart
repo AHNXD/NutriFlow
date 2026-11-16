@@ -1,35 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_timing.dart';
+import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/charts/line.dart';
 import 'package:nutri_flow/widgets/charts/ring.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/ink_open.dart';
 import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/widgets/ink_open.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-
-import 'package:nutri_flow/widgets/controls.dart';
-import 'package:nutri_flow/widgets/sheets.dart';
-import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 
 /// Pattern: Detail / Record. One patient: a collapsing brand header with
 /// their key numbers, then details, needs, plans, measurements and notes.
 class PatientProfileScreen extends ConsumerWidget {
-  const PatientProfileScreen({super.key, required this.patientId});
+  const PatientProfileScreen({required this.patientId, super.key});
 
   final String patientId;
 
@@ -279,7 +277,6 @@ class _Measurements extends ConsumerWidget {
       children: [
         if (last != null)
           InkTile(
-            padding: const EdgeInsetsDirectional.all(InkSpace.s5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -486,12 +483,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
             ),
           ),
         const SizedBox(height: InkSpace.s4),
-        InkField(
-          label: 'ملاحظات',
-          controller: _notes,
-          minLines: 1,
-          maxLines: 3,
-        ),
+        InkField(label: 'ملاحظات', controller: _notes, maxLines: 3),
       ],
     );
   }
@@ -672,7 +664,6 @@ class _NeedsCard extends StatelessWidget {
     };
     final total = kcalOf.values.fold<double>(0, (a, b) => a + b);
     return InkTile(
-      padding: const EdgeInsetsDirectional.all(InkSpace.s5),
       child: Row(
         children: [
           InkRing(

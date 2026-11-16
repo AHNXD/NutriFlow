@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/theme/ink_palettes.dart';
 
 double _ratio(Color a, Color b) {
-  final la = a.computeLuminance(), lb = b.computeLuminance();
-  final hi = math.max(la, lb), lo = math.min(la, lb);
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = math.max(la, lb);
+  final lo = math.min(la, lb);
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -14,7 +16,9 @@ double _ratio(Color a, Color b) {
 List<double> _lab(Color c) {
   double f(double v) =>
       v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  final r = f(c.r), g = f(c.g), b = f(c.b);
+  final r = f(c.r);
+  final g = f(c.g);
+  final b = f(c.b);
   final x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
   final y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   final z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
@@ -24,7 +28,8 @@ List<double> _lab(Color c) {
 }
 
 double _deltaE(Color a, Color b) {
-  final la = _lab(a), lb = _lab(b);
+  final la = _lab(a);
+  final lb = _lab(b);
   return math.sqrt(
     math.pow(la[0] - lb[0], 2) +
         math.pow(la[1] - lb[1], 2) +

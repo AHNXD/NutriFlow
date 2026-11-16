@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/profile_form.dart';
 
 /// Pattern: Form, centred. First run, when the clinic has no name: the name
 /// is what every PDF is signed with, so it is asked for once, up front.
 /// "Later" goes straight to the app.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.onDone});
+  const OnboardingScreen({required this.onDone, super.key});
 
   final VoidCallback onDone;
 

@@ -1,24 +1,23 @@
-import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:flutter/material.dart';
-
-import 'package:nutri_flow/core/nutrition/calc_step.dart';
 import 'package:nutri_flow/core/models/patient.dart';
+import 'package:nutri_flow/core/models/plan_targets.dart';
+import 'package:nutri_flow/core/nutrition/calc_step.dart';
 import 'package:nutri_flow/core/nutrition/energy_calculator.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
+import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/charts/ring.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
+import 'package:nutri_flow/widgets/food/exchange_groups.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/widgets/food/exchange_groups.dart';
 
 /// Pattern: Form, with a live result. One screen, no steps: inputs on top,
 /// the ring updating as they change, macros as three editable bars, the
@@ -181,9 +180,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           Expanded(
             child: CustomScrollView(
               slivers: [
-                SliverSafeArea(
+                const SliverSafeArea(
                   bottom: false,
-                  sliver: SliverToBoxAdapter(child: const InkTopBar()),
+                  sliver: SliverToBoxAdapter(child: InkTopBar()),
                 ),
                 SliverInkWidth(
                   sliver: SliverList.list(
@@ -225,7 +224,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       _goalInputs(context, r),
                       const SizedBox(height: InkSpace.s6),
                       _ResultTile(result: r, split: _split),
-                      InkSectionHeader('الماكروز'),
+                      const InkSectionHeader('الماكروز'),
                       _MacroEditor(
                         protein: _protein,
                         carb: _carb,
@@ -242,7 +241,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           }
                         }),
                       ),
-                      InkSectionHeader('الحصص اليومية'),
+                      const InkSectionHeader('الحصص اليومية'),
                       _exchangeInputs(context),
                       const SizedBox(height: InkSpace.s4),
                       if (r?.exchanges != null)
@@ -255,7 +254,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           style: t.body.copyWith(color: c.inkMuted),
                         ),
                       if (r != null) ...[
-                        InkSectionHeader('مقارنة الطريقتين'),
+                        const InkSectionHeader('مقارنة الطريقتين'),
                         _Compare(chosen: r.estimate, other: r.other),
                         const SizedBox(height: InkSpace.s5),
                         InkButton.secondary(
@@ -454,7 +453,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             unit: 'سعرة يوميًا',
             value: _customTarget,
             step: 50,
-            min: 0,
             max: 9000,
             onChanged: (v) => setState(() => _customTarget = v ?? 0),
           ),

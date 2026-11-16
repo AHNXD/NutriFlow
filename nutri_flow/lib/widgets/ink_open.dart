@@ -6,9 +6,9 @@ import 'package:nutri_flow/theme/ink_tokens.dart';
 /// page (container transform). Reduced motion: the page simply appears.
 class InkOpen extends StatelessWidget {
   const InkOpen({
-    super.key,
     required this.closed,
     required this.open,
+    super.key,
     this.radius = InkSpace.cardRadius,
     this.closedColor,
   });

@@ -12,6 +12,22 @@ class Patient {
     this.createdAt,
   });
 
+  factory Patient.fromMap(Map<String, dynamic> map) => Patient(
+    id: map['id'] as String,
+    fullName: map['full_name'] as String? ?? '',
+    sex: PatientSex.parse(map['sex'] as String?),
+    birthDate: map['birth_date'] == null
+        ? null
+        : DateTime.tryParse(map['birth_date'] as String),
+    heightCm: (map['height_cm'] as num?)?.toDouble(),
+    goal: PatientGoal.parse(map['goal'] as String?),
+    phone: map['phone'] as String?,
+    notes: map['notes'] as String?,
+    createdAt: map['created_at'] == null
+        ? null
+        : DateTime.tryParse(map['created_at'] as String),
+  );
+
   final String id;
   final String fullName;
   final PatientSex? sex;
@@ -33,22 +49,6 @@ class Patient {
     }
     return years;
   }
-
-  factory Patient.fromMap(Map<String, dynamic> map) => Patient(
-    id: map['id'] as String,
-    fullName: map['full_name'] as String? ?? '',
-    sex: PatientSex.parse(map['sex'] as String?),
-    birthDate: map['birth_date'] == null
-        ? null
-        : DateTime.tryParse(map['birth_date'] as String),
-    heightCm: (map['height_cm'] as num?)?.toDouble(),
-    goal: PatientGoal.parse(map['goal'] as String?),
-    phone: map['phone'] as String?,
-    notes: map['notes'] as String?,
-    createdAt: map['created_at'] == null
-        ? null
-        : DateTime.tryParse(map['created_at'] as String),
-  );
 
   Map<String, dynamic> toInsertMap() => {
     'full_name': fullName.trim(),

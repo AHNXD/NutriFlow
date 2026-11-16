@@ -12,9 +12,9 @@ import 'package:nutri_flow/services/auth_service.dart';
 /// whole navigation stack is rebuilt from the gate.
 class AccountScope extends StatefulWidget {
   const AccountScope({
-    super.key,
     required this.auth,
     required this.child,
+    super.key,
     this.overrides = const [],
   });
 

@@ -1,15 +1,14 @@
-import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/features/auth/auth_page.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/features/auth/auth_page.dart';
 
 /// First sign-in with the temporary password an admin gave: nothing else
 /// opens until the user picks their own.

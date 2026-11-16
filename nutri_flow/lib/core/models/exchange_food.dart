@@ -5,14 +5,14 @@ import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 class ExchangeAllocation {
   const ExchangeAllocation({required this.group, required this.count});
 
-  final ExchangeGroup group;
-  final double count;
-
   factory ExchangeAllocation.fromMap(Map<String, dynamic> map) =>
       ExchangeAllocation(
         group: ExchangeGroup.fromValue(map['group'] as String? ?? 'starch'),
         count: (map['count'] as num?)?.toDouble() ?? 0,
       );
+
+  final ExchangeGroup group;
+  final double count;
 
   Map<String, dynamic> toMap() => {'group': group.value, 'count': count};
 
@@ -46,6 +46,41 @@ enum FoodVisibility {
 /// foods span groups: a slice of pizza is starch *and* protein *and* fat,
 /// and collapsing that to one group would misprice every plan it enters.
 class ExchangeFood {
+  const ExchangeFood({
+    required this.id,
+    required this.name,
+    this.householdMeasure,
+    this.grams,
+    this.allocations = const [],
+    this.notes,
+    this.createdAt,
+    this.visibility = FoodVisibility.private,
+    this.ownerId,
+    this.ownerName,
+    this.isMine = true,
+    this.sourceFoodId,
+    this.savedCopyId,
+    this.hidden = false,
+  });
+
+  factory ExchangeFood.fromMap(Map<String, dynamic> map) => ExchangeFood(
+    id: map['id'] as String,
+    name: map['name'] as String? ?? '',
+    householdMeasure: map['household_measure'] as String?,
+    grams: (map['grams'] as num?)?.toDouble(),
+    allocations: ExchangeAllocation.listFromJson(map['exchanges']),
+    notes: map['notes'] as String?,
+    createdAt: map['created_at'] != null
+        ? DateTime.tryParse(map['created_at'] as String)
+        : null,
+    visibility: FoodVisibility.parse(map['visibility'] as String?),
+    ownerId: map['owner_id'] as String?,
+    ownerName: map['owner_name'] as String?,
+    isMine: map['is_mine'] as bool? ?? true,
+    sourceFoodId: map['source_food_id'] as String?,
+    savedCopyId: map['saved_copy_id'] as String?,
+    hidden: map['hidden'] as bool? ?? false,
+  );
   final String id;
   final String name;
 
@@ -83,23 +118,6 @@ class ExchangeFood {
 
   bool get isSaved => savedCopyId != null;
 
-  const ExchangeFood({
-    required this.id,
-    required this.name,
-    this.householdMeasure,
-    this.grams,
-    this.allocations = const [],
-    this.notes,
-    this.createdAt,
-    this.visibility = FoodVisibility.private,
-    this.ownerId,
-    this.ownerName,
-    this.isMine = true,
-    this.sourceFoodId,
-    this.savedCopyId,
-    this.hidden = false,
-  });
-
   /// Macros this entry contributes, summed over its groups.
   ///
   /// Milk and meat fat levels are a property of the *plan*, not of the
@@ -108,7 +126,9 @@ class ExchangeFood {
     MilkFat milkFat = MilkFat.skim,
     MeatFat meatFat = MeatFat.lean,
   }) {
-    var carb = 0.0, protein = 0.0, fat = 0.0;
+    var carb = 0.0;
+    var protein = 0.0;
+    var fat = 0.0;
     for (final a in allocations) {
       final v = ExchangeSolver.valueOf(
         a.group,
@@ -131,25 +151,6 @@ class ExchangeFood {
 
   static String _fmt(double v) =>
       v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
-
-  factory ExchangeFood.fromMap(Map<String, dynamic> map) => ExchangeFood(
-    id: map['id'] as String,
-    name: map['name'] as String? ?? '',
-    householdMeasure: map['household_measure'] as String?,
-    grams: (map['grams'] as num?)?.toDouble(),
-    allocations: ExchangeAllocation.listFromJson(map['exchanges']),
-    notes: map['notes'] as String?,
-    createdAt: map['created_at'] != null
-        ? DateTime.tryParse(map['created_at'] as String)
-        : null,
-    visibility: FoodVisibility.parse(map['visibility'] as String?),
-    ownerId: map['owner_id'] as String?,
-    ownerName: map['owner_name'] as String?,
-    isMine: map['is_mine'] as bool? ?? true,
-    sourceFoodId: map['source_food_id'] as String?,
-    savedCopyId: map['saved_copy_id'] as String?,
-    hidden: map['hidden'] as bool? ?? false,
-  );
 
   Map<String, dynamic> toInsertMap() => {
     'name': name,

@@ -42,7 +42,8 @@ List<PatientEntry> joinPatients(List<Patient> patients, List<Plan> plans) {
         for (final p in patients)
           PatientEntry(record: p, plans: byId[p.id]!..sort(_newestFirst)),
       ]..sort((a, b) {
-        final da = a.lastSeen, db = b.lastSeen;
+        final da = a.lastSeen;
+        final db = b.lastSeen;
         if (da == null && db == null) return a.name.compareTo(b.name);
         if (da == null) return 1;
         if (db == null) return -1;
@@ -52,7 +53,8 @@ List<PatientEntry> joinPatients(List<Patient> patients, List<Plan> plans) {
 }
 
 int _newestFirst(Plan a, Plan b) {
-  final da = a.createdAt, db = b.createdAt;
+  final da = a.createdAt;
+  final db = b.createdAt;
   if (da == null && db == null) return 0;
   if (da == null) return 1;
   if (db == null) return -1;

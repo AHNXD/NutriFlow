@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-
-import 'package:nutri_flow/widgets/ink_icon.dart';
-import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/sheets.dart';
-import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/features/food_bank/food_bank_screen.dart';
 import 'package:nutri_flow/features/home/home_screen.dart';
 import 'package:nutri_flow/features/patients/patients_screen.dart';
 import 'package:nutri_flow/features/plans/plans_screen.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/sheets.dart';
+import 'package:nutri_flow/widgets/surfaces.dart';
 
 enum AppTab {
   home('الرئيسية', InkIcons.home),
@@ -25,7 +24,7 @@ enum AppTab {
 
 /// Lets a root screen switch tabs (Home's tiles jump to Patients, Plans).
 class AppShellScope extends InheritedWidget {
-  const AppShellScope({super.key, required this.select, required super.child});
+  const AppShellScope({required this.select, required super.child, super.key});
 
   final ValueChanged<AppTab> select;
 
@@ -284,13 +283,13 @@ Future<void> showCreateSheet(BuildContext context) {
                 InkIcons.plans,
                 'خطة جديدة',
                 'لمريض حالي أو جديد',
-                () => go((c) => openNewPlan(c)),
+                () => go(openNewPlan),
               ),
               (
                 InkIcons.calculator,
                 'حساب سريع',
                 'السعرات والماكروز والحصص',
-                () => go((c) => openCalculator(c)),
+                () => go(openCalculator),
               ),
               (
                 InkIcons.apple,

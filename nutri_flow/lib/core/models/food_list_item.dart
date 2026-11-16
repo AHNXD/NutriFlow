@@ -2,9 +2,10 @@ enum FoodListType {
   allowed('allowed', 'مسموح'),
   forbidden('forbidden', 'ممنوع');
 
+  const FoodListType(this.value, this.labelAr);
+
   final String value;
   final String labelAr;
-  const FoodListType(this.value, this.labelAr);
 
   static FoodListType fromValue(String value) => FoodListType.values.firstWhere(
     (e) => e.value == value,
@@ -13,11 +14,6 @@ enum FoodListType {
 }
 
 class FoodListItem {
-  final String id;
-  final FoodListType listType;
-  final String category;
-  final String item;
-
   const FoodListItem({
     required this.id,
     required this.listType,
@@ -31,6 +27,10 @@ class FoodListItem {
     category: map['category'] as String? ?? '',
     item: map['item'] as String? ?? '',
   );
+  final String id;
+  final FoodListType listType;
+  final String category;
+  final String item;
 
   Map<String, dynamic> toInsertMap() => {
     'list_type': listType.value,

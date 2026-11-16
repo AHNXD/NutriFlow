@@ -3,14 +3,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
 
 /// The clinic's name and logo, as printed on every PDF. Shared by Settings
 /// and onboarding. Holds the edits; the caller places [ProfileFormState.save]

@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/tip.dart';
-import 'package:nutri_flow/services/supabase_client.dart';
 import 'package:nutri_flow/data/repositories/tips_repository.dart';
+import 'package:nutri_flow/services/supabase_client.dart';
 
 final tipsRepositoryProvider = Provider<TipsRepository>((ref) {
   return TipsRepository(ref.watch(supabaseClientProvider));

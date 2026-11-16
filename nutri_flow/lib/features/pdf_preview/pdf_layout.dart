@@ -8,15 +8,14 @@
 /// [PdfThemes]: every layout renders in every theme, so a plan is described
 /// by the pair (layout, theme).
 class PdfLayout {
-  final String id;
-  final String labelAr;
-  final String descriptionAr;
-
   const PdfLayout({
     required this.id,
     required this.labelAr,
     required this.descriptionAr,
   });
+  final String id;
+  final String labelAr;
+  final String descriptionAr;
 }
 
 class PdfLayouts {
@@ -52,7 +51,7 @@ class PdfLayouts {
     descriptionAr: 'غلاف داكن فاخر مع لمسات لونية وإطار أنيق',
   );
 
-  static const all = [aurora, editorial, minimal, bloom, noir];
+  static const List<PdfLayout> all = [aurora, editorial, minimal, bloom, noir];
 
   static const defaultId = 'aurora';
 

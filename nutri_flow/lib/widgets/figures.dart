@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-
-import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 
 /// A number that counts from its previous value to the new one (ease-out),
 /// and simply shows the new value under reduced motion. The semantics
 /// carry the final value, never an intermediate one.
 class CountUp extends StatelessWidget {
   const CountUp({
-    super.key,
     required this.value,
     required this.style,
+    super.key,
     this.decimals = 0,
     this.suffix = '',
     this.semanticsSuffix,
@@ -48,7 +47,7 @@ class CountUp extends StatelessWidget {
 
 /// A circular initial avatar on a sunken disc.
 class InkAvatar extends StatelessWidget {
-  const InkAvatar({super.key, required this.name, this.size = 44, this.ring});
+  const InkAvatar({required this.name, super.key, this.size = 44, this.ring});
 
   final String name;
   final double size;
@@ -86,9 +85,9 @@ class InkAvatar extends StatelessWidget {
 /// Avatars stacked with overlap, up to [max], then a "+n" disc.
 class AvatarStack extends StatelessWidget {
   const AvatarStack({
-    super.key,
     required this.names,
     required this.ring,
+    super.key,
     this.size = 40,
     this.max = 4,
   });

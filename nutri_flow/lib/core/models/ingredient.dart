@@ -5,13 +5,7 @@
 /// carry another [SubRecipe]. Real recipes don't need it, and allowing it
 /// would make both the editor and the PDF card unbounded in height.
 class SubRecipe {
-  final List<Ingredient> ingredients;
-  final List<String> steps;
-
   const SubRecipe({this.ingredients = const [], this.steps = const []});
-
-  bool get isEmpty => ingredients.isEmpty && steps.isEmpty;
-  bool get isNotEmpty => !isEmpty;
 
   factory SubRecipe.fromMap(Map<String, dynamic> map) => SubRecipe(
     // Flattened on the way in, which is what enforces the single level.
@@ -21,6 +15,11 @@ class SubRecipe {
     steps:
         (map['steps'] as List?)?.map((e) => e.toString()).toList() ?? const [],
   );
+  final List<Ingredient> ingredients;
+  final List<String> steps;
+
+  bool get isEmpty => ingredients.isEmpty && steps.isEmpty;
+  bool get isNotEmpty => !isEmpty;
 
   Map<String, dynamic> toMap() => {
     'ingredients': Ingredient.listToJson(ingredients),
@@ -36,19 +35,12 @@ class SubRecipe {
 /// The column is jsonb, so this needed no migration — rows written before
 /// the field existed simply have no `sub` key and parse as null.
 class Ingredient {
-  final String item;
-  final String amount;
-  final String unit;
-  final SubRecipe? sub;
-
   const Ingredient({
     required this.item,
     this.amount = '',
     this.unit = '',
     this.sub,
   });
-
-  bool get hasSub => sub != null && sub!.isNotEmpty;
 
   factory Ingredient.fromMap(Map<String, dynamic> map) {
     final rawSub = map['sub'];
@@ -62,6 +54,12 @@ class Ingredient {
       sub: (parsed?.isNotEmpty ?? false) ? parsed : null,
     );
   }
+  final String item;
+  final String amount;
+  final String unit;
+  final SubRecipe? sub;
+
+  bool get hasSub => sub != null && sub!.isNotEmpty;
 
   Map<String, dynamic> toMap() => {
     'item': item,

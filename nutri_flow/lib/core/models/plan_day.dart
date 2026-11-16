@@ -3,18 +3,6 @@ import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 
 class PlanDay {
-  final String id;
-  final String planId;
-  final int dayNumber;
-  final String? motivationalText;
-  final List<PlanMeal> meals;
-
-  /// Foods from the banks placed in this day's meals.
-  final List<MealFoodItem> foods;
-
-  /// The day's meals in order (empty before the day_meals migration).
-  final List<DayMeal> blocks;
-
   const PlanDay({
     required this.id,
     required this.planId,
@@ -37,6 +25,17 @@ class PlanDay {
     meals: meals,
     foods: foods,
   );
+  final String id;
+  final String planId;
+  final int dayNumber;
+  final String? motivationalText;
+  final List<PlanMeal> meals;
+
+  /// Foods from the banks placed in this day's meals.
+  final List<MealFoodItem> foods;
+
+  /// The day's meals in order (empty before the day_meals migration).
+  final List<DayMeal> blocks;
 
   bool get isEmpty => meals.isEmpty && foods.isEmpty;
 

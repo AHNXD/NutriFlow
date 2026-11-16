@@ -10,9 +10,9 @@ import 'package:nutri_flow/widgets/sheets.dart';
 /// carry a one-level preparation (sub-recipe), edited in its own sheet.
 class IngredientEditor extends StatefulWidget {
   const IngredientEditor({
-    super.key,
     required this.initial,
     required this.onChanged,
+    super.key,
     this.allowSub = true,
   });
 
@@ -190,9 +190,9 @@ class _IngredientEditorState extends State<IngredientEditor> {
 /// Numbered preparation steps.
 class StepsEditor extends StatefulWidget {
   const StepsEditor({
-    super.key,
     required this.initial,
     required this.onChanged,
+    super.key,
   });
 
   final List<String> initial;

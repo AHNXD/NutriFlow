@@ -20,8 +20,8 @@ bool largeText(BuildContext context) =>
 /// screen gutter.
 class InkWidth extends StatelessWidget {
   const InkWidth({
-    super.key,
     required this.child,
+    super.key,
     this.max = InkSpace.maxContent,
     this.padded = true,
   });
@@ -51,8 +51,8 @@ class InkWidth extends StatelessWidget {
 /// Sliver version of [InkWidth].
 class SliverInkWidth extends StatelessWidget {
   const SliverInkWidth({
-    super.key,
     required this.sliver,
+    super.key,
     this.max = InkSpace.maxContent,
   });
 
@@ -80,9 +80,9 @@ class SliverInkWidth extends StatelessWidget {
 /// and room at the bottom for the floating nav. Pull to refresh.
 class InkRootPage extends StatelessWidget {
   const InkRootPage({
-    super.key,
     required this.title,
     required this.slivers,
+    super.key,
     this.eyebrow,
     this.actions = const [],
     this.onRefresh,
@@ -115,7 +115,6 @@ class InkRootPage extends StatelessWidget {
                   bottom: InkSpace.s5,
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Column(

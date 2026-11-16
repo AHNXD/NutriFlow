@@ -1,7 +1,6 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Patients and their measurements (migrations 20261114110000_patients and
 /// 20261114130000_patient_measurements). Row-level security scopes both

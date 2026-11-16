@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/patient.dart';
+import 'package:nutri_flow/core/models/plan_timing.dart';
+import 'package:nutri_flow/core/text/fold.dart';
+import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/charts/ring.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
+import 'package:nutri_flow/widgets/ink_open.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/widgets/ink_open.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/core/text/fold.dart';
-import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 
 enum _Filter {
   all('الكل'),
@@ -302,7 +301,7 @@ class _PatientRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              InkAvatar(name: patient.name, size: 44),
+              InkAvatar(name: patient.name),
               const SizedBox(width: InkSpace.s3),
               Expanded(
                 child: Column(

@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
-
-import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/page.dart';
 
 /// Pattern: Form, centred. The frame of the sign-in and password screens:
 /// a heading and lead, the form, and the one commit action at the bottom.
 class AuthPage extends StatelessWidget {
   const AuthPage({
-    super.key,
     required this.title,
     required this.lead,
     required this.form,
     required this.action,
+    super.key,
     this.secondary,
   });
 

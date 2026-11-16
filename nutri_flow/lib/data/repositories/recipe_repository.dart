@@ -1,13 +1,12 @@
-import 'package:nutri_flow/services/debug_log.dart';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
-
-import 'package:nutri_flow/core/models/recipe.dart';
 
 const _bucket = 'recipe-images';
 
@@ -68,15 +67,13 @@ class RecipeRepository {
     required String recipeId,
     required Uint8List bytes,
   }) async {
-    Uint8List toUpload = bytes;
+    var toUpload = bytes;
     if (_compressionSupported) {
       try {
         toUpload = await FlutterImageCompress.compressWithList(
           bytes,
           minWidth: 1080,
-          minHeight: 1080,
           quality: 78,
-          format: CompressFormat.jpeg,
         );
       } catch (e) {
         debugLog('image compression failed, uploading original: $e');

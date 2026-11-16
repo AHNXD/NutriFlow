@@ -62,9 +62,8 @@ class FoodQuery {
 }
 
 /// One search per place it is shown ('bank', 'picker').
-final foodQueryProvider = StateProvider.family<FoodQuery, String>(
-  (ref, place) => const FoodQuery(),
-);
+final StateProviderFamily<FoodQuery, String> foodQueryProvider =
+    StateProvider.family<FoodQuery, String>((ref, place) => const FoodQuery());
 
 class PublicFoods {
   const PublicFoods(this.items, this.total, {this.loadingMore = false});
@@ -75,7 +74,12 @@ class PublicFoods {
 }
 
 /// Other dietitians' public foods for a place's query, paged.
-final publicFoodsProvider = AsyncNotifierProvider.autoDispose
+final AutoDisposeAsyncNotifierProviderFamily<
+  PublicFoodsNotifier,
+  PublicFoods,
+  String
+>
+publicFoodsProvider = AsyncNotifierProvider.autoDispose
     .family<PublicFoodsNotifier, PublicFoods, String>(PublicFoodsNotifier.new);
 
 class PublicFoodsNotifier
@@ -92,7 +96,7 @@ class PublicFoodsNotifier
     _page = 0;
     final page = await ref
         .watch(exchangeFoodRepositoryProvider)
-        .search(query: q.text, by: q.by, pageSize: pageSize);
+        .search(query: q.text, by: q.by);
     return PublicFoods(page.items, page.total);
   }
 
@@ -108,7 +112,6 @@ class PublicFoodsNotifier
         query: q.text,
         by: q.by,
         page: _page + 1,
-        pageSize: pageSize,
       );
       _page++;
       state = AsyncData(

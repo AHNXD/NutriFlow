@@ -1,6 +1,5 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/core/models/exchange_food.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Which foods a search covers.
 enum FoodScope { public, mine, all }

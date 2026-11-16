@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:nutri_flow/core/models/meal_type.dart';
-import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
+import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
@@ -46,6 +45,13 @@ class PlanListNotifier extends AsyncNotifier<List<Plan>> {
 /// its days (each carrying its own meals), the attached helper-drink ids,
 /// and the attached supplements.
 class PlanDetailState {
+  const PlanDetailState({
+    required this.plan,
+    required this.days,
+    required this.drinkIds,
+    required this.supplements,
+    this.foodListIds = const [],
+  });
   final Plan plan;
   final List<PlanDay> days;
   final List<String> drinkIds;
@@ -54,14 +60,6 @@ class PlanDetailState {
   /// Ids from the shared `food_lists` bank that this plan prints. Empty
   /// means the allowed/forbidden pages are left out of the PDF entirely.
   final List<String> foodListIds;
-
-  const PlanDetailState({
-    required this.plan,
-    required this.days,
-    required this.drinkIds,
-    required this.supplements,
-    this.foodListIds = const [],
-  });
 
   PlanDetailState copyWith({
     Plan? plan,

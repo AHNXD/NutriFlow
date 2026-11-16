@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/auth_service.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
-import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/ink_icon.dart';
 
 /// A message about the form as a whole (wrong password, offline…), in
 /// the form where it happened, announced when it appears.
@@ -47,7 +47,7 @@ class AuthNotice extends StatelessWidget {
 
 /// Show / hide a password field's text.
 class RevealButton extends StatelessWidget {
-  const RevealButton({super.key, required this.hidden, required this.onToggle});
+  const RevealButton({required this.hidden, required this.onToggle, super.key});
 
   final bool hidden;
   final VoidCallback onToggle;

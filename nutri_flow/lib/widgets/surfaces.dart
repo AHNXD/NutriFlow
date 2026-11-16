@@ -15,8 +15,8 @@ enum InkTileTone { surface, brand, hero, inverse, sunken, selected }
 /// contrast between [InkTileTone]s; nothing here casts a shadow.
 class InkTile extends StatelessWidget {
   const InkTile({
-    super.key,
     required this.child,
+    super.key,
     this.tone = InkTileTone.surface,
     this.padding = const EdgeInsetsDirectional.all(InkSpace.s5),
     this.onTap,
@@ -26,8 +26,8 @@ class InkTile extends StatelessWidget {
 
   /// Radius 18: cards and list groups.
   const InkTile.card({
-    super.key,
     required this.child,
+    super.key,
     this.tone = InkTileTone.surface,
     this.padding = const EdgeInsetsDirectional.all(InkSpace.s4),
     this.onTap,
@@ -112,8 +112,8 @@ class InkTile extends StatelessWidget {
 /// floating nav and the plan builder's pinned totals bar.
 class FrostedBar extends StatelessWidget {
   const FrostedBar({
-    super.key,
     required this.child,
+    super.key,
     this.radius = InkSpace.pillRadius,
     this.padding = EdgeInsetsDirectional.zero,
   });
@@ -174,7 +174,6 @@ class InkSectionHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsetsDirectional.only(top: top, bottom: bottom),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Semantics(
@@ -193,8 +192,8 @@ class InkSectionHeader extends StatelessWidget {
 /// minimum height.
 class InkRow extends StatelessWidget {
   const InkRow({
-    super.key,
     required this.title,
+    super.key,
     this.subtitle,
     this.leading,
     this.trailing,
@@ -266,7 +265,7 @@ class InkRow extends StatelessWidget {
 
 /// Rows stacked in one surface card, separated by hairlines.
 class InkGroup extends StatelessWidget {
-  const InkGroup({super.key, required this.children, this.tone});
+  const InkGroup({required this.children, super.key, this.tone});
 
   final List<Widget> children;
   final InkTileTone? tone;

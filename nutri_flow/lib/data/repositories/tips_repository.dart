@@ -1,6 +1,5 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/core/models/tip.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class TipsRepository {
   TipsRepository(this._client);

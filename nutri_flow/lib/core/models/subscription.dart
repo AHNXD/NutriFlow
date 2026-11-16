@@ -8,14 +8,24 @@ double _num(Object? v) => v == null ? 0 : (v as num).toDouble();
 
 class Package {
   const Package({
-    this.id,
     required this.name,
     required this.durationDays,
+    this.id,
     this.price = 0,
     this.currency = 'USD',
     this.features = const ['all'],
     this.active = true,
   });
+
+  factory Package.fromMap(Map<String, dynamic> m) => Package(
+    id: m['id'] as String?,
+    name: m['name'] as String? ?? '',
+    durationDays: (m['duration_days'] as num?)?.toInt() ?? 0,
+    price: _num(m['price']),
+    currency: m['currency'] as String? ?? 'USD',
+    features: [for (final f in (m['features'] as List? ?? const [])) '$f'],
+    active: m['active'] as bool? ?? true,
+  );
 
   final String? id;
   final String name;
@@ -28,16 +38,6 @@ class Package {
   final bool active;
 
   bool get unlocksEverything => features.contains('all');
-
-  factory Package.fromMap(Map<String, dynamic> m) => Package(
-    id: m['id'] as String?,
-    name: m['name'] as String? ?? '',
-    durationDays: (m['duration_days'] as num?)?.toInt() ?? 0,
-    price: _num(m['price']),
-    currency: m['currency'] as String? ?? 'USD',
-    features: [for (final f in (m['features'] as List? ?? const [])) '$f'],
-    active: m['active'] as bool? ?? true,
-  );
 
   Map<String, dynamic> toMap() => {
     'name': name.trim(),
@@ -71,6 +71,17 @@ class Subscription {
     this.createdAt,
   });
 
+  factory Subscription.fromMap(Map<String, dynamic> m) => Subscription(
+    id: m['id'] as String,
+    startsAt: _date(m['starts_at'])!,
+    endsAt: _date(m['ends_at'])!,
+    packageName: m['package_name'] as String?,
+    price: m['price'] == null ? null : _num(m['price']),
+    currency: m['currency'] as String?,
+    status: m['status'] as String? ?? 'active',
+    createdAt: _date(m['created_at']),
+  );
+
   final String id;
   final DateTime startsAt;
   final DateTime endsAt;
@@ -84,17 +95,6 @@ class Subscription {
       status == 'active' && !startsAt.isAfter(now) && endsAt.isAfter(now);
 
   bool upcomingAt(DateTime now) => status == 'active' && startsAt.isAfter(now);
-
-  factory Subscription.fromMap(Map<String, dynamic> m) => Subscription(
-    id: m['id'] as String,
-    startsAt: _date(m['starts_at'])!,
-    endsAt: _date(m['ends_at'])!,
-    packageName: m['package_name'] as String?,
-    price: m['price'] == null ? null : _num(m['price']),
-    currency: m['currency'] as String?,
-    status: m['status'] as String? ?? 'active',
-    createdAt: _date(m['created_at']),
-  );
 }
 
 class AdminContact {
@@ -124,15 +124,6 @@ class SubscriptionStatus {
     this.adminContact,
   });
 
-  final bool active;
-  final DateTime? endsAt;
-  final int daysLeft;
-  final String? currentPackage;
-  final AdminContact? adminContact;
-
-  /// The last week: warn, every launch, until renewed.
-  bool get endingSoon => active && daysLeft <= 7;
-
   factory SubscriptionStatus.fromMap(Map<String, dynamic> m) =>
       SubscriptionStatus(
         active: m['active'] as bool? ?? false,
@@ -141,6 +132,15 @@ class SubscriptionStatus {
         currentPackage: m['current_package'] as String?,
         adminContact: AdminContact.fromMap(m['admin_contact']),
       );
+
+  final bool active;
+  final DateTime? endsAt;
+  final int daysLeft;
+  final String? currentPackage;
+  final AdminContact? adminContact;
+
+  /// The last week: warn, every launch, until renewed.
+  bool get endingSoon => active && daysLeft <= 7;
 }
 
 enum Standing {
@@ -170,16 +170,6 @@ class DietitianSummary {
     this.standing = Standing.none,
   });
 
-  final String id;
-  final String email;
-  final String fullName;
-  final String? phone;
-  final bool disabled;
-  final bool mustChangePassword;
-  final DateTime? endsAt;
-  final int daysLeft;
-  final Standing standing;
-
   factory DietitianSummary.fromMap(Map<String, dynamic> m) => DietitianSummary(
     id: m['id'] as String,
     email: m['email'] as String? ?? '',
@@ -191,6 +181,16 @@ class DietitianSummary {
     daysLeft: (m['days_left'] as num?)?.toInt() ?? 0,
     standing: Standing.parse(m['status'] as String?),
   );
+
+  final String id;
+  final String email;
+  final String fullName;
+  final String? phone;
+  final bool disabled;
+  final bool mustChangePassword;
+  final DateTime? endsAt;
+  final int daysLeft;
+  final Standing standing;
 }
 
 class DietitianPage {
@@ -208,12 +208,6 @@ class AdminOverview {
     this.disabled = 0,
   });
 
-  final int active;
-  final int expiring;
-  final int expired;
-  final int never;
-  final int disabled;
-
   factory AdminOverview.fromMap(Map<String, dynamic> m) {
     int n(String k) => (m[k] as num?)?.toInt() ?? 0;
     return AdminOverview(
@@ -224,6 +218,12 @@ class AdminOverview {
       disabled: n('disabled'),
     );
   }
+
+  final int active;
+  final int expiring;
+  final int expired;
+  final int never;
+  final int disabled;
 }
 
 /// A food other dietitians can see, for moderation.
@@ -236,12 +236,6 @@ class SharedFood {
     this.hidden = false,
   });
 
-  final String id;
-  final String name;
-  final String? ownerName;
-  final String? householdMeasure;
-  final bool hidden;
-
   factory SharedFood.fromMap(Map<String, dynamic> m) => SharedFood(
     id: m['id'] as String,
     name: m['name'] as String? ?? '',
@@ -249,6 +243,12 @@ class SharedFood {
     householdMeasure: m['household_measure'] as String?,
     hidden: m['hidden'] as bool? ?? false,
   );
+
+  final String id;
+  final String name;
+  final String? ownerName;
+  final String? householdMeasure;
+  final bool hidden;
 }
 
 /// A new account and the temporary password, shown once.

@@ -1,10 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
-
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
+import 'package:printing/printing.dart';
 
 /// The call that builds a plan's PDF on the server. A provider so the
 /// preview can be shown in tests without a network.
@@ -56,7 +55,12 @@ class PdfPreviewData {
 
 /// The plan's PDF as it would be sent. Rebuilding it (after a style change)
 /// keeps the previous pages on screen until the new ones are ready.
-final pdfPreviewProvider = AsyncNotifierProvider.autoDispose
+final AutoDisposeAsyncNotifierProviderFamily<
+  PdfPreviewNotifier,
+  PdfPreviewData,
+  String
+>
+pdfPreviewProvider = AsyncNotifierProvider.autoDispose
     .family<PdfPreviewNotifier, PdfPreviewData, String>(PdfPreviewNotifier.new);
 
 class PdfPreviewNotifier

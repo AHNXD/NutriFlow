@@ -1,7 +1,6 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/core/models/helper_drink.dart';
 import 'package:nutri_flow/core/models/supplement.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HelperDrinkRepository {
   HelperDrinkRepository(this._client);

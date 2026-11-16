@@ -1,11 +1,7 @@
-import 'package:nutri_flow/routing/library_kind.dart';
-import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:flutter/material.dart';
-
 import 'package:nutri_flow/core/models/patient.dart';
-
+import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:nutri_flow/features/calculator/calculator_screen.dart';
-import 'package:nutri_flow/widgets/food/food_sheets.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
@@ -13,6 +9,8 @@ import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
 import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
 import 'package:nutri_flow/features/settings/settings_screen.dart';
+import 'package:nutri_flow/routing/library_kind.dart';
+import 'package:nutri_flow/widgets/food/food_sheets.dart';
 
 /// Every v2 navigation lives here, so screens never import each other.
 

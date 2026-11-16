@@ -1,4 +1,3 @@
-import 'package:nutri_flow/widgets/food/food_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,12 +5,13 @@ import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/food_bank/food_bank_screen.dart';
-import 'package:nutri_flow/widgets/food/food_sheets.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
+import 'package:nutri_flow/widgets/food/food_sheets.dart';
+import 'package:nutri_flow/widgets/food/food_tab.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/fake_data.dart'
     show FakeExchangeFoodRepository, FakePlanRepository;
-import '../../support/app_harness.dart';
 
 ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -33,7 +33,7 @@ void main() {
   }
 
   testWidgets(
-    'public tab: other dietitians\' foods with their names; save once',
+    "public tab: other dietitians' foods with their names; save once",
     (tester) async {
       await pumpBank(tester);
       expect(find.text('منقوشة زعتر'), findsOneWidget);

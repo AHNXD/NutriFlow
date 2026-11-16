@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/appearance.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
-
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
-import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/widgets/profile_form.dart';
+import 'package:nutri_flow/widgets/surfaces.dart';
 
 /// Pattern: Settings / Configuration. The clinic's identity (what every
 /// PDF carries), then preferences, then about.

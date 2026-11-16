@@ -1,23 +1,22 @@
-import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
 
 String adminFailureText(Object error) => switch (error) {
   AdminFailure(code: AdminFailureCode.emailTaken) =>

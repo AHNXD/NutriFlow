@@ -1,35 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_timing.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
+import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
+import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
+import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/haptics.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
-import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/list_editors.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
-import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
-import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
 
 /// Pattern: Detail / Record, edited in place. One plan: its extras, a day
 /// switcher, and the day as a vertical timeline of five meal blocks. Meals
@@ -37,7 +36,7 @@ import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
 /// has a menu equivalent. The frosted bar pinned at the bottom fills as
 /// the day fills.
 class PlanBuilderScreen extends ConsumerStatefulWidget {
-  const PlanBuilderScreen({super.key, required this.planId});
+  const PlanBuilderScreen({required this.planId, super.key});
 
   final String planId;
 
@@ -405,11 +404,11 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final c = context.ink;
     final plan = state.plan;
     if (state.days.isEmpty) {
-      return SafeArea(
+      return const SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const InkTopBar(),
+            InkTopBar(),
             InkWidth(
               child: InkEmpty(
                 line: 'لا أيام في هذه الخطة. تُنشأ الأيام مع الخطة.',
@@ -578,7 +577,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       key: ValueKey('${day.id}-${block.id}'),
                       slot: block.mealType,
                       block: day.blocks.isEmpty ? null : block,
-                      label: labels[block.id]!,
+                      label: labels[block.id],
                       last: i == blocks.length - 1,
                       meals: _blockMeals(day, block),
                       recipes: names,
@@ -602,7 +601,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         planDayId: day.id,
                         slot: block.mealType,
                         dayMealId: _realId(block),
-                        label: labels[block.id]!,
+                        label: labels[block.id],
                         sortOrder: day.foods
                             .where(
                               (f) =>
@@ -610,7 +609,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                             )
                             .length,
                       ),
-                      onRemoveFood: (f) => _removeFood(f),
+                      onRemoveFood: _removeFood,
                       onOpen: (m) => showMealSheet(
                         context,
                         planId: plan.id,
@@ -1214,7 +1213,6 @@ class _RepeatDay extends StatelessWidget {
 /// last); each row accepts one too (it goes before that row).
 class _SlotBlock extends StatefulWidget {
   const _SlotBlock({
-    super.key,
     required this.slot,
     required this.last,
     required this.meals,
@@ -1224,6 +1222,7 @@ class _SlotBlock extends StatefulWidget {
     required this.onOpen,
     required this.onDrop,
     required this.onMenu,
+    super.key,
     this.foods = const [],
     this.onAddFood,
     this.onRemoveFood,
@@ -1342,14 +1341,14 @@ class _SlotBlockState extends State<_SlotBlock> {
                                 icon: InkIcons.more,
                                 tooltip:
                                     'خيارات ${widget.label ?? widget.slot.labelAr}',
-                                onPressed: widget.onBlockMenu!,
+                                onPressed: widget.onBlockMenu,
                               ),
                             if (widget.onAddFood != null) ...[
                               InkIconButton(
                                 icon: InkIcons.apple,
                                 tooltip:
                                     'صنف من بنك الأطعمة إلى ${widget.label ?? widget.slot.labelAr}',
-                                onPressed: widget.onAddFood!,
+                                onPressed: widget.onAddFood,
                               ),
                               const SizedBox(width: InkSpace.s1),
                             ],
@@ -1427,13 +1426,13 @@ class _SlotBlockState extends State<_SlotBlock> {
 
 class _MealRow extends StatelessWidget {
   const _MealRow({
-    super.key,
     required this.meal,
     required this.name,
     required this.recipe,
     required this.onOpen,
     required this.onMenu,
     required this.onDropBefore,
+    super.key,
   });
 
   final PlanMeal meal;
@@ -1464,7 +1463,6 @@ class _MealRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(vertical: InkSpace.s2),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Grab here to drag straight away; long-press anywhere else.
               Draggable<PlanMeal>(
@@ -1609,7 +1607,7 @@ class _TotalsBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
-    final slots = MealType.planMealTypes;
+    const slots = MealType.planMealTypes;
     final filled = slots.where((s) => meals.any((m) => m.mealType == s)).length;
     return FrostedBar(
       radius: InkSpace.tileRadius,
@@ -1764,7 +1762,7 @@ class _BuilderSkeleton extends StatelessWidget {
 /// A food from a bank inside a meal: its snapshot name, portions and
 /// calories, and remove (with Undo).
 class FoodItemRow extends StatelessWidget {
-  const FoodItemRow({super.key, required this.item, this.onRemove});
+  const FoodItemRow({required this.item, super.key, this.onRemove});
 
   final MealFoodItem item;
   final VoidCallback? onRemove;
@@ -1800,7 +1798,7 @@ class FoodItemRow extends StatelessWidget {
           : InkIconButton(
               icon: InkIcons.close,
               tooltip: 'إزالة ${item.name}',
-              onPressed: onRemove!,
+              onPressed: onRemove,
             ),
     );
   }
@@ -1825,13 +1823,11 @@ class _BlockHandle extends StatelessWidget {
       label: 'اسحب لنقل $label',
       child: LongPressDraggable<DayMeal>(
         data: block,
-        hapticFeedbackOnStart: true,
         feedback: Material(
           color: c.surface,
           shape: const RoundedRectangleBorder(
             borderRadius: InkSpace.cardRadius,
           ),
-          elevation: 0,
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: InkSpace.s4,
@@ -1850,9 +1846,9 @@ class _BlockHandle extends StatelessWidget {
 /// lands.
 class _InsertSnack extends StatelessWidget {
   const _InsertSnack({
-    super.key,
     required this.onAdd,
     required this.onDropBlock,
+    super.key,
   });
 
   final VoidCallback onAdd;

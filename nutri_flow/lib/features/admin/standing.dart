@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
 import 'package:nutri_flow/core/models/subscription.dart';
-import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/widgets/ink_icon.dart';
 
 extension StandingText on DietitianSummary {
   /// Where this dietitian stands, in words (never colour alone).
@@ -20,7 +19,7 @@ extension StandingText on DietitianSummary {
 
 /// The standing's mark: icon + label, coloured as a third signal.
 class StandingBadge extends StatelessWidget {
-  const StandingBadge({super.key, required this.dietitian});
+  const StandingBadge({required this.dietitian, super.key});
 
   final DietitianSummary dietitian;
 

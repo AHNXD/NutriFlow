@@ -1,31 +1,30 @@
-import 'package:nutri_flow/routing/library_kind.dart';
-import 'package:nutri_flow/widgets/food/food_tab.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/core/text/fold.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/routing/library_kind.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
+import 'package:nutri_flow/widgets/food/exchange_groups.dart';
+import 'package:nutri_flow/widgets/food/food_sheets.dart';
+import 'package:nutri_flow/widgets/food/food_tab.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/core/text/fold.dart';
-import 'package:nutri_flow/widgets/food/exchange_groups.dart';
-import 'package:nutri_flow/widgets/food/food_sheets.dart';
 
 /// The bank's two tabs: everyone's public foods, and the caller's own.
 
@@ -117,11 +116,11 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
           ? ref.refresh(publicFoodsProvider(_place).future)
           : ref.read(exchangeFoodListProvider.notifier).refresh(),
       slivers: [
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: InkWidth(
             max: InkSpace.maxWide,
             padded: false,
-            child: const _LibraryStrip(),
+            child: _LibraryStrip(),
           ),
         ),
         SliverInkWidth(
@@ -371,11 +370,7 @@ class _FoodCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GroupArt(
-                group: mainGroup(food),
-                height: 96,
-                radius: BorderRadius.zero,
-              ),
+              GroupArt(group: mainGroup(food), radius: BorderRadius.zero),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsetsDirectional.all(InkSpace.s3),

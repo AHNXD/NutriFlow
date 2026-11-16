@@ -2,19 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
+import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 
 /// Label above a filled field. Required fields say so in words.
 class InkField extends StatelessWidget {
   const InkField({
-    super.key,
     required this.label,
     required this.controller,
+    super.key,
     this.hint,
     this.helper,
     this.required = false,
@@ -139,10 +138,10 @@ class InkField extends StatelessWidget {
 /// The large search field at the top of list screens.
 class InkSearchField extends StatelessWidget {
   const InkSearchField({
-    super.key,
     required this.controller,
     required this.hint,
     required this.onChanged,
+    super.key,
     this.inSheet = false,
   });
 
@@ -175,7 +174,7 @@ class InkSearchField extends StatelessWidget {
           ),
           child: InkIcon(InkIcons.search, color: c.inkMuted),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 0),
+        prefixIconConstraints: const BoxConstraints(),
         suffixIcon: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => controller.text.isEmpty
@@ -198,10 +197,10 @@ class InkSearchField extends StatelessWidget {
 /// three signals, so it reads in greyscale.
 class InkChip extends StatelessWidget {
   const InkChip({
-    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    super.key,
     this.count,
     this.leadingDot,
   });
@@ -298,7 +297,7 @@ class _Dot extends StatelessWidget {
 
 /// Horizontally scrolling chip row with the screen gutter as padding.
 class InkChipRow extends StatelessWidget {
-  const InkChipRow({super.key, required this.children});
+  const InkChipRow({required this.children, super.key});
 
   final List<Widget> children;
 
@@ -325,10 +324,10 @@ class InkChipRow extends StatelessWidget {
 /// pill with bold text. Labels wrap rather than truncate at large text.
 class InkSegmented<T> extends StatelessWidget {
   const InkSegmented({
-    super.key,
     required this.segments,
     required this.selected,
     required this.onChanged,
+    super.key,
     this.semanticLabel,
   });
 
@@ -413,11 +412,11 @@ class InkSegmented<T> extends StatelessWidget {
 /// [value].
 class InkStepper extends StatefulWidget {
   const InkStepper({
-    super.key,
     required this.label,
     required this.value,
     required this.onChanged,
     required this.unit,
+    super.key,
     this.step = 1,
     this.min = 0,
     this.max = 999,
@@ -473,8 +472,8 @@ class _InkStepperState extends State<InkStepper> {
   void _nudge(int dir) {
     final current = widget.value ?? (dir > 0 ? widget.min - widget.step : 0);
     final next = (current + dir * widget.step).clamp(widget.min, widget.max);
-    _controller.text = _fmt(next.toDouble());
-    widget.onChanged(next.toDouble());
+    _controller.text = _fmt(next);
+    widget.onChanged(next);
   }
 
   @override
@@ -508,7 +507,7 @@ class _InkStepperState extends State<InkStepper> {
                 inputFormatters: [
                   const AsciiDigitsFormatter(),
                   FilteringTextInputFormatter.allow(
-                    RegExp(widget.decimals > 0 ? r'[0-9.]' : r'[0-9]'),
+                    RegExp(widget.decimals > 0 ? '[0-9.]' : '[0-9]'),
                   ),
                 ],
                 decoration: InputDecoration(
@@ -567,7 +566,7 @@ class _InkStepperState extends State<InkStepper> {
                       inputFormatters: [
                         const AsciiDigitsFormatter(),
                         FilteringTextInputFormatter.allow(
-                          RegExp(widget.decimals > 0 ? r'[0-9.]' : r'[0-9]'),
+                          RegExp(widget.decimals > 0 ? '[0-9.]' : '[0-9]'),
                         ),
                       ],
                       decoration: InputDecoration(
@@ -609,7 +608,7 @@ class _InkStepperState extends State<InkStepper> {
 
 /// Sunken card shell used by steppers.
 class InkTileLike extends StatelessWidget {
-  const InkTileLike({super.key, required this.child});
+  const InkTileLike({required this.child, super.key});
   final Widget child;
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -712,11 +711,11 @@ class _StepButtonState extends State<_StepButton> {
 /// options.
 class InkScale<T> extends StatelessWidget {
   const InkScale({
-    super.key,
     required this.steps,
     required this.selected,
     required this.onChanged,
     required this.semanticLabel,
+    super.key,
     this.caption,
   });
 

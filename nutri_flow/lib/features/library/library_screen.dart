@@ -1,27 +1,26 @@
-import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/food_list_item.dart';
 import 'package:nutri_flow/core/models/helper_drink.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/models/supplement.dart';
 import 'package:nutri_flow/core/models/tip.dart';
+import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
+import 'package:nutri_flow/features/library/library_forms.dart';
+import 'package:nutri_flow/routing/library_kind.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/list_editors.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/fold.dart';
-import 'package:nutri_flow/features/library/library_forms.dart';
 
 /// The libraries a plan draws on, besides the exchange foods.
 /// One library row, whatever the kind: what to show, how to match search,
@@ -49,7 +48,7 @@ class _Item {
 /// Pattern: List / Index. Search, the kind's own filter, the rows in one
 /// framed card, and the add action pinned in the bottom third.
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key, required this.kind});
+  const LibraryScreen({required this.kind, super.key});
 
   final LibraryKind kind;
 
@@ -227,9 +226,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           Expanded(
             child: CustomScrollView(
               slivers: [
-                SliverSafeArea(
+                const SliverSafeArea(
                   bottom: false,
-                  sliver: const SliverToBoxAdapter(child: InkTopBar()),
+                  sliver: SliverToBoxAdapter(child: InkTopBar()),
                 ),
                 SliverInkWidth(
                   sliver: SliverList.list(

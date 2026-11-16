@@ -41,9 +41,9 @@ Future<T?> showInkSheet<T>(
 /// keyboard).
 class InkSheetScaffold extends StatelessWidget {
   const InkSheetScaffold({
-    super.key,
     required this.title,
     required this.children,
+    super.key,
     this.subtitle,
     this.primary,
     this.secondary,

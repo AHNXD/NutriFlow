@@ -1,22 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
+import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
-import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 
 /// Empty state: one line and one action. No illustration.
 class InkEmpty extends StatelessWidget {
   const InkEmpty({
-    super.key,
     required this.line,
+    super.key,
     this.actionLabel,
     this.onAction,
     this.actionIcon = InkIcons.plus,
@@ -56,10 +54,10 @@ class InkEmpty extends StatelessWidget {
 /// would have been.
 class InkErrorInline extends StatelessWidget {
   const InkErrorInline({
-    super.key,
     required this.title,
     required this.error,
     required this.onRetry,
+    super.key,
   });
 
   final String title;
@@ -199,7 +197,7 @@ class _SkeletonState extends State<Skeleton>
     final base = widget.onBrand ? c.onBrand.withValues(alpha: 0.14) : c.sunken;
     return ExcludeSemantics(
       child: FadeTransition(
-        opacity: Tween(begin: 0.55, end: 1.0).animate(_pulse),
+        opacity: Tween<double>(begin: 0.55, end: 1).animate(_pulse),
         child: Container(
           width: widget.width,
           height: widget.height,
@@ -215,8 +213,8 @@ class _SkeletonState extends State<Skeleton>
 Future<bool> runInk(
   BuildContext context,
   Future<void> Function() action, {
-  String? success,
   required String failure,
+  String? success,
   String? undoLabel,
   VoidCallback? onUndo,
 }) async {
@@ -254,7 +252,7 @@ Future<bool> runInk(
 /// Shows [child] only after a short delay, so a fast load never flashes a
 /// skeleton.
 class DelayedReveal extends StatefulWidget {
-  const DelayedReveal({super.key, required this.child});
+  const DelayedReveal({required this.child, super.key});
   final Widget child;
   @override
   State<DelayedReveal> createState() => _DelayedRevealState();

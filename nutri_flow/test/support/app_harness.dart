@@ -4,21 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutri_flow/services/admin_service.dart';
-import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
+import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/services/auth_service.dart';
 
 import 'fake_data.dart';
 
 export 'fake_data.dart'
     show
-        FakeBehaviour,
-        samplePlanId,
-        FakeAuthService,
         FakeAdminService,
+        FakeAuthService,
+        FakeBehaviour,
         sampleAdmin,
-        sampleDietitian;
+        sampleDietitian,
+        samplePlanId;
 export 'screenshot.dart' show capture, setWindow;
 
 const phone = Size(390, 844);

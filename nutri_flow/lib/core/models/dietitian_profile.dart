@@ -1,16 +1,4 @@
 class DietitianProfile {
-  final String id;
-  final String? name;
-  final String? logoUrl;
-
-  /// Clinic contact, printed on the PDF (migration
-  /// 20261114140000_clinic_contact). Saved separately through
-  /// `DietitianProfileRepository.saveContact`, so [toInsertMap] stays valid on
-  /// a database without these columns.
-  final String? phone;
-  final String? email;
-  final String? address;
-
   const DietitianProfile({
     required this.id,
     this.name,
@@ -29,6 +17,17 @@ class DietitianProfile {
         email: map['email'] as String?,
         address: map['address'] as String?,
       );
+  final String id;
+  final String? name;
+  final String? logoUrl;
+
+  /// Clinic contact, printed on the PDF (migration
+  /// 20261114140000_clinic_contact). Saved separately through
+  /// `DietitianProfileRepository.saveContact`, so [toInsertMap] stays valid on
+  /// a database without these columns.
+  final String? phone;
+  final String? email;
+  final String? address;
 
   Map<String, dynamic> toInsertMap() => {'name': name, 'logo_url': logoUrl};
 

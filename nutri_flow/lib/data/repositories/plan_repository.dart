@@ -1,11 +1,10 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
-import 'package:nutri_flow/core/models/plan.dart';
-import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
+import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PlanRepository {
   PlanRepository(this._client);

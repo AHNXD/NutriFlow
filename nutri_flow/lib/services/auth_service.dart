@@ -4,12 +4,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/core/models/account.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Why a sign-in or account call failed, as something the UI can word.
 enum AuthFailureCode {
@@ -115,7 +114,7 @@ class SupabaseAuthService implements AuthService {
     } catch (_) {
       // Offline: the server-side revoke failed, but the device must still
       // forget the session.
-      await _auth.signOut(scope: SignOutScope.local).catchError((_) {});
+      await _auth.signOut().catchError((_) {});
     }
   }
 

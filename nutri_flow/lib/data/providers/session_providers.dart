@@ -63,10 +63,10 @@ final subscriptionStatusProvider = Provider<SubscriptionStatus?>((ref) {
 });
 
 /// The dietitian's own subscription history, newest first.
-final mySubscriptionHistoryProvider =
-    FutureProvider.autoDispose<List<Subscription>>(
-      (ref) => ref.watch(authServiceProvider).myHistory(),
-    );
+final AutoDisposeFutureProvider<List<Subscription>>
+mySubscriptionHistoryProvider = FutureProvider.autoDispose<List<Subscription>>(
+  (ref) => ref.watch(authServiceProvider).myHistory(),
+);
 
 /// The signed-in account, for screens inside a signed-in area.
 final currentAccountProvider = Provider<Account?>((ref) {

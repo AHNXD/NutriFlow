@@ -20,16 +20,6 @@ class Account {
     this.mustChangePassword = false,
   });
 
-  final String id;
-  final String email;
-  final String fullName;
-  final String? phone;
-  final AccountRole role;
-  final bool disabled;
-  final bool mustChangePassword;
-
-  bool get isAdmin => role == AccountRole.admin;
-
   factory Account.fromMap(Map<String, dynamic> m) => Account(
     id: m['id'] as String,
     email: m['email'] as String? ?? '',
@@ -39,6 +29,16 @@ class Account {
     disabled: m['disabled'] as bool? ?? false,
     mustChangePassword: m['must_change_password'] as bool? ?? false,
   );
+
+  final String id;
+  final String email;
+  final String fullName;
+  final String? phone;
+  final AccountRole role;
+  final bool disabled;
+  final bool mustChangePassword;
+
+  bool get isAdmin => role == AccountRole.admin;
 
   Account copyWith({bool? mustChangePassword}) => Account(
     id: id,

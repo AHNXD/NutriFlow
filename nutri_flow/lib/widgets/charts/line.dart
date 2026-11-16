@@ -75,7 +75,8 @@ class _LinePainter extends CustomPainter {
       hi += 0.5;
     }
     const pad = 8.0;
-    final w = size.width - pad * 2, h = size.height - pad * 2;
+    final w = size.width - pad * 2;
+    final h = size.height - pad * 2;
     Offset at(int i) => Offset(
       pad + (v.length == 1 ? w / 2 : w * i / (v.length - 1)),
       pad + h * (1 - (v[i] - lo) / (hi - lo)),
@@ -97,7 +98,8 @@ class _LinePainter extends CustomPainter {
       ..lineTo(first.dx, first.dy);
     var last = first;
     for (var i = 1; i < v.length && i - 1 < shown; i++) {
-      final a = at(i - 1), b = at(i);
+      final a = at(i - 1);
+      final b = at(i);
       final t = (shown - (i - 1)).clamp(0.0, 1.0);
       last = Offset.lerp(a, b, t)!;
       _path.lineTo(last.dx, last.dy);
@@ -106,10 +108,11 @@ class _LinePainter extends CustomPainter {
     _fillPath
       ..lineTo(last.dx, size.height - pad)
       ..close();
-    _area.shader = ui.Gradient.linear(Offset(0, pad), Offset(0, size.height), [
-      scene.fill,
-      scene.fill.withValues(alpha: 0),
-    ]);
+    _area.shader = ui.Gradient.linear(
+      const Offset(0, pad),
+      Offset(0, size.height),
+      [scene.fill, scene.fill.withValues(alpha: 0)],
+    );
     canvas.drawPath(_fillPath, _area);
     _stroke.color = scene.line;
     canvas.drawPath(_path, _stroke);
@@ -126,9 +129,9 @@ class _LinePainter extends CustomPainter {
 /// [semanticLabel] states the trend in words.
 class TrendLine extends StatelessWidget {
   const TrendLine({
-    super.key,
     required this.scene,
     required this.semanticLabel,
+    super.key,
     this.height = 120,
   });
 

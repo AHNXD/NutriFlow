@@ -1,12 +1,6 @@
 import 'package:nutri_flow/core/models/ingredient.dart';
 
 class HelperDrink {
-  final String id;
-  final String name;
-  final List<Ingredient> ingredients;
-  final List<String> steps;
-  final String? timing;
-
   const HelperDrink({
     required this.id,
     required this.name,
@@ -23,6 +17,11 @@ class HelperDrink {
         (map['steps'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     timing: map['timing'] as String?,
   );
+  final String id;
+  final String name;
+  final List<Ingredient> ingredients;
+  final List<String> steps;
+  final String? timing;
 
   Map<String, dynamic> toInsertMap() => {
     'name': name,

@@ -3,19 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
-import 'package:nutri_flow/services/auth_service.dart';
-import 'package:nutri_flow/services/secure_session_storage.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
-import 'package:nutri_flow/app.dart';
-import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
-import 'package:nutri_flow/features/settings/settings_screen.dart';
 import 'package:nutri_flow/features/auth/account_scope.dart';
 import 'package:nutri_flow/features/auth/change_password_screen.dart';
 import 'package:nutri_flow/features/auth/sign_in_screen.dart';
+import 'package:nutri_flow/features/settings/settings_screen.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/secure_session_storage.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_harness.dart';
@@ -63,8 +63,8 @@ void main() {
       expect(destinationFor(const AsyncLoading()), SessionDestination.loading);
       expect(
         destinationFor(
-          AsyncError(
-            const AuthFailure(AuthFailureCode.network),
+          const AsyncError(
+            AuthFailure(AuthFailureCode.network),
             StackTrace.empty,
           ),
         ),

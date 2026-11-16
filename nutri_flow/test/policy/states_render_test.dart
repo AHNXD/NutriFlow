@@ -1,16 +1,16 @@
-import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
-import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
-import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
 import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
 import 'package:nutri_flow/features/onboarding/setup_screen.dart';
+import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
 import 'package:nutri_flow/features/settings/settings_screen.dart';
-import '../support/screenshot.dart' show decodeImages;
 import 'package:nutri_flow/routing/app_shell.dart';
+import 'package:nutri_flow/routing/library_kind.dart';
 
 import '../support/app_harness.dart';
+import '../support/screenshot.dart' show decodeImages;
 
 /// The remaining screens across the review matrix (all right to left).
 void main() {

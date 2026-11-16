@@ -4,8 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/app.dart';
-import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/core/text/fold.dart';
+import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 
 void main() {
   // With no --dart-define values (the default under `flutter test`) the

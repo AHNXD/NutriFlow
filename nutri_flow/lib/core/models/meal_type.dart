@@ -9,10 +9,10 @@ enum MealType {
   snack('snack', 'سناك'),
   drink('drink', 'مشروب');
 
+  const MealType(this.value, this.labelAr);
+
   final String value;
   final String labelAr;
-
-  const MealType(this.value, this.labelAr);
 
   static MealType fromValue(String value) => MealType.values.firstWhere(
     (e) => e.value == value,
@@ -20,7 +20,7 @@ enum MealType {
   );
 
   /// Meal types valid for `plan_meals` (excludes `drink`).
-  static const planMealTypes = [
+  static const List<MealType> planMealTypes = [
     MealType.breakfast,
     MealType.lunch,
     MealType.dinner,

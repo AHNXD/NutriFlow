@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
 
 /// Shown instead of the app when the build has no database connection. The
 /// reader is usually a dietitian, not the installer: it says plainly what

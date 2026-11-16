@@ -11,9 +11,9 @@ enum InkButtonKind { primary, secondary, ghost, danger, accent }
 /// reduced motion); a busy button shows a spinner and ignores taps.
 class InkButton extends StatefulWidget {
   const InkButton({
-    super.key,
     required this.label,
     required this.onPressed,
+    super.key,
     this.icon,
     this.kind = InkButtonKind.primary,
     this.expand = false,
@@ -22,9 +22,9 @@ class InkButton extends StatefulWidget {
   });
 
   const InkButton.secondary({
-    super.key,
     required this.label,
     required this.onPressed,
+    super.key,
     this.icon,
     this.expand = false,
     this.busy = false,
@@ -32,9 +32,9 @@ class InkButton extends StatefulWidget {
   }) : kind = InkButtonKind.secondary;
 
   const InkButton.ghost({
-    super.key,
     required this.label,
     required this.onPressed,
+    super.key,
     this.icon,
     this.expand = false,
     this.compact = false,
@@ -142,10 +142,10 @@ class _InkButtonState extends State<InkButton> {
 /// doubles as its accessible name.
 class InkIconButton extends StatelessWidget {
   const InkIconButton({
-    super.key,
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    super.key,
     this.filled = false,
     this.color,
     this.background,

@@ -22,6 +22,8 @@
 library;
 
 import 'package:nutri_flow/core/nutrition/calc_step.dart';
+import 'package:nutri_flow/core/nutrition/energy_calculator.dart'
+    show CalcMethod;
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 
 /// Fat level of a milk exchange. Carbohydrate and protein are identical
@@ -112,13 +114,13 @@ enum ExchangeGroup {
   /// solver deriving it.
   final bool isAnchor;
 
-  static const anchors = [
+  static const List<ExchangeGroup> anchors = [
     ExchangeGroup.milk,
     ExchangeGroup.vegetable,
     ExchangeGroup.fruit,
   ];
 
-  static const solved = [
+  static const List<ExchangeGroup> solved = [
     ExchangeGroup.starch,
     ExchangeGroup.meat,
     ExchangeGroup.fat,
@@ -618,7 +620,7 @@ class ExchangeSolver {
     unit: 'حصة',
     note: step <= 0
         ? null
-        : 'القيمة الدقيقة ${CalcStep.n(exact, places: 2)} '
+        : 'القيمة الدقيقة ${CalcStep.n(exact)} '
               'قُرّبت إلى أقرب ${CalcStep.n(step)}',
   );
 
@@ -643,7 +645,9 @@ class ExchangeSolver {
       ExchangeGroup.fat: kFat,
     };
 
-    var carb = 0.0, protein = 0.0, fat = 0.0;
+    var carb = 0.0;
+    var protein = 0.0;
+    var fat = 0.0;
     for (final entry in counts.entries) {
       final v = values[entry.key]!;
       carb += entry.value * v.carbGrams;

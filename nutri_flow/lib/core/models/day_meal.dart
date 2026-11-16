@@ -12,14 +12,6 @@ class DayMeal {
     this.position = 0,
   });
 
-  final String id;
-  final String planDayId;
-  final MealType mealType;
-  final String? title;
-  final int position;
-
-  bool get isSnack => mealType == MealType.snack;
-
   factory DayMeal.fromMap(Map<String, dynamic> m) => DayMeal(
     id: m['id'] as String,
     planDayId: m['plan_day_id'] as String,
@@ -29,6 +21,14 @@ class DayMeal {
         : (m['title'] as String).trim(),
     position: (m['position'] as num?)?.toInt() ?? 0,
   );
+
+  final String id;
+  final String planDayId;
+  final MealType mealType;
+  final String? title;
+  final int position;
+
+  bool get isSnack => mealType == MealType.snack;
 
   Map<String, dynamic> toInsertMap() => {
     'plan_day_id': planDayId,
@@ -68,7 +68,7 @@ Map<String, String> dayMealLabels(List<DayMeal> blocks) {
 }
 
 /// The five blocks every new day starts with (mirrors seed_day_meals()).
-const defaultDayMealTypes = [
+const List<MealType> defaultDayMealTypes = [
   MealType.breakfast,
   MealType.lunch,
   MealType.dinner,

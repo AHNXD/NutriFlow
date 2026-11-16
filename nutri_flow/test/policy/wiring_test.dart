@@ -1,17 +1,17 @@
-import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
-import 'package:nutri_flow/data/providers/patient_providers.dart';
-import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
-import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:nutri_flow/data/providers/patient_entries.dart';
+import 'package:nutri_flow/data/providers/patient_providers.dart';
+import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
 import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
 
-import '../support/fake_data.dart';
 import '../support/app_harness.dart';
+import '../support/fake_data.dart';
 
 /// The v2 screens on the new backend fields: patient records, plan
 /// targets, and the PDF request's palette.
@@ -29,7 +29,7 @@ void main() {
           patientName: 'سارة أحمد',
           dietitianName: 'د',
           patientId: 'a',
-          createdAt: DateTime(2026, 11, 1),
+          createdAt: DateTime(2026, 11),
         ),
         Plan(
           id: '2',
@@ -37,7 +37,7 @@ void main() {
           dietitianName: 'د',
           createdAt: DateTime(2026, 11, 5),
         ),
-        Plan(id: '3', patientName: 'غريب', dietitianName: 'د'),
+        const Plan(id: '3', patientName: 'غريب', dietitianName: 'د'),
       ];
       final entries = joinPatients([sara, omar], plans);
       final s = entries.firstWhere((e) => e.id == 'a');

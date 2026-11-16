@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/services/secure_session_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Call once from `main()` before `runApp`. No-ops (throws) if the app was
 /// built without `--dart-define=SUPABASE_URL=...` — callers should check
@@ -18,7 +17,6 @@ Future<void> initSupabase() async {
     // storage; the access token is refreshed before it expires.
     authOptions: FlutterAuthClientOptions(
       localStorage: SecureSessionStorage(PlatformSecureStore()),
-      autoRefreshToken: true,
     ),
     // No client logging: it would print auth events.
     debug: false,

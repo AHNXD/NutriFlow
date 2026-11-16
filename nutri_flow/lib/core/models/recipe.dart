@@ -2,16 +2,6 @@ import 'package:nutri_flow/core/models/ingredient.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 
 class Recipe {
-  final String id;
-  final String name;
-  final MealType mealType;
-  final String? imageUrl;
-  final List<Ingredient> ingredients;
-  final List<String> steps;
-  final String? tip;
-  final List<String> tags;
-  final DateTime? createdAt;
-
   const Recipe({
     required this.id,
     required this.name,
@@ -38,6 +28,15 @@ class Recipe {
         ? DateTime.tryParse(map['created_at'] as String)
         : null,
   );
+  final String id;
+  final String name;
+  final MealType mealType;
+  final String? imageUrl;
+  final List<Ingredient> ingredients;
+  final List<String> steps;
+  final String? tip;
+  final List<String> tags;
+  final DateTime? createdAt;
 
   /// Fields to send on insert/update. `id`/`created_at` are DB-managed.
   Map<String, dynamic> toInsertMap() => {

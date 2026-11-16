@@ -33,7 +33,6 @@ class FakeAdminService implements AdminService {
         id: 'd4',
         email: 'sara@clinic.io',
         fullName: 'سارة خوري',
-        standing: Standing.none,
         mustChangePassword: true,
       ),
     ]);
@@ -137,8 +136,8 @@ class FakeAdminService implements AdminService {
   Future<List<Subscription>> history(String dietitianId) async => [
     Subscription(
       id: 's1',
-      startsAt: DateTime(2026, 1, 1),
-      endsAt: DateTime(2026, 2, 1),
+      startsAt: DateTime(2026),
+      endsAt: DateTime(2026, 2),
       packageName: 'شهري',
       price: 25,
       currency: 'USD',

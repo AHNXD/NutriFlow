@@ -3,12 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum AdminFailureCode {
   emailTaken,

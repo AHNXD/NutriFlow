@@ -2,10 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
+import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
+import 'package:nutri_flow/features/admin/standing.dart';
+import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
@@ -13,12 +18,6 @@ import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
-import 'package:nutri_flow/features/admin/standing.dart';
 
 const _filters = <(Standing?, String)>[
   (null, 'الكل'),
@@ -240,7 +239,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
 
 /// The detail as its own page (compact widths).
 class DietitianDetailPage extends ConsumerWidget {
-  const DietitianDetailPage({super.key, required this.id});
+  const DietitianDetailPage({required this.id, super.key});
 
   final String id;
 
@@ -272,7 +271,7 @@ class DietitianDetailPage extends ConsumerWidget {
 
 /// One dietitian: account, standing, actions, subscription history.
 class DietitianDetail extends ConsumerStatefulWidget {
-  const DietitianDetail({super.key, required this.dietitian});
+  const DietitianDetail({required this.dietitian, super.key});
 
   final DietitianSummary dietitian;
 

@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_timing.dart';
+import 'package:nutri_flow/core/text/fold.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
-import 'package:nutri_flow/widgets/charts/bars.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/ink_open.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/widgets/ink_open.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/core/text/fold.dart';
 
 /// Pattern: List / Index. Plans by where they stand: running now (large,
 /// with their progress and a direct PDF action), then the rest as compact
@@ -186,7 +185,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                   ],
                 ],
                 if (rest.isNotEmpty) ...[
-                  InkSectionHeader('غير جارية', top: InkSpace.s6),
+                  const InkSectionHeader('غير جارية', top: InkSpace.s6),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: c.surface,
@@ -283,7 +282,6 @@ class _RunningCard extends StatelessWidget {
                       value: timing.dayIndex!.toDouble(),
                       target: timing.total.toDouble(),
                       color: c.progress,
-                      height: 8,
                     ),
                   ],
                 ),
@@ -330,7 +328,6 @@ class _PlanRow extends StatelessWidget {
       if (plan.createdAt != null) Format.dayMonth(plan.createdAt!),
     ].join(' · ');
     return InkOpen(
-      radius: InkSpace.cardRadius,
       closed: (context, open) => Semantics(
         button: true,
         label:
@@ -346,7 +343,7 @@ class _PlanRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                InkAvatar(name: plan.patientName, size: 44),
+                InkAvatar(name: plan.patientName),
                 const SizedBox(width: InkSpace.s3),
                 Expanded(
                   child: ExcludeSemantics(

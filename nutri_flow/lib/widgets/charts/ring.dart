@@ -108,10 +108,10 @@ class _RingPainter extends CustomPainter {
 /// painting itself is silent.
 class InkRing extends StatelessWidget {
   const InkRing({
-    super.key,
     required this.scene,
     required this.size,
     required this.semanticLabel,
+    super.key,
     this.child,
   });
 
@@ -156,12 +156,12 @@ class InkRing extends StatelessWidget {
 /// zero — for values that change while the user types.
 class LiveRing extends StatelessWidget {
   const LiveRing({
-    super.key,
     required this.segments,
     required this.track,
     required this.stroke,
     required this.size,
     required this.semanticLabel,
+    super.key,
     this.gap = 0.06,
     this.child,
   });
@@ -250,7 +250,7 @@ class _ListTween extends Tween<List<double>> {
 
   @override
   List<double> lerp(double t) {
-    final b = begin ?? List.filled(end!.length, 0.0);
+    final b = begin ?? List.filled(end!.length, 0);
     return [
       for (var i = 0; i < end!.length; i++)
         (i < b.length ? b[i] : 0) + (end![i] - (i < b.length ? b[i] : 0)) * t,

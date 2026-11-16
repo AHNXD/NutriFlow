@@ -8,23 +8,6 @@ import 'package:nutri_flow/core/models/meal_type.dart';
 /// with `recipeId` when the dietitian pulled a bank recipe and tweaked the
 /// quantities for this specific patient, without touching the original.
 class PlanMeal {
-  final String id;
-  final String planDayId;
-  final MealType mealType;
-  final String? recipeId;
-  final String? customName;
-  final List<Ingredient>? customIngredients;
-  final List<String>? customSteps;
-
-  /// Photo for a hand-entered meal. A meal taken from the bank shows the
-  /// recipe's own image instead.
-  final String? customImageUrl;
-  final int sortOrder;
-
-  /// The block of the day this dish sits in (null: the first block of its
-  /// type, which the server fills in).
-  final String? dayMealId;
-
   const PlanMeal({
     required this.id,
     required this.planDayId,
@@ -54,6 +37,22 @@ class PlanMeal {
     sortOrder: (map['sort_order'] as num?)?.toInt() ?? 0,
     dayMealId: map['day_meal_id'] as String?,
   );
+  final String id;
+  final String planDayId;
+  final MealType mealType;
+  final String? recipeId;
+  final String? customName;
+  final List<Ingredient>? customIngredients;
+  final List<String>? customSteps;
+
+  /// Photo for a hand-entered meal. A meal taken from the bank shows the
+  /// recipe's own image instead.
+  final String? customImageUrl;
+  final int sortOrder;
+
+  /// The block of the day this dish sits in (null: the first block of its
+  /// type, which the server fills in).
+  final String? dayMealId;
 
   Map<String, dynamic> toInsertMap() => {
     'plan_day_id': planDayId,

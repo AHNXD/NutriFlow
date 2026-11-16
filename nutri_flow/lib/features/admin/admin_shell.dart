@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
-import 'package:nutri_flow/widgets/ink_icon.dart';
-import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/features/admin/dietitians_screen.dart';
 import 'package:nutri_flow/features/admin/overview_screen.dart';
 import 'package:nutri_flow/features/admin/packages_screen.dart';
 import 'package:nutri_flow/features/admin/shared_foods_screen.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/surfaces.dart';
 
 enum AdminTab {
   overview('نظرة عامة', InkIcons.home),
@@ -27,9 +26,9 @@ enum AdminTab {
 /// Lets the overview jump to the dietitian list with a filter.
 class AdminShellScope extends InheritedWidget {
   const AdminShellScope({
-    super.key,
     required this.select,
     required super.child,
+    super.key,
   });
 
   final ValueChanged<AdminTab> select;

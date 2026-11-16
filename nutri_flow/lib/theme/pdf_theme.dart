@@ -5,17 +5,16 @@ import 'package:flutter/material.dart';
 /// the `id` is what gets stored in `plans.theme` and sent to the PDF
 /// service to pick the matching CSS palette.
 class PdfTheme {
-  final String id;
-  final String labelAr;
-  final Color primary;
-  final Color secondary;
-
   const PdfTheme({
     required this.id,
     required this.labelAr,
     required this.primary,
     required this.secondary,
   });
+  final String id;
+  final String labelAr;
+  final Color primary;
+  final Color secondary;
 }
 
 class PdfThemes {
@@ -77,7 +76,7 @@ class PdfThemes {
     secondary: Color(0xFF7A889B),
   );
 
-  static const all = [
+  static const List<PdfTheme> all = [
     emerald,
     ocean,
     sunset,

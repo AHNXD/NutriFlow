@@ -76,7 +76,7 @@ class HenryEquation {
 
   /// 1 kcal = 4.184 kJ exactly (the thermochemical calorie), so one
   /// megajoule is 1000 / 4.184 kcal.
-  static const kcalPerMegajoule = 1000 / 4.184;
+  static const double kcalPerMegajoule = 1000 / 4.184;
 
   double megajoules({required double weightKg, required double heightCm}) =>
       (weightCoefficient * weightKg) +
@@ -226,7 +226,7 @@ class HenryEquation {
 /// Carbohydrate, Fibre, Fat, Fatty Acids, Cholesterol, Protein and Amino
 /// Acids* (2002/2005), prediction equations for children 3–18 y.
 enum ChildActivity {
-  sedentary('قليل الحركة', 1.00, 1.00),
+  sedentary('قليل الحركة', 1, 1),
   lowActive('خفيف الحركة', 1.13, 1.16),
   active('متوسط الحركة', 1.26, 1.31),
   veryActive('عالي الحركة', 1.42, 1.56);
@@ -341,8 +341,7 @@ class EnergyCalculator {
     final metres = heightCm / 100;
     return CalcStep(
       label: 'مؤشر كتلة الجسم (BMI)',
-      expression:
-          '${CalcStep.n(weightKg)} ÷ (${CalcStep.n(metres, places: 2)})²',
+      expression: '${CalcStep.n(weightKg)} ÷ (${CalcStep.n(metres)})²',
       result: CalcStep.n(
         NutritionMath.bmi(weightKg: weightKg, heightCm: heightCm),
         places: 1,
@@ -489,7 +488,7 @@ class EnergyCalculator {
               '${CalcStep.n(equation.weightCoefficient, places: 4)}'
               '×${CalcStep.n(weightKg)} + '
               '${CalcStep.n(equation.heightCoefficient, places: 3)}'
-              '×${CalcStep.n(metres, places: 2)} '
+              '×${CalcStep.n(metres)} '
               '${CalcStep.signed(equation.constant, places: 4)}',
           result: CalcStep.n(mj, places: 3),
           unit: 'ميغاجول/يوم',
@@ -500,7 +499,7 @@ class EnergyCalculator {
           label: 'تحويل إلى سعرات',
           expression:
               '${CalcStep.n(mj, places: 3)} × '
-              '${CalcStep.n(HenryEquation.kcalPerMegajoule, places: 2)}',
+              '${CalcStep.n(HenryEquation.kcalPerMegajoule)}',
           result: CalcStep.n(bmr),
           unit: 'سعرة',
           note:
@@ -565,8 +564,8 @@ class EnergyCalculator {
         CalcStep(
           label: 'حدّ الوزن والطول',
           expression: male
-              ? '26.7×${CalcStep.n(weightKg)} + 903×${CalcStep.n(metres, places: 2)}'
-              : '10.0×${CalcStep.n(weightKg)} + 934×${CalcStep.n(metres, places: 2)}',
+              ? '26.7×${CalcStep.n(weightKg)} + 903×${CalcStep.n(metres)}'
+              : '10.0×${CalcStep.n(weightKg)} + 934×${CalcStep.n(metres)}',
           result: CalcStep.n(bodyTerm),
           unit: 'سعرة',
           note: 'الطول بالأمتار',

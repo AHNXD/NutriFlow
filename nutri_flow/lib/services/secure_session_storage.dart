@@ -1,5 +1,5 @@
-import 'package:nutri_flow/services/debug_log.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The few calls the session store needs from a secure key-value store.

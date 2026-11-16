@@ -1,24 +1,23 @@
-import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_timing.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
-import 'package:nutri_flow/widgets/charts/bars.dart';
+import 'package:nutri_flow/routing/app_shell.dart';
+import 'package:nutri_flow/routing/library_kind.dart';
+import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/figures.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/routing/app_shell.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
 
 /// Pattern: Dashboard / Overview. A bento grid to glance at the practice:
 /// what is running today, who was seen lately, the week's activity, and
@@ -472,7 +471,6 @@ class _WeekTile extends StatelessWidget {
     final t = context.type;
     final total = counts.fold<int>(0, (a, b) => a + b);
     return InkTile(
-      padding: const EdgeInsetsDirectional.all(InkSpace.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

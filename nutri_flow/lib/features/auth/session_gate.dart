@@ -2,17 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
-import 'package:nutri_flow/services/auth_service.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
-import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/features/auth/change_password_screen.dart';
 import 'package:nutri_flow/features/auth/sign_in_screen.dart';
 import 'package:nutri_flow/features/auth/subscription_expired_screen.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/states.dart';
 
 /// The app's only entrance. Shows exactly one area for the session
 /// ([destinationFor]); when the area changes (signed out, password changed,
@@ -20,9 +19,9 @@ import 'package:nutri_flow/features/auth/subscription_expired_screen.dart';
 /// so no screen of one area stays reachable from another.
 class SessionGate extends ConsumerWidget {
   const SessionGate({
-    super.key,
     required this.dietitian,
     required this.admin,
+    super.key,
     this.frame,
   });
 
@@ -125,7 +124,7 @@ class _SessionError extends ConsumerWidget {
 
 /// The dietitian app, under the ending-soon banner when there is one.
 class SubscriptionFrame extends ConsumerWidget {
-  const SubscriptionFrame({super.key, required this.child});
+  const SubscriptionFrame({required this.child, super.key});
 
   final Widget child;
 

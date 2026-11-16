@@ -3,46 +3,6 @@
 const freshInkLayoutId = 'fresh_ink';
 
 class Plan {
-  final String id;
-  final String patientName;
-  final String dietitianName;
-  final int durationDays;
-  final int? fastingHours;
-  final String? fastingNotes;
-  final String? generalNotes;
-
-  /// PDF colour palette id — see `lib/theme/pdf_theme.dart`.
-  final String theme;
-
-  /// PDF design template id — see `lib/features/pdf_preview/pdf_layout.dart`. Independent
-  /// of [theme]: any design renders in any palette.
-  final String pdfLayout;
-
-  /// Stamps the dietitian's logo faintly across the PDF's content pages as
-  /// a record of who produced it. Opt-out per plan, because a logo's colours
-  /// don't sit well against every design.
-  final bool logoWatermark;
-
-  /// Message printed on the PDF's last page. Picked from the tips bank and
-  /// copied here, so editing or deleting that tip later cannot rewrite a
-  /// plan that has already gone out. Null means the built-in default.
-  final String? closingMessage;
-  final DateTime? createdAt;
-
-  /// The patient record this plan belongs to (migration
-  /// 20261114110000_patients). Null on plans made before it, or by the
-  /// legacy UI; `patientName` stays the printed name either way.
-  final String? patientId;
-
-  /// Daily targets from the calculator (migration
-  /// 20261114120000_plan_targets). All optional.
-  final int? targetKcal;
-  final int? targetProteinG;
-  final int? targetCarbG;
-  final int? targetFatG;
-
-  bool get hasTargets => targetKcal != null;
-
   const Plan({
     required this.id,
     required this.patientName,
@@ -84,6 +44,45 @@ class Plan {
     targetCarbG: (map['target_carb_g'] as num?)?.toInt(),
     targetFatG: (map['target_fat_g'] as num?)?.toInt(),
   );
+  final String id;
+  final String patientName;
+  final String dietitianName;
+  final int durationDays;
+  final int? fastingHours;
+  final String? fastingNotes;
+  final String? generalNotes;
+
+  /// PDF colour palette id — see `lib/theme/pdf_theme.dart`.
+  final String theme;
+
+  /// PDF design template id — see `lib/features/pdf_preview/pdf_layout.dart`. Independent
+  /// of [theme]: any design renders in any palette.
+  final String pdfLayout;
+
+  /// Stamps the dietitian's logo faintly across the PDF's content pages as
+  /// a record of who produced it. Opt-out per plan, because a logo's colours
+  /// don't sit well against every design.
+  final bool logoWatermark;
+
+  /// Message printed on the PDF's last page. Picked from the tips bank and
+  /// copied here, so editing or deleting that tip later cannot rewrite a
+  /// plan that has already gone out. Null means the built-in default.
+  final String? closingMessage;
+  final DateTime? createdAt;
+
+  /// The patient record this plan belongs to (migration
+  /// 20261114110000_patients). Null on plans made before it, or by the
+  /// legacy UI; `patientName` stays the printed name either way.
+  final String? patientId;
+
+  /// Daily targets from the calculator (migration
+  /// 20261114120000_plan_targets). All optional.
+  final int? targetKcal;
+  final int? targetProteinG;
+  final int? targetCarbG;
+  final int? targetFatG;
+
+  bool get hasTargets => targetKcal != null;
 
   Map<String, dynamic> toInsertMap() => {
     'patient_name': patientName,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-
-import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 
 /// A macro and its fixed colour. The same three colours appear in every
 /// chart, chip and the PDF.
@@ -32,8 +31,8 @@ enum Macro {
 /// apart even in greyscale; each is labelled underneath by the caller.
 class MacroSplitBar extends StatelessWidget {
   const MacroSplitBar({
-    super.key,
     required this.shares,
+    super.key,
     this.height = 12,
     this.track,
   });
@@ -89,10 +88,10 @@ class MacroSplitBar extends StatelessWidget {
 /// "over" in words.
 class MeterBar extends StatelessWidget {
   const MeterBar({
-    super.key,
     required this.value,
     required this.target,
     required this.color,
+    super.key,
     this.height = 8,
     this.track,
   });
@@ -141,12 +140,12 @@ class MeterBar extends StatelessWidget {
 /// under it, not by colour, so the colour always means "there is data".
 class WeekBars extends StatelessWidget {
   const WeekBars({
-    super.key,
     required this.days,
     required this.counts,
     required this.barColor,
     required this.emptyColor,
     required this.labelColor,
+    super.key,
     this.height = 96,
   });
 

@@ -1,6 +1,6 @@
 import 'package:nutri_flow/core/models/exchange_food.dart';
-import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 
 /// A food from a bank placed in a plan's meal. It keeps its own copy of
 /// the food (name, measure, exchanges and the nutrition worked out when
@@ -24,26 +24,6 @@ class MealFoodItem {
     this.carbG,
     this.fatG,
   });
-
-  final String id;
-  final String planDayId;
-  final MealType mealType;
-  final int sortOrder;
-
-  /// The block of the day it sits in.
-  final String? dayMealId;
-  final String? foodId;
-  final String name;
-  final String? householdMeasure;
-  final double? grams;
-  final double portions;
-
-  /// Exchanges for ALL portions (already multiplied).
-  final List<ExchangeAllocation> allocations;
-  final double? kcal;
-  final double? proteinG;
-  final double? carbG;
-  final double? fatG;
 
   /// The snapshot of [food] at [portions] portions.
   factory MealFoodItem.fromFood(
@@ -77,11 +57,6 @@ class MealFoodItem {
     );
   }
 
-  static double _round(double v) => (v * 10).roundToDouble() / 10;
-
-  MacroGrams get macros =>
-      MacroGrams(carb: carbG ?? 0, protein: proteinG ?? 0, fat: fatG ?? 0);
-
   factory MealFoodItem.fromMap(Map<String, dynamic> m) => MealFoodItem(
     id: m['id'] as String,
     planDayId: m['plan_day_id'] as String,
@@ -99,6 +74,31 @@ class MealFoodItem {
     carbG: (m['carb_g'] as num?)?.toDouble(),
     fatG: (m['fat_g'] as num?)?.toDouble(),
   );
+
+  final String id;
+  final String planDayId;
+  final MealType mealType;
+  final int sortOrder;
+
+  /// The block of the day it sits in.
+  final String? dayMealId;
+  final String? foodId;
+  final String name;
+  final String? householdMeasure;
+  final double? grams;
+  final double portions;
+
+  /// Exchanges for ALL portions (already multiplied).
+  final List<ExchangeAllocation> allocations;
+  final double? kcal;
+  final double? proteinG;
+  final double? carbG;
+  final double? fatG;
+
+  static double _round(double v) => (v * 10).roundToDouble() / 10;
+
+  MacroGrams get macros =>
+      MacroGrams(carb: carbG ?? 0, protein: proteinG ?? 0, fat: fatG ?? 0);
 
   Map<String, dynamic> toInsertMap() => {
     'plan_day_id': planDayId,

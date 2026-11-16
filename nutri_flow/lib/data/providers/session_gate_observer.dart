@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The database request gate's refusals (see check_request()): the
 /// session itself changed, not the data.

@@ -1,10 +1,4 @@
 class Supplement {
-  final String id;
-  final String name;
-  final String? defaultDose;
-  final String? defaultTiming;
-  final String? defaultNotes;
-
   const Supplement({
     required this.id,
     required this.name,
@@ -20,6 +14,11 @@ class Supplement {
     defaultTiming: map['default_timing'] as String?,
     defaultNotes: map['default_notes'] as String?,
   );
+  final String id;
+  final String name;
+  final String? defaultDose;
+  final String? defaultTiming;
+  final String? defaultNotes;
 
   Map<String, dynamic> toInsertMap() => {
     'name': name,

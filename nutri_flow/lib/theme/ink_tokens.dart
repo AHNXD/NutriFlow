@@ -226,8 +226,8 @@ class InkColors extends ThemeExtension<InkColors> {
 abstract final class InkFonts {
   static const display = 'Alexandria';
   static const body = 'IBMPlexSansArabic';
-  static const displayFallback = [body];
-  static const bodyFallback = [display];
+  static const List<String> displayFallback = [body];
+  static const List<String> bodyFallback = [display];
 }
 
 /// The type scale: 44 hero number / 28 title / 20 section / 16 body /
@@ -427,7 +427,7 @@ class InkSpace extends ThemeExtension<InkSpace> {
   static const stroke = 1.75;
 
   /// Room the floating nav takes at the bottom of a root screen.
-  static const navClearance = navHeight + s4 + s6;
+  static const double navClearance = navHeight + s4 + s6;
 
   /// Widest a reading column grows on tablets.
   static const maxContent = 720.0;

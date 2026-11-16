@@ -1,15 +1,14 @@
-import 'package:nutri_flow/core/models/plan.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
-
-import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
-import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_layout.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/services/pdf_export_service.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/theme/pdf_theme.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
@@ -17,8 +16,8 @@ import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// The designs v2 offers: its own first, then the existing five.
 const _freshInk = PdfLayout(
@@ -26,12 +25,12 @@ const _freshInk = PdfLayout(
   labelAr: 'حبر طازج',
   descriptionAr: 'هوية التطبيق: غلاف أخضر داكن، أرقام بارزة، وألوان الماكروز',
 );
-const _designs = [_freshInk, ...PdfLayouts.all];
+const List<PdfLayout> _designs = [_freshInk, ...PdfLayouts.all];
 
 /// Palettes offered for the older designs. Fresh Ink has a fixed palette.
 /// "orchid" is not offered: the design system has no purple. A plan that
 /// already uses it keeps it.
-final _palettes = [
+final List<PdfTheme> _palettes = [
   for (final t in PdfThemes.all)
     if (t.id != 'orchid') t,
 ];
@@ -40,7 +39,7 @@ final _palettes = [
 /// page by page, with Share as the primary action at the bottom and the
 /// document's design in a sheet.
 class PdfPreviewScreen extends ConsumerWidget {
-  const PdfPreviewScreen({super.key, required this.planId});
+  const PdfPreviewScreen({required this.planId, super.key});
 
   final String planId;
 

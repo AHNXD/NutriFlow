@@ -50,7 +50,12 @@ class PatientListNotifier extends AsyncNotifier<List<Patient>> {
 }
 
 /// One patient's measurements, oldest first.
-final measurementsProvider =
+final AsyncNotifierProviderFamily<
+  MeasurementsNotifier,
+  List<PatientMeasurement>,
+  String
+>
+measurementsProvider =
     AsyncNotifierProvider.family<
       MeasurementsNotifier,
       List<PatientMeasurement>,

@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/config/env.dart';
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
-import 'package:nutri_flow/theme/appearance.dart';
-import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
-import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/features/auth/session_gate.dart';
+import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
+import 'package:nutri_flow/features/onboarding/setup_screen.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
+import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 

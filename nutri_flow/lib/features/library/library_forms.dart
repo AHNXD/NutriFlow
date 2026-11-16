@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:uuid/uuid.dart';
-
 import 'package:nutri_flow/core/models/food_list_item.dart';
 import 'package:nutri_flow/core/models/helper_drink.dart';
 import 'package:nutri_flow/core/models/ingredient.dart';
@@ -16,13 +14,14 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/list_editors.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:uuid/uuid.dart';
 
 String? _v(TextEditingController c) =>
     c.text.trim().isEmpty ? null : c.text.trim();
@@ -584,7 +583,7 @@ Future<void> showFoodListForm(
 );
 
 class _FoodListForm extends ConsumerStatefulWidget {
-  const _FoodListForm({this.existing, required this.type});
+  const _FoodListForm({required this.type, this.existing});
   final FoodListItem? existing;
   final FoodListType type;
   @override

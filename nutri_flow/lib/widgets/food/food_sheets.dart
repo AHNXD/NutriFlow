@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
-
 import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/core/text/ascii_digits.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
-import 'package:nutri_flow/widgets/charts/bars.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
+import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
+import 'package:nutri_flow/widgets/food/exchange_groups.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/theme/ink_icons.dart';
-import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/core/text/ascii_digits.dart';
-import 'package:nutri_flow/widgets/food/exchange_groups.dart';
+import 'package:uuid/uuid.dart';
 
 /// The group a food is mostly made of: the allocation with most exchanges.
 ExchangeGroup? mainGroup(ExchangeFood f) {
@@ -28,8 +27,8 @@ ExchangeGroup? mainGroup(ExchangeFood f) {
 /// A coloured block with the group's glyph: the food's "art", no images.
 class GroupArt extends StatelessWidget {
   const GroupArt({
-    super.key,
     required this.group,
+    super.key,
     this.height = 96,
     this.radius = const BorderRadius.vertical(top: InkSpace.card),
   });
@@ -63,7 +62,7 @@ class GroupArt extends StatelessWidget {
 
 /// Three dots in macro colours, each with its grams.
 class MacroDots extends StatelessWidget {
-  const MacroDots({super.key, required this.grams});
+  const MacroDots({required this.grams, super.key});
 
   final MacroGrams grams;
 
@@ -108,7 +107,7 @@ class MacroDots extends StatelessWidget {
 /// "Save to my bank" on a public food: a private copy, once. Shows its
 /// saved state (icon and words), so a second tap does nothing new.
 class SaveFoodButton extends StatelessWidget {
-  const SaveFoodButton({super.key, required this.saved, required this.onSave});
+  const SaveFoodButton({required this.saved, required this.onSave, super.key});
 
   final bool saved;
   final VoidCallback onSave;
@@ -264,7 +263,6 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
             Macro.carbs: g.carb * 4,
             Macro.fat: g.fat * 9,
           },
-          height: 12,
         ),
         const SizedBox(height: InkSpace.s3),
         Row(

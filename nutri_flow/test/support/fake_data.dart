@@ -7,13 +7,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/exchange_food.dart';
-import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/core/models/food_list_item.dart';
 import 'package:nutri_flow/core/models/helper_drink.dart';
 import 'package:nutri_flow/core/models/ingredient.dart';
-import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/patient.dart';
@@ -25,33 +24,34 @@ import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/models/supplement.dart';
 import 'package:nutri_flow/core/models/tip.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
-import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
-import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
+import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
-import 'package:nutri_flow/services/admin_service.dart';
-import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/data/repositories/dietitian_profile_repository.dart';
 import 'package:nutri_flow/data/repositories/drink_supplement_repository.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/data/repositories/food_list_repository.dart';
 import 'package:nutri_flow/data/repositories/patient_repository.dart';
-import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
 import 'package:nutri_flow/data/repositories/recipe_repository.dart';
 import 'package:nutri_flow/data/repositories/tips_repository.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fake_admin.dart';
 import 'fake_auth.dart';
 
-export 'fake_auth.dart';
 export 'fake_admin.dart';
+export 'fake_auth.dart';
 
 /// A client that is never called — every fake overrides the methods that
 /// would use it.
@@ -302,7 +302,6 @@ class FakePlanRepository extends PlanRepository {
         id: samplePlanId,
         patientName: 'سارة أحمد',
         dietitianName: 'د. لينا مراد',
-        durationDays: 7,
         fastingHours: 16,
         createdAt: DateTime(2026, 11, 9),
         patientId: 'pt-sara',
@@ -324,7 +323,7 @@ class FakePlanRepository extends PlanRepository {
         patientName: 'ليلى حسن',
         dietitianName: 'د. لينا مراد',
         fastingHours: 14,
-        createdAt: DateTime(2026, 11, 1),
+        createdAt: DateTime(2026, 11),
         patientId: 'pt-layla',
       ),
     ];
@@ -674,7 +673,9 @@ class FakePlanRepository extends PlanRepository {
 class FakeRecipeRepository extends RecipeRepository {
   FakeRecipeRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _items = behaviour.noRecipes ? <Recipe>[] : List.of(sampleRecipes);
+  late final List<Recipe> _items = behaviour.noRecipes
+      ? <Recipe>[]
+      : List.of(sampleRecipes);
 
   @override
   Future<List<Recipe>> fetchAll() async {
@@ -710,8 +711,8 @@ class FakeRecipeRepository extends RecipeRepository {
 class FakeTipsRepository extends TipsRepository {
   FakeTipsRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _tips = behaviour.noTips ? <Tip>[] : List.of(sampleTips);
-  late final _messages = behaviour.noMessages
+  late final List<Tip> _tips = behaviour.noTips ? <Tip>[] : List.of(sampleTips);
+  late final List<MotivationalMessage> _messages = behaviour.noMessages
       ? <MotivationalMessage>[]
       : List.of(sampleMessages);
 
@@ -776,7 +777,7 @@ class FakeTipsRepository extends TipsRepository {
 class FakeDrinkRepository extends HelperDrinkRepository {
   FakeDrinkRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _items = behaviour.noDrinks
+  late final List<HelperDrink> _items = behaviour.noDrinks
       ? <HelperDrink>[]
       : List.of(sampleDrinks);
 
@@ -812,7 +813,7 @@ class FakeDrinkRepository extends HelperDrinkRepository {
 class FakeExchangeFoodRepository extends ExchangeFoodRepository {
   FakeExchangeFoodRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _items = behaviour.noExchangeFoods
+  late final List<ExchangeFood> _items = behaviour.noExchangeFoods
       ? <ExchangeFood>[]
       : List.of(sampleExchangeFoods);
 
@@ -919,7 +920,7 @@ class FakeExchangeFoodRepository extends ExchangeFoodRepository {
 class FakeSupplementRepository extends SupplementRepository {
   FakeSupplementRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _items = behaviour.noSupplements
+  late final List<Supplement> _items = behaviour.noSupplements
       ? <Supplement>[]
       : List.of(sampleSupplements);
 
@@ -955,7 +956,7 @@ class FakeSupplementRepository extends SupplementRepository {
 class FakeFoodListRepository extends FoodListRepository {
   FakeFoodListRepository(this.behaviour) : super(_unusedClient);
   final FakeBehaviour behaviour;
-  late final _items = behaviour.noFoodList
+  late final List<FoodListItem> _items = behaviour.noFoodList
       ? <FoodListItem>[]
       : List.of(sampleFoodList);
 
