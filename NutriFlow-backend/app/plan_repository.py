@@ -29,7 +29,7 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         # takes a comma-separated id list. Also embeds the linked bank
         # recipe (if any) directly in each meal row via the `recipe_id`
         # foreign key.
-        day_ids = ",".join(day["id"] for day in days)
+        day_ids = ",".join(str(day["id"]) for day in days)
         all_meals = await db.select(
             "plan_meals",
             {
@@ -40,7 +40,7 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         )
         meals_by_day: dict[str, list[dict]] = {day["id"]: [] for day in days}
         for meal in all_meals:
-            meals_by_day[meal["plan_day_id"]].append(meal)
+            meals_by_day.setdefault(meal.get("plan_day_id"), []).append(meal)
         for day in days:
             day["meals"] = meals_by_day[day["id"]]
 
@@ -55,9 +55,9 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         )
         if blocks is not None:
             for day in days:
-                day["blocks"] = [b for b in blocks if b["plan_day_id"] == day["id"]]
+                day["blocks"] = [b for b in blocks if b.get("plan_day_id") == day["id"]]
         for day in days:
-            day["foods"] = [f for f in (foods or []) if f["plan_day_id"] == day["id"]]
+            day["foods"] = [f for f in (foods or []) if f.get("plan_day_id") == day["id"]]
 
     # Everything below is read with the service-role key, which skips RLS:
     # keep only rows the plan's owner owns (a plan could otherwise point at
@@ -98,10 +98,13 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
             "plan_food_lists",
             {"plan_id": f"eq.{plan_id}", "select": "food_list_id"},
         )
-        chosen = {row["food_list_id"] for row in chosen_rows}
-    except db.SupabaseRestError:
+        chosen = {str(row["food_list_id"]) for row in chosen_rows if row.get("food_list_id")}
+    except db.SupabaseRestError as e:
         # Deployment predating the table — same degradation as the profile
-        # below: no lists rather than a failed export.
+        # below: no lists rather than a failed export. An outage is not
+        # that: it fails the export instead of printing a plan without them.
+        if not e.is_client_error:
+            raise
         chosen = set()
 
     if chosen:
@@ -113,12 +116,12 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         if owner:
             params["owner_id"] = f"eq.{owner}"
         food_lists = await db.select("food_lists", params)
-        food_lists = [f for f in food_lists if f["id"] in chosen and owned(f)]
+        food_lists = [f for f in food_lists if f.get("id") in chosen and owned(f)]
     else:
         food_lists = []
 
-    allowed = [f for f in food_lists if f["list_type"] == "allowed"]
-    forbidden = [f for f in food_lists if f["list_type"] == "forbidden"]
+    allowed = [f for f in food_lists if f.get("list_type") == "allowed"]
+    forbidden = [f for f in food_lists if f.get("list_type") == "forbidden"]
 
     # Single-row table (spec follow-up: dietitian's own logo + name shown on
     # every exported plan). Deliberately swallow errors here, not just an
@@ -135,7 +138,9 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
             else []
         )
         profile = profile_rows[0] if profile_rows else {}
-    except db.SupabaseRestError:
+    except db.SupabaseRestError as e:
+        if not e.is_client_error:
+            raise
         profile = {}
 
     # The plan's patient record (migration 20261114110000). Optional: a plan
@@ -145,7 +150,9 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
     if plan.get("patient_id"):
         try:
             patient = await db.select_one("patients", {"id": f"eq.{plan['patient_id']}", "select": "*"})
-        except db.SupabaseRestError:
+        except db.SupabaseRestError as e:
+            if not e.is_client_error:
+                raise
             patient = None
 
     # `plans.theme` (palette) and `plans.pdf_layout` (design) ride along in
@@ -164,8 +171,12 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
 
 
 async def _optional_select(path: str, params: dict) -> list[dict] | None:
-    """None when the table does not exist yet (an older database)."""
+    """None when the table does not exist yet (an older database: PostgREST
+    answers 4xx). An outage or a 5xx is raised, so a PDF is never printed
+    silently missing the day's foods."""
     try:
         return await db.select(path, params)
-    except db.SupabaseRestError:
+    except db.SupabaseRestError as e:
+        if not e.is_client_error:
+            raise
         return None

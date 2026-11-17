@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -45,14 +47,33 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
     super.dispose();
   }
 
+  /// Picks a logo from the gallery. A refused permission or an unreadable
+  /// file is said in a snackbar; it never fails silently.
   Future<void> _pick() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1024,
-      imageQuality: 95,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final Uint8List bytes;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        imageQuality: 95,
+      );
+      if (picked == null) return;
+      bytes = await picked.readAsBytes();
+    } on Exception catch (e) {
+      debugLog('ProfileForm._pick: $e');
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تعذّر فتح الصور. '
+              'تحقّق من إذن الوصول إلى الصور ثم أعد المحاولة.',
+            ),
+          ),
+        );
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _picked = bytes;
@@ -80,7 +101,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
       return false;
     }
     final n = ref.read(dietitianProfileProvider.notifier);
-    return runInk(
+    return await runInk(
       context,
       () async {
         var url = _cleared ? null : _logoUrl;
@@ -174,7 +195,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
                     label: hasLogo ? 'تغيير الشعار' : 'إضافة شعار',
                     icon: InkIcons.upload,
                     compact: true,
-                    onPressed: _pick,
+                    onPressed: () => unawaited(_pick()),
                   ),
                   if (hasLogo)
                     InkButton.ghost(

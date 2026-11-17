@@ -62,11 +62,17 @@ class SecureSessionStorage extends LocalStorage {
   Future<String?> _read() async {
     try {
       return await _store.read(key);
-    } catch (e) {
+    } on Exception catch (e) {
       // A keystore that cannot be read (e.g. restored onto a new device)
       // means signing in again, not a crash. The value is not logged.
       debugLog('session storage unreadable: ${e.runtimeType}');
-      await _store.delete(key).catchError((_) {});
+      try {
+        await _store.delete(key);
+      } on Exception catch (e) {
+        // Nothing more to do: the next read fails the same way and still
+        // means signing in again.
+        debugLog('session storage not cleared: ${e.runtimeType}');
+      }
       return null;
     }
   }

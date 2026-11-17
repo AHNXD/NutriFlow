@@ -247,33 +247,7 @@ class InkType extends ThemeExtension<InkType> {
     required this.button,
   });
 
-  final TextStyle hero;
-  final TextStyle title;
-  final TextStyle section;
-  final TextStyle body;
-  final TextStyle bodyStrong;
-  final TextStyle caption;
-  final TextStyle captionStrong;
-
-  /// 20 pt figure for stats inside cards.
-  final TextStyle number;
-
-  /// 13–16 pt figure inside rows and chips.
-  final TextStyle numberSmall;
-  final TextStyle button;
-
-  static InkType of(BuildContext context) {
-    final ext = Theme.of(context).extension<InkType>();
-    assert(
-      ext != null,
-      'InkType missing: build ThemeData with buildInkTheme().',
-    );
-    return ext!;
-  }
-
-  static const _tabular = [FontFeature.tabularFigures()];
-
-  static InkType forInk(Color ink) => InkType(
+  factory InkType.forInk(Color ink) => InkType(
     hero: TextStyle(
       fontFamily: InkFonts.display,
       fontFamilyFallback: InkFonts.displayFallback,
@@ -361,6 +335,32 @@ class InkType extends ThemeExtension<InkType> {
     ),
   );
 
+  final TextStyle hero;
+  final TextStyle title;
+  final TextStyle section;
+  final TextStyle body;
+  final TextStyle bodyStrong;
+  final TextStyle caption;
+  final TextStyle captionStrong;
+
+  /// 20 pt figure for stats inside cards.
+  final TextStyle number;
+
+  /// 13–16 pt figure inside rows and chips.
+  final TextStyle numberSmall;
+  final TextStyle button;
+
+  static InkType of(BuildContext context) {
+    final ext = Theme.of(context).extension<InkType>();
+    assert(
+      ext != null,
+      'InkType missing: build ThemeData with buildInkTheme().',
+    );
+    return ext!;
+  }
+
+  static const _tabular = [FontFeature.tabularFigures()];
+
   @override
   InkType copyWith() => this;
 
@@ -387,6 +387,18 @@ class InkType extends ThemeExtension<InkType> {
 @immutable
 class InkSpace extends ThemeExtension<InkSpace> {
   const InkSpace({required this.blurSigma, required this.floatingShadow});
+
+  factory InkSpace.forColors(InkColors c, Brightness b) => InkSpace(
+    blurSigma: 24,
+    floatingShadow: [
+      BoxShadow(
+        color: c.shadow.withValues(alpha: b == Brightness.light ? 0.10 : 0.45),
+        blurRadius: 56,
+        spreadRadius: -6,
+        offset: const Offset(0, 10),
+      ),
+    ],
+  );
 
   final double blurSigma;
   final List<BoxShadow> floatingShadow;
@@ -445,18 +457,6 @@ class InkSpace extends ThemeExtension<InkSpace> {
     );
     return ext!;
   }
-
-  static InkSpace forColors(InkColors c, Brightness b) => InkSpace(
-    blurSigma: 24,
-    floatingShadow: [
-      BoxShadow(
-        color: c.shadow.withValues(alpha: b == Brightness.light ? 0.10 : 0.45),
-        blurRadius: 56,
-        spreadRadius: -6,
-        offset: const Offset(0, 10),
-      ),
-    ],
-  );
 
   @override
   InkSpace copyWith({double? blurSigma}) => InkSpace(

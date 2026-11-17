@@ -30,14 +30,26 @@ class PlanListNotifier extends AsyncNotifier<List<Plan>> {
 
   Future<Plan> create(Plan plan) async {
     final created = await _repository.createPlan(plan);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
     return created;
   }
 
   Future<void> delete(String id) async {
     await _repository.deletePlan(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((p) => p.id != id).toList());
+    _apply((current) => current.where((p) => p.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(List<Plan> Function(List<Plan>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }
 
@@ -150,6 +162,9 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     state = AsyncData(current.copyWith(plan: updated));
   }
 
+  // A toggle's value, passed straight from its onChanged(bool); the call
+  // site (pdf_preview_screen) is outside this layer.
+  // ignore: avoid_positional_boolean_parameters
   Future<void> updateLogoWatermark(bool enabled) async {
     final updated = await _repository.updateLogoWatermark(_planId, enabled);
     final current = state.valueOrNull;
@@ -208,7 +223,10 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     if (current == null) return;
     state = AsyncData(
       current.copyWith(
-        days: [for (final d in current.days) d.id == dayId ? change(d) : d],
+        days: [
+          for (final d in current.days)
+            if (d.id == dayId) change(d) else d,
+        ],
       ),
     );
   }
@@ -231,7 +249,9 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     );
     try {
       await _repository.setBlockOrder(dayId, ids);
-    } catch (_) {
+    } on Object {
+      // Whatever failed, the screen must not keep an order that was never
+      // saved. The error itself goes on to the caller.
       _updateDay(dayId, (d) => d.copyWith(blocks: before));
       rethrow;
     }
@@ -258,14 +278,15 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
   }
 
   Future<void> renameBlock(String dayId, String blockId, String? title) async {
-    final clean = (title ?? '').trim().isEmpty ? null : title!.trim();
+    final trimmed = title?.trim();
+    final clean = trimmed == null || trimmed.isEmpty ? null : trimmed;
     await _repository.renameBlock(blockId, clean);
     _updateDay(
       dayId,
       (d) => d.copyWith(
         blocks: [
           for (final b in d.blocks)
-            b.id == blockId ? b.copyWith(title: () => clean) : b,
+            if (b.id == blockId) b.copyWith(title: () => clean) else b,
         ],
       ),
     );

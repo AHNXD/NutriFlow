@@ -444,6 +444,22 @@ class _InkStepperState extends State<InkStepper> {
   late final _controller = TextEditingController(text: _fmt(widget.value));
   final _focus = FocusNode();
 
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocusChange);
+  }
+
+  /// While typing, the field may hold text the value does not match: a
+  /// number above [InkStepper.max] (reported clamped) or an unparseable
+  /// "1.2.3" (reported as no value). On leaving the field it shows the
+  /// value that was actually kept, so what is on screen is what is saved.
+  void _onFocusChange() {
+    if (_focus.hasFocus) return;
+    final shown = _fmt(widget.value);
+    if (_controller.text != shown) _controller.text = shown;
+  }
+
   String _fmt(double? v) {
     if (v == null) return '';
     return widget.decimals == 0
@@ -464,8 +480,10 @@ class _InkStepperState extends State<InkStepper> {
 
   @override
   void dispose() {
+    _focus
+      ..removeListener(_onFocusChange)
+      ..dispose();
     _controller.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -649,6 +667,28 @@ class _StepButtonState extends State<_StepButton> {
     _repeat = null;
   }
 
+  void _startRepeat() {
+    _stop();
+    _repeat = Timer.periodic(const InkMotion().quick, (_) {
+      final onTap = widget.onTap;
+      // At the limit the parent disables the button; stop rather than keep
+      // a timer that would resume the moment the limit moves away.
+      if (!mounted || onTap == null) {
+        _stop();
+        return;
+      }
+      onTap();
+    });
+  }
+
+  @override
+  void didUpdateWidget(_StepButton old) {
+    super.didUpdateWidget(old);
+    // Disabled mid-hold: the release is no longer delivered to the
+    // InkWell, so the repeat must end here.
+    if (widget.onTap == null) _stop();
+  }
+
   @override
   void dispose() {
     _stop();
@@ -665,7 +705,9 @@ class _StepButtonState extends State<_StepButton> {
       message: tooltip,
       child: Semantics(
         button: true,
+        enabled: onTap != null,
         label: tooltip,
+        onTap: onTap,
         excludeSemantics: true,
         child: SizedBox.square(
           dimension: InkSpace.hit,
@@ -676,12 +718,11 @@ class _StepButtonState extends State<_StepButton> {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onTap,
-                onLongPress: onTap == null
-                    ? null
-                    : () => _repeat = Timer.periodic(
-                        const InkMotion().quick,
-                        (_) => widget.onTap?.call(),
-                      ),
+                // When the long press wins, the tap is cancelled *before*
+                // the repeat starts, so only the long-press release can
+                // end it.
+                onLongPress: onTap == null ? null : _startRepeat,
+                onLongPressUp: onTap == null ? null : _stop,
                 onTapCancel: _stop,
                 onHighlightChanged: (down) {
                   if (!down) _stop();
@@ -749,6 +790,7 @@ class InkScale<T> extends StatelessWidget {
                     button: true,
                     selected: i == index,
                     label: full,
+                    onTap: () => onChanged(value),
                     excludeSemantics: true,
                     child: Material(
                       color: i == index

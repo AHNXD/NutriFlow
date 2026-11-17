@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,10 +15,12 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
+import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
 import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -129,16 +133,15 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       }
     });
     commitHaptic();
-    SemanticsService.sendAnnouncement(
-      View.of(context),
+    _announce(
       'نُقلت إلى ${dayMealLabels(_blocks(day))[block.id] ?? slot.labelAr}',
-      Directionality.of(context),
     );
     try {
       for (final m in changed) {
         await _notifier.saveMeal(m);
       }
-    } catch (e) {
+    } on Exception catch (e, s) {
+      debugLog('plan builder: move meal failed: $e\n$s');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('تعذّر نقل الوجبة. ${describeError(e)}')),
@@ -153,6 +156,21 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         });
       }
     }
+  }
+
+  /// Tells a screen reader what a drop did. Best effort: the move itself
+  /// already succeeded or reported its own failure.
+  void _announce(String message) {
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        message,
+        Directionality.of(context),
+      ).catchError(
+        (Object e, StackTrace s) => debugLog('plan builder: announce: $e\n$s'),
+        test: (e) => e is Exception,
+      ),
+    );
   }
 
   PlanMeal _withPlace(PlanMeal m, MealType type, int order, String? block) =>
@@ -179,14 +197,11 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     if (ids.join() == _blocks(day).map((b) => b.id).join()) return;
     final label = dayMealLabels(_blocks(day))[block.id];
     commitHaptic();
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      'نُقل $label إلى الموضع ${index + 1}',
-      Directionality.of(context),
-    );
+    _announce('نُقل $label إلى الموضع ${index + 1}');
     try {
       await _notifier.reorderBlocks(day.id, ids);
-    } catch (e) {
+    } on Exception catch (e, s) {
+      debugLog('plan builder: reorder blocks failed: $e\n$s');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('تعذّر حفظ الترتيب. ${describeError(e)}')),
@@ -240,55 +255,59 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   void _blockMenu(PlanDay day, DayMeal block, String label) {
     final blocks = _blocks(day);
     final index = blocks.indexWhere((b) => b.id == block.id);
-    showInkSheet<void>(
+    final names = dayMealLabels(blocks);
+    launchInk(
       context,
-      builder: (sheet) {
-        void act(VoidCallback f) {
-          Navigator.of(sheet).pop();
-          f();
-        }
+      () => showInkSheet<void>(
+        context,
+        builder: (sheet) {
+          void act(Future<void> Function() f) {
+            Navigator.of(sheet).pop();
+            launchInk(context, f);
+          }
 
-        return InkSheetScaffold(
-          title: label,
-          subtitle: 'اليوم ${day.dayNumber}',
-          children: [
-            InkGroup(
-              children: [
-                if (index > 0)
-                  InkRow(
-                    leading: const InkIcon(InkIcons.chevronDown),
-                    title: 'قبل ${dayMealLabels(blocks)[blocks[index - 1].id]}',
-                    onTap: () => act(() => _moveBlock(day, block, index - 1)),
-                  ),
-                if (index < blocks.length - 1)
-                  InkRow(
-                    leading: const InkIcon(InkIcons.chevronDown),
-                    title: 'بعد ${dayMealLabels(blocks)[blocks[index + 1].id]}',
-                    onTap: () => act(() => _moveBlock(day, block, index + 1)),
-                  ),
-                if (block.isSnack)
-                  InkRow(
-                    leading: const InkIcon(InkIcons.edit),
-                    title: 'تسمية السناك',
-                    onTap: () => act(() => _renameBlock(day, block, label)),
-                  ),
-                if (block.isSnack)
-                  InkRow(
-                    leading: InkIcon(
-                      InkIcons.trash,
-                      color: context.ink.dangerText,
+          return InkSheetScaffold(
+            title: label,
+            subtitle: 'اليوم ${day.dayNumber}',
+            children: [
+              InkGroup(
+                children: [
+                  if (index > 0)
+                    InkRow(
+                      leading: const InkIcon(InkIcons.chevronDown),
+                      title: 'قبل ${names[blocks[index - 1].id]}',
+                      onTap: () => act(() => _moveBlock(day, block, index - 1)),
                     ),
-                    title: 'حذف $label',
-                    titleStyle: context.type.bodyStrong.copyWith(
-                      color: context.ink.dangerText,
+                  if (index < blocks.length - 1)
+                    InkRow(
+                      leading: const InkIcon(InkIcons.chevronDown),
+                      title: 'بعد ${names[blocks[index + 1].id]}',
+                      onTap: () => act(() => _moveBlock(day, block, index + 1)),
                     ),
-                    onTap: () => act(() => _deleteBlock(day, block, label)),
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
+                  if (block.isSnack)
+                    InkRow(
+                      leading: const InkIcon(InkIcons.edit),
+                      title: 'تسمية السناك',
+                      onTap: () => act(() => _renameBlock(day, block, label)),
+                    ),
+                  if (block.isSnack)
+                    InkRow(
+                      leading: InkIcon(
+                        InkIcons.trash,
+                        color: context.ink.dangerText,
+                      ),
+                      title: 'حذف $label',
+                      titleStyle: context.type.bodyStrong.copyWith(
+                        color: context.ink.dangerText,
+                      ),
+                      onTap: () => act(() => _deleteBlock(day, block, label)),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -297,7 +316,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       context,
       title: 'تطبيق ترتيب اليوم ${day.dayNumber} على كل الأيام؟',
       body:
-          'تأخذ الأيام الأخرى ترتيب وجباته وأسماء سناكاته. لا يُحذف شيء: ما ينقص يوم يُضاف فارغًا، وما يزيد يبقى في آخره.',
+          'تأخذ الأيام الأخرى ترتيب وجباته وأسماء سناكاته. لا يُحذف شيء: '
+          'ما ينقص يوم يُضاف فارغًا، وما يزيد يبقى في آخره.',
       confirmLabel: 'تطبيق على ${Format.days(state.days.length - 1)}',
     );
     if (!ok || !mounted) return;
@@ -329,45 +349,51 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   void _more(PlanDetailState state) {
     final empty = state.days.every((d) => d.isEmpty);
-    showInkSheet<void>(
+    void act(BuildContext sheet, Future<void> Function() f) {
+      Navigator.of(sheet).pop();
+      launchInk(context, f);
+    }
+
+    launchInk(
       context,
-      builder: (sheet) => InkSheetScaffold(
-        title: state.plan.patientName,
-        children: [
-          InkGroup(
-            children: [
-              if (empty)
+      () => showInkSheet<void>(
+        context,
+        builder: (sheet) => InkSheetScaffold(
+          title: state.plan.patientName,
+          children: [
+            InkGroup(
+              children: [
+                if (empty)
+                  InkRow(
+                    leading: const InkIcon(InkIcons.copy),
+                    title: 'ابدأ من قالب',
+                    subtitle: 'انسخ أيام خطة سابقة',
+                    onTap: () => act(
+                      sheet,
+                      () => showTemplateSheet(context, target: state),
+                    ),
+                  ),
                 InkRow(
-                  leading: const InkIcon(InkIcons.copy),
-                  title: 'ابدأ من قالب',
-                  subtitle: 'انسخ أيام خطة سابقة',
-                  onTap: () {
-                    Navigator.of(sheet).pop();
-                    showTemplateSheet(context, target: state);
-                  },
+                  leading: const InkIcon(InkIcons.file),
+                  title: 'معاينة PDF ومشاركته',
+                  onTap: () =>
+                      act(sheet, () => openPdf(context, state.plan.id)),
                 ),
-              InkRow(
-                leading: const InkIcon(InkIcons.file),
-                title: 'معاينة PDF ومشاركته',
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  openPdf(context, state.plan.id);
-                },
-              ),
-              InkRow(
-                leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
-                title: 'حذف الخطة',
-                titleStyle: context.type.bodyStrong.copyWith(
-                  color: context.ink.dangerText,
+                InkRow(
+                  leading: InkIcon(
+                    InkIcons.trash,
+                    color: context.ink.dangerText,
+                  ),
+                  title: 'حذف الخطة',
+                  titleStyle: context.type.bodyStrong.copyWith(
+                    color: context.ink.dangerText,
+                  ),
+                  onTap: () => act(sheet, () => _deletePlan(state)),
                 ),
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  _deletePlan(state);
-                },
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -436,6 +462,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       if (plan.fastingHours != null) 'صيام ${plan.fastingHours} ساعة',
       if (plan.createdAt != null) 'أُنشئت ${Format.dayMonth(plan.createdAt!)}',
     ].join(' · ');
+    final emptyDays = state.days.where((d) => d.isEmpty).toList();
+    // Taps cannot await: every action below goes through launchInk, which
+    // keeps the future and reports what it does not report itself.
+    void go(Future<Object?> Function() action) => launchInk(context, action);
 
     return Stack(
       children: [
@@ -500,26 +530,28 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 children: [
                   const SizedBox(height: InkSpace.s3),
                   _DayMessage(planId: plan.id, day: day),
-                  if (day.meals.isNotEmpty && state.days.any((d) => d.isEmpty))
+                  if (day.meals.isNotEmpty && emptyDays.isNotEmpty)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: InkButton.ghost(
                         label:
-                            'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة (${state.days.where((d) => d.isEmpty).length})',
+                            'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة '
+                            '(${emptyDays.length})',
                         icon: InkIcons.copy,
                         compact: true,
-                        onPressed: () => runInk(
-                          context,
-                          () async {
-                            for (final d in state.days.where(
-                              (d) => d.isEmpty,
-                            )) {
-                              await copyDay(_notifier, from: day, to: d);
-                            }
-                          },
-                          success:
-                              'نُسخ اليوم ${day.dayNumber} إلى الأيام الفارغة.',
-                          failure: 'تعذّر النسخ.',
+                        onPressed: () => go(
+                          () => runInk(
+                            context,
+                            () async {
+                              for (final d in emptyDays) {
+                                await copyDay(_notifier, from: day, to: d);
+                              }
+                            },
+                            success:
+                                'نُسخ اليوم ${day.dayNumber} '
+                                'إلى الأيام الفارغة.',
+                            failure: 'تعذّر النسخ.',
+                          ),
                         ),
                       ),
                     ),
@@ -527,27 +559,33 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   if (planEmpty)
                     _StartOptions(
                       onTemplate: () =>
-                          showTemplateSheet(context, target: state),
-                      onFirstMeal: () => showMealSheet(
-                        context,
-                        planId: plan.id,
-                        planDayId: day.id,
-                        dayNumber: day.dayNumber,
-                        slot: MealType.breakfast,
+                          go(() => showTemplateSheet(context, target: state)),
+                      onFirstMeal: () => go(
+                        () => showMealSheet(
+                          context,
+                          planId: plan.id,
+                          planDayId: day.id,
+                          dayNumber: day.dayNumber,
+                          slot: MealType.breakfast,
+                        ),
                       ),
                     )
                   else if (day.isEmpty && dayIndex > 0)
                     _RepeatDay(
                       from: state.days[dayIndex - 1],
-                      onCopy: () => runInk(
-                        context,
-                        () => copyDay(
-                          _notifier,
-                          from: state.days[dayIndex - 1],
-                          to: day,
+                      onCopy: () => go(
+                        () => runInk(
+                          context,
+                          () => copyDay(
+                            _notifier,
+                            from: state.days[dayIndex - 1],
+                            to: day,
+                          ),
+                          success:
+                              'نُسخت وجبات اليوم '
+                              '${state.days[dayIndex - 1].dayNumber}.',
+                          failure: 'تعذّر النسخ.',
                         ),
-                        success: 'نُسخت وجبات اليوم $dayIndex.',
-                        failure: 'تعذّر النسخ.',
                       ),
                     ),
                   if (day.blocks.isNotEmpty && state.days.length > 1)
@@ -557,20 +595,22 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         label: 'طبّق هذا الترتيب على كل الأيام',
                         icon: InkIcons.copy,
                         compact: true,
-                        onPressed: () => _applyOrder(state, day),
+                        onPressed: () => go(() => _applyOrder(state, day)),
                       ),
                     ),
                   for (final (i, block) in blocks.indexed) ...[
                     if (day.blocks.isNotEmpty)
                       _InsertSnack(
                         key: ValueKey('insert-${day.id}-$i'),
-                        onAdd: () => _addSnack(day, i),
-                        onDropBlock: (b) => _moveBlock(
-                          day,
-                          b,
-                          i > blocks.indexWhere((x) => x.id == b.id)
-                              ? i - 1
-                              : i,
+                        onAdd: () => go(() => _addSnack(day, i)),
+                        onDropBlock: (b) => go(
+                          () => _moveBlock(
+                            day,
+                            b,
+                            i > blocks.indexWhere((x) => x.id == b.id)
+                                ? i - 1
+                                : i,
+                          ),
                         ),
                       ),
                     _SlotBlock(
@@ -582,45 +622,55 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       meals: _blockMeals(day, block),
                       recipes: names,
                       recipesLoading: recipes.isLoading && !recipes.hasValue,
-                      onAdd: () => showMealSheet(
-                        context,
-                        planId: plan.id,
-                        planDayId: day.id,
-                        dayNumber: day.dayNumber,
-                        slot: block.mealType,
-                        dayMealId: _realId(block),
-                        sortOrder: _blockMeals(day, block).length,
+                      onAdd: () => go(
+                        () => showMealSheet(
+                          context,
+                          planId: plan.id,
+                          planDayId: day.id,
+                          dayNumber: day.dayNumber,
+                          slot: block.mealType,
+                          dayMealId: _realId(block),
+                          sortOrder: _blockMeals(day, block).length,
+                        ),
                       ),
                       foods: [
                         for (final f in day.foods)
                           if (_inBlock(day, f.dayMealId, f.mealType, block)) f,
                       ],
-                      onAddFood: () => showFoodPicker(
-                        context,
-                        planId: plan.id,
-                        planDayId: day.id,
-                        slot: block.mealType,
-                        dayMealId: _realId(block),
-                        label: labels[block.id],
-                        sortOrder: day.foods
-                            .where(
-                              (f) =>
-                                  _inBlock(day, f.dayMealId, f.mealType, block),
-                            )
-                            .length,
+                      onAddFood: () => go(
+                        () => showFoodPicker(
+                          context,
+                          planId: plan.id,
+                          planDayId: day.id,
+                          slot: block.mealType,
+                          dayMealId: _realId(block),
+                          label: labels[block.id],
+                          sortOrder: day.foods
+                              .where(
+                                (f) => _inBlock(
+                                  day,
+                                  f.dayMealId,
+                                  f.mealType,
+                                  block,
+                                ),
+                              )
+                              .length,
+                        ),
                       ),
-                      onRemoveFood: _removeFood,
-                      onOpen: (m) => showMealSheet(
-                        context,
-                        planId: plan.id,
-                        planDayId: day.id,
-                        dayNumber: day.dayNumber,
-                        slot: m.mealType,
-                        dayMealId: m.dayMealId,
-                        existing: m,
+                      onRemoveFood: (f) => go(() => _removeFood(f)),
+                      onOpen: (m) => go(
+                        () => showMealSheet(
+                          context,
+                          planId: plan.id,
+                          planDayId: day.id,
+                          dayNumber: day.dayNumber,
+                          slot: m.mealType,
+                          dayMealId: m.dayMealId,
+                          existing: m,
+                        ),
                       ),
                       onDrop: (m, beforeId) =>
-                          _move(day, m, block, beforeId: beforeId),
+                          go(() => _move(day, m, block, beforeId: beforeId)),
                       onMenu: (m) => _mealMenu(day, m, names),
                       onBlockMenu: day.blocks.isEmpty
                           ? null
@@ -630,8 +680,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   if (day.blocks.isNotEmpty)
                     _InsertSnack(
                       key: ValueKey('insert-${day.id}-end'),
-                      onAdd: () => _addSnack(day, blocks.length),
-                      onDropBlock: (b) => _moveBlock(day, b, blocks.length - 1),
+                      onAdd: () => go(() => _addSnack(day, blocks.length)),
+                      onDropBlock: (b) =>
+                          go(() => _moveBlock(day, b, blocks.length - 1)),
                     ),
                   // Room to scroll the last block clear of the pinned bar,
                   // which grows with the text size.
@@ -655,7 +706,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 day: day,
                 meals: _effective(day),
                 planEmpty: planEmpty,
-                onPdf: () => openPdf(context, plan.id),
+                onPdf: () => go(() => openPdf(context, plan.id)),
               ),
             ),
           ),
@@ -667,20 +718,21 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   /// Removes a food from a meal; Undo puts the same snapshot back.
   Future<void> _removeFood(MealFoodItem f) async {
     final messenger = ScaffoldMessenger.of(context);
+    // Taken now: Undo may be tapped after this screen is gone.
+    final notifier = _notifier;
+    final undo = undoInk(context, () => notifier.addFood(f.copyWith(id: '')));
     try {
-      await _notifier.removeFood(f.planDayId, f.id);
+      await notifier.removeFood(f.planDayId, f.id);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text('حُذف ${f.name}.'),
-            action: SnackBarAction(
-              label: 'تراجع',
-              onPressed: () => _notifier.addFood(f.copyWith(id: '')),
-            ),
+            action: SnackBarAction(label: 'تراجع', onPressed: undo),
           ),
         );
-    } catch (e) {
+    } on Exception catch (e, s) {
+      debugLog('plan builder: remove food failed: $e\n$s');
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -699,124 +751,139 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     );
     final siblings = _blockMeals(day, home);
     final index = siblings.indexWhere((m) => m.id == meal.id);
-    final name = mealName(meal, recipes, false);
-    showInkSheet<void>(
+    final name = mealName(meal, recipes);
+    launchInk(
       context,
-      builder: (sheet) {
-        void act(VoidCallback f) {
-          Navigator.of(sheet).pop();
-          f();
-        }
+      () => showInkSheet<void>(
+        context,
+        builder: (sheet) {
+          void act(Future<Object?> Function() f) {
+            Navigator.of(sheet).pop();
+            launchInk(context, f);
+          }
 
-        return InkSheetScaffold(
-          title: name,
-          subtitle: '${labels[home.id]} · اليوم ${day.dayNumber}',
-          children: [
-            Text('نقل إلى', style: context.type.captionStrong),
-            const SizedBox(height: InkSpace.s2),
-            Wrap(
-              spacing: InkSpace.s2,
-              runSpacing: InkSpace.s2,
-              children: [
-                for (final b in blocks)
-                  if (b.id != home.id)
-                    InkButton.secondary(
-                      label: labels[b.id]!,
-                      compact: true,
-                      onPressed: () => act(() => _move(day, meal, b)),
-                    ),
-              ],
-            ),
-            const SizedBox(height: InkSpace.s5),
-            InkGroup(
-              children: [
-                if (index > 0)
-                  InkRow(
-                    title:
-                        'تقديمها قبل ${mealName(siblings[index - 1], recipes, false)}',
-                    onTap: () => act(
-                      () => _move(
-                        day,
-                        meal,
-                        home,
-                        beforeId: siblings[index - 1].id,
+          return InkSheetScaffold(
+            title: name,
+            subtitle: '${labels[home.id]} · اليوم ${day.dayNumber}',
+            children: [
+              Text('نقل إلى', style: context.type.captionStrong),
+              const SizedBox(height: InkSpace.s2),
+              Wrap(
+                spacing: InkSpace.s2,
+                runSpacing: InkSpace.s2,
+                children: [
+                  for (final b in blocks)
+                    if (b.id != home.id)
+                      InkButton.secondary(
+                        label: labels[b.id]!,
+                        compact: true,
+                        onPressed: () => act(() => _move(day, meal, b)),
                       ),
-                    ),
-                  ),
-                if (index >= 0 && index < siblings.length - 1)
-                  InkRow(
-                    title:
-                        'تأخيرها بعد ${mealName(siblings[index + 1], recipes, false)}',
-                    onTap: () => act(
-                      () => _move(
-                        day,
-                        meal,
-                        home,
-                        beforeId: index + 2 < siblings.length
-                            ? siblings[index + 2].id
-                            : null,
-                      ),
-                    ),
-                  ),
-                InkRow(
-                  leading: const InkIcon(InkIcons.edit),
-                  title: 'تعديل الوجبة',
-                  onTap: () => act(
-                    () => showMealSheet(
-                      context,
-                      planId: widget.planId,
-                      planDayId: day.id,
-                      dayNumber: day.dayNumber,
-                      slot: meal.mealType,
-                      dayMealId: meal.dayMealId,
-                      existing: meal,
-                    ),
-                  ),
-                ),
-                InkRow(
-                  leading: InkIcon(
-                    InkIcons.trash,
-                    color: context.ink.dangerText,
-                  ),
-                  title: 'حذف الوجبة',
-                  titleStyle: context.type.bodyStrong.copyWith(
-                    color: context.ink.dangerText,
-                  ),
-                  onTap: () => act(
-                    () => runInk(
-                      context,
-                      () => _notifier.deleteMeal(day.id, meal.id),
-                      success: 'حُذفت $name.',
-                      failure: 'تعذّر الحذف.',
-                      onUndo: () => _notifier.saveMeal(
-                        PlanMeal(
-                          id: 'new-${meal.id}',
-                          planDayId: meal.planDayId,
-                          mealType: meal.mealType,
-                          recipeId: meal.recipeId,
-                          customName: meal.customName,
-                          customIngredients: meal.customIngredients,
-                          customSteps: meal.customSteps,
-                          customImageUrl: meal.customImageUrl,
-                          sortOrder: meal.sortOrder,
-                          dayMealId: meal.dayMealId,
+                ],
+              ),
+              const SizedBox(height: InkSpace.s5),
+              InkGroup(
+                children: [
+                  if (index > 0)
+                    InkRow(
+                      title:
+                          'تقديمها قبل '
+                          '${mealName(siblings[index - 1], recipes)}',
+                      onTap: () => act(
+                        () => _move(
+                          day,
+                          meal,
+                          home,
+                          beforeId: siblings[index - 1].id,
                         ),
                       ),
                     ),
+                  if (index >= 0 && index < siblings.length - 1)
+                    InkRow(
+                      title:
+                          'تأخيرها بعد '
+                          '${mealName(siblings[index + 1], recipes)}',
+                      onTap: () => act(
+                        () => _move(
+                          day,
+                          meal,
+                          home,
+                          beforeId: index + 2 < siblings.length
+                              ? siblings[index + 2].id
+                              : null,
+                        ),
+                      ),
+                    ),
+                  InkRow(
+                    leading: const InkIcon(InkIcons.edit),
+                    title: 'تعديل الوجبة',
+                    onTap: () => act(
+                      () => showMealSheet(
+                        context,
+                        planId: widget.planId,
+                        planDayId: day.id,
+                        dayNumber: day.dayNumber,
+                        slot: meal.mealType,
+                        dayMealId: meal.dayMealId,
+                        existing: meal,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
+                  InkRow(
+                    leading: InkIcon(
+                      InkIcons.trash,
+                      color: context.ink.dangerText,
+                    ),
+                    title: 'حذف الوجبة',
+                    titleStyle: context.type.bodyStrong.copyWith(
+                      color: context.ink.dangerText,
+                    ),
+                    onTap: () => act(() {
+                      // Taken now: Undo may be tapped after this screen is
+                      // gone, when its ref can no longer be read.
+                      final notifier = _notifier;
+                      return runInk(
+                        context,
+                        () => notifier.deleteMeal(day.id, meal.id),
+                        success: 'حُذفت $name.',
+                        failure: 'تعذّر الحذف.',
+                        onUndo: undoInk(
+                          context,
+                          () => notifier.saveMeal(
+                            PlanMeal(
+                              id: 'new-${meal.id}',
+                              planDayId: meal.planDayId,
+                              mealType: meal.mealType,
+                              recipeId: meal.recipeId,
+                              customName: meal.customName,
+                              customIngredients: meal.customIngredients,
+                              customSteps: meal.customSteps,
+                              customImageUrl: meal.customImageUrl,
+                              sortOrder: meal.sortOrder,
+                              dayMealId: meal.dayMealId,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
 /// A meal's display name: hand-written name, the recipe's, or a word on
 /// why there is none.
-String mealName(PlanMeal m, Map<String, Recipe> recipes, bool loading) {
+String mealName(
+  PlanMeal m,
+  Map<String, Recipe> recipes, {
+  bool loading = false,
+}) {
   final custom = m.customName?.trim();
   if (custom != null && custom.isNotEmpty) return custom;
   if (m.recipeId == null) return 'وجبة';
@@ -833,7 +900,7 @@ class _ExtrasStrip extends ConsumerWidget {
     final plan = state.plan;
     // Loaded early, so the drinks sheet opens with its list ready.
     ref.watch(helperDrinkListProvider);
-    final entries = <(InkIcons, String, String, VoidCallback)>[
+    final entries = <(InkIcons, String, String, Future<void> Function())>[
       (
         InkIcons.drink,
         'المشروبات',
@@ -868,9 +935,9 @@ class _ExtrasStrip extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          for (final (icon, title, value, onTap) in entries) ...[
+          for (final (icon, title, value, open) in entries) ...[
             InkTile.card(
-              onTap: onTap,
+              onTap: () => launchInk(context, open),
               padding: const EdgeInsetsDirectional.fromSTEB(
                 InkSpace.s4,
                 InkSpace.s3,
@@ -1093,7 +1160,10 @@ class _DayMessage extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => showDayMessageSheet(context, planId: planId, day: day),
+          onTap: () => launchInk(
+            context,
+            () => showDayMessageSheet(context, planId: planId, day: day),
+          ),
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: InkSpace.s4,
@@ -1261,6 +1331,7 @@ class _SlotBlockState extends State<_SlotBlock> {
     final c = context.ink;
     final t = context.type;
     final filled = widget.meals.isNotEmpty || widget.foods.isNotEmpty;
+    final name = widget.label ?? widget.slot.labelAr;
     return DragTarget<PlanMeal>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (d) => widget.onDrop(d.data, null),
@@ -1323,42 +1394,32 @@ class _SlotBlockState extends State<_SlotBlock> {
                         child: Row(
                           children: [
                             if (widget.block != null)
-                              _BlockHandle(
-                                block: widget.block!,
-                                label: widget.label ?? widget.slot.labelAr,
-                              ),
+                              _BlockHandle(block: widget.block!, label: name),
                             Expanded(
                               child: Semantics(
                                 header: true,
-                                child: Text(
-                                  widget.label ?? widget.slot.labelAr,
-                                  style: t.section,
-                                ),
+                                child: Text(name, style: t.section),
                               ),
                             ),
                             if (widget.onBlockMenu != null)
                               InkIconButton(
                                 icon: InkIcons.more,
-                                tooltip:
-                                    'خيارات ${widget.label ?? widget.slot.labelAr}',
+                                tooltip: 'خيارات $name',
                                 onPressed: widget.onBlockMenu,
                               ),
                             if (widget.onAddFood != null) ...[
                               InkIconButton(
                                 icon: InkIcons.apple,
-                                tooltip:
-                                    'صنف من بنك الأطعمة إلى ${widget.label ?? widget.slot.labelAr}',
+                                tooltip: 'صنف من بنك الأطعمة إلى $name',
                                 onPressed: widget.onAddFood,
                               ),
                               const SizedBox(width: InkSpace.s1),
                             ],
                             Semantics(
-                              label:
-                                  'إضافة ${widget.label ?? widget.slot.labelAr}',
+                              label: 'إضافة $name',
                               excludeSemantics: true,
                               child: Tooltip(
-                                message:
-                                    'إضافة ${widget.label ?? widget.slot.labelAr}',
+                                message: 'إضافة $name',
                                 child: InkButton.secondary(
                                   label: 'إضافة',
                                   icon: InkIcons.plus,
@@ -1395,7 +1456,7 @@ class _SlotBlockState extends State<_SlotBlock> {
                             name: mealName(
                               m,
                               widget.recipes,
-                              widget.recipesLoading,
+                              loading: widget.recipesLoading,
                             ),
                             recipe: widget.recipes[m.recipeId],
                             onOpen: () => widget.onOpen(m),

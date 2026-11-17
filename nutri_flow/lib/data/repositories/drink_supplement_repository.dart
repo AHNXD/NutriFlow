@@ -11,9 +11,7 @@ class HelperDrinkRepository {
         .from('helper_drinks')
         .select()
         .order('created_at', ascending: false);
-    return (rows as List)
-        .map((r) => HelperDrink.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) HelperDrink.fromMap(r)];
   }
 
   Future<HelperDrink> create(HelperDrink drink) async {
@@ -48,9 +46,7 @@ class SupplementRepository {
         .from('supplements')
         .select()
         .order('created_at', ascending: false);
-    return (rows as List)
-        .map((r) => Supplement.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) Supplement.fromMap(r)];
   }
 
   Future<Supplement> create(Supplement s) async {

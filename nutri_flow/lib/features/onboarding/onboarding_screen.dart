@@ -62,7 +62,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                       const SizedBox(height: InkSpace.s3),
                       Text(
-                        'الاسم والشعار يُطبعان على غلاف كل خطة. يمكن تغييرهما لاحقًا من الإعدادات.',
+                        'الاسم والشعار يُطبعان على غلاف كل خطة. '
+                        'يمكن تغييرهما لاحقًا من الإعدادات.',
                         style: t.body.copyWith(color: c.inkMuted),
                       ),
                       const SizedBox(height: InkSpace.s8),

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_layout.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
@@ -48,7 +50,8 @@ class PdfPreviewScreen extends ConsumerWidget {
     PdfPreviewData data,
     String name,
   ) async {
-    final box = context.findRenderObject() as RenderBox?;
+    final object = context.findRenderObject();
+    final box = object is RenderBox ? object : null;
     await runInk(context, () async {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/nutriflow-$planId.pdf');
@@ -74,6 +77,10 @@ class PdfPreviewScreen extends ConsumerWidget {
     final c = context.ink;
     final data = preview.valueOrNull;
     final updating = preview.isLoading && data != null;
+    final design = _designs
+        .where((d) => d.id == plan?.pdfLayout)
+        .firstOrNull
+        ?.labelAr;
 
     return Scaffold(
       body: Column(
@@ -120,7 +127,16 @@ class PdfPreviewScreen extends ConsumerWidget {
                       ),
                       if (data != null)
                         Text(
-                          '${data.pages.length} صفحات · ${_designs.where((d) => d.id == plan?.pdfLayout).firstOrNull?.labelAr ?? ''}',
+                          [
+                            Format.count(
+                              data.pages.length,
+                              one: 'صفحة واحدة',
+                              two: 'صفحتان',
+                              few: 'صفحات',
+                              many: 'صفحة',
+                            ),
+                            ?design,
+                          ].join(' · '),
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
                       const SizedBox(height: InkSpace.s5),
@@ -133,7 +149,8 @@ class PdfPreviewScreen extends ConsumerWidget {
                             when error is PdfServiceNotConfiguredException =>
                           const InkEmpty(
                             line:
-                                'إنشاء الملفات غير متاح في هذه النسخة. الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
+                                'إنشاء الملفات غير متاح في هذه النسخة. '
+                                'الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
                           ),
                         AsyncError(:final error) => InkErrorInline(
                           title: 'تعذّر تجهيز الملف',
@@ -169,10 +186,12 @@ class PdfPreviewScreen extends ConsumerWidget {
                         icon: InkIcons.palette,
                         onPressed: plan == null
                             ? null
-                            : () => showInkSheet<void>(
-                                context,
-                                fullHeight: true,
-                                builder: (_) => _StyleSheet(planId: planId),
+                            : () => unawaited(
+                                showInkSheet<void>(
+                                  context,
+                                  fullHeight: true,
+                                  builder: (_) => _StyleSheet(planId: planId),
+                                ),
                               ),
                       ),
                       const SizedBox(width: InkSpace.s3),
@@ -186,10 +205,12 @@ class PdfPreviewScreen extends ConsumerWidget {
                             expand: true,
                             onPressed: data == null || updating
                                 ? null
-                                : () => _share(
-                                    context,
-                                    data,
-                                    plan?.patientName ?? '',
+                                : () => unawaited(
+                                    _share(
+                                      context,
+                                      data,
+                                      plan?.patientName ?? '',
+                                    ),
                                   ),
                           ),
                         ),
@@ -295,13 +316,27 @@ class _StyleSheet extends ConsumerWidget {
 
   final String planId;
 
-  Future<void> _apply(
+  /// Saves one change, then rebuilds the preview. The preview is taken
+  /// before the save: the sheet may be closed by the time it lands, and
+  /// the new design must still reach the pages on screen.
+  void _apply(
     BuildContext context,
     WidgetRef ref,
-    Future<void> Function() f,
+    Future<void> Function() save,
+  ) {
+    final preview = ref.read(pdfPreviewProvider(planId).notifier);
+    unawaited(_saveThenRegenerate(context, preview, save));
+  }
+
+  /// runInk reports a failed save; regenerate() turns a failed render into
+  /// the preview's error state, with its own retry. Neither throws.
+  static Future<void> _saveThenRegenerate(
+    BuildContext context,
+    PdfPreviewNotifier preview,
+    Future<void> Function() save,
   ) async {
-    final ok = await runInk(context, f, failure: 'تعذّر حفظ التصميم.');
-    if (ok) ref.read(pdfPreviewProvider(planId).notifier).regenerate();
+    final ok = await runInk(context, save, failure: 'تعذّر حفظ التصميم.');
+    if (ok) await preview.regenerate();
   }
 
   @override
@@ -331,8 +366,11 @@ class _StyleSheet extends ConsumerWidget {
             onTap: d.id == plan.pdfLayout
                 ? null
                 : () => _apply(context, ref, () => n.updatePdfLayout(d.id)),
-            semanticLabel:
-                '${d.labelAr}. ${d.descriptionAr}${d.id == plan.pdfLayout ? '. مختار' : ''}',
+            semanticLabel: [
+              d.labelAr,
+              d.descriptionAr,
+              if (d.id == plan.pdfLayout) 'مختار',
+            ].join('. '),
             child: ExcludeSemantics(
               child: Row(
                 children: [

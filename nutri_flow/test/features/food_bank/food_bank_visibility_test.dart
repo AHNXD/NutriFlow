@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,7 +95,7 @@ void main() {
 
   testWidgets('new foods are private unless shared', (tester) async {
     await pumpBank(tester, tab: FoodTab.mine);
-    showFoodFormSheet(tester.element(find.byType(FoodBankScreen)));
+    unawaited(showFoodFormSheet(tester.element(find.byType(FoodBankScreen))));
     await settleInk(tester);
     expect(find.text('في بنكك وحدك. يمكنك مشاركته لاحقًا.'), findsOneWidget);
     await tester.enterText(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nutri_flow/core/models/exchange_food.dart';
@@ -27,27 +28,41 @@ class ExchangeFoodNotifier extends AsyncNotifier<List<ExchangeFood>> {
 
   Future<void> create(ExchangeFood food) async {
     final created = await _repository.create(food);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
   }
 
   Future<void> updateFood(ExchangeFood food) async {
     final updated = await _repository.update(food);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final x in current)
-        if (x.id == updated.id) updated else x,
-    ]);
+    _apply(
+      (current) => [
+        for (final x in current)
+          if (x.id == updated.id) updated else x,
+      ],
+    );
   }
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((x) => x.id != id).toList());
+    _apply((current) => current.where((x) => x.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(List<ExchangeFood> Function(List<ExchangeFood>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }
 
 /// The search shared by the food bank's tabs (and, separately, by the
 /// plan builder's picker): its text and what it matches.
+@immutable
 class FoodQuery {
   const FoodQuery({this.text = '', this.by = FoodSearchBy.food});
   final String text;
@@ -87,12 +102,18 @@ class PublicFoodsNotifier
   static const pageSize = 40;
   int _page = 0;
 
+  /// Bumped by every [build] (a new query). A page requested under an
+  /// older query is dropped when it lands, instead of being appended to,
+  /// or replacing, the new query's results.
+  int _generation = 0;
+
   ExchangeFoodRepository get _repository =>
       ref.read(exchangeFoodRepositoryProvider);
 
   @override
   Future<PublicFoods> build(String place) async {
     final q = ref.watch(foodQueryProvider(place));
+    _generation++;
     _page = 0;
     final page = await ref
         .watch(exchangeFoodRepositoryProvider)
@@ -102,25 +123,34 @@ class PublicFoodsNotifier
 
   Future<void> loadMore() async {
     final current = state.valueOrNull;
-    if (current == null || !current.hasMore || current.loadingMore) return;
+    // While a new query loads, the items on screen belong to the old one.
+    if (current == null ||
+        state.isLoading ||
+        !current.hasMore ||
+        current.loadingMore) {
+      return;
+    }
+    final generation = _generation;
     state = AsyncData(
       PublicFoods(current.items, current.total, loadingMore: true),
     );
     final q = ref.read(foodQueryProvider(arg));
+    final FoodPage next;
     try {
-      final next = await _repository.search(
-        query: q.text,
-        by: q.by,
-        page: _page + 1,
-      );
-      _page++;
-      state = AsyncData(
-        PublicFoods([...current.items, ...next.items], next.total),
-      );
-    } catch (_) {
-      state = AsyncData(PublicFoods(current.items, current.total));
+      next = await _repository.search(query: q.text, by: q.by, page: _page + 1);
+    } on Object {
+      // Any failure, typed or not, must clear the spinner, or this list
+      // could never load more again. The error itself goes to the caller.
+      if (generation == _generation) {
+        state = AsyncData(PublicFoods(current.items, current.total));
+      }
       rethrow;
     }
+    if (generation != _generation) return;
+    _page++;
+    state = AsyncData(
+      PublicFoods([...current.items, ...next.items], next.total),
+    );
   }
 
   /// Saves [food] to the caller's bank; returns the copy's id. The row
@@ -132,7 +162,7 @@ class PublicFoodsNotifier
       state = AsyncData(
         PublicFoods([
           for (final f in current.items)
-            f.id == food.id ? f.copyWith(savedCopyId: () => copyId) : f,
+            if (f.id == food.id) f.copyWith(savedCopyId: () => copyId) else f,
         ], current.total),
       );
     }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/features/auth/auth_page.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -37,6 +40,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     super.dispose();
   }
 
+  /// Never throws: every failure ends up in the notice above the form.
   Future<void> _submit() async {
     if (_busy || !(_form.currentState?.validate() ?? false)) return;
     setState(() {
@@ -53,6 +57,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           f.code == AuthFailureCode.accountDisabled) {
         await ref.read(sessionProvider.notifier).recheck();
       }
+    } on Exception catch (e) {
+      debugLog('password change failed: ${e.runtimeType}');
+      if (mounted) setState(() => _failure = AuthFailureCode.unknown);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -110,7 +117,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 autofillHints: const [AutofillHints.newPassword],
                 validator: (v) =>
                     v != _password.text ? l10n.passwordMismatch : null,
-                onSubmitted: (_) => _submit(),
+                onSubmitted: (_) => unawaited(_submit()),
               ),
             ],
           ),
@@ -120,7 +127,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         label: l10n.signOutAction,
         onPressed: _busy
             ? null
-            : () => ref.read(sessionProvider.notifier).signOut(),
+            // Never throws (AuthService.signOut).
+            : () => unawaited(ref.read(sessionProvider.notifier).signOut()),
       ),
       action: ListenableBuilder(
         listenable: Listenable.merge([_password, _confirm]),

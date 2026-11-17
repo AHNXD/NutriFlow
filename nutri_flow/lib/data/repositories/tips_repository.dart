@@ -10,9 +10,7 @@ class TipsRepository {
         .from('tips')
         .select()
         .order('category', ascending: true);
-    return (rows as List)
-        .map((r) => Tip.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) Tip.fromMap(r)];
   }
 
   Future<Tip> createTip(Tip tip) async {
@@ -42,12 +40,7 @@ class TipsRepository {
         .from('motivational_messages')
         .select()
         .order('created_at', ascending: false);
-    return (rows as List)
-        .map(
-          (r) =>
-              MotivationalMessage.fromMap(Map<String, dynamic>.from(r as Map)),
-        )
-        .toList();
+    return [for (final r in rows) MotivationalMessage.fromMap(r)];
   }
 
   Future<MotivationalMessage> createMotivationalMessage(

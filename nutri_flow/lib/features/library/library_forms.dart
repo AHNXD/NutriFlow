@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -83,7 +85,8 @@ class _LibFormState extends State<_LibForm> {
       success: 'حُذف «${widget.deleteName}».',
       failure: 'تعذّر الحذف.',
     );
-    if (done) nav.pop();
+    // Dismissed while deleting: the route on top is no longer this sheet.
+    if (done && mounted) nav.pop();
   }
 
   @override
@@ -162,14 +165,29 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
     super.dispose();
   }
 
+  /// Picks a photo from the gallery. A refused permission or an
+  /// unreadable file is said, not dropped: the button otherwise looks
+  /// dead.
   Future<void> _pick() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 95,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (mounted) setState(() => _photo = bytes);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 95,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (mounted) setState(() => _photo = bytes);
+    } on Exception catch (e, s) {
+      debugLog('recipe form: image pick failed: $e\n$s');
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر فتح الصورة. تحقق من إذن الوصول إلى الصور.'),
+          ),
+        );
+    }
   }
 
   Future<void> _save() async {
@@ -255,7 +273,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
                   : 'إضافة صورة',
               icon: InkIcons.image,
               compact: true,
-              onPressed: _pick,
+              onPressed: () => unawaited(_pick()),
             ),
             if (_photo != null || _imageUrl != null)
               InkButton.ghost(

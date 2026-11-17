@@ -10,6 +10,7 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
+import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -76,11 +77,15 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
         label: 'حفظ الرسالة',
         expand: true,
         busy: _busy,
-        onPressed: () => _save(value.isEmpty ? null : value),
+        onPressed: () =>
+            launchInk(context, () => _save(value.isEmpty ? null : value)),
       ),
       secondary: (widget.day.motivationalText ?? '').isEmpty
           ? null
-          : InkButton.secondary(label: 'إزالة', onPressed: () => _save(null)),
+          : InkButton.secondary(
+              label: 'إزالة',
+              onPressed: () => launchInk(context, () => _save(null)),
+            ),
       children: [
         InkField(
           label: 'النص',
@@ -147,69 +152,80 @@ class _DrinksSheet extends ConsumerStatefulWidget {
 }
 
 class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
+  /// The plan's drinks as ticked here; null until the plan has loaded, so
+  /// a sheet opened early never starts from (and saves) an empty choice.
   Set<String>? _chosen;
   bool _busy = false;
+
+  Future<void> _save(Set<String> chosen) async {
+    setState(() => _busy = true);
+    final nav = Navigator.of(context);
+    final ok = await runInk(
+      context,
+      () => ref
+          .read(planDetailProvider(widget.planId).notifier)
+          .setDrinks(chosen.toList()),
+      failure: 'تعذّر الحفظ.',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) nav.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
     final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
-    _chosen ??= {...?plan?.drinkIds};
+    if (plan != null) _chosen ??= {...plan.drinkIds};
+    final chosen = _chosen;
     final drinks = ref.watch(helperDrinkListProvider);
     return InkSheetScaffold(
       title: 'المشروبات المساعدة',
       subtitle: 'تظهر بتوقيتها في صفحة المشروبات من ملف الخطة.',
       primary: InkButton(
-        label: 'حفظ (${_chosen!.length})',
+        label: 'حفظ (${chosen?.length ?? 0})',
         expand: true,
         busy: _busy,
-        onPressed: () async {
-          setState(() => _busy = true);
-          final nav = Navigator.of(context);
-          final ok = await runInk(
-            context,
-            () => ref
-                .read(planDetailProvider(widget.planId).notifier)
-                .setDrinks(_chosen!.toList()),
-            failure: 'تعذّر الحفظ.',
-          );
-          if (!mounted) return;
-          setState(() => _busy = false);
-          if (ok) nav.pop();
-        },
+        onPressed: chosen == null
+            ? null
+            : () => launchInk(context, () => _save(chosen)),
       ),
       children: [
-        switch (drinks) {
-          AsyncData(:final value) when value.isEmpty => Text(
-            'لا مشروبات في البنك بعد. أضفها من مكتبة المشروبات.',
-            style: t.body.copyWith(color: c.inkMuted),
-          ),
-          AsyncData(:final value) => InkGroup(
-            children: [
-              for (final d in value)
-                CheckboxListTile(
-                  value: _chosen!.contains(d.id),
-                  onChanged: (v) => setState(
-                    () => v! ? _chosen!.add(d.id) : _chosen!.remove(d.id),
+        if (chosen == null)
+          const Skeleton(height: 120)
+        else
+          switch (drinks) {
+            AsyncData(:final value) when value.isEmpty => Text(
+              'لا مشروبات في البنك بعد. أضفها من مكتبة المشروبات.',
+              style: t.body.copyWith(color: c.inkMuted),
+            ),
+            AsyncData(:final value) => InkGroup(
+              children: [
+                for (final d in value)
+                  CheckboxListTile(
+                    value: chosen.contains(d.id),
+                    onChanged: (v) => setState(
+                      () =>
+                          (v ?? false) ? chosen.add(d.id) : chosen.remove(d.id),
+                    ),
+                    title: Text(d.name, style: t.bodyStrong),
+                    subtitle: d.timing == null
+                        ? null
+                        : Text(
+                            d.timing!,
+                            style: t.caption.copyWith(color: c.inkMuted),
+                          ),
                   ),
-                  title: Text(d.name, style: t.bodyStrong),
-                  subtitle: d.timing == null
-                      ? null
-                      : Text(
-                          d.timing!,
-                          style: t.caption.copyWith(color: c.inkMuted),
-                        ),
-                ),
-            ],
-          ),
-          AsyncError(:final error) => InkErrorInline(
-            title: 'تعذّر تحميل المشروبات',
-            error: error,
-            onRetry: () => ref.invalidate(helperDrinkListProvider),
-          ),
-          _ => const Skeleton(height: 120),
-        },
+              ],
+            ),
+            AsyncError(:final error) => InkErrorInline(
+              title: 'تعذّر تحميل المشروبات',
+              error: error,
+              onRetry: () => ref.invalidate(helperDrinkListProvider),
+            ),
+            _ => const Skeleton(height: 120),
+          },
       ],
     );
   }
@@ -245,7 +261,8 @@ class _SupplementsSheet extends ConsumerWidget {
         label: 'إضافة مكمّل',
         icon: InkIcons.plus,
         expand: true,
-        onPressed: () => _editSupplement(context, planId: planId),
+        onPressed: () =>
+            launchInk(context, () => _editSupplement(context, planId: planId)),
       ),
       children: [
         if (list.isEmpty)
@@ -261,8 +278,10 @@ class _SupplementsSheet extends ConsumerWidget {
                     s.timing,
                     s.notes,
                   ].where((x) => x != null && x.trim().isNotEmpty).join(' · '),
-                  onTap: () =>
-                      _editSupplement(context, planId: planId, existing: s),
+                  onTap: () => launchInk(
+                    context,
+                    () => _editSupplement(context, planId: planId, existing: s),
+                  ),
                   trailing: InkIconButton(
                     icon: InkIcons.trash,
                     tooltip: 'إزالة ${nameOf(s)}',
@@ -271,12 +290,18 @@ class _SupplementsSheet extends ConsumerWidget {
                       final notifier = ref.read(
                         planDetailProvider(planId).notifier,
                       );
-                      runInk(
+                      launchInk(
                         context,
-                        () => notifier.removeSupplement(s.id),
-                        success: 'أُزيل ${nameOf(s)}.',
-                        failure: 'تعذّرت الإزالة.',
-                        onUndo: () => notifier.addSupplement(s),
+                        () => runInk(
+                          context,
+                          () => notifier.removeSupplement(s.id),
+                          success: 'أُزيل ${nameOf(s)}.',
+                          failure: 'تعذّرت الإزالة.',
+                          onUndo: undoInk(
+                            context,
+                            () => notifier.addSupplement(s),
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -365,7 +390,7 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
         label: widget.existing == null ? 'إضافة المكمّل' : 'حفظ المكمّل',
         expand: true,
         busy: _busy,
-        onPressed: _save,
+        onPressed: () => launchInk(context, _save),
       ),
       children: [
         Text.rich(
@@ -461,15 +486,44 @@ class _FoodListsSheet extends ConsumerStatefulWidget {
 
 class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
   FoodListType _type = FoodListType.allowed;
+
+  /// The plan's items as ticked here; null until the plan has loaded, so
+  /// a sheet opened early never starts from (and saves) an empty choice.
   Set<String>? _chosen;
   bool _busy = false;
+
+  Future<void> _save(
+    List<FoodListItem> items,
+    Set<String> chosen,
+    String pageName,
+  ) async {
+    setState(() => _busy = true);
+    final ok = await runInk(
+      context,
+      () => ref
+          .read(planDetailProvider(widget.planId).notifier)
+          .setFoodLists(
+            selected: [
+              for (final i in items)
+                if (chosen.contains(i.id)) i.id,
+            ],
+            allIdsOfType: [for (final i in items) i.id],
+          ),
+      success: 'حُفظت قائمة $pageName.',
+      failure: 'تعذّر الحفظ.',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
     final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
-    _chosen ??= {...?plan?.foodListIds};
+    if (plan != null) _chosen ??= {...plan.foodListIds};
+    final chosen = _chosen ?? const <String>{};
     final all = ref.watch(foodListProvider);
     final items = [
       for (final i in all.valueOrNull ?? const <FoodListItem>[])
@@ -479,8 +533,12 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
     for (final i in items) {
       byCategory.putIfAbsent(i.category, () => []).add(i);
     }
-    final chosenHere = items.where((i) => _chosen!.contains(i.id)).length;
+    final chosenHere = items.where((i) => chosen.contains(i.id)).length;
     final pageName = _type == FoodListType.allowed ? 'المسموح' : 'الممنوع';
+    final ready = _chosen != null && all.hasValue;
+    int chosenOf(FoodListType type) => (all.valueOrNull ?? const [])
+        .where((i) => i.listType == type && chosen.contains(i.id))
+        .length;
 
     return InkSheetScaffold(
       title: 'المسموح والممنوع',
@@ -488,35 +546,15 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
         label: 'حفظ $pageName ($chosenHere)',
         expand: true,
         busy: _busy,
-        onPressed: () async {
-          setState(() => _busy = true);
-          final ok = await runInk(
-            context,
-            () => ref
-                .read(planDetailProvider(widget.planId).notifier)
-                .setFoodLists(
-                  selected: [
-                    for (final i in items)
-                      if (_chosen!.contains(i.id)) i.id,
-                  ],
-                  allIdsOfType: [for (final i in items) i.id],
-                ),
-            success: 'حُفظت قائمة $pageName.',
-            failure: 'تعذّر الحفظ.',
-          );
-          if (!context.mounted) return;
-          setState(() => _busy = false);
-          if (ok) Navigator.of(context).pop();
-        },
+        onPressed: ready
+            ? () => launchInk(context, () => _save(items, chosen, pageName))
+            : null,
       ),
       children: [
         InkSegmented<FoodListType>(
           segments: [
             for (final type in FoodListType.values)
-              (
-                type,
-                '${type.labelAr} (${(all.valueOrNull ?? []).where((i) => i.listType == type && _chosen!.contains(i.id)).length})',
-              ),
+              (type, '${type.labelAr} (${chosenOf(type)})'),
           ],
           selected: _type,
           onChanged: (v) => setState(() => _type = v),
@@ -528,20 +566,20 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
               : 'المختار $chosenHere من ${items.length}.',
           style: t.caption.copyWith(color: c.inkMuted),
         ),
-        if (items.isNotEmpty)
+        if (ready && items.isNotEmpty)
           Wrap(
             children: [
               InkButton.ghost(
                 label: 'تحديد الكل',
                 compact: true,
                 onPressed: () =>
-                    setState(() => _chosen!.addAll(items.map((i) => i.id))),
+                    setState(() => chosen.addAll(items.map((i) => i.id))),
               ),
               InkButton.ghost(
                 label: 'إلغاء التحديد',
                 compact: true,
                 onPressed: () =>
-                    setState(() => _chosen!.removeAll(items.map((i) => i.id))),
+                    setState(() => chosen.removeAll(items.map((i) => i.id))),
               ),
             ],
           ),
@@ -552,11 +590,12 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
             error: all.error!,
             onRetry: () => ref.invalidate(foodListProvider),
           )
-        else if (!all.hasValue)
+        else if (!ready)
           const Skeleton(height: 160)
         else if (items.isEmpty)
           Text(
-            'لا أصناف ${_type == FoodListType.allowed ? 'مسموحة' : 'ممنوعة'} في المكتبة بعد.',
+            'لا أصناف ${_type == FoodListType.allowed ? 'مسموحة' : 'ممنوعة'} '
+            'في المكتبة بعد.',
             style: t.body.copyWith(color: c.inkMuted),
           )
         else
@@ -566,9 +605,10 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
               children: [
                 for (final i in entry.value)
                   CheckboxListTile(
-                    value: _chosen!.contains(i.id),
+                    value: chosen.contains(i.id),
                     onChanged: (v) => setState(
-                      () => v! ? _chosen!.add(i.id) : _chosen!.remove(i.id),
+                      () =>
+                          (v ?? false) ? chosen.add(i.id) : chosen.remove(i.id),
                     ),
                     title: Text(i.item, style: t.body),
                   ),
@@ -614,6 +654,20 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
     super.dispose();
   }
 
+  Future<void> _save(String? value) async {
+    setState(() => _busy = true);
+    final ok = await runInk(
+      context,
+      () => ref
+          .read(planDetailProvider(widget.plan.id).notifier)
+          .updateClosingMessage(value),
+      failure: 'تعذّر الحفظ.',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.type;
@@ -642,19 +696,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
         label: 'حفظ الرسالة',
         expand: true,
         busy: _busy,
-        onPressed: () async {
-          setState(() => _busy = true);
-          final ok = await runInk(
-            context,
-            () => ref
-                .read(planDetailProvider(widget.plan.id).notifier)
-                .updateClosingMessage(value),
-            failure: 'تعذّر الحفظ.',
-          );
-          if (!context.mounted) return;
-          setState(() => _busy = false);
-          if (ok) Navigator.of(context).pop();
-        },
+        onPressed: () => launchInk(context, () => _save(value)),
       ),
       children: [
         InkSegmented<_ClosingSource>(
@@ -806,7 +848,9 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
                     Format.days(p.durationDays),
                     if (p.createdAt != null) Format.dayMonth(p.createdAt!),
                   ].join(' · '),
-                  onTap: _busyId == null ? () => _copy(p) : null,
+                  onTap: _busyId == null
+                      ? () => launchInk(context, () => _copy(p))
+                      : null,
                   trailing: _busyId == p.id
                       ? SizedBox.square(
                           dimension: InkSpace.iconSmall,

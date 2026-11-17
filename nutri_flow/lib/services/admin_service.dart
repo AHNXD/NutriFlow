@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,7 +44,7 @@ abstract interface class AdminService {
     required String fullName,
     String? phone,
   });
-  Future<void> setDisabled(String id, bool disabled);
+  Future<void> setDisabled(String id, {required bool disabled});
 
   /// Returns the new temporary password (shown once).
   Future<String> resetPassword(String id);
@@ -55,7 +56,7 @@ abstract interface class AdminService {
   /// Throws [AdminFailure] `packageInUse` if anyone ever subscribed to it.
   Future<void> deletePackage(String id);
   Future<List<SharedFood>> sharedFoods({String query = ''});
-  Future<void> setFoodHidden(String id, bool hidden);
+  Future<void> setFoodHidden(String id, {required bool hidden});
   Future<void> deleteFood(String id);
 }
 
@@ -92,12 +93,25 @@ class SupabaseAdminService implements AdminService {
     }
   }
 
+  /// A JSON object from the server, or [AdminFailureCode.unknown]: a
+  /// malformed answer must surface as a failure, not as a crash.
+  static Map<String, dynamic> _object(Object? value) => switch (value) {
+    final Map<String, dynamic> m => m,
+    _ => throw const AdminFailure(AdminFailureCode.unknown),
+  };
+
+  static List<Map<String, dynamic>> _rows(Object? value) => switch (value) {
+    final List<Object?> rows => [for (final r in rows) _object(r)],
+    _ => throw const AdminFailure(AdminFailureCode.unknown),
+  };
+
   Future<Map<String, dynamic>> _post(String path, [Object? body]) =>
       _guard(() async {
         if (!Env.isPdfServiceConfigured) {
           throw const AdminFailure(AdminFailureCode.serviceNotConfigured);
         }
         final token = await _auth.freshAccessToken();
+        if (token == null) throw const AdminFailure(AdminFailureCode.forbidden);
         final r = await _http.post(
           Uri.parse('${Env.pdfServiceUrl}$path'),
           headers: {
@@ -106,15 +120,13 @@ class SupabaseAdminService implements AdminService {
           },
           body: body == null ? null : jsonEncode(body),
         );
-        final failure = adminFailureForResponse(r.statusCode, r.body);
-        if (failure != null) throw AdminFailure(failure);
-        return jsonDecode(r.body) as Map<String, dynamic>;
+        return adminResponseJson(r.statusCode, r.body);
       });
 
   @override
   Future<AdminOverview> overview() => _guard(() async {
     final m = await _db.rpc<dynamic>('admin_overview');
-    return AdminOverview.fromMap(m as Map<String, dynamic>);
+    return AdminOverview.fromMap(_object(m));
   });
 
   @override
@@ -133,10 +145,14 @@ class SupabaseAdminService implements AdminService {
         'page_size': pageSize,
       },
     );
-    final list = [for (final r in rows as List) r as Map<String, dynamic>];
+    final list = _rows(rows);
+    final total = switch (list.firstOrNull?['total']) {
+      final num n => n.toInt(),
+      _ => list.length,
+    };
     return DietitianPage([
       for (final r in list) DietitianSummary.fromMap(r),
-    ], list.isEmpty ? 0 : (list.first['total'] as num).toInt());
+    ], total);
   });
 
   @override
@@ -151,21 +167,24 @@ class SupabaseAdminService implements AdminService {
       'phone': phone,
     });
     return NewAccount(
-      summary: DietitianSummary.fromMap(r['account'] as Map<String, dynamic>),
-      temporaryPassword: r['temporary_password'] as String,
+      summary: DietitianSummary.fromMap(_object(r['account'])),
+      temporaryPassword: _password(r),
     );
   }
 
+  static String _password(Map<String, dynamic> r) =>
+      switch (r['temporary_password']) {
+        final String pw when pw.isNotEmpty => pw,
+        _ => throw const AdminFailure(AdminFailureCode.unknown),
+      };
+
   @override
-  Future<void> setDisabled(String id, bool disabled) =>
+  Future<void> setDisabled(String id, {required bool disabled}) =>
       _post('/admin/dietitians/$id/${disabled ? 'disable' : 'enable'}');
 
   @override
   Future<String> resetPassword(String id) async =>
-      (await _post(
-            '/admin/dietitians/$id/reset-password',
-          ))['temporary_password']
-          as String;
+      _password(await _post('/admin/dietitians/$id/reset-password'));
 
   @override
   Future<List<Subscription>> history(String dietitianId) => _guard(() async {
@@ -184,7 +203,7 @@ class SupabaseAdminService implements AdminService {
           'activate_subscription',
           params: {'dietitian': dietitianId, 'package': packageId},
         );
-        return Subscription.fromMap(row as Map<String, dynamic>);
+        return Subscription.fromMap(_object(row));
       });
 
   @override
@@ -229,16 +248,16 @@ class SupabaseAdminService implements AdminService {
       },
     );
     return [
-      for (final r in rows as List)
+      for (final r in _rows(rows))
         SharedFood.fromMap({
-          ...r as Map<String, dynamic>,
+          ...r,
           'owner': {'full_name': r['owner_name']},
         }),
     ];
   });
 
   @override
-  Future<void> setFoodHidden(String id, bool hidden) => _guard(
+  Future<void> setFoodHidden(String id, {required bool hidden}) => _guard(
     () => _db.from('exchange_foods').update({'hidden': hidden}).eq('id', id),
   );
 
@@ -247,18 +266,27 @@ class SupabaseAdminService implements AdminService {
       _guard(() => _db.from('exchange_foods').delete().eq('id', id));
 }
 
-/// The backend's answer to an admin call; null when it worked.
-AdminFailureCode? adminFailureForResponse(int status, String body) {
-  if (status >= 200 && status < 300) return null;
-  String? code;
+/// The backend's answer to an admin call: its JSON object when it worked,
+/// otherwise the [AdminFailure] it stands for. A success whose body is not
+/// a JSON object (a proxy's page, a truncated reply) is a failure too.
+Map<String, dynamic> adminResponseJson(int status, String body) {
+  final failure = adminFailureForStatus(status);
+  if (failure != null) throw AdminFailure(failure);
   try {
-    final detail = (jsonDecode(body) as Map)['detail'];
-    if (detail is Map) code = detail['code'] as String?;
-  } catch (_) {}
-  return switch ((status, code)) {
-    (409, _) => AdminFailureCode.emailTaken,
-    (404, _) => AdminFailureCode.notFound,
-    (401 || 403, _) => AdminFailureCode.forbidden,
-    _ => AdminFailureCode.unknown,
-  };
+    if (jsonDecode(body) case final Map<String, dynamic> m) return m;
+  } on FormatException catch (e) {
+    debugLog('admin: unreadable answer ($status): $e');
+  }
+  throw const AdminFailure(AdminFailureCode.unknown);
 }
+
+/// The failure an HTTP status stands for; null when it worked. The
+/// backend sends one code per status for these routes (409 is only ever
+/// `email_taken`, 404 only `not_found`), so the status alone decides.
+AdminFailureCode? adminFailureForStatus(int status) => switch (status) {
+  >= 200 && < 300 => null,
+  409 => AdminFailureCode.emailTaken,
+  404 => AdminFailureCode.notFound,
+  401 || 403 => AdminFailureCode.forbidden,
+  _ => AdminFailureCode.unknown,
+};

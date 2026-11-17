@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 
 /// One provider container per signed-in user. When the user changes —
 /// sign-in, sign-out, a session the server ended — every provider starts
@@ -33,14 +34,20 @@ class _AccountScopeState extends State<AccountScope> {
   @override
   void initState() {
     super.initState();
-    _sub = widget.auth.userIdChanges.listen((id) {
-      if (id != _uid && mounted) setState(() => _uid = id);
-    });
+    _sub = widget.auth.userIdChanges.listen(
+      (id) {
+        if (id != _uid && mounted) setState(() => _uid = id);
+      },
+      // A token refresh that failed (offline) comes as an error event. The
+      // session is unchanged: the next data call finds out whether it
+      // still holds, and the gate signs out if not.
+      onError: (Object e) => debugLog('auth state error: ${e.runtimeType}'),
+    );
   }
 
   @override
   void dispose() {
-    _sub?.cancel();
+    unawaited(_sub?.cancel());
     super.dispose();
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/food_list_item.dart';
@@ -89,12 +91,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   search: '${r.name} ${r.tags.join(' ')}',
                   bucket: r.mealType.value,
                   thumb: r.imageUrl,
-                  edit: () => showRecipeForm(context, existing: r),
+                  edit: () => unawaited(showRecipeForm(context, existing: r)),
                 ),
             ],
           ),
           [for (final t in MealType.values) (t.value, t.labelAr)],
-          () => showRecipeForm(context),
+          () => unawaited(showRecipeForm(context)),
           () => ref.invalidate(recipeListProvider),
         );
       case LibraryKind.drinks:
@@ -111,12 +113,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ingredientSummary(d.ingredients, max: 3),
                   ].join(' · '),
                   search: d.name,
-                  edit: () => showDrinkForm(context, existing: d),
+                  edit: () => unawaited(showDrinkForm(context, existing: d)),
                 ),
             ],
           ),
           const [],
-          () => showDrinkForm(context),
+          () => unawaited(showDrinkForm(context)),
           () => ref.invalidate(helperDrinkListProvider),
         );
       case LibraryKind.supplements:
@@ -132,12 +134,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     s.defaultTiming,
                   ].where((x) => (x ?? '').isNotEmpty).join(' · '),
                   search: s.name,
-                  edit: () => showSupplementForm(context, existing: s),
+                  edit: () =>
+                      unawaited(showSupplementForm(context, existing: s)),
                 ),
             ],
           ),
           const [],
-          () => showSupplementForm(context),
+          () => unawaited(showSupplementForm(context)),
           () => ref.invalidate(supplementListProvider),
         );
       case LibraryKind.tips:
@@ -152,12 +155,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   search: '${tip.text} ${tip.category.labelAr}',
                   bucket: tip.category.value,
                   quote: true,
-                  edit: () => showTipForm(context, existing: tip),
+                  edit: () => unawaited(showTipForm(context, existing: tip)),
                 ),
             ],
           ),
           [for (final c in TipCategory.values) (c.value, c.labelAr)],
-          () => showTipForm(context),
+          () => unawaited(showTipForm(context)),
           () => ref.invalidate(tipListProvider),
         );
       case LibraryKind.messages:
@@ -171,12 +174,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   subtitle: null,
                   search: m.text,
                   quote: true,
-                  edit: () => showMessageForm(context, existing: m),
+                  edit: () => unawaited(showMessageForm(context, existing: m)),
                 ),
             ],
           ),
           const [],
-          () => showMessageForm(context),
+          () => unawaited(showMessageForm(context)),
           () => ref.invalidate(motivationalMessageListProvider),
         );
       case LibraryKind.foodLists:
@@ -191,12 +194,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     subtitle: null,
                     search: '${i.item} ${i.category}',
                     bucket: i.category,
-                    edit: () => showFoodListForm(context, existing: i),
+                    edit: () =>
+                        unawaited(showFoodListForm(context, existing: i)),
                   ),
             ],
           ),
           const [],
-          () => showFoodListForm(context, type: _listType),
+          () => unawaited(showFoodListForm(context, type: _listType)),
           () => ref.invalidate(foodListProvider),
         );
     }
@@ -396,8 +400,7 @@ class _Rows extends StatelessWidget {
                 ),
               Semantics(
                 button: true,
-                label:
-                    '${i.title}${i.subtitle == null ? '' : '. ${i.subtitle}'}. تعديل',
+                label: [i.title, ?i.subtitle, 'تعديل'].join('. '),
                 excludeSemantics: true,
                 child: InkWell(
                   borderRadius: InkSpace.cardRadius,

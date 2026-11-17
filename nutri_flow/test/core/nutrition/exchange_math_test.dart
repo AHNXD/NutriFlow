@@ -319,6 +319,24 @@ void main() {
     });
   });
 
+  group('unworkable input', () {
+    test('an unbounded target is reported, not thrown', () {
+      // A huge number typed into the live kcal field parses to infinity.
+      final s = ExchangeSolver.solve(
+        target: const MacroGrams(
+          carb: double.infinity,
+          protein: double.infinity,
+          fat: double.infinity,
+        ),
+        milkExchanges: 2,
+        vegetableExchanges: 3,
+        fruitExchanges: 3,
+      );
+      expect(s.countOf(ExchangeGroup.starch).isFinite, isFalse);
+      expect(s.steps, isNotEmpty);
+    });
+  });
+
   group('group metadata', () {
     test('three anchors, three solved, in solve order', () {
       expect(ExchangeGroup.anchors, [

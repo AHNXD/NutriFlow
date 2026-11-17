@@ -95,6 +95,12 @@ def main(argv: list[str] | None = None) -> int:
     except CliError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+    except db.SupabaseRestError as e:
+        print(f"error: the database refused or did not answer (status {e.status_code})", file=sys.stderr)
+        return 1
+    except gotrue.AuthError as e:
+        print(f"error: Supabase Auth refused or did not answer (status {e.status})", file=sys.stderr)
+        return 1
     return 0
 
 

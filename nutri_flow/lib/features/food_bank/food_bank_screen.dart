@@ -14,6 +14,7 @@ import 'package:nutri_flow/data/providers/tips_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -74,6 +75,47 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
     });
   }
 
+  /// Empties the search everywhere it lives: the field, any keystroke
+  /// still waiting to be applied, and the query the public tab runs.
+  void _clearSearch() {
+    _debounce?.cancel();
+    _search.clear();
+    final q = ref.read(foodQueryProvider(_place));
+    if (q.text.isNotEmpty) {
+      ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(by: q.by);
+    }
+  }
+
+  /// Pull to refresh. Both tabs say a failed reload in their own error
+  /// state (with a retry), so here the failure is only kept from escaping
+  /// the refresh indicator as an uncaught error.
+  Future<void> _refresh() async {
+    if (_tab == FoodTab.mine) {
+      await ref.read(exchangeFoodListProvider.notifier).refresh();
+      return;
+    }
+    try {
+      ref.invalidate(publicFoodsProvider(_place));
+      await ref.read(publicFoodsProvider(_place).future);
+    } on Exception catch (e, s) {
+      debugLog('food bank: refresh failed: $e\n$s');
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(publicFoodsProvider(_place).notifier).loadMore();
+    } on Exception catch (e, s) {
+      debugLog('food bank: load more failed: $e\n$s');
+      _tell(messenger, 'تعذّر تحميل المزيد. ${describeError(e)}');
+    }
+  }
+
+  void _tell(ScaffoldMessengerState? messenger, String message) => messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
   @override
   Widget build(BuildContext context) {
     final query = ref.watch(foodQueryProvider(_place));
@@ -112,9 +154,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
             )
           : null,
       max: InkSpace.maxWide,
-      onRefresh: () => _tab == FoodTab.public
-          ? ref.refresh(publicFoodsProvider(_place).future)
-          : ref.read(exchangeFoodListProvider.notifier).refresh(),
+      onRefresh: _refresh,
       slivers: [
         const SliverToBoxAdapter(
           child: InkWidth(
@@ -242,11 +282,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                   line: 'لا نتائج لـ «${query.text}».',
                   actionLabel: 'مسح البحث',
                   actionIcon: InkIcons.close,
-                  onAction: () {
-                    _search.clear();
-                    ref.read(foodQueryProvider(_place).notifier).state =
-                        FoodQuery(by: query.by);
-                  },
+                  onAction: () => setState(_clearSearch),
                 ),
               ),
             _ when all.isEmpty && _tab == FoodTab.public =>
@@ -257,7 +293,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
               child: InkEmpty(
                 line: 'بنكك فارغ. أضف صنفًا، أو احفظ أصنافًا من «عام».',
                 actionLabel: 'أضف أول صنف',
-                onAction: () => openNewFood(context),
+                onAction: () => unawaited(openNewFood(context)),
               ),
             ),
             _ when shown.isEmpty => SliverToBoxAdapter(
@@ -266,7 +302,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                 actionLabel: 'عرض الكل',
                 actionIcon: InkIcons.close,
                 onAction: () => setState(() {
-                  _search.clear();
+                  _clearSearch();
                   _group = null;
                 }),
               ),
@@ -282,7 +318,9 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
               itemBuilder: (context, i) => _FoodCard(
                 food: shown[i],
                 onSave: _tab == FoodTab.public
-                    ? () => saveFoodToMyBank(context, ref, _place, shown[i])
+                    ? () => unawaited(
+                        saveFoodToMyBank(context, ref, _place, shown[i]),
+                      )
                     : null,
               ),
             ),
@@ -298,8 +336,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                 child: InkButton.secondary(
                   label: 'عرض المزيد',
                   busy: publicAsync!.requireValue.loadingMore,
-                  onPressed: () =>
-                      ref.read(publicFoodsProvider(_place).notifier).loadMore(),
+                  onPressed: () => unawaited(_loadMore()),
                 ),
               ),
             ),
@@ -355,7 +392,10 @@ class _FoodCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: [
-        '${food.name}. ${g.kcal.round()} سعرة للحصة${measure.isEmpty ? '' : '، $measure'}',
+        [
+          '${food.name}. ${g.kcal.round()} سعرة للحصة',
+          if (measure.isNotEmpty) measure,
+        ].join('، '),
         if (!food.isMine && food.ownerName != null) 'من ${food.ownerName}',
         if (food.isMine && food.visibility == FoodVisibility.public) 'عام',
         if (food.isSaved) 'محفوظ في بنكك',
@@ -366,7 +406,7 @@ class _FoodCard extends StatelessWidget {
         shape: const RoundedRectangleBorder(borderRadius: InkSpace.cardRadius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => showFoodSheet(context, food),
+          onTap: () => unawaited(showFoodSheet(context, food)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -470,7 +510,7 @@ class _LibraryStrip extends ConsumerWidget {
         children: [
           for (final (kind, count) in entries) ...[
             InkTile.card(
-              onTap: () => openLibrary(context, kind),
+              onTap: () => unawaited(openLibrary(context, kind)),
               padding: const EdgeInsetsDirectional.fromSTEB(
                 InkSpace.s3,
                 InkSpace.s3,

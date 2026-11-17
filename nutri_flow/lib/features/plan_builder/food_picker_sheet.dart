@@ -10,6 +10,7 @@ import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
@@ -214,8 +215,10 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
                   trailing: _tab == FoodTab.public
                       ? SaveFoodButton(
                           saved: f.isSaved,
-                          onSave: () =>
-                              saveFoodToMyBank(context, ref, _place, f),
+                          onSave: () => launchInk(
+                            context,
+                            () => saveFoodToMyBank(context, ref, _place, f),
+                          ),
                         )
                       : null,
                 ),
@@ -245,7 +248,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         label: 'أضف إلى ${widget.label}',
         expand: true,
         busy: _busy,
-        onPressed: _add,
+        onPressed: () => launchInk(context, _add),
       ),
       children: [
         InkStepper(
@@ -276,7 +279,8 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         ),
         const SizedBox(height: InkSpace.s3),
         Text(
-          'تُحفظ في الخطة نسخة من الصنف بقيمه الحالية، فلا تتغير الخطة إن عُدّل الصنف لاحقًا.',
+          'تُحفظ في الخطة نسخة من الصنف بقيمه الحالية، '
+          'فلا تتغير الخطة إن عُدّل الصنف لاحقًا.',
           style: t.caption.copyWith(color: c.inkMuted),
         ),
       ],

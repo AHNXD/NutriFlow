@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/auth_notice.dart';
@@ -17,20 +19,6 @@ import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-
-String adminFailureText(Object error) => switch (error) {
-  AdminFailure(code: AdminFailureCode.emailTaken) =>
-    'هذا البريد مسجّل لحساب آخر.',
-  AdminFailure(code: AdminFailureCode.packageInUse) =>
-    'هذه الباقة استُخدمت في اشتراكات، فلا تُحذف. أوقفها بدلًا من ذلك.',
-  AdminFailure(code: AdminFailureCode.notFound) => 'الحساب غير موجود.',
-  AdminFailure(code: AdminFailureCode.forbidden) => 'هذه العملية للمسؤول فقط.',
-  AdminFailure(code: AdminFailureCode.serviceNotConfigured) =>
-    'هذه النسخة غير متصلة بخدمة الحسابات.',
-  AdminFailure(code: AdminFailureCode.network) =>
-    'لا اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.',
-  _ => describeError(error),
-};
 
 /// New dietitian: name, email, phone. On success the temporary password
 /// is shown once. Returns the new account, or null.
@@ -88,10 +76,12 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
             fullName: _name.text.trim(),
             phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
           );
-      ref.invalidate(dietitiansProvider);
-      ref.invalidate(adminOverviewProvider);
+      ref
+        ..invalidate(dietitiansProvider)
+        ..invalidate(adminOverviewProvider);
       nav.pop(created);
-    } catch (e) {
+    } on Exception catch (e, s) {
+      debugLog('admin: create dietitian failed: $e\n$s');
       if (mounted) setState(() => _error = adminFailureText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -162,7 +152,8 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                 autofillHints: const [AutofillHints.telephoneNumber],
                 validator: (v) =>
                     v.trim().length > 40 ? l10n.fieldTooLong : null,
-                onSubmitted: (_) => _create(),
+                // _create reports its own failures in the form.
+                onSubmitted: (_) => unawaited(_create()),
               ),
             ],
           ),
@@ -201,7 +192,8 @@ class _TemporaryPassword extends StatefulWidget {
 }
 
 class _TemporaryPasswordState extends State<_TemporaryPassword> {
-  bool _copied = false;
+  /// null until a copy is tried; false when the clipboard refused.
+  bool? _copied;
 
   /// The copy does not linger: cleared after a minute if still there,
   /// whether or not this sheet is still open.
@@ -212,11 +204,28 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
     _clear?.cancel();
     final pw = widget.password;
     _clear = Timer(_clipboardLife, () async {
-      final now = await Clipboard.getData(Clipboard.kTextPlain);
-      if (now?.text == pw) {
-        await Clipboard.setData(const ClipboardData(text: ''));
+      try {
+        final now = await Clipboard.getData(Clipboard.kTextPlain);
+        if (now?.text == pw) {
+          await Clipboard.setData(const ClipboardData(text: ''));
+        }
+      } on PlatformException catch (e) {
+        // Nobody is left to tell; the copy stays until overwritten.
+        debugLog('admin: clearing the copied password failed: $e');
       }
     });
+  }
+
+  Future<void> _copy() async {
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.password));
+    } on PlatformException catch (e) {
+      debugLog('admin: copying the password failed: $e');
+      if (mounted) setState(() => _copied = false);
+      return;
+    }
+    _scheduleClear();
+    if (mounted) setState(() => _copied = true);
   }
 
   @override
@@ -229,7 +238,8 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
       child: InkSheetScaffold(
         title: 'كلمة المرور المؤقتة',
         subtitle:
-            'تظهر مرة واحدة فقط. انسخها وسلّمها إلى ${widget.name}؛ سيُطلب منه تغييرها عند أول دخول.',
+            'تظهر مرة واحدة فقط. انسخها وسلّمها إلى ${widget.name}؛ '
+            'سيُطلب منه تغييرها عند أول دخول.',
         primary: InkButton(
           label: 'تم، سلّمتها',
           expand: true,
@@ -258,13 +268,13 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
           Semantics(
             liveRegion: true,
             child: InkButton.secondary(
-              label: _copied ? 'نُسخت' : 'نسخ',
-              icon: _copied ? InkIcons.check : InkIcons.copy,
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: widget.password));
-                _scheduleClear();
-                if (mounted) setState(() => _copied = true);
+              label: switch (_copied) {
+                true => 'نُسخت',
+                false => 'تعذّر النسخ، انسخها يدويًا',
+                null => 'نسخ',
               },
+              icon: _copied ?? false ? InkIcons.check : InkIcons.copy,
+              onPressed: _copy,
             ),
           ),
         ],
@@ -305,18 +315,34 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
       _error = null;
     });
     final nav = Navigator.of(context);
+    // The sheet may be swiped away while this runs; the reloads must
+    // happen anyway.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final Subscription s;
     try {
-      final s = await ref
+      s = await ref
           .read(adminServiceProvider)
           .activate(widget.dietitian.id, id);
-      ref.invalidate(dietitianHistoryProvider(widget.dietitian.id));
-      await ref.read(dietitiansProvider.notifier).refresh();
-      nav.pop(s);
-    } catch (e) {
-      if (mounted) setState(() => _error = adminFailureText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    } on Exception catch (e, st) {
+      debugLog('admin: activate failed: $e\n$st');
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = adminFailureText(e);
+        });
+      }
+      return;
     }
+    // Activated. A list that then fails to reload must not read as a
+    // failed activation: trying again would sell a second period.
+    container.invalidate(dietitianHistoryProvider(widget.dietitian.id));
+    try {
+      await container.read(dietitiansProvider.notifier).refresh();
+    } on Exception catch (e, st) {
+      debugLog('admin: list reload after activate failed: $e\n$st');
+    }
+    if (mounted) setState(() => _busy = false);
+    nav.pop(s);
   }
 
   @override
@@ -324,17 +350,20 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
     final d = widget.dietitian;
     final running =
         d.standing == Standing.active || d.standing == Standing.expiring;
+    // Extends from the current end only when there is one to extend.
+    final currentEnd = running ? d.endsAt : null;
     final packages = ref.watch(packagesProvider);
     final active = [
       for (final p in packages.valueOrNull ?? const <Package>[])
         if (p.active) p,
     ];
     final chosen = active.where((p) => p.id == _packageId).firstOrNull;
-    final from = running && d.endsAt != null ? d.endsAt! : DateTime.now();
+    final from = currentEnd ?? DateTime.now();
     return InkSheetScaffold(
       title: running ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
-      subtitle: running
-          ? 'يمتد من نهاية الاشتراك الحالي (${Format.dayMonthYear(d.endsAt!)})، فلا يضيع يوم.'
+      subtitle: currentEnd != null
+          ? 'يمتد من نهاية الاشتراك الحالي '
+                '(${Format.dayMonthYear(currentEnd)})، فلا يضيع يوم.'
           : 'يبدأ اليوم.',
       primary: InkButton(
         label: chosen == null
@@ -372,8 +401,11 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
                         ? InkTileTone.selected
                         : InkTileTone.sunken,
                     onTap: () => setState(() => _packageId = p.id),
-                    semanticLabel:
-                        '${p.name}، ${Format.days(p.durationDays)}${p.id == _packageId ? '، مختارة' : ''}',
+                    semanticLabel: [
+                      p.name,
+                      Format.days(p.durationDays),
+                      if (p.id == _packageId) 'مختارة',
+                    ].join('، '),
                     child: ExcludeSemantics(
                       child: Row(
                         children: [
@@ -383,7 +415,9 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
                               children: [
                                 Text(p.name, style: context.type.bodyStrong),
                                 Text(
-                                  '${Format.days(p.durationDays)} · ${Format.ltr('${Format.num(p.price, places: 2)} ${p.currency}')}',
+                                  '${Format.days(p.durationDays)} · '
+                                  '${Format.ltr('${Format.num(p.price, places: 2)} '
+                                  '${p.currency}')}',
                                   style: context.type.caption,
                                 ),
                               ],

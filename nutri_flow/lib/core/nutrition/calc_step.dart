@@ -46,7 +46,8 @@ class CalcStep {
     while (s.contains('.') && (s.endsWith('0') || s.endsWith('.'))) {
       s = s.substring(0, s.length - 1);
     }
-    return s;
+    // A tiny negative (a float residue) rounds to "-0", which is zero.
+    return s == '-0' ? '0' : s;
   }
 
   /// Renders a signed addend for building expressions: `+ 5` or `− 161`.

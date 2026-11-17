@@ -1,4 +1,5 @@
 import 'package:nutri_flow/core/models/exchange_food.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Which foods a search covers.
@@ -23,9 +24,7 @@ class ExchangeFoodRepository {
     var q = _client.from('exchange_foods').select();
     if (uid != null) q = q.eq('owner_id', uid);
     final rows = await q.order('name', ascending: true);
-    return (rows as List)
-        .map((r) => ExchangeFood.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) ExchangeFood.fromMap(r)];
   }
 
   Future<ExchangeFood> create(ExchangeFood food) async {
@@ -68,17 +67,22 @@ class ExchangeFoodRepository {
         'page_size': pageSize,
       },
     );
-    final list = [for (final r in rows as List) r as Map<String, dynamic>];
-    return FoodPage([
-      for (final r in list) ExchangeFood.fromMap(r),
-    ], list.isEmpty ? 0 : (list.first['total'] as num).toInt());
+    final result = ListPage<ExchangeFood>.fromRows(
+      rows,
+      (r) => r['id'] is String ? ExchangeFood.fromMap(r) : null,
+    );
+    return FoodPage(result.items, result.total);
   }
 
   /// A private copy in the caller's bank; the same copy if saved before.
-  Future<String> saveToMyBank(String foodId) async =>
-      await _client.rpc<dynamic>(
-            'save_food_to_my_bank',
-            params: {'food': foodId},
-          )
-          as String;
+  Future<String> saveToMyBank(String foodId) async {
+    final id = await _client.rpc<dynamic>(
+      'save_food_to_my_bank',
+      params: {'food': foodId},
+    );
+    if (id is! String) {
+      throw StateError('save_food_to_my_bank returned no id');
+    }
+    return id;
+  }
 }

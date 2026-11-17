@@ -26,9 +26,7 @@ class RecipeRepository {
         .from('recipes')
         .select()
         .order('created_at', ascending: false);
-    return (rows as List)
-        .map((r) => Recipe.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) Recipe.fromMap(r)];
   }
 
   Future<Recipe> create(Recipe recipe) async {
@@ -54,7 +52,7 @@ class RecipeRepository {
     // Best-effort image cleanup; do not block the row delete on it.
     try {
       await _client.storage.from(_bucket).remove(['$id.jpg']);
-    } catch (e) {
+    } on Exception catch (e) {
       debugLog('recipe image cleanup failed for $id: $e');
     }
     await _client.from('recipes').delete().eq('id', id);
@@ -75,7 +73,9 @@ class RecipeRepository {
           minWidth: 1080,
           quality: 78,
         );
-      } catch (e) {
+      } on Object catch (e) {
+        // Any codec failure (an Exception from the plugin or an Error from
+        // an image it cannot read) falls back to the original bytes.
         debugLog('image compression failed, uploading original: $e');
       }
     }

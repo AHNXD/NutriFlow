@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
@@ -9,6 +11,7 @@ import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -49,8 +52,9 @@ class PatientProfileScreen extends ConsumerWidget {
                   title: 'تعذّر تحميل المريض',
                   error: error,
                   onRetry: () {
-                    ref.invalidate(patientListProvider);
-                    ref.invalidate(planListProvider);
+                    ref
+                      ..invalidate(patientListProvider)
+                      ..invalidate(planListProvider);
                   },
                 ),
               ),
@@ -161,7 +165,8 @@ class _Profile extends ConsumerWidget {
               if (withTargets == null)
                 InkTile.card(
                   child: Text(
-                    'لم تُحسب احتياجاته بعد. احسبها ثم «استخدمها في خطة» لتظهر هنا.',
+                    'لم تُحسب احتياجاته بعد. '
+                    'احسبها ثم «استخدمها في خطة» لتظهر هنا.',
                     style: t.body.copyWith(color: c.inkMuted),
                   ),
                 )
@@ -217,7 +222,8 @@ class _Profile extends ConsumerWidget {
               switch (measurements) {
                 AsyncData(:final value) when value.isEmpty => InkTile.card(
                   child: Text(
-                    'لا قياسات بعد. سجّل الوزن في كل زيارة ليظهر تطوّره هنا.',
+                    'لا قياسات بعد. '
+                    'سجّل الوزن في كل زيارة ليظهر تطوّره هنا.',
                     style: t.body.copyWith(color: c.inkMuted),
                   ),
                 ),
@@ -272,6 +278,10 @@ class _Measurements extends ConsumerWidget {
     final delta = last == null || first == null
         ? null
         : last.weightKg! - first.weightKg!;
+    final sign = (delta ?? 0) <= 0 ? '−' : '+';
+    final change = delta == null
+        ? ''
+        : Format.ltr('$sign${Format.num(delta.abs())}');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -294,7 +304,8 @@ class _Measurements extends ConsumerWidget {
                     const Spacer(),
                     if (delta != null && weights.length > 1)
                       Text(
-                        '${Format.ltr('${delta <= 0 ? '−' : '+'}${Format.num(delta.abs())}')} كغ منذ ${Format.dayMonth(first!.measuredOn)}',
+                        '$change كغ '
+                        'منذ ${Format.dayMonth(first!.measuredOn)}',
                         style: t.captionStrong.copyWith(color: c.inkMuted),
                       ),
                   ],
@@ -310,7 +321,9 @@ class _Measurements extends ConsumerWidget {
                       grid: c.hairline,
                     ),
                     semanticLabel:
-                        'الوزن من ${Format.num(first!.weightKg!)} إلى ${Format.num(last.weightKg!)} كغ عبر ${weights.length} قياسات',
+                        'الوزن من ${Format.num(first!.weightKg!)} '
+                        'إلى ${Format.num(last.weightKg!)} كغ '
+                        'عبر ${weights.length} قياسات',
                   ),
               ],
             ),
@@ -331,20 +344,52 @@ class _Measurements extends ConsumerWidget {
                   icon: InkIcons.trash,
                   tooltip: 'حذف قياس ${Format.dayMonth(m.measuredOn)}',
                   color: c.dangerText,
-                  onPressed: () => runInk(
-                    context,
-                    () => ref
-                        .read(measurementsProvider(m.patientId).notifier)
-                        .remove(m.id),
-                    success: 'حُذف القياس.',
-                    failure: 'تعذّر الحذف.',
-                  ),
+                  onPressed: () => unawaited(_remove(context, ref, m)),
                 ),
               ),
           ],
         ),
       ],
     );
+  }
+}
+
+/// Deletes at once, with Undo: one tap on the bin must not cost a
+/// patient's record for good.
+Future<void> _remove(
+  BuildContext context,
+  WidgetRef ref,
+  PatientMeasurement m,
+) async {
+  final notifier = ref.read(measurementsProvider(m.patientId).notifier);
+  // Taken now: the row (and maybe the whole list) is gone by the time
+  // Undo is tapped.
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  await runInk(
+    context,
+    () => notifier.remove(m.id),
+    success: 'حُذف القياس.',
+    failure: 'تعذّر الحذف.',
+    onUndo: () => unawaited(_restore(notifier, messenger, m)),
+  );
+}
+
+/// Adds [m] back; a failed restore is said, so a deletion never looks
+/// undone when it is not.
+Future<void> _restore(
+  MeasurementsNotifier notifier,
+  ScaffoldMessengerState? messenger,
+  PatientMeasurement m,
+) async {
+  try {
+    await notifier.add(m);
+  } on Exception catch (e, s) {
+    debugLog('measurement restore failed: $e\n$s');
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('تعذّر التراجع. ${describeError(e)}')),
+      );
   }
 }
 
@@ -421,7 +466,8 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
               firstDate: DateTime(2000),
               lastDate: DateTime.now(),
             );
-            if (picked != null) setState(() => _on = picked);
+            if (picked == null || !mounted) return;
+            setState(() => _on = picked);
           },
         ),
         const SizedBox(height: InkSpace.s4),
@@ -762,6 +808,8 @@ class _PlanCard extends StatelessWidget {
     final c = context.ink;
     final t = context.type;
     final timing = PlanTiming.of(plan);
+    final createdAt = plan.createdAt;
+    final created = createdAt == null ? '' : Format.dayMonth(createdAt);
     final status = timing.isRunning
         ? 'يوم ${timing.dayIndex} من ${timing.total}'
         : timing.isFinished
@@ -775,17 +823,14 @@ class _PlanCard extends StatelessWidget {
           onTap: open,
           tone: timing.isRunning ? InkTileTone.brand : InkTileTone.surface,
           padding: const EdgeInsetsDirectional.all(InkSpace.s4),
-          semanticLabel:
-              'خطة ${plan.createdAt == null ? '' : Format.dayMonth(plan.createdAt!)}، $status. فتح',
+          semanticLabel: 'خطة $created، $status. فتح',
           child: ExcludeSemantics(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  plan.createdAt == null
-                      ? 'خطة'
-                      : Format.dayMonth(plan.createdAt!),
+                  createdAt == null ? 'خطة' : created,
                   style: t.captionStrong.copyWith(
                     color: timing.isRunning ? c.onBrandMuted : c.inkMuted,
                   ),
@@ -875,16 +920,17 @@ class _Notes extends StatelessWidget {
     final t = context.type;
     final c = context.ink;
     final plan = patient.latest;
+    final planCreated = plan?.createdAt;
+    final planDate = planCreated == null ? null : Format.dayMonth(planCreated);
     final notes = [
       if ((patient.record.notes ?? '').trim().isNotEmpty)
         ('عن المريض', patient.record.notes!.trim()),
-      if ((plan?.generalNotes ?? '').trim().isNotEmpty)
-        (
-          'من خطة ${plan!.createdAt == null ? '' : Format.dayMonth(plan.createdAt!)}',
-          plan.generalNotes!.trim(),
-        ),
-      if ((plan?.fastingNotes ?? '').trim().isNotEmpty)
-        ('الصيام', plan!.fastingNotes!.trim()),
+      if (plan?.generalNotes?.trim() case final general?
+          when general.isNotEmpty)
+        ('من خطة ${planDate ?? ''}'.trimRight(), general),
+      if (plan?.fastingNotes?.trim() case final fasting?
+          when fasting.isNotEmpty)
+        ('الصيام', fasting),
     ];
     if (notes.isEmpty) {
       return Text('لا ملاحظات بعد.', style: t.body.copyWith(color: c.inkMuted));

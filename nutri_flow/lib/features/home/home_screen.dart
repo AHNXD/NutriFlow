@@ -31,6 +31,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plans = ref.watch(planListProvider);
+    final patients = ref.watch(patientsProvider);
     final profile = ref.watch(dietitianProfileProvider).valueOrNull;
     final today = now ?? DateTime.now();
     final name = profile?.name?.trim();
@@ -53,11 +54,26 @@ class HomeScreen extends ConsumerWidget {
           max: InkSpace.maxWide,
           sliver: SliverToBoxAdapter(
             child: switch (plans) {
-              AsyncData(:final value) => _Bento(
-                plans: value,
-                patients: ref.watch(patientsProvider).valueOrNull ?? const [],
-                name: name,
-                now: today,
+              // A refresh (loading or failed) keeps what was loaded on
+              // screen; a failed refresh says so above it.
+              AsyncValue(valueOrNull: final value?) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (plans.error case final error?) ...[
+                    InkErrorInline(
+                      title: 'تعذّر تحديث الخطط',
+                      error: error,
+                      onRetry: () => ref.invalidate(planListProvider),
+                    ),
+                    const SizedBox(height: InkSpace.s4),
+                  ],
+                  _Bento(
+                    plans: value,
+                    patients: patients,
+                    name: name,
+                    now: today,
+                  ),
+                ],
               ),
               AsyncError(:final error) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,7 +106,8 @@ class _Bento extends StatelessWidget {
     required this.now,
   });
 
-  final List<PatientEntry> patients;
+  /// Loading or failed is not "no patients": the tile says which.
+  final AsyncValue<List<PatientEntry>> patients;
 
   final List<Plan> plans;
   final String? name;
@@ -109,7 +126,6 @@ class _Bento extends StatelessWidget {
           c.month == now.month &&
           c.day == now.day;
     }).length;
-    final patients = this.patients;
     final week = lastSevenDays(plans, now: now);
 
     final hero = _HeroTile(
@@ -414,16 +430,26 @@ class _RunningRow extends StatelessWidget {
 class _RecentPatientsTile extends StatelessWidget {
   const _RecentPatientsTile({required this.patients});
 
-  final List<PatientEntry> patients;
+  final AsyncValue<List<PatientEntry>> patients;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
+    final list = patients.valueOrNull;
+    // Shown instead of the avatars; null while loading or when there are
+    // patients to show.
+    final state = patients.hasError && list == null
+        ? 'تعذّر تحميل المرضى'
+        : list != null && list.isEmpty
+        ? 'لا مرضى بعد'
+        : null;
     return InkTile(
       padding: const EdgeInsetsDirectional.all(InkSpace.s4),
       onTap: () => AppShellScope.maybeOf(context)?.select(AppTab.patients),
-      semanticLabel: '${Format.patients(patients.length)}. فتح المرضى',
+      semanticLabel: list == null
+          ? '${state ?? 'المرضى'}. فتح المرضى'
+          : '${Format.patients(list.length)}. فتح المرضى',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,23 +457,23 @@ class _RecentPatientsTile extends StatelessWidget {
           children: [
             Text('المرضى', style: t.captionStrong.copyWith(color: c.inkMuted)),
             Text(
-              '${patients.length}',
+              list == null ? '—' : '${list.length}',
               style: t.title,
               textDirection: TextDirection.ltr,
             ),
             const SizedBox(height: InkSpace.s3),
-            if (patients.isEmpty)
-              Text('لا مرضى بعد', style: t.caption.copyWith(color: c.inkMuted))
-            else
+            if (state != null)
+              Text(state, style: t.caption.copyWith(color: c.inkMuted))
+            else if (list != null && list.isNotEmpty)
               AvatarStack(
-                names: [for (final p in patients) p.name],
+                names: [for (final p in list) p.name],
                 ring: c.surface,
                 size: 36,
               ),
             const SizedBox(height: InkSpace.s2),
-            if (patients.isNotEmpty)
+            if (list != null && list.isNotEmpty)
               Text(
-                'آخرهم ${patients.first.name}',
+                'آخرهم ${list.first.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: t.caption.copyWith(color: c.inkMuted),

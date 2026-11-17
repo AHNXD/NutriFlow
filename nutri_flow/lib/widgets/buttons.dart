@@ -108,27 +108,21 @@ class _InkButtonState extends State<InkButton> {
         scale: _down ? 0.97 : 1,
         duration: context.motionFor(context.motion.quick),
         curve: context.motion.easeOut,
-        child: Opacity(
-          opacity: 1,
-          child: Material(
-            color: bg,
-            shape: InkSpace.pill,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: enabled ? widget.onPressed : null,
-              onHighlightChanged: (v) => setState(() => _down = v),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: height,
-                  minWidth: height,
+        child: Material(
+          color: bg,
+          shape: InkSpace.pill,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled ? widget.onPressed : null,
+            onHighlightChanged: (v) => setState(() => _down = v),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: height, minWidth: height),
+              child: Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: widget.compact ? InkSpace.s4 : InkSpace.s6,
+                  vertical: InkSpace.s2,
                 ),
-                child: Padding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: widget.compact ? InkSpace.s4 : InkSpace.s6,
-                    vertical: InkSpace.s2,
-                  ),
-                  child: Center(widthFactor: 1, child: content),
-                ),
+                child: Center(widthFactor: 1, child: content),
               ),
             ),
           ),
@@ -165,9 +159,13 @@ class InkIconButton extends StatelessWidget {
     final c = context.ink;
     return Tooltip(
       message: tooltip,
+      // excludeSemantics drops the InkWell's own tap action, so the node
+      // carries it itself; without it a screen reader cannot press.
       child: Semantics(
         button: true,
+        enabled: onPressed != null,
         label: tooltip,
+        onTap: onPressed,
         excludeSemantics: true,
         child: SizedBox.square(
           dimension: InkSpace.hit,

@@ -10,9 +10,7 @@ class FoodListRepository {
         .from('food_lists')
         .select()
         .order('category', ascending: true);
-    return (rows as List)
-        .map((r) => FoodListItem.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) FoodListItem.fromMap(r)];
   }
 
   Future<FoodListItem> create(FoodListItem item) async {

@@ -50,15 +50,19 @@ abstract final class Format {
   static String weekdayInitial(DateTime d) => _weekdayShort[d.weekday - 1];
   static String weekday(DateTime d) => _weekdayLong[d.weekday - 1];
 
-  /// Whole number, or one decimal when it has one: 2, 2.5.
+  /// [v] rounded to at most [places] decimals, trailing zeros dropped:
+  /// 2, 2.5, and with `places: 2` a price of 9.99 stays 9.99.
   static String num(double v, {int places = 1}) {
     if (!v.isFinite) return '—';
-    if ((v - v.roundToDouble()).abs() < 0.05) return v.round().toString();
     var s = v.toStringAsFixed(places);
-    while (s.contains('.') && (s.endsWith('0') || s.endsWith('.'))) {
-      s = s.substring(0, s.length - 1);
+    if (s.contains('.')) {
+      while (s.endsWith('0')) {
+        s = s.substring(0, s.length - 1);
+      }
+      if (s.endsWith('.')) s = s.substring(0, s.length - 1);
     }
-    return s;
+    // A small negative rounds to "-0", which is just zero.
+    return s == '-0' ? '0' : s;
   }
 
   /// Arabic number agreement for a counted noun:

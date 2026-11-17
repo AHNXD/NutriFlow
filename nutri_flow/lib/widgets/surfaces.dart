@@ -254,10 +254,14 @@ class InkRow extends StatelessWidget {
     final body = onTap == null
         ? row
         : InkWell(onTap: onTap, borderRadius: InkSpace.innerRadius, child: row);
+    final excluded = semanticLabel != null;
     return Semantics(
       label: semanticLabel,
       button: onTap != null,
-      excludeSemantics: semanticLabel != null,
+      // Excluding the children also drops the InkWell's tap action; the
+      // node then carries it itself so a screen reader can still open it.
+      onTap: excluded ? onTap : null,
+      excludeSemantics: excluded,
       child: body,
     );
   }

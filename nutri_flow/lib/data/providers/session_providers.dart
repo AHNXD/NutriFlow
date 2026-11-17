@@ -101,17 +101,15 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
       }
       return SignedIn(account, status: await auth.fetchStatus());
     } on AuthFailure catch (f) {
-      return switch (f.code) {
-        AuthFailureCode.accountDisabled => _signOutFor(
-          SignOutReason.accountDisabled,
-        ),
-        AuthFailureCode.noAccount => _signOutFor(SignOutReason.noAccount),
-        AuthFailureCode.sessionExpired => _signOutFor(
-          SignOutReason.sessionExpired,
-        ),
-        // Network and the rest: stay signed in, show retry.
-        _ => throw f,
+      final reason = switch (f.code) {
+        AuthFailureCode.accountDisabled => SignOutReason.accountDisabled,
+        AuthFailureCode.noAccount => SignOutReason.noAccount,
+        AuthFailureCode.sessionExpired => SignOutReason.sessionExpired,
+        _ => null,
       };
+      // Network and the rest: stay signed in, show retry.
+      if (reason == null) rethrow;
+      return await _signOutFor(reason);
     }
   }
 
@@ -155,14 +153,20 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
 /// Password rules, the same as the backend's (app/routers/account.py).
 enum PasswordProblem { tooShort, tooLong, tooSimple }
 
+/// Lengths and distinct characters count code points, as Python's `len`
+/// and `set` do, so a password of emoji is judged the same on both sides;
+/// "all digits" includes Arabic-Indic digits, as Python's `isdigit` does.
 PasswordProblem? passwordProblem(String pw) {
-  if (pw.length < 10) return PasswordProblem.tooShort;
+  final chars = pw.runes;
+  if (chars.length < 10) return PasswordProblem.tooShort;
   if (_utf8Length(pw) > 72) return PasswordProblem.tooLong;
-  if (RegExp(r'^\d+$').hasMatch(pw) || pw.split('').toSet().length < 5) {
+  if (_allDigits.hasMatch(pw) || chars.toSet().length < 5) {
     return PasswordProblem.tooSimple;
   }
   return null;
 }
+
+final _allDigits = RegExp(r'^\p{Nd}+$', unicode: true);
 
 int _utf8Length(String s) {
   var n = 0;

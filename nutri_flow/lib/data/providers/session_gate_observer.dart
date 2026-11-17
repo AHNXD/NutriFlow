@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The database request gate's refusals (see check_request()): the
@@ -31,16 +34,20 @@ class SessionGateObserver extends ProviderObserver {
   ) {
     if (gateCodeOf(error) == null || _checking) return;
     _checking = true;
-    container
-        .read(sessionProvider.notifier)
-        .recheck()
-        .whenComplete(() => _checking = false);
+    unawaited(_recheck(container).whenComplete(() => _checking = false));
   }
 }
 
 /// The same for a write that failed outside a provider.
 void recheckOnGateError(ProviderContainer container, Object error) {
-  if (gateCodeOf(error) != null) {
-    container.read(sessionProvider.notifier).recheck();
+  if (gateCodeOf(error) != null) unawaited(_recheck(container));
+}
+
+/// Never throws: the session's own state carries any failure.
+Future<void> _recheck(ProviderContainer container) async {
+  try {
+    await container.read(sessionProvider.notifier).recheck();
+  } on Exception catch (e) {
+    debugLog('session recheck failed: ${e.runtimeType}');
   }
 }

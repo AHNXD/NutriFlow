@@ -12,16 +12,13 @@ final pdfExportServiceProvider = Provider<PdfExportService>(
 );
 
 /// Reads the signed-in user's access token at the moment of the call
-/// (refreshed first if about to expire), never a cached one.
-final pdfAccessTokenProvider = Provider<Future<String?> Function()>((ref) {
-  return () async {
-    try {
-      return await ref.read(authServiceProvider).freshAccessToken();
-    } catch (_) {
-      return null; // unconfigured builds have no client
-    }
-  };
-});
+/// (refreshed first if about to expire), never a cached one. A failure to
+/// read it fails the preview (shown with a retry) rather than sending the
+/// request without a token.
+final pdfAccessTokenProvider = Provider<Future<String?> Function()>(
+  (ref) =>
+      () => ref.read(authServiceProvider).freshAccessToken(),
+);
 
 /// Turns PDF bytes into one PNG per page for display.
 abstract interface class PdfPageRasterizer {
@@ -65,8 +62,18 @@ pdfPreviewProvider = AsyncNotifierProvider.autoDispose
 
 class PdfPreviewNotifier
     extends AutoDisposeFamilyAsyncNotifier<PdfPreviewData, String> {
+  /// Bumped by every build, regeneration and disposal: a result is shown
+  /// only if nothing newer started while it was being made.
+  int _generation = 0;
+
   @override
-  Future<PdfPreviewData> build(String planId) async {
+  Future<PdfPreviewData> build(String planId) {
+    _generation++;
+    ref.onDispose(() => _generation++);
+    return _generate(planId);
+  }
+
+  Future<PdfPreviewData> _generate(String planId) async {
     final bytes = await ref
         .read(pdfExportServiceProvider)
         .generatePlanPdf(
@@ -78,8 +85,13 @@ class PdfPreviewNotifier
   }
 
   /// Builds the PDF again, keeping the current pages visible meanwhile.
+  /// When style changes come quickly, the last one wins even if an earlier
+  /// render finishes after it.
   Future<void> regenerate() async {
+    final generation = ++_generation;
     state = const AsyncLoading<PdfPreviewData>().copyWithPrevious(state);
-    state = await AsyncValue.guard(() => build(arg));
+    final next = await AsyncValue.guard(() => _generate(arg));
+    if (generation != _generation) return;
+    state = next;
   }
 }

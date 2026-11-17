@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 
@@ -9,6 +9,7 @@ final AutoDisposeFutureProvider<AdminOverview> adminOverviewProvider =
     );
 
 /// The dietitian list's search text and status filter.
+@immutable
 class DietitianQuery {
   const DietitianQuery({this.search = '', this.standing});
   final String search;
@@ -64,31 +65,44 @@ class DietitiansNotifier extends AutoDisposeAsyncNotifier<DietitianList> {
     return DietitianList(page.items, page.total);
   }
 
+  /// The next page, appended. Throws when it could not be loaded (the
+  /// list stays as it was). A page that arrives after the query changed
+  /// or the list was reloaded is dropped: it belongs to another list.
   Future<void> loadMore() async {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.loadingMore) return;
-    state = AsyncData(
-      DietitianList(current.items, current.total, loadingMore: true),
+    final loading = DietitianList(
+      current.items,
+      current.total,
+      loadingMore: true,
     );
+    state = AsyncData(loading);
+    bool stillCurrent() =>
+        state is AsyncData<DietitianList> && identical(state.value, loading);
     final q = ref.read(dietitianQueryProvider);
+    final DietitianPage next;
     try {
-      final next = await ref
+      next = await ref
           .read(adminServiceProvider)
           .dietitians(search: q.search, standing: q.standing, page: _page + 1);
-      _page++;
-      state = AsyncData(
-        DietitianList([...current.items, ...next.items], next.total),
-      );
-    } catch (_) {
-      state = AsyncData(DietitianList(current.items, current.total));
+    } on Exception {
+      if (stillCurrent()) {
+        state = AsyncData(DietitianList(current.items, current.total));
+      }
       rethrow;
     }
+    if (!stillCurrent()) return;
+    _page++;
+    state = AsyncData(
+      DietitianList([...current.items, ...next.items], next.total),
+    );
   }
 
   /// After an action changed a row (status, days left).
   Future<void> refresh() async {
-    ref.invalidate(adminOverviewProvider);
-    ref.invalidateSelf();
+    ref
+      ..invalidate(adminOverviewProvider)
+      ..invalidateSelf();
     await future;
   }
 }
@@ -140,23 +154,26 @@ class SharedFoodsNotifier extends AutoDisposeAsyncNotifier<List<SharedFood>> {
       .watch(adminServiceProvider)
       .sharedFoods(query: ref.watch(sharedFoodQueryProvider));
 
-  Future<void> setHidden(SharedFood f, bool hidden) async {
+  /// Optimistic: the row changes at once and changes back if the server
+  /// refused. Throws then.
+  Future<void> setHidden(SharedFood f, {required bool hidden}) async {
     final before = state.valueOrNull ?? const <SharedFood>[];
     state = AsyncData([
       for (final x in before)
-        x.id == f.id
-            ? SharedFood(
-                id: x.id,
-                name: x.name,
-                ownerName: x.ownerName,
-                householdMeasure: x.householdMeasure,
-                hidden: hidden,
-              )
-            : x,
+        if (x.id == f.id)
+          SharedFood(
+            id: x.id,
+            name: x.name,
+            ownerName: x.ownerName,
+            householdMeasure: x.householdMeasure,
+            hidden: hidden,
+          )
+        else
+          x,
     ]);
     try {
-      await _s.setFoodHidden(f.id, hidden);
-    } catch (_) {
+      await _s.setFoodHidden(f.id, hidden: hidden);
+    } on Exception {
       state = AsyncData(before);
       rethrow;
     }

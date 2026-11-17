@@ -95,14 +95,14 @@ class ExchangeValue {
 /// so meat cannot be known before starch, and fat cannot be known before
 /// either.
 enum ExchangeGroup {
-  milk('milk', 'حليب', true),
-  vegetable('vegetable', 'خضار', true),
-  fruit('fruit', 'فواكه', true),
-  starch('starch', 'نشويات', false),
-  meat('meat', 'بروتين', false),
-  fat('fat', 'دهون', false);
+  milk('milk', 'حليب', isAnchor: true),
+  vegetable('vegetable', 'خضار', isAnchor: true),
+  fruit('fruit', 'فواكه', isAnchor: true),
+  starch('starch', 'نشويات', isAnchor: false),
+  meat('meat', 'بروتين', isAnchor: false),
+  fat('fat', 'دهون', isAnchor: false);
 
-  const ExchangeGroup(this.value, this.labelAr, this.isAnchor);
+  const ExchangeGroup(this.value, this.labelAr, {required this.isAnchor});
 
   /// Stored form, for the `exchange_foods.exchanges` jsonb. Kept separate
   /// from [labelAr] so renaming a label can never orphan saved rows.
@@ -359,14 +359,14 @@ class ExchangeSolver {
     final steps = <CalcStep>[];
 
     if ((carbPortionGrams - starchListCarbGrams).abs() > 0.001) {
+      final portionFactor = carbPortionGrams / starchListCarbGrams;
       steps.add(
         CalcStep(
           label: 'وحدة حصة النشويات',
           expression:
               '${CalcStep.n(carbPortionGrams)} ÷ '
               '${CalcStep.n(starchListCarbGrams)}',
-          result:
-              '×${CalcStep.n(carbPortionGrams / starchListCarbGrams, places: 3)}',
+          result: '×${CalcStep.n(portionFactor, places: 3)}',
           note:
               'حصة واحدة = كارب ${CalcStep.n(starch.carbGrams, places: 1)} · '
               'بروتين ${CalcStep.n(starch.proteinGrams, places: 1)} · '
@@ -389,7 +389,8 @@ class ExchangeSolver {
         label: 'كارب المجموعات المحددة',
         expression:
             '${CalcStep.n(milkExchanges)}×${CalcStep.n(milk.carbGrams)} + '
-            '${CalcStep.n(vegetableExchanges)}×${CalcStep.n(kVegetable.carbGrams)} + '
+            '${CalcStep.n(vegetableExchanges)}×'
+            '${CalcStep.n(kVegetable.carbGrams)} + '
             '${CalcStep.n(fruitExchanges)}×${CalcStep.n(kFruit.carbGrams)}',
         result: CalcStep.n(anchorCarb, places: 1),
         unit: 'غ',
@@ -439,8 +440,10 @@ class ExchangeSolver {
         label: 'البروتين من مجموعات الكارب',
         expression:
             '${CalcStep.n(milkExchanges)}×${CalcStep.n(milk.proteinGrams)} + '
-            '${CalcStep.n(vegetableExchanges)}×${CalcStep.n(kVegetable.proteinGrams)} + '
-            '${CalcStep.n(starchCount)}×${CalcStep.n(starch.proteinGrams, places: 1)}',
+            '${CalcStep.n(vegetableExchanges)}×'
+            '${CalcStep.n(kVegetable.proteinGrams)} + '
+            '${CalcStep.n(starchCount)}×'
+            '${CalcStep.n(starch.proteinGrams, places: 1)}',
         result: CalcStep.n(carbGroupProtein, places: 1),
         unit: 'غ',
         note:
@@ -489,7 +492,8 @@ class ExchangeSolver {
         label: 'الدهون من المجموعات السابقة',
         expression:
             '${CalcStep.n(milkExchanges)}×${CalcStep.n(milk.fatGrams)} + '
-            '${CalcStep.n(starchCount)}×${CalcStep.n(starch.fatGrams, places: 1)} + '
+            '${CalcStep.n(starchCount)}×'
+            '${CalcStep.n(starch.fatGrams, places: 1)} + '
             '${CalcStep.n(meatCount)}×${CalcStep.n(meat.fatGrams)}',
         result: CalcStep.n(otherFat, places: 1),
         unit: 'غ',
@@ -615,7 +619,8 @@ class ExchangeSolver {
   }) => CalcStep(
     label: label,
     expression:
-        '${CalcStep.n(numerator, places: 1)} ÷ ${CalcStep.n(denominator, places: 1)}',
+        '${CalcStep.n(numerator, places: 1)} ÷ '
+        '${CalcStep.n(denominator, places: 1)}',
     result: CalcStep.n(rounded),
     unit: 'حصة',
     note: step <= 0
@@ -625,7 +630,9 @@ class ExchangeSolver {
   );
 
   static double _round(double value, double step) {
-    if (step <= 0) return value;
+    // `round()` throws on infinity/NaN; an unbounded target (a huge number
+    // typed into a live field) must show as unworkable, not crash the build.
+    if (step <= 0 || !value.isFinite) return value;
     return (value / step).round() * step;
   }
 

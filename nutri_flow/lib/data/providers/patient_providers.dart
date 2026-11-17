@@ -27,25 +27,42 @@ class PatientListNotifier extends AsyncNotifier<List<Patient>> {
 
   Future<Patient> create(Patient patient) async {
     final created = await _repository.create(patient);
-    state = AsyncData([...state.valueOrNull ?? [], created]);
+    _apply((current) => [...current, created]);
     return created;
   }
 
   Future<Patient> updatePatient(Patient patient) async {
     final updated = await _repository.update(patient);
-    state = AsyncData([
-      for (final p in state.valueOrNull ?? <Patient>[])
-        if (p.id == updated.id) updated else p,
-    ]);
+    _apply(
+      (current) => [
+        for (final p in current)
+          if (p.id == updated.id) updated else p,
+      ],
+    );
     return updated;
   }
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
-    state = AsyncData([
-      for (final p in state.valueOrNull ?? <Patient>[])
-        if (p.id != id) p,
-    ]);
+    _apply(
+      (current) => [
+        for (final p in current)
+          if (p.id != id) p,
+      ],
+    );
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(List<Patient> Function(List<Patient>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }
 
@@ -72,16 +89,32 @@ class MeasurementsNotifier
 
   Future<void> add(PatientMeasurement m) async {
     final created = await _repository.addMeasurement(m);
-    final list = [...state.valueOrNull ?? <PatientMeasurement>[], created]
-      ..sort((a, b) => a.measuredOn.compareTo(b.measuredOn));
-    state = AsyncData(list);
+    _apply(
+      (current) =>
+          [...current, created]
+            ..sort((a, b) => a.measuredOn.compareTo(b.measuredOn)),
+    );
   }
 
   Future<void> remove(String id) async {
     await _repository.deleteMeasurement(id);
-    state = AsyncData([
-      for (final m in state.valueOrNull ?? <PatientMeasurement>[])
-        if (m.id != id) m,
-    ]);
+    _apply(
+      (current) => [
+        for (final m in current)
+          if (m.id != id) m,
+      ],
+    );
+  }
+
+  /// As [PatientListNotifier]: patch the loaded list, or fetch it again.
+  void _apply(
+    List<PatientMeasurement> Function(List<PatientMeasurement>) change,
+  ) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }

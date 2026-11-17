@@ -4,20 +4,66 @@ import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// A day with its dishes, bank foods and meal blocks, embedded over each
+/// table's `plan_day_id` foreign key. The hints name the constraints so the
+/// embed stays unambiguous (plan_meals and meal_food_items also point at
+/// day_meals). Checked in NutriFlow-backend/tests/test_list_pages_db.py.
+const _dayWithContent =
+    '*,'
+    'meals:plan_meals!plan_meals_plan_day_id_fkey(*),'
+    'foods:meal_food_items!meal_food_items_plan_day_id_fkey(*),'
+    'blocks:day_meals!day_meals_plan_day_id_fkey(*)';
+const _dayWithoutBlocks =
+    '*,'
+    'meals:plan_meals!plan_meals_plan_day_id_fkey(*),'
+    'foods:meal_food_items!meal_food_items_plan_day_id_fkey(*)';
+
+/// PostgREST's answers for an embed or table the database does not have
+/// (a database before the day_meals migration).
+const _missingRelation = {'PGRST200', 'PGRST205', '42P01'};
 
 class PlanRepository {
   PlanRepository(this._client);
   final SupabaseClient _client;
 
+  /// Every plan, newest first. Grows by about one per patient per week:
+  /// prefer [fetchPlansPage] for lists.
   Future<List<Plan>> fetchPlans() async {
     final rows = await _client
         .from('plans')
         .select()
         .order('created_at', ascending: false);
-    return (rows as List)
-        .map((r) => Plan.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) Plan.fromMap(r)];
+  }
+
+  /// One page of the caller's plans, newest first (`list_plans`). [query]
+  /// matches the patient's name, Arabic-insensitive (folded on the server
+  /// the same way as Fold.of); [patientId] narrows to one patient. At most
+  /// 100 a page (enforced on the server).
+  Future<ListPage<Plan>> fetchPlansPage({
+    String query = '',
+    String? patientId,
+    int page = 0,
+    int pageSize = 50,
+  }) async {
+    final rows = await _client.rpc<dynamic>(
+      'list_plans',
+      params: {
+        'query': query.trim(),
+        'patient': patientId,
+        'page': page,
+        'page_size': pageSize,
+      },
+    );
+    return ListPage.fromRows(rows, (r) {
+      final plan = r['plan'];
+      return plan is Map<String, dynamic> && plan['id'] is String
+          ? Plan.fromMap(plan)
+          : null;
+    });
   }
 
   /// Creates the plan row and seeds one `plan_days` row per day (1..duration).
@@ -79,6 +125,8 @@ class PlanRepository {
     return Plan.fromMap(row);
   }
 
+  // The signature is the callers' (PlanDetailNotifier); kept as is.
+  // ignore: avoid_positional_boolean_parameters
   Future<Plan> updateLogoWatermark(String planId, bool enabled) async {
     final row = await _client
         .from('plans')
@@ -97,10 +145,56 @@ class PlanRepository {
         // postgrest-dart's `order()` defaults to DESCENDING, so this
         // returned day 30 first and the day tabs opened on the last day.
         .order('day_number', ascending: true);
-    return (rows as List)
-        .map((r) => PlanDay.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) PlanDay.fromMap(r)];
   }
+
+  /// The plan's days, in order, each carrying its dishes, bank foods and
+  /// meal blocks, in one request. Replaces calling [fetchMealsForDay],
+  /// [fetchFoodsForDay] and [fetchBlocksForDay] for every day (three
+  /// requests per day). On a database before the day_meals migration the
+  /// days come without blocks, as [fetchBlocksForDay] answers there.
+  Future<List<PlanDay>> fetchPlanDaysWithContent(String planId) async {
+    try {
+      return _daysWithContent(await _daysQuery(planId, _dayWithContent));
+    } on PostgrestException catch (e) {
+      if (!_missingRelation.contains(e.code)) rethrow;
+      return _daysWithContent(await _daysQuery(planId, _dayWithoutBlocks));
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _daysQuery(String planId, String select) =>
+      _client
+          .from('plan_days')
+          .select(select)
+          .eq('plan_id', planId)
+          .order('day_number', ascending: true)
+          .order('sort_order', ascending: true, referencedTable: 'meals')
+          .order('sort_order', ascending: true, referencedTable: 'foods');
+
+  static List<PlanDay> _daysWithContent(List<Map<String, dynamic>> rows) {
+    final days = [
+      for (final r in rows)
+        PlanDay.fromMap(r).copyWith(
+          meals: [for (final m in _embedded(r, 'meals')) PlanMeal.fromMap(m)],
+          foods: [
+            for (final f in _embedded(r, 'foods')) MealFoodItem.fromMap(f),
+          ],
+          blocks: [for (final b in _embedded(r, 'blocks')) DayMeal.fromMap(b)]
+            ..sort((a, b) => a.position.compareTo(b.position)),
+        ),
+    ]..sort((a, b) => a.dayNumber.compareTo(b.dayNumber));
+    return days;
+  }
+
+  /// The embedded rows under [key] that carry an id; none if absent.
+  static List<Map<String, dynamic>> _embedded(
+    Map<String, dynamic> row,
+    String key,
+  ) => [
+    if (row[key] case final List<dynamic> list)
+      for (final item in list)
+        if (item is Map<String, dynamic> && item['id'] is String) item,
+  ];
 
   Future<void> updatePlanDayMotivationalText(String dayId, String? text) =>
       _client
@@ -115,9 +209,7 @@ class PlanRepository {
         .eq('plan_day_id', planDayId)
         // Same default applies here — meals were coming back reversed.
         .order('sort_order', ascending: true);
-    return (rows as List)
-        .map((r) => PlanMeal.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) PlanMeal.fromMap(r)];
   }
 
   Future<PlanMeal> createMeal(PlanMeal meal) async {
@@ -210,7 +302,10 @@ class PlanRepository {
         .from('plan_drinks')
         .select('drink_id')
         .eq('plan_id', planId);
-    return (rows as List).map((r) => r['drink_id'] as String).toList();
+    return [
+      for (final r in rows)
+        if (r['drink_id'] case final String id) id,
+    ];
   }
 
   /// Replaces the full set of attached drinks for [planId] with [drinkIds].
@@ -227,7 +322,10 @@ class PlanRepository {
         .from('plan_food_lists')
         .select('food_list_id')
         .eq('plan_id', planId);
-    return (rows as List).map((r) => r['food_list_id'] as String).toList();
+    return [
+      for (final r in rows)
+        if (r['food_list_id'] case final String id) id,
+    ];
   }
 
   /// Replaces the plan's selection for one list type only.
@@ -258,9 +356,7 @@ class PlanRepository {
         .from('plan_supplements')
         .select()
         .eq('plan_id', planId);
-    return (rows as List)
-        .map((r) => PlanSupplement.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) PlanSupplement.fromMap(r)];
   }
 
   Future<PlanSupplement> createPlanSupplement(PlanSupplement s) async {

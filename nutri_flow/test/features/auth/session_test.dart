@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/app.dart';
@@ -23,10 +24,14 @@ import '../../support/app_harness.dart';
 class MapStore implements SecureStore {
   final values = <String, String>{};
   bool broken = false;
+  bool undeletable = false;
+
+  // What flutter_secure_storage throws for a keystore it cannot open.
+  static final _keystoreError = PlatformException(code: 'keystore');
 
   @override
   Future<String?> read(String key) async {
-    if (broken) throw StateError('keystore');
+    if (broken) throw _keystoreError;
     return values[key];
   }
 
@@ -34,7 +39,10 @@ class MapStore implements SecureStore {
   Future<void> write(String key, String value) async => values[key] = value;
 
   @override
-  Future<void> delete(String key) async => values.remove(key);
+  Future<void> delete(String key) async {
+    if (undeletable) throw _keystoreError;
+    values.remove(key);
+  }
 }
 
 Future<void> pumpGate(WidgetTester tester, FakeAuthService auth) async {
@@ -163,13 +171,27 @@ void main() {
     );
 
     test('an unreadable keystore means signing in again', () async {
-      final store = MapStore()..values['nutriflow.session'] = 'x';
-      store.broken = true;
+      final store = MapStore()
+        ..values['nutriflow.session'] = 'x'
+        ..broken = true;
       final storage = SecureSessionStorage(store);
       expect(await storage.accessToken(), isNull);
       store.broken = false;
       expect(store.values, isEmpty);
     });
+
+    test(
+      'a keystore that can be neither read nor cleared: sign in again',
+      () async {
+        final store = MapStore()
+          ..values['nutriflow.session'] = 'x'
+          ..broken = true
+          ..undeletable = true;
+        final storage = SecureSessionStorage(store);
+        expect(await storage.accessToken(), isNull);
+        expect(await storage.hasAccessToken(), isFalse);
+      },
+    );
   });
 
   testWidgets('signed out: only the sign-in screen is reachable', (

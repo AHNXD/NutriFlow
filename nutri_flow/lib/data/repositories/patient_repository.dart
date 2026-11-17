@@ -1,5 +1,7 @@
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
+import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Patients and their measurements (migrations 20261114110000_patients and
@@ -11,9 +13,38 @@ class PatientRepository {
 
   Future<List<Patient>> fetchAll() async {
     final rows = await _client.from('patients').select().order('full_name');
-    return (rows as List)
-        .map((r) => Patient.fromMap(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return [for (final r in rows) Patient.fromMap(r)];
+  }
+
+  /// One page of the caller's patients with a summary of their plans
+  /// (`list_patients`), so a list needs neither every patient nor every
+  /// plan. [query] matches the name, Arabic-insensitive (folded on the
+  /// server the same way as Fold.of). [runningOnly] keeps patients with a
+  /// plan running today on the device's clock ([now], for tests). Ordered
+  /// by folded name, or by newest activity with [newestFirst]. At most 100
+  /// a page (enforced on the server).
+  Future<ListPage<PatientListEntry>> fetchPage({
+    String query = '',
+    PatientGoal? goal,
+    bool runningOnly = false,
+    bool newestFirst = false,
+    int page = 0,
+    int pageSize = 50,
+    DateTime? now,
+  }) async {
+    final rows = await _client.rpc<dynamic>(
+      'list_patients',
+      params: {
+        'query': query.trim(),
+        'goal_filter': goal?.value,
+        'running_only': runningOnly,
+        'newest_first': newestFirst,
+        'utc_offset_minutes': (now ?? DateTime.now()).timeZoneOffset.inMinutes,
+        'page': page,
+        'page_size': pageSize,
+      },
+    );
+    return ListPage.fromRows(rows, PatientListEntry.fromRow);
   }
 
   Future<Patient> create(Patient patient) async {
@@ -45,12 +76,7 @@ class PatientRepository {
         .select()
         .eq('patient_id', patientId)
         .order('measured_on');
-    return (rows as List)
-        .map(
-          (r) =>
-              PatientMeasurement.fromMap(Map<String, dynamic>.from(r as Map)),
-        )
-        .toList();
+    return [for (final r in rows) PatientMeasurement.fromMap(r)];
   }
 
   Future<PatientMeasurement> addMeasurement(PatientMeasurement m) async {

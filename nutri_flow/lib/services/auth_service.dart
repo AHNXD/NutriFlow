@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/core/models/account.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -46,7 +47,8 @@ abstract interface class AuthService {
   /// Throws [AuthFailure].
   Future<void> signIn({required String email, required String password});
 
-  /// Revokes the session on the server, then forgets it on the device.
+  /// Forgets the session on the device and revokes it on the server.
+  /// Never throws: offline, the device still forgets the session.
   Future<void> signOut({SignOutReason? reason});
 
   /// The reason for the last automatic sign-out, once.
@@ -74,11 +76,20 @@ final authServiceProvider = Provider<AuthService>(
 );
 
 class SupabaseAuthService implements AuthService {
-  SupabaseAuthService(this._client, {http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+  SupabaseAuthService(
+    this._client, {
+    http.Client? httpClient,
+    String serviceUrl = Env.pdfServiceUrl,
+  }) : _http = httpClient ?? http.Client(),
+       _serviceUrl = serviceUrl;
+
+  /// How long a call to the backend service may take before it counts as
+  /// offline.
+  static const serviceTimeout = Duration(seconds: 30);
 
   final SupabaseClient _client;
   final http.Client _http;
+  final String _serviceUrl;
   SignOutReason? _reason;
 
   GoTrueClient get _auth => _client.auth;
@@ -94,9 +105,18 @@ class SupabaseAuthService implements AuthService {
   Future<void> signIn({required String email, required String password}) async {
     try {
       await _auth.signInWithPassword(email: email.trim(), password: password);
+    } on AuthRetryableFetchException catch (e) {
+      // GoTrue wraps a request that never reached the server (offline,
+      // DNS, TLS) as a retryable fetch error with no status; with a status
+      // it is a 5xx from the server.
+      throw AuthFailure(
+        e.statusCode == null
+            ? AuthFailureCode.network
+            : AuthFailureCode.unknown,
+      );
     } on AuthException catch (e) {
       throw AuthFailure(failureForAuthException(e.statusCode, e.code));
-    } on SocketException {
+    } on IOException {
       throw const AuthFailure(AuthFailureCode.network);
     } on http.ClientException {
       throw const AuthFailure(AuthFailureCode.network);
@@ -109,12 +129,20 @@ class SupabaseAuthService implements AuthService {
   Future<void> signOut({SignOutReason? reason}) async {
     _reason = reason;
     try {
-      // Revokes this session's refresh token on the server.
+      // Forgets the session on the device first, then revokes this
+      // session's refresh token on the server.
       await _auth.signOut();
-    } catch (_) {
-      // Offline: the server-side revoke failed, but the device must still
-      // forget the session.
-      await _auth.signOut().catchError((_) {});
+    } on Exception catch (e) {
+      // Offline: the server-side revoke failed. The device has already
+      // forgotten the session; make sure of it.
+      debugLog('sign-out revoke failed: ${e.runtimeType}');
+      if (_auth.currentSession != null) {
+        try {
+          await _auth.signOut();
+        } on Exception catch (e) {
+          debugLog('sign-out failed: ${e.runtimeType}');
+        }
+      }
     }
   }
 
@@ -129,34 +157,47 @@ class SupabaseAuthService implements AuthService {
   Future<Account> fetchAccount() async {
     final uid = currentUserId;
     if (uid == null) throw const AuthFailure(AuthFailureCode.sessionExpired);
-    try {
-      final row = await _client
-          .from('accounts')
-          .select()
-          .eq('id', uid)
-          .maybeSingle();
-      if (row == null) throw const AuthFailure(AuthFailureCode.noAccount);
-      return Account.fromMap(row);
-    } on PostgrestException catch (e) {
-      throw AuthFailure(failureForGateCode(e.code));
-    } on SocketException {
-      throw const AuthFailure(AuthFailureCode.network);
-    } on http.ClientException {
-      throw const AuthFailure(AuthFailureCode.network);
-    }
+    final row = await _gated(
+      () => _client.from('accounts').select().eq('id', uid).maybeSingle(),
+    );
+    if (row == null) throw const AuthFailure(AuthFailureCode.noAccount);
+    return Account.fromMap(row);
   }
 
   @override
   Future<SubscriptionStatus> fetchStatus() async {
+    final m = await _gated(() => _client.rpc<dynamic>('my_status'));
+    if (m == null) throw const AuthFailure(AuthFailureCode.noAccount);
+    if (m is! Map<String, dynamic>) {
+      debugLog('my_status: unexpected ${m.runtimeType}');
+      throw const AuthFailure(AuthFailureCode.unknown);
+    }
+    return SubscriptionStatus.fromMap(m);
+  }
+
+  /// A database call behind the request gate, its failures as
+  /// [AuthFailure]s. The client refreshes an expired access token before
+  /// the request: a refresh that could not reach the server is a network
+  /// failure, one the server refused (refresh token revoked) an ended
+  /// session.
+  Future<T> _gated<T>(Future<T> Function() call) async {
     try {
-      final m = await _client.rpc<dynamic>('my_status');
-      if (m == null) throw const AuthFailure(AuthFailureCode.noAccount);
-      return SubscriptionStatus.fromMap(m as Map<String, dynamic>);
+      return await call();
     } on PostgrestException catch (e) {
       throw AuthFailure(failureForGateCode(e.code));
-    } on SocketException {
+    } on AuthRetryableFetchException catch (e) {
+      throw AuthFailure(
+        e.statusCode == null
+            ? AuthFailureCode.network
+            : AuthFailureCode.unknown,
+      );
+    } on AuthException {
+      throw const AuthFailure(AuthFailureCode.sessionExpired);
+    } on IOException {
       throw const AuthFailure(AuthFailureCode.network);
     } on http.ClientException {
+      throw const AuthFailure(AuthFailureCode.network);
+    } on TimeoutException {
       throw const AuthFailure(AuthFailureCode.network);
     }
   }
@@ -175,24 +216,28 @@ class SupabaseAuthService implements AuthService {
 
   @override
   Future<void> changePassword(String newPassword) async {
-    if (!Env.isPdfServiceConfigured) {
+    if (!Env.isServiceUrlSecure(_serviceUrl)) {
       throw const AuthFailure(AuthFailureCode.serviceNotConfigured);
     }
     final token = await freshAccessToken();
     if (token == null) throw const AuthFailure(AuthFailureCode.sessionExpired);
     final http.Response r;
     try {
-      r = await _http.post(
-        Uri.parse('${Env.pdfServiceUrl}/account/password'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({'new_password': newPassword}),
-      );
-    } on SocketException {
+      r = await _http
+          .post(
+            Uri.parse('$_serviceUrl/account/password'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'new_password': newPassword}),
+          )
+          .timeout(serviceTimeout);
+    } on IOException {
       throw const AuthFailure(AuthFailureCode.network);
     } on http.ClientException {
+      throw const AuthFailure(AuthFailureCode.network);
+    } on TimeoutException {
       throw const AuthFailure(AuthFailureCode.network);
     }
     final failure = failureForPasswordResponse(r.statusCode, r.body);
@@ -209,7 +254,9 @@ class SupabaseAuthService implements AuthService {
       try {
         final refreshed = await _auth.refreshSession();
         return refreshed.session?.accessToken;
-      } catch (_) {
+      } on AuthException catch (e) {
+        // Callers treat no token as an ended session.
+        debugLog('session refresh failed: ${e.runtimeType}');
         return null;
       }
     }
@@ -242,9 +289,10 @@ AuthFailureCode? failureForPasswordResponse(int status, String body) {
   if (status >= 200 && status < 300) return null;
   String? code;
   try {
-    final detail = (jsonDecode(body) as Map)['detail'];
-    if (detail is Map) code = detail['code'] as String?;
-  } catch (_) {}
+    if (jsonDecode(body) case {'detail': {'code': final String c}}) code = c;
+  } on FormatException {
+    // Not JSON (a proxy's error page): the status alone decides.
+  }
   return switch ((status, code)) {
     (401, _) => AuthFailureCode.sessionExpired,
     (403, 'account_disabled') => AuthFailureCode.accountDisabled,

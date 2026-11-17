@@ -1,0 +1,217 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:nutri_flow/services/auth_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide SignOutReason;
+
+/// A JWT the client can read the expiry of (the signature is not checked
+/// on the device).
+String _jwt({required Duration expiresIn}) {
+  String part(Map<String, Object> m) =>
+      base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
+  final exp = DateTime.now().add(expiresIn).millisecondsSinceEpoch ~/ 1000;
+  return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+      '${part({'sub': 'u-diet', 'exp': exp})}.sig';
+}
+
+String _sessionJson({Duration expiresIn = const Duration(hours: 1)}) =>
+    jsonEncode({
+      'access_token': _jwt(expiresIn: expiresIn),
+      'token_type': 'bearer',
+      'expires_in': expiresIn.inSeconds,
+      'refresh_token': 'refresh-1',
+      'user': {
+        'id': 'u-diet',
+        'aud': 'authenticated',
+        'app_metadata': <String, Object>{},
+        'user_metadata': <String, Object>{},
+        'created_at': '2026-01-01T00:00:00Z',
+      },
+    });
+
+/// A Supabase client whose every request goes to [handler].
+SupabaseClient _client(MockClientHandler handler) {
+  final client = SupabaseClient(
+    'https://db.test',
+    'anon-key',
+    httpClient: MockClient(handler),
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  addTearDown(client.dispose);
+  return client;
+}
+
+Future<AuthFailureCode?> _failureOf(Future<Object?> call) async {
+  try {
+    await call;
+    return null;
+  } on AuthFailure catch (f) {
+    return f.code;
+  }
+}
+
+void main() {
+  group('sign-in', () {
+    test('offline is a network failure, not an unknown one', () async {
+      // GoTrue wraps a request that never left the device as a retryable
+      // fetch error; it used to read as "could not complete".
+      final client = _client(
+        (_) async => throw const SocketException('no route to host'),
+      );
+      final auth = SupabaseAuthService(client);
+      expect(
+        await _failureOf(auth.signIn(email: 'a@b.io', password: 'x')),
+        AuthFailureCode.network,
+      );
+    });
+
+    test('a server error is not reported as offline', () async {
+      final client = _client((_) async => http.Response('down', 503));
+      final auth = SupabaseAuthService(client);
+      expect(
+        await _failureOf(auth.signIn(email: 'a@b.io', password: 'x')),
+        AuthFailureCode.unknown,
+      );
+    });
+
+    test('a wrong password is invalid credentials', () async {
+      final client = _client(
+        (_) async => http.Response(
+          jsonEncode({
+            'code': 'invalid_credentials',
+            'msg': 'Invalid login credentials',
+          }),
+          400,
+        ),
+      );
+      final auth = SupabaseAuthService(client);
+      expect(
+        await _failureOf(auth.signIn(email: 'a@b.io', password: 'x')),
+        AuthFailureCode.invalidCredentials,
+      );
+    });
+  });
+
+  group('the caller account', () {
+    test('a my_status answer that is not an object is a failure', () async {
+      final client = _client(
+        (r) async => http.Response(
+          '[]',
+          200,
+          request: r,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await client.auth.setInitialSession(_sessionJson());
+      final auth = SupabaseAuthService(client);
+      expect(await _failureOf(auth.fetchStatus()), AuthFailureCode.unknown);
+    });
+
+    test('a refresh token the server refused ends the session (sign out), '
+        'it does not leave the user on a retry that cannot work', () async {
+      final client = _client((r) async {
+        if (r.url.path.endsWith('/token')) {
+          return http.Response(
+            jsonEncode({
+              'code': 'refresh_token_not_found',
+              'msg': 'Invalid Refresh Token',
+            }),
+            400,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+      await client.auth.setInitialSession(
+        _sessionJson(expiresIn: const Duration(minutes: -5)),
+      );
+      final auth = SupabaseAuthService(client);
+      expect(
+        await _failureOf(auth.fetchStatus()),
+        AuthFailureCode.sessionExpired,
+      );
+    });
+  });
+
+  group('password change', () {
+    test('a TLS failure is offline, not an unhandled exception', () async {
+      final client = _client((_) async => http.Response('{}', 200));
+      await client.auth.setInitialSession(_sessionJson());
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'https://pdf.test',
+        httpClient: MockClient(
+          (_) async => throw const HandshakeException('bad certificate'),
+        ),
+      );
+      expect(
+        await _failureOf(auth.changePassword('a-long-new-pass-9')),
+        AuthFailureCode.network,
+      );
+    });
+
+    test('a request that timed out is offline', () async {
+      final client = _client((_) async => http.Response('{}', 200));
+      await client.auth.setInitialSession(_sessionJson());
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'https://pdf.test',
+        httpClient: MockClient((_) async => throw TimeoutException('slow')),
+      );
+      expect(
+        await _failureOf(auth.changePassword('a-long-new-pass-9')),
+        AuthFailureCode.network,
+      );
+    });
+
+    test('an http service is refused before any token is sent', () async {
+      var sent = false;
+      final client = _client((_) async => http.Response('{}', 200));
+      await client.auth.setInitialSession(_sessionJson());
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'http://pdf.test',
+        httpClient: MockClient((_) async {
+          sent = true;
+          return http.Response('{}', 200);
+        }),
+      );
+      expect(
+        await _failureOf(auth.changePassword('a-long-new-pass-9')),
+        AuthFailureCode.serviceNotConfigured,
+      );
+      expect(sent, isFalse);
+    });
+  });
+
+  test('sign-out offline still forgets the session on the device', () async {
+    final client = _client((r) async {
+      if (r.url.path.endsWith('/logout')) {
+        throw const SocketException('offline');
+      }
+      return http.Response('{}', 200);
+    });
+    await client.auth.setInitialSession(_sessionJson());
+    final auth = SupabaseAuthService(client);
+    expect(auth.currentUserId, 'u-diet');
+    await auth.signOut(reason: SignOutReason.sessionExpired);
+    expect(auth.currentUserId, isNull);
+    expect(auth.takeSignOutReason(), SignOutReason.sessionExpired);
+  });
+
+  test('password answers that are not JSON fall back on the status', () {
+    expect(
+      failureForPasswordResponse(422, '<html>bad gateway</html>'),
+      AuthFailureCode.weakPassword,
+    );
+    expect(failureForPasswordResponse(422, '[]'), AuthFailureCode.weakPassword);
+    expect(
+      failureForPasswordResponse(422, '{"detail":"text"}'),
+      AuthFailureCode.weakPassword,
+    );
+    expect(failureForPasswordResponse(502, ''), AuthFailureCode.unknown);
+  });
+}

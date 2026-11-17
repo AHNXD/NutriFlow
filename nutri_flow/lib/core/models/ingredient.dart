@@ -12,8 +12,10 @@ class SubRecipe {
     ingredients: Ingredient.listFromJson(
       map['ingredients'],
     ).map((i) => i.copyWith(clearSub: true)).toList(),
-    steps:
-        (map['steps'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+    steps: [
+      if (map['steps'] case final List<Object?> steps)
+        for (final e in steps) '$e',
+    ],
   );
   final List<Ingredient> ingredients;
   final List<String> steps;
@@ -31,7 +33,8 @@ class SubRecipe {
 /// `{ "item": "زبادي يوناني", "amount": "300", "unit": "غ" }`
 ///
 /// An ingredient that needs preparing of its own carries a [sub]:
-/// `{ "item": "صوص مايونيز", ..., "sub": { "ingredients": [...], "steps": [...] } }`
+/// `{ "item": "صوص مايونيز", ...,
+///   "sub": { "ingredients": [...], "steps": [...] } }`
 /// The column is jsonb, so this needed no migration — rows written before
 /// the field existed simply have no `sub` key and parse as null.
 class Ingredient {
@@ -48,9 +51,9 @@ class Ingredient {
         ? SubRecipe.fromMap(Map<String, dynamic>.from(rawSub))
         : null;
     return Ingredient(
-      item: map['item'] as String? ?? '',
+      item: map['item']?.toString() ?? '',
       amount: map['amount']?.toString() ?? '',
-      unit: map['unit'] as String? ?? '',
+      unit: map['unit']?.toString() ?? '',
       sub: (parsed?.isNotEmpty ?? false) ? parsed : null,
     );
   }
@@ -82,11 +85,15 @@ class Ingredient {
     sub: clearSub ? null : (sub ?? this.sub),
   );
 
-  static List<Ingredient> listFromJson(dynamic raw) {
-    if (raw == null) return [];
-    return (raw as List)
-        .map((e) => Ingredient.fromMap(Map<String, dynamic>.from(e as Map)))
-        .toList();
+  /// The jsonb list as stored. Anything that is not a list of objects (a
+  /// hand-edited or legacy row) reads as no ingredients rather than
+  /// failing the whole fetch it arrived in.
+  static List<Ingredient> listFromJson(Object? raw) {
+    if (raw is! List) return [];
+    return [
+      for (final e in raw)
+        if (e is Map) Ingredient.fromMap(Map<String, dynamic>.from(e)),
+    ];
   }
 
   static List<Map<String, dynamic>> listToJson(List<Ingredient> list) =>

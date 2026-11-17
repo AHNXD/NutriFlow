@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/features/food_bank/food_bank_screen.dart';
 import 'package:nutri_flow/features/home/home_screen.dart';
 import 'package:nutri_flow/features/patients/patients_screen.dart';
@@ -265,7 +268,13 @@ Future<void> showCreateSheet(BuildContext context) {
     builder: (sheet) {
       void go(Future<void> Function(BuildContext) action) {
         Navigator.of(sheet).pop();
-        action(context);
+        // Opening a page or sheet: nothing for the user to retry, but a
+        // failure is logged instead of vanishing.
+        unawaited(
+          action(context).catchError((Object e, StackTrace st) {
+            debugLog('create sheet: opening failed: $e\n$st');
+          }),
+        );
       }
 
       return InkSheetScaffold(

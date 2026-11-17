@@ -162,10 +162,12 @@ class WeekBars extends StatelessWidget {
     final c = context.ink;
     final max = counts.fold<int>(1, (a, b) => b > a ? b : a);
     final total = counts.fold<int>(0, (a, b) => a + b);
+    final perDay = [
+      for (var i = 0; i < days.length; i++)
+        '${Format.weekday(days[i])} ${counts[i]}',
+    ].join('، ');
     return Semantics(
-      label:
-          'آخر سبعة أيام: ${Format.plans(total)}. '
-          '${[for (var i = 0; i < days.length; i++) '${Format.weekday(days[i])} ${counts[i]}'].join('، ')}',
+      label: 'آخر سبعة أيام: ${Format.plans(total)}. $perDay',
       container: true,
       child: ExcludeSemantics(
         child: Row(

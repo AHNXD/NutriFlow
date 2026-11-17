@@ -123,8 +123,10 @@ def test_pdf_errors_say_nothing_internal_and_are_rate_limited(monkeypatch):
     monkeypatch.setattr(plan_pdf.plan_repository, "get_plan_pdf_context", broken)
     plan_pdf.pdf_limiter.reset()
     client = TestClient(app)
-    r = client.post("/generate-plan-pdf", json={"plan_id": "p1"})
+    plan_id = "6f1c2a3e-1111-4c4c-9a9a-000000000001"
+    r = client.post("/generate-plan-pdf", json={"plan_id": plan_id})
     assert r.status_code == 502 and "secret_table" not in r.text
-    codes = [client.post("/generate-plan-pdf", json={"plan_id": "p1"}).status_code for _ in range(25)]
+    assert r.json()["detail"]["code"] == "database_error"
+    codes = [client.post("/generate-plan-pdf", json={"plan_id": plan_id}).status_code for _ in range(25)]
     assert 429 in codes
     plan_pdf.pdf_limiter.reset()

@@ -7,6 +7,7 @@ import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/features/auth/auth_page.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/auth_notice.dart';
@@ -30,6 +31,7 @@ class _SubscriptionExpiredScreenState
   bool _checking = false;
 
   Future<void> _checkAgain() async {
+    if (_checking) return;
     setState(() => _checking = true);
     await ref.read(sessionProvider.notifier).recheck();
     if (mounted) setState(() => _checking = false);
@@ -56,6 +58,7 @@ class _SubscriptionExpiredScreenState
       ),
       secondary: InkButton.ghost(
         label: l10n.signOutAction,
+        // Never throws (AuthService.signOut).
         onPressed: () =>
             unawaited(ref.read(sessionProvider.notifier).signOut()),
       ),
@@ -75,10 +78,28 @@ class _ContactCard extends StatelessWidget {
 
   final AdminContact contact;
 
+  /// Opens the phone or mail app; says so when the device has none (a
+  /// desktop without a dialer, a phone without a mail account).
+  Future<void> _open(BuildContext context, Uri uri, String failure) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await launchUrl(uri);
+    } on Exception catch (e) {
+      debugLog('contact link failed: ${e.runtimeType}');
+    }
+    if (opened) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(failure)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = context.ink;
+    final phone = contact.phone ?? '';
+    final email = contact.email ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -89,24 +110,33 @@ class _ContactCard extends StatelessWidget {
               leading: const InkIcon(InkIcons.shield),
               title: contact.name,
             ),
-            if ((contact.phone ?? '').isNotEmpty)
+            if (phone.isNotEmpty)
               InkRow(
                 leading: const InkIcon(InkIcons.drink),
-                title: Format.ltr(contact.phone!),
+                title: Format.ltr(phone),
                 subtitle: l10n.contactCall,
                 trailing: InkIcon(InkIcons.chevronLeft, color: c.inkMuted),
-                onTap: () => launchUrl(
-                  Uri(scheme: 'tel', path: contact.phone!.replaceAll(' ', '')),
+                onTap: () => unawaited(
+                  _open(
+                    context,
+                    Uri(scheme: 'tel', path: phone.replaceAll(' ', '')),
+                    'تعذّر فتح تطبيق الهاتف. الرقم: ${Format.ltr(phone)}',
+                  ),
                 ),
               ),
-            if ((contact.email ?? '').isNotEmpty)
+            if (email.isNotEmpty)
               InkRow(
                 leading: const InkIcon(InkIcons.file),
-                title: Format.ltr(contact.email!),
+                title: Format.ltr(email),
                 subtitle: l10n.contactEmail,
                 trailing: InkIcon(InkIcons.chevronLeft, color: c.inkMuted),
-                onTap: () =>
-                    launchUrl(Uri(scheme: 'mailto', path: contact.email)),
+                onTap: () => unawaited(
+                  _open(
+                    context,
+                    Uri(scheme: 'mailto', path: email),
+                    'تعذّر فتح تطبيق البريد. العنوان: ${Format.ltr(email)}',
+                  ),
+                ),
               ),
           ],
         ),

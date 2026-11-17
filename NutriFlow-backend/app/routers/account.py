@@ -11,6 +11,7 @@ from .. import gotrue
 from .. import supabase_rest as db
 from ..access import bearer_token
 from ..accounts import Account, current_account
+from ..errors import api_error, database_error
 from ..ratelimit import RateLimiter
 
 router = APIRouter(prefix="/account")
@@ -32,7 +33,7 @@ def check_strength(pw: str) -> None:
 
 
 def _unavailable() -> HTTPException:
-    return HTTPException(502, {"code": "auth_unavailable", "message": "خدمة الحسابات غير متاحة"})
+    return api_error(502, "auth_unavailable", "خدمة الحسابات غير متاحة")
 
 
 @router.post("/password")
@@ -60,5 +61,8 @@ async def change_password(
         await gotrue.logout_others(bearer_token(authorization) or "")
     except gotrue.AuthError:
         raise _unavailable() from None
-    await db.update("accounts", {"id": f"eq.{account.id}"}, {"must_change_password": False})
+    try:
+        await db.update("accounts", {"id": f"eq.{account.id}"}, {"must_change_password": False})
+    except db.SupabaseRestError as e:
+        raise database_error(e) from None
     return {"ok": True}

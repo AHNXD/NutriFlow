@@ -10,6 +10,8 @@ import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
+import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -113,13 +115,26 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   });
 
   Future<void> _pickPhoto() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 95,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (mounted) setState(() => _photo = bytes);
+    final Uint8List bytes;
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 95,
+      );
+      if (picked == null) return;
+      bytes = await picked.readAsBytes();
+    } on Exception catch (e, s) {
+      // Typically photo access denied: say so instead of doing nothing.
+      debugLog('meal sheet: pick photo failed: $e\n$s');
+      if (!mounted) return;
+      setState(() => _error = 'تعذّر فتح الصور. تحقق من إذن الوصول إلى الصور.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _photo = bytes;
+      _error = null;
+    });
   }
 
   Future<void> _save() async {
@@ -184,17 +199,22 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       () => notifier.deleteMeal(existing.planDayId, existing.id),
       success: 'حُذفت الوجبة.',
       failure: 'تعذّر الحذف.',
-      onUndo: () => notifier.saveMeal(
-        PlanMeal(
-          id: 'new-${existing.id}',
-          planDayId: existing.planDayId,
-          mealType: existing.mealType,
-          recipeId: existing.recipeId,
-          customName: existing.customName,
-          customIngredients: existing.customIngredients,
-          customSteps: existing.customSteps,
-          customImageUrl: existing.customImageUrl,
-          sortOrder: existing.sortOrder,
+      onUndo: undoInk(
+        context,
+        () => notifier.saveMeal(
+          PlanMeal(
+            id: 'new-${existing.id}',
+            planDayId: existing.planDayId,
+            mealType: existing.mealType,
+            recipeId: existing.recipeId,
+            customName: existing.customName,
+            customIngredients: existing.customIngredients,
+            customSteps: existing.customSteps,
+            customImageUrl: existing.customImageUrl,
+            sortOrder: existing.sortOrder,
+            // Back into the same block (the 2nd snack, not the 1st).
+            dayMealId: existing.dayMealId,
+          ),
         ),
       ),
     );
@@ -214,14 +234,16 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               icon: InkIcons.trash,
               tooltip: 'حذف الوجبة',
               color: c.dangerText,
-              onPressed: _busy ? null : _delete,
+              onPressed: _busy ? null : () => launchInk(context, _delete),
             )
           : null,
       primary: InkButton(
         label: editing ? 'حفظ الوجبة' : 'إضافة الوجبة',
         expand: true,
         busy: _busy,
-        onPressed: _fromBank && _recipeId == null ? null : _save,
+        onPressed: _fromBank && _recipeId == null
+            ? null
+            : () => launchInk(context, _save),
       ),
       children: [
         InkSegmented<bool>(
@@ -358,7 +380,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
                 : 'اختيار صورة',
             icon: InkIcons.image,
             compact: true,
-            onPressed: _pickPhoto,
+            onPressed: () => launchInk(context, _pickPhoto),
           ),
           if (_photo != null || _imageUrl != null)
             InkButton.ghost(

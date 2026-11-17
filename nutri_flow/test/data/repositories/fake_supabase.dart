@@ -1,0 +1,36 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// A real SupabaseClient whose requests go to [answer] instead of a server.
+({SupabaseClient client, List<http.Request> requests}) fakeSupabase(
+  http.Response Function(http.Request request) answer,
+) {
+  final requests = <http.Request>[];
+  final client = SupabaseClient(
+    'http://supabase.test',
+    'anon',
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+    httpClient: MockClient((request) async {
+      requests.add(request);
+      final r = answer(request);
+      return http.Response.bytes(
+        r.bodyBytes,
+        r.statusCode,
+        headers: r.headers,
+        request: request,
+      );
+    }),
+  );
+  addTearDown(client.dispose);
+  return (client: client, requests: requests);
+}
+
+http.Response json(Object? body, {int status = 200}) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);

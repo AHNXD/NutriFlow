@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
-import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -142,7 +145,8 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
     try {
       await action(ref.read(packagesProvider.notifier));
       nav.pop();
-    } catch (e) {
+    } on Exception catch (e, s) {
+      debugLog('admin: package save failed: $e\n$s');
       if (mounted) setState(() => _error = adminFailureText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -152,20 +156,23 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
   void _save() {
     if (_busy || !(_form.currentState?.validate() ?? false)) return;
     final p = widget.package;
-    _do(
-      (n) => n
-          .save(
-            Package(
-              id: p?.id,
-              name: _name.text.trim(),
-              durationDays: int.parse(asciiDigits(_days.text.trim())),
-              price: double.tryParse(asciiDigits(_price.text.trim())) ?? 0,
-              currency: _currency.text.trim().toUpperCase(),
-              features: p?.features ?? const ['all'],
-              active: _active,
-            ),
-          )
-          .then((_) {}),
+    // _do reports every failure itself.
+    unawaited(
+      _do(
+        (n) => n
+            .save(
+              Package(
+                id: p?.id,
+                name: _name.text.trim(),
+                durationDays: int.parse(asciiDigits(_days.text.trim())),
+                price: double.tryParse(asciiDigits(_price.text.trim())) ?? 0,
+                currency: _currency.text.trim().toUpperCase(),
+                features: p?.features ?? const ['all'],
+                active: _active,
+              ),
+            )
+            .then((_) {}),
+      ),
     );
   }
 

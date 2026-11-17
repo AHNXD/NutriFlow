@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
-import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/controls.dart';
@@ -45,7 +45,7 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final notifier = ref.read(sharedFoodsProvider.notifier);
     try {
-      await notifier.setHidden(f, !f.hidden);
+      await notifier.setHidden(f, hidden: !f.hidden);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -55,15 +55,26 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
             ),
             action: SnackBarAction(
               label: 'تراجع',
-              onPressed: () => notifier.setHidden(f, f.hidden),
+              onPressed: () => _undoHidden(notifier, f),
             ),
           ),
         );
-    } catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(adminFailureText(e))));
+    } on Exception catch (e, s) {
+      showAdminFailure(messenger, e, s, during: 'hide food');
     }
+  }
+
+  /// Puts the row back. Void, so the Undo button never drops a failure.
+  void _undoHidden(SharedFoodsNotifier notifier, SharedFood f) {
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(
+      notifier.setHidden(f, hidden: f.hidden).catchError((
+        Object e,
+        StackTrace s,
+      ) {
+        showAdminFailure(messenger, e, s, during: 'undo hide food');
+      }),
+    );
   }
 
   Future<void> _delete(SharedFood f) async {
@@ -81,10 +92,8 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('حُذف «${f.name}».')));
-    } catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(adminFailureText(e))));
+    } on Exception catch (e, s) {
+      showAdminFailure(messenger, e, s, during: 'delete food');
     }
   }
 

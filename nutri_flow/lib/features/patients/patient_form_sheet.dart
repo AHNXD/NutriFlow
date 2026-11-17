@@ -60,7 +60,8 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
       lastDate: now,
       initialEntryMode: DatePickerEntryMode.input,
     );
-    if (picked != null) setState(() => _birth = picked);
+    if (picked == null || !mounted) return;
+    setState(() => _birth = picked);
   }
 
   Future<void> _save() async {
@@ -75,6 +76,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
       goal: _goal,
       phone: _v(_phone),
       notes: _v(_notes),
+      createdAt: widget.existing?.createdAt,
     );
     final n = ref.read(patientListProvider.notifier);
     Patient? saved;
@@ -98,13 +100,14 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
-    final age = _birth == null
+    final birth = _birth;
+    final age = birth == null
         ? null
-        : Patient(
-            id: '',
-            fullName: '',
-            birthDate: _birth,
-          ).ageOn(DateTime.now());
+        : Patient(id: '', fullName: '', birthDate: birth).ageOn(DateTime.now());
+    final birthLabel = birth == null
+        ? 'تاريخ الميلاد'
+        : '${Format.dayMonth(birth)} ${birth.year}'
+              '${age == null ? '' : ' · $age سنة'}';
     return Form(
       key: _form,
       child: InkSheetScaffold(
@@ -158,15 +161,13 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
             children: [
               Expanded(
                 child: InkButton.secondary(
-                  label: _birth == null
-                      ? 'تاريخ الميلاد'
-                      : '${Format.dayMonth(_birth!)} ${_birth!.year}${age == null ? '' : ' · $age سنة'}',
+                  label: birthLabel,
                   icon: InkIcons.calendar,
                   expand: true,
                   onPressed: _pickBirth,
                 ),
               ),
-              if (_birth != null)
+              if (birth != null)
                 InkIconButton(
                   icon: InkIcons.close,
                   tooltip: 'مسح تاريخ الميلاد',

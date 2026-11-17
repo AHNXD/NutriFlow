@@ -28,22 +28,35 @@ class HelperDrinkListNotifier extends AsyncNotifier<List<HelperDrink>> {
 
   Future<void> create(HelperDrink drink) async {
     final created = await _repository.create(drink);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
   }
 
   Future<void> updateDrink(HelperDrink drink) async {
     final updated = await _repository.update(drink);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final d in current)
-        if (d.id == updated.id) updated else d,
-    ]);
+    _apply(
+      (current) => [
+        for (final d in current)
+          if (d.id == updated.id) updated else d,
+      ],
+    );
   }
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((d) => d.id != id).toList());
+    _apply((current) => current.where((d) => d.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the one changed row as
+  /// if it were all there is.
+  void _apply(List<HelperDrink> Function(List<HelperDrink>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }
 
@@ -70,21 +83,32 @@ class SupplementListNotifier extends AsyncNotifier<List<Supplement>> {
 
   Future<void> create(Supplement s) async {
     final created = await _repository.create(s);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
   }
 
   Future<void> updateSupplement(Supplement s) async {
     final updated = await _repository.update(s);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final x in current)
-        if (x.id == updated.id) updated else x,
-    ]);
+    _apply(
+      (current) => [
+        for (final x in current)
+          if (x.id == updated.id) updated else x,
+      ],
+    );
   }
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((x) => x.id != id).toList());
+    _apply((current) => current.where((x) => x.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list, or fetches it again when
+  /// none is loaded (see the drinks list above).
+  void _apply(List<Supplement> Function(List<Supplement>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }

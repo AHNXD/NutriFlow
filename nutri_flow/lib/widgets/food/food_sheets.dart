@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/exchange_food.dart';
@@ -71,8 +73,11 @@ class MacroDots extends StatelessWidget {
     final c = context.ink;
     final t = context.type;
     return Semantics(
-      label:
-          'بروتين ${Format.num(grams.protein)} غ، كارب ${Format.num(grams.carb)} غ، دهون ${Format.num(grams.fat)} غ',
+      label: [
+        'بروتين ${Format.num(grams.protein)} غ',
+        'كارب ${Format.num(grams.carb)} غ',
+        'دهون ${Format.num(grams.fat)} غ',
+      ].join('، '),
       excludeSemantics: true,
       child: Wrap(
         spacing: InkSpace.s3,
@@ -124,7 +129,8 @@ class SaveFoodButton extends StatelessWidget {
   }
 }
 
-/// Saves a public food into the caller's bank, with feedback.
+/// Saves a public food into the caller's bank, with feedback. Never
+/// throws: a failure is shown as a snackbar and returns false.
 Future<bool> saveFoodToMyBank(
   BuildContext context,
   WidgetRef ref,
@@ -179,7 +185,8 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
       success: 'حُذف ${f.name}.',
       failure: 'تعذّر الحذف.',
     );
-    if (done) nav.pop();
+    // Dismissed while deleting: the route on top is no longer this sheet.
+    if (done && mounted) nav.pop();
   }
 
   @override
@@ -226,7 +233,9 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
               expand: true,
               onPressed: () {
                 Navigator.of(context).pop();
-                showFoodFormSheet(context, existing: f);
+                // This sheet is still mounted while it animates out, so its
+                // context can open the form in its place.
+                unawaited(showFoodFormSheet(context, existing: f));
               },
             )
           : InkButton(
@@ -235,7 +244,9 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
               expand: true,
               onPressed: f.isSaved
                   ? null
-                  : () => saveFoodToMyBank(context, ref, widget.place, f),
+                  : () => unawaited(
+                      saveFoodToMyBank(context, ref, widget.place, f),
+                    ),
             ),
       children: [
         GroupArt(group: group, height: 120, radius: InkSpace.cardRadius),
@@ -249,7 +260,8 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s2),
                 child: Text(
-                  'سعرة في ${Format.num(_portions)} ${_portions == 1 ? 'حصة' : 'حصص'}',
+                  'سعرة في ${Format.num(_portions)} '
+                  '${_portions == 1 ? 'حصة' : 'حصص'}',
                   style: t.body.copyWith(color: c.inkMuted),
                 ),
               ),
@@ -556,7 +568,8 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
           const SizedBox(height: InkSpace.s2),
           Text(
             _visibility == FoodVisibility.public
-                ? 'يظهر لكل الأخصائيين في بحث «عام» باسمك، ويستطيعون حفظ نسخة منه. لا يعدّله غيرك.'
+                ? 'يظهر لكل الأخصائيين في بحث «عام» باسمك، '
+                      'ويستطيعون حفظ نسخة منه. لا يعدّله غيرك.'
                 : 'في بنكك وحدك. يمكنك مشاركته لاحقًا.',
             style: t.caption.copyWith(color: c.inkMuted),
           ),

@@ -72,6 +72,12 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
     super.dispose();
   }
 
+  void _retry() {
+    ref
+      ..invalidate(patientListProvider)
+      ..invalidate(planListProvider);
+  }
+
   void _jump(String letter) {
     final ctx = _sectionKeys[letter]?.currentContext;
     if (ctx == null) return;
@@ -84,6 +90,12 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   @override
   Widget build(BuildContext context) {
     final patients = ref.watch(patientsProvider);
+    // A failed refresh keeps the loaded list; patientsProvider drops such
+    // an error, so it is read from the two lists it joins.
+    final listError =
+        ref.watch(patientListProvider).error ??
+        ref.watch(planListProvider).error;
+    final refreshError = patients.hasValue ? listError : null;
     final all = patients.valueOrNull ?? const <PatientEntry>[];
     final shown =
         [
@@ -144,6 +156,21 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                 ),
               ),
             ),
+            if (refreshError != null)
+              SliverInkWidth(
+                sliver: SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: InkSpace.s4,
+                    ),
+                    child: InkErrorInline(
+                      title: 'تعذّر تحديث المرضى',
+                      error: refreshError,
+                      onRetry: _retry,
+                    ),
+                  ),
+                ),
+              ),
             SliverInkWidth(
               sliver: switch (patients) {
                 AsyncError(:final error) when !patients.hasValue =>
@@ -151,10 +178,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                     child: InkErrorInline(
                       title: 'تعذّر تحميل المرضى',
                       error: error,
-                      onRetry: () {
-                        ref.invalidate(patientListProvider);
-                        ref.invalidate(planListProvider);
-                      },
+                      onRetry: _retry,
                     ),
                   ),
                 _ when !patients.hasValue => const SliverToBoxAdapter(

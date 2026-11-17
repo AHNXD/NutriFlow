@@ -35,10 +35,8 @@ class DietitianProfileRepository {
 
   Future<DietitianProfile?> fetch() async {
     final rows = await _client.from('dietitian_profile').select().limit(1);
-    if ((rows as List).isEmpty) return null;
-    return DietitianProfile.fromMap(
-      Map<String, dynamic>.from(rows.first as Map),
-    );
+    if (rows.isEmpty) return null;
+    return DietitianProfile.fromMap(rows.first);
   }
 
   /// Creates the single row on first save, updates it on every save after.
@@ -84,7 +82,9 @@ class DietitianProfileRepository {
           quality: 85,
           format: CompressFormat.png,
         );
-      } catch (e) {
+      } on Object catch (e) {
+        // Any codec failure (an Exception from the plugin or an Error from
+        // an image it cannot read) falls back to the original bytes.
         debugLog('logo compression failed, uploading original: $e');
       }
     }
@@ -107,7 +107,7 @@ class DietitianProfileRepository {
     // logo.jpg sitting in the bucket that nothing points at any more.
     try {
       await _client.storage.from(_bucket).remove(['$uid/$_legacyLogoPath']);
-    } catch (e) {
+    } on Exception catch (e) {
       debugLog('could not remove legacy logo.jpg: $e');
     }
 

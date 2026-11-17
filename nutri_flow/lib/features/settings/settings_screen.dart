@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -14,6 +17,7 @@ import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/profile_form.dart';
+import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
 /// Pattern: Settings / Configuration. The clinic's identity (what every
@@ -30,13 +34,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _dirty = false;
   bool _busy = false;
 
+  /// Counts edits, so an edit made while a save is in flight (which the
+  /// save did not include) keeps the form dirty.
+  int _edits = 0;
+
   Future<void> _save() async {
+    final saving = _edits;
     setState(() => _busy = true);
     final ok = await _form.currentState?.save() ?? false;
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (ok) _dirty = false;
+      if (ok && _edits == saving) _dirty = false;
     });
   }
 
@@ -66,7 +75,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       InkTile(
                         child: ProfileForm(
                           key: _form,
-                          onChanged: () => setState(() => _dirty = true),
+                          onChanged: () => setState(() {
+                            _dirty = true;
+                            _edits++;
+                          }),
                         ),
                       ),
                       InkSectionHeader(l10n.appearanceTitle),
@@ -84,7 +96,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 style: t.bodyStrong,
                               ),
                               subtitle: Text(
-                                'عند الحفظ والإضافة والحذف والمشاركة فقط. يعود مفعّلًا عند إعادة فتح التطبيق.',
+                                'عند الحفظ والإضافة والحذف والمشاركة فقط. '
+                                'يعود مفعّلًا عند إعادة فتح التطبيق.',
                                 style: t.caption.copyWith(color: c.inkMuted),
                               ),
                             ),
@@ -310,10 +323,26 @@ class _AccountGroup extends ConsumerWidget {
           leading: InkIcon(InkIcons.signOut, color: c.dangerText),
           title: l10n.signOutAction,
           titleStyle: context.type.bodyStrong.copyWith(color: c.dangerText),
-          onTap: () => ref.read(sessionProvider.notifier).signOut(),
+          onTap: () => unawaited(_signOut(context, ref)),
         ),
       ],
     );
+  }
+}
+
+/// Signs out; a failure is said, never dropped (the user would stay
+/// signed in with no word why).
+Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    await ref.read(sessionProvider.notifier).signOut();
+  } on Exception catch (e, s) {
+    debugLog('sign-out failed: $e\n$s');
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('تعذّر تسجيل الخروج. ${describeError(e)}')),
+      );
   }
 }
 

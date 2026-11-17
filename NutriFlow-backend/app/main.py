@@ -1,11 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import errors
 from .routers.account import router as account_router
 from .routers.admin import router as admin_router
 from .routers.plan_pdf import router as plan_pdf_router
 
 app = FastAPI(title="NutriFlow PDF Service", version="0.1.0")
+errors.install(app)
 
 # The Flutter app calls this from mobile + desktop builds under different
 # origins (no origin at all on native), so a wildcard is the pragmatic

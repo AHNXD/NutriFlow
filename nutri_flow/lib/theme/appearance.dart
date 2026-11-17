@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// How the app looks: light/dark mode. The root MaterialApp watches this,
@@ -72,6 +75,18 @@ class AppearanceNotifier extends Notifier<Appearance> {
   void _set(Appearance next) {
     if (next == state) return;
     state = next;
-    ref.read(appearanceStoreProvider)?.write(next);
+    final store = ref.read(appearanceStoreProvider);
+    if (store != null) unawaited(_persist(store, next));
+  }
+
+  /// The new look already applies for this session; a failed write only
+  /// means the next launch starts from the previous choice. It is logged,
+  /// never thrown into the zone as an unhandled error.
+  Future<void> _persist(AppearanceStore store, Appearance next) async {
+    try {
+      await store.write(next);
+    } on Exception catch (e) {
+      debugLog('AppearanceStore.write failed: $e');
+    }
   }
 }

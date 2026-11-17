@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/plan.dart';
@@ -54,43 +56,46 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     );
   }
 
-  void _menu(Plan plan) => showInkSheet<void>(
-    context,
-    builder: (sheet) => InkSheetScaffold(
-      title: plan.patientName,
-      children: [
-        InkGroup(
-          children: [
-            InkRow(
-              leading: const InkIcon(InkIcons.plans),
-              title: 'فتح الخطة',
-              onTap: () {
-                Navigator.of(sheet).pop();
-                openPlan(context, plan.id);
-              },
-            ),
-            InkRow(
-              leading: const InkIcon(InkIcons.file),
-              title: 'معاينة PDF ومشاركته',
-              onTap: () {
-                Navigator.of(sheet).pop();
-                openPdf(context, plan.id);
-              },
-            ),
-            InkRow(
-              leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
-              title: 'حذف الخطة',
-              titleStyle: context.type.bodyStrong.copyWith(
-                color: context.ink.dangerText,
+  void _menu(Plan plan) => unawaited(
+    showInkSheet<void>(
+      context,
+      builder: (sheet) => InkSheetScaffold(
+        title: plan.patientName,
+        children: [
+          InkGroup(
+            children: [
+              InkRow(
+                leading: const InkIcon(InkIcons.plans),
+                title: 'فتح الخطة',
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  unawaited(openPlan(context, plan.id));
+                },
               ),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                _delete(plan);
-              },
-            ),
-          ],
-        ),
-      ],
+              InkRow(
+                leading: const InkIcon(InkIcons.file),
+                title: 'معاينة PDF ومشاركته',
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  unawaited(openPdf(context, plan.id));
+                },
+              ),
+              InkRow(
+                leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
+                title: 'حذف الخطة',
+                titleStyle: context.type.bodyStrong.copyWith(
+                  color: context.ink.dangerText,
+                ),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  // runInk reports a failed delete; nothing here throws.
+                  unawaited(_delete(plan));
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 
@@ -157,7 +162,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
               child: InkEmpty(
                 line: 'لا خطط بعد.',
                 actionLabel: 'أنشئ أول خطة',
-                onAction: () => openNewPlan(context, newPatient: true),
+                onAction: () =>
+                    unawaited(openNewPlan(context, newPatient: true)),
               ),
             ),
             _ when hits.isEmpty => SliverToBoxAdapter(
@@ -243,7 +249,8 @@ class _RunningCard extends StatelessWidget {
             Expanded(
               child: Semantics(
                 label:
-                    'خطة ${plan.patientName}، يوم ${timing.dayIndex} من ${timing.total}. فتح',
+                    'خطة ${plan.patientName}، '
+                    'يوم ${timing.dayIndex} من ${timing.total}. فتح',
                 excludeSemantics: true,
                 button: true,
                 child: Column(
@@ -294,7 +301,7 @@ class _RunningCard extends StatelessWidget {
                   icon: InkIcons.file,
                   tooltip: 'PDF خطة ${plan.patientName}',
                   filled: true,
-                  onPressed: () => openPdf(context, plan.id),
+                  onPressed: () => unawaited(openPdf(context, plan.id)),
                 ),
                 InkIconButton(
                   icon: InkIcons.more,

@@ -88,7 +88,7 @@ class _RingPainter extends CustomPainter {
     final multi = scene.segments.length > 1;
     for (final s in scene.segments) {
       final sweep = (s.fraction.clamp(0.0, 1.0)) * math.pi * 2;
-      final drawn = multi ? math.max(0.0, sweep - scene.gap) : sweep;
+      final drawn = multi ? math.max<double>(0, sweep - scene.gap) : sweep;
       if (drawn > 0.001) {
         _arc
           ..color = s.color

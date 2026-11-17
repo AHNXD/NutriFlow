@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -178,8 +179,9 @@ class _SkeletonState extends State<Skeleton>
     // Ambient animation: stops under reduced motion and off-screen (the
     // ticker is muted by TickerMode when the route is not current).
     if (context.reduceMotion) {
-      _pulse.stop();
-      _pulse.value = 0.5;
+      _pulse
+        ..stop()
+        ..value = 0.5;
     } else if (!_pulse.isAnimating) {
       _pulse.repeat(reverse: true);
     }
@@ -210,6 +212,10 @@ class _SkeletonState extends State<Skeleton>
 
 /// Runs [action] with feedback: a short message on success (and the
 /// commit haptic), a plain-language one on failure. Returns success.
+///
+/// Only [Exception]s are failures the user is told about. An [Error] is a
+/// bug, not an outcome: it propagates rather than being dressed up as a
+/// server message.
 Future<bool> runInk(
   BuildContext context,
   Future<void> Function() action, {
@@ -238,7 +244,8 @@ Future<bool> runInk(
         );
     }
     return true;
-  } catch (e) {
+  } on Exception catch (e) {
+    debugLog('runInk: $failure $e');
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));

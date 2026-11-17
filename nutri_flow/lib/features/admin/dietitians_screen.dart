@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
@@ -182,7 +183,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                                 setState(() => _selectedId = d.id);
                               } else {
                                 Navigator.of(context, rootNavigator: true).push(
-                                  inkRoute(
+                                  inkRoute<void>(
                                     (_) => DietitianDetailPage(id: d.id),
                                   ),
                                 );
@@ -294,10 +295,8 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(success)));
-    } catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(adminFailureText(e))));
+    } on Exception catch (e, s) {
+      showAdminFailure(messenger, e, s, during: success);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -324,11 +323,14 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
         password: pw,
       );
       await ref.read(dietitiansProvider.notifier).refresh();
-    } catch (e) {
+    } on Exception catch (e, s) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(adminFailureText(e))));
+        showAdminFailure(
+          ScaffoldMessenger.of(context),
+          e,
+          s,
+          during: 'reset password',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -345,7 +347,10 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
       confirmLabel: 'إيقاف الحساب',
     );
     if (!ok || !mounted) return;
-    await _run((s) => s.setDisabled(d.id, true), success: 'أُوقف الحساب.');
+    await _run(
+      (s) => s.setDisabled(d.id, disabled: true),
+      success: 'أُوقف الحساب.',
+    );
   }
 
   @override
@@ -422,7 +427,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                 compact: true,
                 busy: _busy,
                 onPressed: () => _run(
-                  (s) => s.setDisabled(d.id, false),
+                  (s) => s.setDisabled(d.id, disabled: false),
                   success: 'أُعيد تفعيل الحساب.',
                 ),
               )

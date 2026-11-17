@@ -111,7 +111,7 @@ class FakeAdminService implements AdminService {
   }
 
   @override
-  Future<void> setDisabled(String id, bool disabled) async {
+  Future<void> setDisabled(String id, {required bool disabled}) async {
     calls.add('${disabled ? 'disable' : 'enable'}:$id');
     final i = dietitianRows.indexWhere((d) => d.id == id);
     final d = dietitianRows[i];
@@ -192,7 +192,7 @@ class FakeAdminService implements AdminService {
   ];
 
   @override
-  Future<void> setFoodHidden(String id, bool hidden) async =>
+  Future<void> setFoodHidden(String id, {required bool hidden}) async =>
       calls.add('${hidden ? 'hide' : 'show'}:$id');
 
   @override

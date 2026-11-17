@@ -55,6 +55,10 @@ class _Result {
   final ExchangeSolution? exchanges;
   final CalcStep bmiStep;
   final double bmi;
+
+  /// A plan needs a positive daily target. A typed target can be cleared
+  /// to 0, and the equations go negative for implausible bodies.
+  bool get hasTarget => target.round() > 0;
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
@@ -212,7 +216,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           start: InkSpace.s1,
                         ),
                         child: Text(
-                          '${_method.sourceAr} · حصة الكارب ${_method.carbPortionGrams} غ',
+                          '${_method.sourceAr} · '
+                          'حصة الكارب ${_method.carbPortionGrams} غ',
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
                       ),
@@ -229,7 +234,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         protein: _protein,
                         carb: _carb,
                         fat: _fat,
-                        target: r?.target,
+                        target: r != null && r.hasTarget ? r.target : null,
                         onChanged: (m, v) => setState(() {
                           switch (m) {
                             case Macro.protein:
@@ -250,6 +255,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         Text(
                           r == null
                               ? 'تظهر الحصص بعد إدخال العمر والطول والوزن.'
+                              : !r.hasTarget
+                              ? 'أدخل سعرات مستهدفة أكبر من صفر.'
                               : 'صحّح نسب الماكروز ليصبح مجموعها 100٪.',
                           style: t.body.copyWith(color: c.inkMuted),
                         ),
@@ -277,7 +284,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           ),
           _UseBar(
             result: r,
-            onUse: r == null
+            onUse: r == null || !r.hasTarget
                 ? null
                 : () => openNewPlan(
                     context,
@@ -358,8 +365,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               _method == CalcMethod.british
                   ? 'طفل/ة: معادلة Henry بالنطاق العمري المناسب.'
                   : IomEer.covers(_ageYears)
-                  ? 'طفل/ة: معادلة IOM EER، وهي تعطي الطاقة الكلية مباشرة (تشمل النشاط والنمو).'
-                  : 'تحت 3 سنوات: لا توجد معادلة أمريكية بالوزن والطول، فتُستخدم Henry.',
+                  ? 'طفل/ة: معادلة IOM EER، وهي تعطي الطاقة الكلية مباشرة '
+                        '(تشمل النشاط والنمو).'
+                  : 'تحت 3 سنوات: لا توجد معادلة أمريكية بالوزن والطول، '
+                        'فتُستخدم Henry.',
               style: context.type.caption.copyWith(color: context.ink.inkMuted),
             ),
           ),
@@ -411,6 +420,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final c = context.ink;
     final maintenance = r?.estimate.totalKcal;
     final delta = r == null ? 0.0 : r.target - r.estimate.totalKcal;
+    final weekly = NutritionMath.weeklyWeightChangeKg(
+      delta,
+    ).abs().toStringAsFixed(2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -461,7 +473,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           const SizedBox(height: InkSpace.s2),
           Text(
             '${delta < 0 ? 'عجز' : 'فائض'} ${delta.abs().round()} سعرة يوميًا '
-            '≈ ${NutritionMath.weeklyWeightChangeKg(delta).abs().toStringAsFixed(2)} كغ أسبوعيًا (تقديري)',
+            '≈ $weekly كغ أسبوعيًا (تقديري)',
             style: t.caption.copyWith(color: c.inkMuted),
           ),
         ],
@@ -481,7 +493,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'حدّد الحليب والخضار والفواكه؛ تُحسب النشويات والبروتين والدهون مما يتبقّى.',
+          'حدّد الحليب والخضار والفواكه؛ '
+          'تُحسب النشويات والبروتين والدهون مما يتبقّى.',
           style: t.caption.copyWith(color: c.inkMuted),
         ),
         const SizedBox(height: InkSpace.s3),
@@ -631,7 +644,9 @@ class _ResultTile extends StatelessWidget {
             semanticLabel: r == null
                 ? 'لا نتيجة بعد. أدخل العمر والطول والوزن'
                 : 'السعرات المستهدفة ${r.target.round()} سعرة يوميًا. '
-                      'بروتين ${Format.num(split.proteinPercent)}٪، كارب ${Format.num(split.carbPercent)}٪، دهون ${Format.num(split.fatPercent)}٪',
+                      'بروتين ${Format.num(split.proteinPercent)}٪، '
+                      'كارب ${Format.num(split.carbPercent)}٪، '
+                      'دهون ${Format.num(split.fatPercent)}٪',
             child: ExcludeSemantics(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -722,6 +737,7 @@ class _MacroEditor extends StatelessWidget {
       Macro.carbs: NutritionMath.carbKcalPerGram,
       Macro.fat: NutritionMath.fatKcalPerGram,
     };
+    int grams(Macro m) => (target! * values[m]! / 100 / perGram[m]!).round();
     return InkTile(
       padding: const EdgeInsetsDirectional.all(InkSpace.s4),
       child: Column(
@@ -749,7 +765,7 @@ class _MacroEditor extends StatelessWidget {
                     if (target != null) ...[
                       const SizedBox(width: InkSpace.s3),
                       Text(
-                        '${(target! * values[m]! / 100 / perGram[m]!).round()} غ',
+                        '${grams(m)} غ',
                         style: t.number.copyWith(color: m.text(c)),
                       ),
                     ],
@@ -860,6 +876,7 @@ class _ExchangeResult extends StatelessWidget {
     final c = context.ink;
     final t = context.type;
     final d = solution.delta;
+    bool over(ExchangeGroup g) => solution.overshot.contains(g);
     String signed(double v) =>
         Format.ltr('${v >= 0 ? '+' : '−'}${v.abs().round()}');
     return Column(
@@ -878,8 +895,10 @@ class _ExchangeResult extends StatelessWidget {
                     width: w,
                     child: Semantics(
                       label:
-                          '${g.labelAr}: ${Format.num(solution.countOf(g))} حصة، ${g.isAnchor ? 'محدَّد' : 'محسوب'}'
-                          '${solution.overshot.contains(g) ? '، تجاوز الهدف' : ''}',
+                          '${g.labelAr}: '
+                          '${Format.num(solution.countOf(g))} حصة، '
+                          '${g.isAnchor ? 'محدَّد' : 'محسوب'}'
+                          '${over(g) ? '، تجاوز الهدف' : ''}',
                       excludeSemantics: true,
                       child: InkTile.card(
                         tone: g.isAnchor
@@ -920,8 +939,10 @@ class _ExchangeResult extends StatelessWidget {
         ),
         const SizedBox(height: InkSpace.s3),
         Text(
-          'ما تحققه فعليًا: كارب ${solution.achieved.carb.round()} غ (${signed(d.carb)}) · '
-          'بروتين ${solution.achieved.protein.round()} غ (${signed(d.protein)}) · '
+          'ما تحققه فعليًا: '
+          'كارب ${solution.achieved.carb.round()} غ (${signed(d.carb)}) · '
+          'بروتين ${solution.achieved.protein.round()} غ '
+          '(${signed(d.protein)}) · '
           'دهون ${solution.achieved.fat.round()} غ (${signed(d.fat)}). '
           'التقريب لأنصاف الحصص لا يصيب الهدف بالضبط.',
           style: t.caption.copyWith(color: c.inkMuted),
@@ -935,7 +956,8 @@ class _ExchangeResult extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
             child: Text(
-              'الحصص المحددة استهلكت الهدف قبل ${solution.overshot.map((g) => g.labelAr).join(' و')}. '
+              'الحصص المحددة استهلكت الهدف قبل '
+              '${solution.overshot.map((g) => g.labelAr).join(' و')}. '
               'قلّل الحليب أو الخضار أو الفواكه، أو ارفع السعرات.',
               style: t.captionStrong.copyWith(color: c.dangerText),
             ),
@@ -974,7 +996,8 @@ class _Compare extends StatelessWidget {
           child: Text(
             delta.abs() < 25
                 ? 'الطريقتان متقاربتان (فرق ${delta.abs().round()} سعرة).'
-                : 'فرق ${delta.abs().round()} سعرة بين الطريقتين — اختر ما تعمل به عادةً.',
+                : 'فرق ${delta.abs().round()} سعرة بين الطريقتين — '
+                      'اختر ما تعمل به عادةً.',
             style: t.caption.copyWith(color: c.inkMuted),
           ),
         ),
@@ -1014,7 +1037,8 @@ class _Working extends StatelessWidget {
                   Text(Format.latin(s.label), style: t.captionStrong),
                   Text(
                     Format.latin(
-                      '${s.expression} = ${s.result}${s.unit == null ? '' : ' ${s.unit}'}',
+                      '${s.expression} = ${s.result}'
+                      '${s.unit == null ? '' : ' ${s.unit}'}',
                     ),
                     textDirection: TextDirection.ltr,
                     style: t.numberSmall,

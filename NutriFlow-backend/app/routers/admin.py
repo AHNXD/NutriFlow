@@ -21,12 +21,16 @@ from pydantic import BaseModel, Field, field_validator
 from .. import gotrue
 from .. import supabase_rest as db
 from ..accounts import Account, require_admin
+from ..errors import api_error, database_error
 from ..ratelimit import RateLimiter
 
 router = APIRouter(prefix="/admin")
 admin_limiter = RateLimiter(limit=30, window_s=60)
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Digits in any script (Arabic-Indic too), spaces and the usual separators.
+PHONE = re.compile(r"^[\d\s+\-().]{3,40}$")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 # No look-alikes (0/O, 1/l/I), so a password read aloud or copied by hand
 # survives.
 _ALPHABET = "".join(c for c in string.ascii_letters + string.digits if c not in "0O1lI")
@@ -42,7 +46,7 @@ def temporary_password(length: int = 14) -> str:
 
 
 def _error(status: int, code: str, message: str) -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "message": message})
+    return api_error(status, code, message)
 
 
 class NewDietitian(BaseModel):
@@ -62,29 +66,42 @@ class NewDietitian(BaseModel):
     @classmethod
     def _name(cls, v: str) -> str:
         v = v.strip()
-        if not v:
-            raise ValueError("empty")
+        if not v or _CONTROL.search(v):
+            raise ValueError("empty or contains control characters")
         return v
 
     @field_validator("phone")
     @classmethod
     def _phone(cls, v: str | None) -> str | None:
         v = (v or "").strip()
-        return v or None
+        if not v:
+            return None
+        if not PHONE.match(v) or sum(c.isdigit() for c in v) < 3:
+            raise ValueError("not a phone number")
+        return v
 
 
 PUBLIC_FIELDS = "id,email,full_name,phone,role,disabled,must_change_password,created_at"
 
 
-async def _dietitian(account_id: str) -> dict:
+async def _db(call):
+    """Awaits a database call; a failure answers 502/503, never a 500."""
     try:
-        uuid.UUID(account_id)
+        return await call
+    except db.SupabaseRestError as e:
+        raise database_error(e) from None
+
+
+async def _dietitian(account_id: str) -> str:
+    """The canonical id of a dietitian account, or 404."""
+    try:
+        canonical = str(uuid.UUID(account_id))
     except ValueError:
         raise _error(404, "not_found", "الحساب غير موجود") from None
-    row = await db.select_one("accounts", {"id": f"eq.{account_id}", "select": PUBLIC_FIELDS})
-    if row is None or row["role"] != "dietitian":
+    row = await _db(db.select_one("accounts", {"id": f"eq.{canonical}", "select": PUBLIC_FIELDS}))
+    if row is None or row.get("role") != "dietitian":
         raise _error(404, "not_found", "الحساب غير موجود")
-    return row
+    return canonical
 
 
 def _auth_failed(e: gotrue.AuthError) -> HTTPException:
@@ -96,7 +113,7 @@ def _auth_failed(e: gotrue.AuthError) -> HTTPException:
 @router.post("/dietitians", status_code=201)
 async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_admin)) -> dict:
     admin_limiter.hit(admin.id)
-    if await db.select_one("accounts", {"email": f"eq.{body.email}", "select": "id"}):
+    if await _db(db.select_one("accounts", {"email": f"eq.{body.email}", "select": "id"})):
         raise _error(409, "email_taken", "هذا البريد مسجّل لحساب آخر")
     password = temporary_password()
     try:
@@ -127,40 +144,40 @@ async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_
 @router.post("/dietitians/{account_id}/disable")
 async def disable_dietitian(account_id: str, admin: Account = Depends(require_admin)) -> dict:
     admin_limiter.hit(admin.id)
-    await _dietitian(account_id)
+    account_id = await _dietitian(account_id)
     # The flag first: the request gate refuses the account from the next
     # call on. The ban then stops its refresh token, ending its sessions.
-    await db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": True})
+    await _db(db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": True}))
     try:
         await gotrue.admin_update_user(account_id, ban_duration=_BAN)
     except gotrue.AuthError as e:
         raise _auth_failed(e) from None
-    await db.rpc("revoke_user_sessions", {"uid": account_id})
+    await _db(db.rpc("revoke_user_sessions", {"uid": account_id}))
     return {"ok": True}
 
 
 @router.post("/dietitians/{account_id}/enable")
 async def enable_dietitian(account_id: str, admin: Account = Depends(require_admin)) -> dict:
     admin_limiter.hit(admin.id)
-    await _dietitian(account_id)
+    account_id = await _dietitian(account_id)
     try:
         await gotrue.admin_update_user(account_id, ban_duration="none")
     except gotrue.AuthError as e:
         raise _auth_failed(e) from None
-    await db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": False})
+    await _db(db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": False}))
     return {"ok": True}
 
 
 @router.post("/dietitians/{account_id}/reset-password")
 async def reset_password(account_id: str, admin: Account = Depends(require_admin)) -> dict:
     admin_limiter.hit(admin.id)
-    await _dietitian(account_id)
+    account_id = await _dietitian(account_id)
     password = temporary_password()
     try:
         await gotrue.admin_update_user(account_id, password=password)
     except gotrue.AuthError as e:
         raise _auth_failed(e) from None
-    await db.update("accounts", {"id": f"eq.{account_id}"}, {"must_change_password": True})
+    await _db(db.update("accounts", {"id": f"eq.{account_id}"}, {"must_change_password": True}))
     # Sessions opened with the old password end now.
-    await db.rpc("revoke_user_sessions", {"uid": account_id})
+    await _db(db.rpc("revoke_user_sessions", {"uid": account_id}))
     return {"temporary_password": password}

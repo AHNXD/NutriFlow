@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:nutri_flow/core/models/ingredient.dart';
@@ -83,10 +85,17 @@ class _IngredientEditorState extends State<IngredientEditor> {
       fullHeight: true,
       builder: (_) => _SubRecipeSheet(name: name, initial: line.sub),
     );
-    if (result == null) return;
+    // The editor can leave the tree while the sheet is up (its page was
+    // replaced underneath the root-navigator sheet): nothing to update then.
+    if (result == null || !mounted || !_lines.contains(line)) return;
     setState(() => line.sub = result.isEmpty ? null : result);
     _emit();
   }
+
+  static String _subLabel(SubRecipe? sub) => sub == null
+      ? '+ طريقة تحضير لهذا المكوّن'
+      : 'تحضير: ${sub.ingredients.length} مكوّنات · '
+            '${sub.steps.length} خطوات — تعديل';
 
   @override
   Widget build(BuildContext context) {
@@ -159,11 +168,10 @@ class _IngredientEditorState extends State<IngredientEditor> {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton(
-                      onPressed: () => _editSub(_lines[i]),
+                      // _editSub only awaits a sheet: nothing in it fails.
+                      onPressed: () => unawaited(_editSub(_lines[i])),
                       child: Text(
-                        _lines[i].sub == null
-                            ? '+ طريقة تحضير لهذا المكوّن'
-                            : 'تحضير: ${_lines[i].sub!.ingredients.length} مكوّنات · ${_lines[i].sub!.steps.length} خطوات — تعديل',
+                        _subLabel(_lines[i].sub),
                         style: t.caption.copyWith(
                           color: _lines[i].sub == null ? c.inkMuted : c.ink,
                         ),

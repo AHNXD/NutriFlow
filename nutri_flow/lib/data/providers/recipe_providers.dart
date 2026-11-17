@@ -28,24 +28,37 @@ class RecipeListNotifier extends AsyncNotifier<List<Recipe>> {
 
   Future<Recipe> createRecipe(Recipe recipe) async {
     final created = await _repository.create(recipe);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
     return created;
   }
 
   Future<Recipe> updateRecipe(Recipe recipe) async {
     final updated = await _repository.update(recipe);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final r in current)
-        if (r.id == updated.id) updated else r,
-    ]);
+    _apply(
+      (current) => [
+        for (final r in current)
+          if (r.id == updated.id) updated else r,
+      ],
+    );
     return updated;
   }
 
   Future<void> deleteRecipe(String id) async {
     await _repository.delete(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((r) => r.id != id).toList());
+    _apply((current) => current.where((r) => r.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(List<Recipe> Function(List<Recipe>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 
   Future<String> uploadImage({

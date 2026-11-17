@@ -26,21 +26,34 @@ class FoodListNotifier extends AsyncNotifier<List<FoodListItem>> {
 
   Future<void> create(FoodListItem item) async {
     final created = await _repository.create(item);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
   }
 
   Future<void> updateItem(FoodListItem item) async {
     final updated = await _repository.update(item);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final x in current)
-        if (x.id == updated.id) updated else x,
-    ]);
+    _apply(
+      (current) => [
+        for (final x in current)
+          if (x.id == updated.id) updated else x,
+      ],
+    );
   }
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((x) => x.id != id).toList());
+    _apply((current) => current.where((x) => x.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(List<FoodListItem> Function(List<FoodListItem>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }

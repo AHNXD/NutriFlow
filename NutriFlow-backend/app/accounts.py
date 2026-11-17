@@ -26,6 +26,23 @@ class Account:
         return self.role == "admin"
 
 
+_ACCOUNT_FIELDS = "id,email,full_name,role,disabled,must_change_password"
+
+
+def _account(row: dict) -> Account:
+    """An accounts row as an Account. A row missing its role or flags is
+    treated as the most restricted account (disabled, password change
+    pending), never as a crash."""
+    return Account(
+        id=str(row.get("id") or ""),
+        email=str(row.get("email") or ""),
+        full_name=str(row.get("full_name") or ""),
+        role=str(row.get("role") or ""),
+        disabled=row.get("disabled") is not False,
+        must_change_password=row.get("must_change_password") is not False,
+    )
+
+
 def _error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
@@ -40,17 +57,13 @@ async def current_account(authorization: str | None = Header(default=None)) -> A
         if e.status == 401:
             raise _error(401, "not_authenticated", "انتهت الجلسة. سجّل الدخول من جديد") from None
         raise _error(502, "auth_unavailable", "خدمة الدخول غير متاحة") from None
-    row = await db.select_one("accounts", {"id": f"eq.{user['id']}", "select": "*"})
+    try:
+        row = await db.select_one("accounts", {"id": f"eq.{user['id']}", "select": _ACCOUNT_FIELDS})
+    except db.SupabaseRestError:
+        raise _error(503, "accounts_unavailable", "تعذّر التحقق من الحساب. أعد المحاولة بعد قليل") from None
     if row is None:
         raise _error(403, "no_account", "هذا المستخدم ليس له حساب في التطبيق")
-    account = Account(
-        id=row["id"],
-        email=row["email"],
-        full_name=row["full_name"],
-        role=row["role"],
-        disabled=row["disabled"],
-        must_change_password=row["must_change_password"],
-    )
+    account = _account(row)
     if account.disabled:
         raise _error(403, "account_disabled", "هذا الحساب موقوف. تواصل مع المسؤول")
     return account

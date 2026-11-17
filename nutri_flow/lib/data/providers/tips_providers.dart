@@ -24,22 +24,35 @@ class TipListNotifier extends AsyncNotifier<List<Tip>> {
 
   Future<void> create(Tip tip) async {
     final created = await _repository.createTip(tip);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
   }
 
   Future<void> updateTip(Tip tip) async {
     final updated = await _repository.updateTip(tip);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final t in current)
-        if (t.id == updated.id) updated else t,
-    ]);
+    _apply(
+      (current) => [
+        for (final t in current)
+          if (t.id == updated.id) updated else t,
+      ],
+    );
   }
 
   Future<void> delete(String id) async {
     await _repository.deleteTip(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((t) => t.id != id).toList());
+    _apply((current) => current.where((t) => t.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(List<Tip> Function(List<Tip>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }
 
@@ -64,21 +77,36 @@ class MotivationalMessageListNotifier
 
   Future<void> create(MotivationalMessage m) async {
     final created = await _repository.createMotivationalMessage(m);
-    state = AsyncData([created, ...state.valueOrNull ?? []]);
+    _apply((current) => [created, ...current]);
   }
 
   Future<void> updateMessage(MotivationalMessage m) async {
     final updated = await _repository.updateMotivationalMessage(m);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData([
-      for (final x in current)
-        if (x.id == updated.id) updated else x,
-    ]);
+    _apply(
+      (current) => [
+        for (final x in current)
+          if (x.id == updated.id) updated else x,
+      ],
+    );
   }
 
   Future<void> delete(String id) async {
     await _repository.deleteMotivationalMessage(id);
-    final current = state.valueOrNull ?? [];
-    state = AsyncData(current.where((x) => x.id != id).toList());
+    _apply((current) => current.where((x) => x.id != id).toList());
+  }
+
+  /// Applies a saved change to the loaded list. With no list loaded (the
+  /// first fetch failed or is still running) there is nothing to patch:
+  /// the list is fetched again, so it never shows the changed row as if
+  /// it were all there is.
+  void _apply(
+    List<MotivationalMessage> Function(List<MotivationalMessage>) change,
+  ) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current));
   }
 }

@@ -16,14 +16,14 @@ class ExchangeAllocation {
 
   Map<String, dynamic> toMap() => {'group': group.value, 'count': count};
 
-  static List<ExchangeAllocation> listFromJson(dynamic raw) {
-    if (raw == null) return const [];
-    return (raw as List)
-        .map(
-          (e) =>
-              ExchangeAllocation.fromMap(Map<String, dynamic>.from(e as Map)),
-        )
-        .toList();
+  /// The jsonb list as stored. Anything that is not a list of objects
+  /// reads as no exchanges rather than failing the whole fetch.
+  static List<ExchangeAllocation> listFromJson(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map) ExchangeAllocation.fromMap(Map<String, dynamic>.from(e)),
+    ];
   }
 
   static List<Map<String, dynamic>> listToJson(List<ExchangeAllocation> list) =>

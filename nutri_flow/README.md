@@ -28,8 +28,8 @@ State is managed with Riverpod (`lib/data/providers`); data access lives in
 
    ```bash
    flutter run \
-     --dart-define=SUPABASE_URL=https://fxfambjealokclkrbmaq.supabase.co \
-     --dart-define=SUPABASE_ANON_KEY=sb_publishable_s4k3LVhcwPHbbLhxkq5MxA_zKN_KBWo \
+     --dart-define=SUPABASE_URL=https://<project>.supabase.co \
+     --dart-define=SUPABASE_ANON_KEY=<publishable-anon-key> \
      --dart-define=PDF_SERVICE_URL=https://nutriflow-pdf.onrender.com
    ```
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/features/auth/auth_page.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -39,6 +42,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
+  /// Never throws: every failure ends up in the notice above the form.
   Future<void> _submit() async {
     if (_busy || !(_form.currentState?.validate() ?? false)) return;
     setState(() {
@@ -52,6 +56,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       TextInput.finishAutofillContext();
     } on AuthFailure catch (f) {
       if (mounted) setState(() => _failure = f.code);
+    } on Exception catch (e) {
+      debugLog('sign-in failed: ${e.runtimeType}');
+      if (mounted) setState(() => _failure = AuthFailureCode.unknown);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -105,7 +112,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 textDirection: TextDirection.ltr,
                 autofillHints: const [AutofillHints.password],
                 validator: (v) => v.isEmpty ? l10n.fieldRequired : null,
-                onSubmitted: (_) => _submit(),
+                onSubmitted: (_) => unawaited(_submit()),
                 trailing: RevealButton(
                   hidden: _hidden,
                   onToggle: () => setState(() => _hidden = !_hidden),
