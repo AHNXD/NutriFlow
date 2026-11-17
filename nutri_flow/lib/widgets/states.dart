@@ -229,6 +229,7 @@ Future<bool> runInk(
   Future<Object?> Function()? onUndo,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final container = _containerOf(context);
   try {
     await action();
     commitHaptic();
@@ -243,7 +244,12 @@ Future<bool> runInk(
                 : SnackBarAction(
                     label: undoLabel ?? 'تراجع',
                     onPressed: () => unawaited(
-                      _reportFailure(messenger, onUndo, _undoFailure),
+                      _reportFailure(
+                        messenger,
+                        container,
+                        onUndo,
+                        _undoFailure,
+                      ),
                     ),
                   ),
           ),
@@ -274,23 +280,27 @@ void launchInk(
   String failure = 'تعذّر إتمام العملية.',
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  unawaited(_reportFailure(messenger, action, failure));
-}
-
-/// The Undo of a snackbar the caller shows itself (one that goes through
-/// [runInk] passes `onUndo` instead). The messenger is taken now: the
-/// sheet or screen that showed the snackbar may be gone when Undo is
-/// tapped. A failed restore is shown, so a deletion never looks undone
-/// when it is not.
-VoidCallback undoInk(BuildContext context, Future<Object?> Function() restore) {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  return () => unawaited(_reportFailure(messenger, restore, _undoFailure));
+  final container = _containerOf(context);
+  unawaited(_reportFailure(messenger, container, action, failure));
 }
 
 const _undoFailure = 'تعذّر التراجع.';
 
+/// The provider container above [context], if any. Taken before an
+/// await: the widget that started the action may be gone when it fails.
+ProviderContainer? _containerOf(BuildContext context) {
+  final scope = context
+      .getElementForInheritedWidgetOfExactType<UncontrolledProviderScope>()
+      ?.widget;
+  return scope is UncontrolledProviderScope ? scope.container : null;
+}
+
+/// A refusal of the request gate (a subscription that ran out
+/// mid-session) makes the session look again, as in [runInk]: otherwise
+/// every drag and Undo would fail one by one, with the app left open.
 Future<void> _reportFailure(
   ScaffoldMessengerState? messenger,
+  ProviderContainer? container,
   Future<Object?> Function() action,
   String failure,
 ) async {
@@ -301,6 +311,11 @@ Future<void> _reportFailure(
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));
+    // The messenger lives under the account's ProviderScope: while it is
+    // mounted, the container has not been disposed by a sign-out.
+    if (container != null && (messenger?.mounted ?? false)) {
+      recheckOnGateError(container, e);
+    }
   }
 }
 

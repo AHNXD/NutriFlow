@@ -107,16 +107,4 @@ void main() {
     await tester.pump();
     expect(find.textContaining('تعذّر الحفظ.'), findsOneWidget);
   });
-
-  testWidgets('undoInk: a failed restore is said', (tester) async {
-    final context = await host(tester);
-    final undo = undoInk(
-      context,
-      () async => throw const FormatException('offline'),
-    );
-    undo();
-    await tester.pump();
-    await tester.pump();
-    expect(find.textContaining('تعذّر التراجع.'), findsOneWidget);
-  });
 }

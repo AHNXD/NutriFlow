@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +51,21 @@ class _PatientsFail extends FakePatientRepository {
   @override
   Future<List<Patient>> fetchAll() async =>
       throw Exception('SocketException: Failed host lookup');
+}
+
+/// The patient list arrives only when [release] is called.
+class _SlowPatients extends FakePatientRepository {
+  _SlowPatients() : super(const FakeBehaviour());
+
+  final _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<List<Patient>> fetchAll() async {
+    await _gate.future;
+    return await super.fetchAll();
+  }
 }
 
 const _page = Key('page');
@@ -139,6 +156,26 @@ void main() {
         .singleWhere((p) => p.id == planId);
     expect(plan.patientName, 'خالد عمر');
     expect(plan.patientId, isNot('pt-sara'));
+  });
+
+  testWidgets('a name typed before the patient list loads stays in view '
+      'once it does', (tester) async {
+    final slow = _SlowPatients();
+    await _openFor(
+      tester,
+      'pt-sara',
+      overrides: [patientRepositoryProvider.overrideWithValue(slow)],
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'خالد عمر');
+    await settleInk(tester);
+    slow.release();
+    await settleInk(tester);
+
+    // The typed name is who the plan is for: it stays visible, not hidden
+    // behind patient chips with none selected.
+    expect(find.text('خالد عمر'), findsOneWidget);
+    expect(find.widgetWithText(InkChip, 'سارة أحمد'), findsNothing);
   });
 
   testWidgets('a plan that fails to save, tried again, adds the new patient '

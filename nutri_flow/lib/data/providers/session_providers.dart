@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:nutri_flow/core/models/account.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
+import 'package:nutri_flow/services/pdf_share_service.dart';
 
 /// The session, resolved once per signed-in user.
 sealed class SessionState {
@@ -63,11 +66,20 @@ final subscriptionStatusProvider = Provider<SubscriptionStatus?>((ref) {
   return s is SignedIn ? s.status : null;
 });
 
-/// The dietitian's own subscription history, newest first.
+/// The dietitian's own subscription history, newest first. Read again
+/// when the standing changes (a renewal or a lapse found on resume), so
+/// the list under the card never contradicts it.
 final AutoDisposeFutureProvider<List<Subscription>>
-mySubscriptionHistoryProvider = FutureProvider.autoDispose<List<Subscription>>(
-  (ref) => ref.watch(authServiceProvider).myHistory(),
-);
+mySubscriptionHistoryProvider = FutureProvider.autoDispose<List<Subscription>>((
+  ref,
+) {
+  ref.watch(
+    subscriptionStatusProvider.select(
+      (s) => (s?.active, s?.endsAt, s?.currentPackage),
+    ),
+  );
+  return ref.watch(authServiceProvider).myHistory();
+});
 
 /// The signed-in account, for screens inside a signed-in area.
 final currentAccountProvider = Provider<Account?>((ref) {
@@ -82,17 +94,25 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
   /// awaited call returns, and reading through `ref` then throws.
   late AuthService _auth;
 
+  /// Shared plan PDFs hold patient data: none outlives the session that
+  /// wrote it (see [_clearSharedFiles]).
+  late PdfShareService _sharedFiles;
+
   @override
   Future<SessionState> build() {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
     _auth = ref.watch(authServiceProvider);
+    _sharedFiles = ref.watch(pdfShareServiceProvider);
     return _resolve();
   }
 
   Future<SessionState> _resolve() async {
     final auth = _auth;
     if (auth.currentUserId == null) {
+      // Also covers an app that was killed, or a session that ended
+      // without [signOut], before its copies were removed.
+      _clearSharedFiles();
       return SignedOut(reason: auth.takeSignOutReason());
     }
     try {
@@ -121,9 +141,19 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
   /// changes the user, so a new container shows the sign-in screen and
   /// takes the reason there (see AccountScope).
   Future<SessionState> _signOutFor(SignOutReason reason) async {
-    await _auth.signOut(reason: reason);
+    try {
+      await _auth.signOut(reason: reason);
+    } finally {
+      _clearSharedFiles();
+    }
     return SignedOut(reason: reason);
   }
+
+  /// Removes the PDF copies written for sharing, so the next person on
+  /// this device cannot open them. Not awaited: the sign-in screen does
+  /// not wait on the disk, and [PdfShareService.clear] reports its own
+  /// failures (it never throws).
+  void _clearSharedFiles() => unawaited(_sharedFiles.clear());
 
   void _set(AsyncValue<SessionState> value) {
     if (!_disposed) state = value;
@@ -158,7 +188,11 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
   }
 
   Future<void> signOut() async {
-    await _auth.signOut();
+    try {
+      await _auth.signOut();
+    } finally {
+      _clearSharedFiles();
+    }
     _set(const AsyncData(SignedOut()));
   }
 

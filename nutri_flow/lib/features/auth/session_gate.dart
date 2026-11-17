@@ -145,14 +145,16 @@ class _SubscriptionFrameState extends ConsumerState<SubscriptionFrame> {
     final soon = ref.watch(
       subscriptionStatusProvider.select((s) => s?.endingSoon ?? false),
     );
-    if (!soon) return widget.child;
+    // The same tree shape with or without the banner: a child that moved
+    // in the tree would be built anew, losing the tab, the searches and a
+    // skipped onboarding whenever the standing changes on resume.
     return Column(
       children: [
-        const SubscriptionBanner(),
+        if (soon) const SubscriptionBanner() else const SizedBox.shrink(),
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
-            removeTop: true,
+            removeTop: soon,
             child: widget.child,
           ),
         ),

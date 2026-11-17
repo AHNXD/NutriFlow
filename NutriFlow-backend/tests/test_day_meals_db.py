@@ -209,3 +209,43 @@ def test_changing_only_the_type_moves_the_dish(url):
             "update plan_meals set meal_type = 'dinner' where id = %s returning meal_type, day_meal_id", (mid,)
         ).fetchone()
     assert row == ("dinner", b["dinner"])
+
+
+def test_apply_order_ranks_each_day_once_before_moving_anything(url):
+    """Day 2's snacks sit earlier than day 1's: each still lands once."""
+    _, (d1, d2) = new_plan(url)
+    with db.as_user(url, A, commit=True) as c:
+        s1 = {r[1]: r[0] for r in blocks(c, d1)}
+        pm = c.execute(
+            "insert into day_meals (plan_day_id, meal_type, title, position) values (%s, 'snack', 'PM', 9) returning id",
+            (d1,),
+        ).fetchone()[0]
+        c.execute("update day_meals set title = 'AM' where id = %s", (s1["snack"],))
+        c.execute(
+            "select public.set_day_meal_order(%s, %s)",
+            (d1, [s1["breakfast"], s1["lunch"], s1["dinner"], s1["snack"], s1["salad"], pm]),
+        )
+        s2 = {r[1]: r[0] for r in blocks(c, d2)}
+        y = c.execute(
+            "insert into day_meals (plan_day_id, meal_type, title, position) values (%s, 'snack', 'Y', 9) returning id",
+            (d2,),
+        ).fetchone()[0]
+        c.execute("update day_meals set title = 'X' where id = %s", (s2["snack"],))
+        c.execute(
+            "select public.set_day_meal_order(%s, %s)",
+            (d2, [s2["breakfast"], s2["snack"], y, s2["lunch"], s2["dinner"], s2["salad"]]),
+        )
+        c.execute("select public.apply_meal_order_to_all_days(%s)", (d1,))
+    with db.as_user(url, A) as c:
+        got = blocks(c, d2)
+    assert [(r[1], r[2]) for r in got] == [
+        ("breakfast", None),
+        ("lunch", None),
+        ("dinner", None),
+        ("snack", "AM"),
+        ("salad", None),
+        ("snack", "PM"),
+    ]
+    # The 1st snack (X) took the 1st slot, the 2nd (Y) the 2nd.
+    assert [r[0] for r in got if r[1] == "snack"] == [s2["snack"], y]
+    assert [r[3] for r in got] == list(range(6))

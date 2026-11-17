@@ -34,4 +34,5 @@ def test_no_contact_prints_the_name_only():
 
 def test_quotes_cannot_break_out_of_the_css_string():
     html = render_plan_html({**BASE, "dietitian": {"name": 'a"; } body { color: red'}})
-    assert 'content: "a; } body { color: red";' in html
+    # The quote is escaped (and printed), not able to end the string.
+    assert 'content: "a\\"; } body { color: red";' in html

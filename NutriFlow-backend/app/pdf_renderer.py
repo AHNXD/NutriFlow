@@ -28,6 +28,15 @@ MEAL_META: dict[str, tuple[str, str]] = {
 }
 
 
+def _ingredients(raw) -> list[dict]:
+    """The ingredient objects in a stored list. A legacy or hand-edited row
+    (a plain string, a number, a non-list) reads as no ingredient rather
+    than failing the export, as the app's Ingredient.listFromJson does."""
+    if not isinstance(raw, list):
+        return []
+    return [ing for ing in raw if isinstance(ing, dict) and ing]
+
+
 def _ingredient_line(ing: dict) -> str:
     item = (ing.get("item") or "").strip()
     amount = ing.get("amount")
@@ -51,7 +60,7 @@ def _ingredient_view(ing: dict) -> dict:
     """
     sub = ing.get("sub")
     sub = sub if isinstance(sub, dict) else {}
-    sub_ingredients = [_ingredient_line(i) for i in (sub.get("ingredients") or []) if i]
+    sub_ingredients = [_ingredient_line(i) for i in _ingredients(sub.get("ingredients"))]
     sub_steps = _steps(sub.get("steps"))
 
     return {
@@ -85,7 +94,7 @@ def _meal_view(meal: dict) -> dict:
         "label": label,
         "badge": badge,
         "name": meal.get("custom_name") or recipe.get("name") or "—",
-        "ingredients": [_ingredient_view(ing) for ing in ingredients if ing],
+        "ingredients": [_ingredient_view(ing) for ing in _ingredients(ingredients)],
         "steps": _steps(steps),
         # A hand-entered meal carries its own photo; a bank meal shows the
         # recipe's.
@@ -282,6 +291,24 @@ def _prepare_logo(context: dict, plan: dict) -> tuple[dict, str | None]:
     return dietitian, prepared if plan.get("logo_watermark", True) else None
 
 
+def _css_string(text: str) -> str:
+    """[text] as the inside of a double-quoted CSS string in a <style>
+    block. That is raw text: an HTML entity would print literally, so it is
+    escaped for CSS instead — quotes and backslashes, line breaks (a CSS
+    string cannot span lines) and `<`, so `</style>` cannot end the block."""
+    out = []
+    for ch in text:
+        if ch in '\\"':
+            out.append("\\" + ch)
+        elif ch == "<":
+            out.append("\\3c ")
+        elif ch in "\r\n\f":
+            out.append(" ")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def _build_view_model(context: dict) -> dict:
     """Adds the derived, template-facing values to the raw data graph coming
     from the repository: the resolved design and palette, the normalized
@@ -298,12 +325,18 @@ def _build_view_model(context: dict) -> dict:
 
     drinks = context.get("drinks") or []
     for drink in drinks:
-        drink["ingredient_views"] = [_ingredient_view(ing) for ing in (drink.get("ingredients") or []) if ing]
+        drink["ingredient_views"] = [_ingredient_view(ing) for ing in _ingredients(drink.get("ingredients"))]
         drink["step_views"] = _steps(drink.get("steps"))
 
     supplements = context.get("supplements") or []
 
     dietitian, watermark = _prepare_logo(context, plan)
+    contact = [
+        v.strip()
+        for v in (dietitian.get("phone"), dietitian.get("email"), dietitian.get("address"))
+        if isinstance(v, str) and v.strip()
+    ]
+    clinic = str(dietitian.get("name") or plan.get("dietitian_name") or "").strip()
 
     return {
         **context,
@@ -312,11 +345,10 @@ def _build_view_model(context: dict) -> dict:
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
         "pdf_palette": PALETTE,
-        "contact": [
-            v.strip()
-            for v in (dietitian.get("phone"), dietitian.get("email"), dietitian.get("address"))
-            if isinstance(v, str) and v.strip()
-        ],
+        "contact": contact,
+        # The content pages' footer (clinic · contact), escaped for the CSS
+        # string it is printed in; templates output it with |safe.
+        "page_footer_css": _css_string(" · ".join(v for v in [clinic, *contact] if v)),
         "patient_view": _patient_view(context.get("patient")),
         "needs": _needs(plan),
         # The dietitian's mark, stamped faintly over the content pages as a

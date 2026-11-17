@@ -90,12 +90,13 @@ def _knock_out_background(img: Image.Image) -> Image.Image:
     return img
 
 
-@lru_cache(maxsize=16)
 def transparent_logo_uri(logo_url: str) -> str:
     """A PNG data URI of [logo_url] with its flat background removed.
 
-    Cached: the cover and every content page reference the same file, and a
-    plan can run to a dozen pages.
+    Only a success is cached (see _fetch_transparent_logo): a slow or
+    failing storage answer falls back to the URL for this export, and the
+    next export tries again rather than printing the raw logo until the
+    process restarts.
     """
     # Only remote images are fetched. A file:// path (the preview tool) or a
     # data: URI is already local and needs no preprocessing — httpx would
@@ -109,28 +110,39 @@ def transparent_logo_uri(logo_url: str) -> str:
         return ""
 
     try:
-        # httpx rather than urllib: it is already the project's HTTP client
-        # (see supabase_rest.py) and ships its own CA bundle, so this does
-        # not depend on the host's certificate store.
-        chunks, size = [], 0
-        with httpx.stream("GET", logo_url, timeout=_FETCH_TIMEOUT, follow_redirects=False) as response:
-            response.raise_for_status()
-            for chunk in response.iter_bytes():
-                size += len(chunk)
-                if size > _MAX_BYTES:
-                    raise ValueError(f"logo larger than {_MAX_BYTES} bytes")
-                chunks.append(chunk)
-        raw = b"".join(chunks)
-
-        img = Image.open(io.BytesIO(raw))
-        img.thumbnail((_MAX_EDGE, _MAX_EDGE))
-        img = _knock_out_background(img)
-
-        buffer = io.BytesIO()
-        img.save(buffer, format="PNG", optimize=True)
-        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
-        return f"data:image/png;base64,{encoded}"
+        return _fetch_transparent_logo(logo_url)
     except Exception:
         # Worth knowing about, never worth failing an export over.
         logger.warning("watermark preprocessing failed", exc_info=True)
         return logo_url
+
+
+@lru_cache(maxsize=16)
+def _fetch_transparent_logo(logo_url: str) -> str:
+    """Fetches and converts [logo_url]; raises on any failure, which
+    lru_cache does not remember.
+
+    Cached: the cover and every content page reference the same file, and a
+    plan can run to a dozen pages.
+    """
+    # httpx rather than urllib: it is already the project's HTTP client
+    # (see supabase_rest.py) and ships its own CA bundle, so this does
+    # not depend on the host's certificate store.
+    chunks, size = [], 0
+    with httpx.stream("GET", logo_url, timeout=_FETCH_TIMEOUT, follow_redirects=False) as response:
+        response.raise_for_status()
+        for chunk in response.iter_bytes():
+            size += len(chunk)
+            if size > _MAX_BYTES:
+                raise ValueError(f"logo larger than {_MAX_BYTES} bytes")
+            chunks.append(chunk)
+    raw = b"".join(chunks)
+
+    img = Image.open(io.BytesIO(raw))
+    img.thumbnail((_MAX_EDGE, _MAX_EDGE))
+    img = _knock_out_background(img)
+
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG", optimize=True)
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"

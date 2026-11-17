@@ -93,6 +93,11 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   late String? _imageUrl = widget.existing?.customImageUrl;
   bool _saveCopy = false;
   bool _busy = false;
+
+  /// The meal as saved by an earlier tap whose bank copy then failed: a
+  /// retry updates it instead of adding the meal a second time.
+  PlanMeal? _saved;
+  String? _uploadedUrl;
   String? _error;
 
   @override
@@ -132,6 +137,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     if (!mounted) return;
     setState(() {
       _photo = bytes;
+      _uploadedUrl = null;
       _error = null;
     });
   }
@@ -150,16 +156,19 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     final ok = await runInk(context, () async {
       var imageUrl = _imageUrl;
       if (!_fromBank && _photo != null) {
-        imageUrl = await recipes.uploadImage(
+        imageUrl = _uploadedUrl ??= await recipes.uploadImage(
           recipeId: const Uuid().v4(),
           bytes: _photo!,
         );
       }
-      await ref
+      _saved = await ref
           .read(planDetailProvider(widget.planId).notifier)
           .saveMeal(
             PlanMeal(
-              id: widget.existing?.id ?? 'new-${const Uuid().v4()}',
+              id:
+                  _saved?.id ??
+                  widget.existing?.id ??
+                  'new-${const Uuid().v4()}',
               planDayId: widget.planDayId,
               mealType: _slot,
               recipeId: _fromBank ? _recipeId : null,
@@ -190,9 +199,12 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   }
 
   Future<void> _delete() async {
+    // Busy disables the trash and save buttons: a second tap would send a
+    // second delete, and its pop would close the plan under the sheet.
+    if (_busy) return;
+    setState(() => _busy = true);
     final existing = widget.existing!;
     final notifier = ref.read(planDetailProvider(widget.planId).notifier);
-    final navigator = Navigator.of(context);
     final ok = await runInk(
       context,
       () => notifier.deleteMeal(existing.planDayId, existing.id),
@@ -214,7 +226,11 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         ),
       ),
     );
-    if (ok) navigator.pop(true);
+    // A sheet closed during the request is gone: popping now would close
+    // the screen under it.
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.of(context).pop(true);
   }
 
   @override
@@ -384,6 +400,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               compact: true,
               onPressed: () => setState(() {
                 _photo = null;
+                _uploadedUrl = null;
                 _imageUrl = null;
               }),
             ),
@@ -422,8 +439,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   ];
 }
 
-/// Recipes as a single-choice list: the slot's own type first.
-class _RecipeList extends StatelessWidget {
+/// Recipes as a single-choice list: the slot's own type first. Shows a
+/// page at a time; the rest are a tap away, never silently cut off.
+class _RecipeList extends StatefulWidget {
   const _RecipeList({
     required this.recipes,
     required this.query,
@@ -439,26 +457,39 @@ class _RecipeList extends StatelessWidget {
   final ValueChanged<Recipe> onPick;
 
   @override
+  State<_RecipeList> createState() => _RecipeListState();
+}
+
+class _RecipeListState extends State<_RecipeList> {
+  static const _page = 40;
+  int _limit = _page;
+
+  @override
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final recipes = widget.recipes;
+    final query = widget.query;
+    final slot = widget.slot;
+    final selected = widget.selected;
     if (recipes.isEmpty) {
       return Text(
         'بنك الوصفات فارغ. اكتب الوجبة في «يدوي» واحفظ نسخة منها في البنك.',
         style: t.body.copyWith(color: c.inkMuted),
       );
     }
-    final hits =
-        [
-          for (final r in recipes)
-            if (Fold.matches(r.name, query) ||
-                r.tags.any((tag) => Fold.matches(tag, query)))
-              r,
-        ]..sort((a, b) {
-          final sa = a.mealType == slot ? 0 : 1;
-          final sb = b.mealType == slot ? 0 : 1;
-          return sa.compareTo(sb);
-        });
+    final matching = [
+      for (final r in recipes)
+        if (Fold.matches(r.name, query) ||
+            r.tags.any((tag) => Fold.matches(tag, query)))
+          r,
+    ];
+    // The slot's own first, each group in bank order (List.sort is not
+    // stable, so the page cut would fall on an arbitrary recipe).
+    final hits = [
+      ...matching.where((r) => r.mealType == slot),
+      ...matching.where((r) => r.mealType != slot),
+    ];
     if (hits.isEmpty) {
       return Text(
         'لا وصفات تطابق «$query».',
@@ -476,7 +507,7 @@ class _RecipeList extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, r) in hits.take(40).indexed) ...[
+            for (final (i, r) in hits.take(_limit).indexed) ...[
               if (i == 0 || i == own)
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
@@ -495,7 +526,7 @@ class _RecipeList extends StatelessWidget {
                 button: true,
                 child: InkWell(
                   borderRadius: InkSpace.cardRadius,
-                  onTap: () => onPick(r),
+                  onTap: () => widget.onPick(r),
                   child: Padding(
                     padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: InkSpace.s4,
@@ -546,6 +577,14 @@ class _RecipeList extends StatelessWidget {
                 ),
               ),
             ],
+            if (hits.length > _limit)
+              Padding(
+                padding: const EdgeInsetsDirectional.all(InkSpace.s3),
+                child: InkButton.secondary(
+                  label: 'عرض المزيد (${hits.length - _limit} متبقية)',
+                  onPressed: () => setState(() => _limit += _page),
+                ),
+              ),
           ],
         ),
       ),

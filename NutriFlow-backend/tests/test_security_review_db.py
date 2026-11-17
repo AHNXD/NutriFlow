@@ -102,6 +102,18 @@ def test_anon_cannot_probe_other_accounts(url):
         assert c.execute("select count(*) from exchange_foods").fetchone()[0] >= 0
 
 
+def test_a_dietitian_cannot_probe_another_dietitians_subscription(url):
+    # Owner ids come back with every public food (search_foods): whether a
+    # named competitor's subscription runs is not theirs to learn.
+    with db.as_user(url, A) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        c.execute("select public.has_active_subscription(%s)", (B,))
+    # The definer functions that use it still answer about the caller.
+    with db.as_user(url, A) as c:
+        assert c.execute("select public.is_active_dietitian()").fetchone()[0] in (True, False)
+        assert c.execute("select public.my_status()").fetchone()[0] is not None
+        c.execute("select public.check_request()")
+
+
 def test_food_moderation_and_source_fields_cannot_be_forged(url, a_rows):
     with db.as_user(url, B, commit=True) as c:
         row = c.execute(

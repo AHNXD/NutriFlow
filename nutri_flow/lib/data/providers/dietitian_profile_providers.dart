@@ -25,7 +25,7 @@ class DietitianProfileNotifier extends AsyncNotifier<DietitianProfile?> {
   Future<DietitianProfile?> build() => _repository.fetch();
 
   Future<void> save({required String? name, required String? logoUrl}) =>
-      _save(name: name, logoUrl: logoUrl);
+      _save(_repository, name: name, logoUrl: logoUrl);
 
   /// Saves name and logo and returns the stored row.
   ///
@@ -33,14 +33,19 @@ class DietitianProfileNotifier extends AsyncNotifier<DietitianProfile?> {
   /// that succeeded: when the first load failed (or has not finished)
   /// there is no "no profile yet" to go on, and inserting would collide
   /// with the account's existing row (one per owner).
-  Future<DietitianProfile> _save({
+  ///
+  /// [repository] is read before the first await: a sign-out disposes the
+  /// container meanwhile, and reading through `ref` then throws, leaving
+  /// the save half done.
+  Future<DietitianProfile> _save(
+    DietitianProfileRepository repository, {
     required String? name,
     required String? logoUrl,
   }) async {
     final current = state.hasValue
         ? state.valueOrNull
-        : await _repository.fetch();
-    final saved = await _repository.save(
+        : await repository.fetch();
+    final saved = await repository.save(
       DietitianProfile(id: current?.id ?? '', name: name, logoUrl: logoUrl),
     );
     state = AsyncData(saved);
@@ -55,9 +60,10 @@ class DietitianProfileNotifier extends AsyncNotifier<DietitianProfile?> {
     required String? email,
     required String? address,
   }) async {
-    final saved = await _save(name: name, logoUrl: logoUrl);
+    final repository = _repository;
+    final saved = await _save(repository, name: name, logoUrl: logoUrl);
     state = AsyncData(
-      await _repository.saveContact(
+      await repository.saveContact(
         DietitianProfile(
           id: saved.id,
           name: saved.name,

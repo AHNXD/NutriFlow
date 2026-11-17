@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
@@ -26,7 +28,45 @@ class _OfflineAtLaunch extends FakeProfileRepository with OfflineOnce {
   }
 }
 
+/// A name-and-logo save that waits until the test lets it finish.
+class _HeldNameSave extends FakeProfileRepository {
+  _HeldNameSave() : super(const FakeBehaviour());
+
+  final release = Completer<void>();
+
+  @override
+  Future<DietitianProfile> save(DietitianProfile profile) async {
+    await release.future;
+    return await super.save(profile);
+  }
+}
+
 void main() {
+  test('a save outliving its account (signed out meanwhile) still writes '
+      'the contact details', () async {
+    final repo = _HeldNameSave();
+    final c = ProviderContainer(
+      overrides: [dietitianProfileRepositoryProvider.overrideWithValue(repo)],
+    );
+    final sub = c.listen(dietitianProfileProvider, (_, _) {});
+    await c.read(dietitianProfileProvider.future);
+    final saving = c
+        .read(dietitianProfileProvider.notifier)
+        .saveWithContact(
+          name: 'د. لينا',
+          logoUrl: null,
+          phone: '0999',
+          email: null,
+          address: null,
+        );
+    // Signing out disposes the account's container under the save.
+    sub.close();
+    c.dispose();
+    repo.release.complete();
+    await saving;
+    expect(repo.saved.last.phone, '0999');
+  });
+
   test('saving after a failed load updates the existing row', () async {
     // Inserting instead would collide with the one row each account has.
     final repo = _OfflineAtLaunch();

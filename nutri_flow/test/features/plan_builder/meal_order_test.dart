@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
+import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_data.dart' show FakePlanRepository, fakeOverrides;
@@ -148,5 +150,49 @@ void main() {
     expect(map.values.toSet(), hasLength(from.blocks.length));
     expect(d2.id, after.id);
     expect(d1.id, from.id);
+  });
+
+  test('a copied day keeps the order and names of its meals', () async {
+    final c = ProviderContainer(overrides: fakeOverrides());
+    addTearDown(c.dispose);
+    final sub = c.listen(planDetailProvider(samplePlanId), (_, _) {});
+    addTearDown(sub.close);
+    final n = c.read(planDetailProvider(samplePlanId).notifier);
+    var st = await c.read(planDetailProvider(samplePlanId).future);
+    // Day 1: a named snack between breakfast and lunch, with a dish.
+    final morning = await n.addSnack(st.days[0].id, 1, title: 'سناك الصباح');
+    await n.saveMeal(
+      PlanMeal(
+        id: 'new-fruit',
+        planDayId: st.days[0].id,
+        mealType: MealType.snack,
+        customName: 'فاكهة',
+        dayMealId: morning.id,
+      ),
+    );
+    st = c.read(planDetailProvider(samplePlanId)).requireValue;
+    final from = st.days[0];
+    final to = st.days[4]; // empty
+
+    await copyDay(n, from: from, to: to);
+
+    final repo = c.read(planRepositoryProvider) as FakePlanRepository;
+    final copied = c
+        .read(planDetailProvider(samplePlanId))
+        .requireValue
+        .days[4];
+    List<(MealType, String?)> shape(Iterable<DayMeal> blocks) => [
+      for (final b in blocks) (b.mealType, b.title),
+    ];
+    expect(shape(copied.orderedBlocks), shape(from.orderedBlocks));
+    final stored = await repo.fetchBlocksForDay(to.id);
+    expect(shape(stored), shape(from.orderedBlocks));
+    expect(
+      [for (final b in stored) b.position],
+      List.generate(stored.length, (i) => i),
+      reason: 'no two blocks share a place',
+    );
+    final fruit = copied.meals.singleWhere((m) => m.customName == 'فاكهة');
+    expect(fruit.dayMealId, copied.orderedBlocks[1].id);
   });
 }

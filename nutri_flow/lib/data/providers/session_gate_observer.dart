@@ -66,9 +66,19 @@ class SessionGateObserver extends ProviderObserver {
 }
 
 /// The same for a write that failed outside a provider.
+///
+/// Storage has no request gate: its write policies require an active
+/// dietitian (is_active_dietitian), so a photo upload after the
+/// subscription ran out is refused as a row-level-security 403. That may
+/// be the session or a real permission problem; looking again tells.
 void recheckOnGateError(ProviderContainer container, Object error) {
-  if (gateCodeOf(error) != null) unawaited(_recheck(container));
+  if (gateCodeOf(error) != null || _storageRefusal(error)) {
+    unawaited(_recheck(container));
+  }
 }
+
+bool _storageRefusal(Object error) =>
+    error is StorageException && error.statusCode == '403';
 
 /// Never throws: the session's own state carries any failure.
 Future<void> _recheck(ProviderContainer container) async {

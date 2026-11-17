@@ -17,6 +17,7 @@ import logging
 from urllib.parse import quote
 
 from fastapi import APIRouter, Header, Response
+from starlette.concurrency import run_in_threadpool
 
 from .. import access, plan_repository
 from ..errors import api_error, database_error
@@ -73,7 +74,9 @@ async def generate_plan_pdf(
         raise database_error(e) from None
 
     try:
-        pdf_bytes = render_plan_pdf(context)
+        # WeasyPrint, Pillow and the logo/image fetches all block: run in a
+        # worker thread so other requests (and /health) are served meanwhile.
+        pdf_bytes = await run_in_threadpool(render_plan_pdf, context)
     except Exception:
         # WeasyPrint/Jinja failures (a font, an image, a template value):
         # the traceback stays in the log, the caller gets the code only.

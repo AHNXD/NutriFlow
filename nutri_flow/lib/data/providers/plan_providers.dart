@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
@@ -7,6 +10,7 @@ import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
 
 final planRepositoryProvider = Provider<PlanRepository>((ref) {
@@ -88,17 +92,31 @@ class PlanDetailState {
   );
 }
 
-final planDetailProvider =
-    AsyncNotifierProviderFamily<PlanDetailNotifier, PlanDetailState, String>(
+/// One plan, held while a screen shows it. Dropped when the last one
+/// closes: a plan opened again is read again, so it never sends back ids
+/// that the library has since deleted (a drink, a recipe, a supplement).
+final AutoDisposeAsyncNotifierProviderFamily<
+  PlanDetailNotifier,
+  PlanDetailState,
+  String
+>
+planDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<PlanDetailNotifier, PlanDetailState, String>(
       PlanDetailNotifier.new,
     );
 
-class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
-  PlanRepository get _repository => ref.read(planRepositoryProvider);
+class PlanDetailNotifier
+    extends AutoDisposeFamilyAsyncNotifier<PlanDetailState, String> {
+  /// Taken at build: an Undo can still save after the plan's screen (and
+  /// with it this provider) is gone.
+  late PlanRepository _repository;
   String get _planId => arg;
 
   @override
-  Future<PlanDetailState> build(String arg) => _load();
+  Future<PlanDetailState> build(String arg) {
+    _repository = ref.read(planRepositoryProvider);
+    return _load();
+  }
 
   /// The plan and everything on it. The days come with their dishes,
   /// foods and blocks in one request, not three per day: a 30-day plan
@@ -118,23 +136,20 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     );
   }
 
-  /// Saves the selection for one list type. [allIdsOfType] is every id in
-  /// the bank for that type, which is what lets the write stay scoped —
-  /// anything of this type not in [selected] is removed, and the other
-  /// type's choices are untouched.
+  /// Saves the allowed/forbidden selection. [allIds] is every bank id the
+  /// selection covers, which is what keeps the write scoped: anything in
+  /// it not in [selected] is removed, and ids outside it are untouched.
   Future<void> setFoodLists({
     required List<String> selected,
-    required List<String> allIdsOfType,
+    required List<String> allIds,
   }) async {
-    final removeIds = allIdsOfType
-        .where((id) => !selected.contains(id))
-        .toList();
+    final removeIds = allIds.where((id) => !selected.contains(id)).toList();
     await _repository.setPlanFoodLists(_planId, selected, removeIds);
 
     final current = state.valueOrNull;
     if (current == null) return;
     final kept = current.foodListIds
-        .where((id) => !allIdsOfType.contains(id))
+        .where((id) => !allIds.contains(id))
         .toList();
     state = AsyncData(current.copyWith(foodListIds: [...kept, ...selected]));
   }
@@ -189,12 +204,13 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     );
   }
 
-  Future<void> saveMeal(PlanMeal meal) async {
+  /// Adds or updates a dish; returns it as stored.
+  Future<PlanMeal> saveMeal(PlanMeal meal) async {
     final saved = meal.id.isEmpty || meal.id.startsWith('new-')
         ? await _repository.createMeal(meal)
         : await _repository.updateMeal(meal);
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null) return saved;
     state = AsyncData(
       current.copyWith(
         days: [
@@ -212,6 +228,27 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
         ],
       ),
     );
+    await _learnBlock(meal.planDayId, saved.dayMealId);
+    return saved;
+  }
+
+  /// A dish or food saved without a block joins the first block of its
+  /// type, which the server makes when the day has none (every snack was
+  /// deleted). That block is read back: otherwise the dish shows in no
+  /// block, and the day's order (which must list every block) can no
+  /// longer be saved.
+  Future<void> _learnBlock(String dayId, String? blockId) async {
+    final day = _day(dayId);
+    if (blockId == null || day == null) return;
+    if (day.blocks.any((b) => b.id == blockId)) return;
+    try {
+      final blocks = await _repository.fetchBlocksForDay(dayId);
+      _updateDay(dayId, (d) => d.copyWith(blocks: blocks));
+    } on Exception catch (e, s) {
+      // The dish is saved; only the screen is behind. Read it all again.
+      debugLog('plan: reading a new block failed: $e\n$s');
+      ref.invalidateSelf();
+    }
   }
 
   void _updateDay(String dayId, PlanDay Function(PlanDay d) change) {
@@ -230,31 +267,72 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
   PlanDay? _day(String dayId) =>
       state.valueOrNull?.days.where((d) => d.id == dayId).firstOrNull;
 
+  /// Per day: the last block-order save, which the next one waits for,
+  /// so the server stores them in the order they were made.
+  final _orderSaves = <String, Future<void>>{};
+
+  /// Per day with order saves running: how many, and the order last
+  /// known to be stored.
+  final _ordersRunning = <String, int>{};
+  final _storedOrder = <String, List<String>>{};
+
   /// Moves the day's blocks into [ids]' order: shown at once, saved in one
-  /// call, put back if the save fails.
+  /// call after any earlier save of that day. When the last running save
+  /// ends, the screen shows what is stored: a failed save is put back to
+  /// the order last saved, not to a snapshot that a later move replaced.
   Future<void> reorderBlocks(String dayId, List<String> ids) async {
-    final before = _day(dayId)?.blocks;
-    if (before == null) return;
-    _updateDay(
-      dayId,
-      (d) => d.copyWith(
-        blocks: [
-          for (final b in d.blocks) b.copyWith(position: ids.indexOf(b.id)),
-        ],
-      ),
-    );
+    final day = _day(dayId);
+    if (day == null) return;
+    final running = _ordersRunning[dayId] ?? 0;
+    if (running == 0) {
+      _storedOrder[dayId] = [for (final b in day.orderedBlocks) b.id];
+    }
+    _ordersRunning[dayId] = running + 1;
+    _showOrder(dayId, ids);
+    final previous = _orderSaves[dayId];
+    final done = Completer<void>();
+    _orderSaves[dayId] = done.future;
     var saved = false;
     try {
+      if (previous != null) await previous;
       await _repository.setBlockOrder(dayId, ids);
       saved = true;
+      _storedOrder[dayId] = ids;
     } finally {
-      // Whatever failed, the screen must not keep an order that was never
-      // saved. The error itself goes on to the caller.
-      if (!saved) _updateDay(dayId, (d) => d.copyWith(blocks: before));
+      done.complete();
+      if (identical(_orderSaves[dayId], done.future)) {
+        unawaited(_orderSaves.remove(dayId));
+      }
+      final left = _ordersRunning[dayId]! - 1;
+      if (left > 0) {
+        _ordersRunning[dayId] = left;
+      } else {
+        _ordersRunning.remove(dayId);
+        final stored = _storedOrder.remove(dayId);
+        // The error itself goes on to the caller.
+        if (!saved && stored != null) _showOrder(dayId, stored);
+      }
     }
   }
 
-  /// A new snack at [index] in the day's order.
+  /// Shows the day's blocks in [ids]' order; any block not listed (made
+  /// since) goes after, in its current order.
+  void _showOrder(String dayId, List<String> ids) => _updateDay(dayId, (d) {
+    final all = [
+      ...ids,
+      for (final b in d.orderedBlocks)
+        if (!ids.contains(b.id)) b.id,
+    ];
+    return d.copyWith(
+      blocks: [
+        for (final b in d.blocks) b.copyWith(position: all.indexOf(b.id)),
+      ],
+    );
+  });
+
+  /// A new snack at [index] in the day's order. Made at the end of the day
+  /// and then moved; if the move cannot be saved, the snack is taken away
+  /// again, so the failure leaves nothing behind (and a retry makes one).
   Future<DayMeal> addSnack(String dayId, int index, {String? title}) async {
     final day = _day(dayId);
     if (day == null) throw StateError('no such day');
@@ -264,15 +342,40 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
         planDayId: dayId,
         mealType: MealType.snack,
         title: title,
-        position: day.blocks.length,
+        position: _nextPosition(day),
       ),
     );
-    final ordered = day.orderedBlocks.map((b) => b.id).toList()
-      ..insert(index.clamp(0, day.blocks.length), created.id);
     _updateDay(dayId, (d) => d.copyWith(blocks: [...d.blocks, created]));
-    await reorderBlocks(dayId, ordered);
+    final others = [
+      for (final b in _day(dayId)?.orderedBlocks ?? const <DayMeal>[])
+        if (b.id != created.id) b.id,
+    ];
+    final ordered = others..insert(index.clamp(0, others.length), created.id);
+    try {
+      await reorderBlocks(dayId, ordered);
+    } on Exception {
+      try {
+        await _repository.deleteBlock(created.id);
+        _updateDay(
+          dayId,
+          (d) => d.copyWith(
+            blocks: [
+              for (final b in d.blocks)
+                if (b.id != created.id) b,
+            ],
+          ),
+        );
+      } on Exception catch (e, s) {
+        // It stays, at the end of the day, where it is stored.
+        debugLog('plan: removing an unplaced snack failed: $e\n$s');
+      }
+      rethrow;
+    }
     return created;
   }
+
+  static int _nextPosition(PlanDay day) =>
+      day.blocks.fold(-1, (m, b) => max(m, b.position)) + 1;
 
   Future<void> renameBlock(String dayId, String blockId, String? title) async {
     final trimmed = title?.trim();
@@ -319,7 +422,9 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
 
   /// For copying a day: each block of [from] mapped to [to]'s block of the
   /// same type and rank (the 2nd snack to the 2nd snack), creating any
-  /// that [to] lacks.
+  /// that [to] lacks. [to] then takes [from]'s order (its own extra
+  /// blocks after) and the names of [from]'s snacks where its own have
+  /// none, so the copy reads and prints as the original.
   Future<Map<String, String>> matchBlocks(PlanDay from, PlanDay to) async {
     final target = _day(to.id) ?? to;
     final byType = <MealType, List<DayMeal>>{};
@@ -328,11 +433,16 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
     }
     final seen = <MealType, int>{};
     final map = <String, String>{};
+    var next = _nextPosition(target);
     for (final b in from.orderedBlocks) {
       final rank = seen[b.mealType] = (seen[b.mealType] ?? 0) + 1;
       final same = byType[b.mealType] ?? const <DayMeal>[];
       if (same.length >= rank) {
-        map[b.id] = same[rank - 1].id;
+        final match = same[rank - 1];
+        map[b.id] = match.id;
+        if (b.title != null && match.title == null) {
+          await renameBlock(to.id, match.id, b.title);
+        }
       } else {
         final created = await _repository.createBlock(
           DayMeal(
@@ -340,11 +450,24 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
             planDayId: to.id,
             mealType: b.mealType,
             title: b.title,
-            position: b.position,
+            position: next++,
           ),
         );
         _updateDay(to.id, (d) => d.copyWith(blocks: [...d.blocks, created]));
         map[b.id] = created.id;
+      }
+    }
+    final now = _day(to.id);
+    if (now != null && map.isNotEmpty) {
+      final mapped = [for (final b in from.orderedBlocks) map[b.id]!];
+      final order = [
+        ...mapped,
+        for (final b in now.orderedBlocks)
+          if (!mapped.contains(b.id)) b.id,
+      ];
+      final current = [for (final b in now.orderedBlocks) b.id];
+      if (order.join(',') != current.join(',')) {
+        await reorderBlocks(to.id, order);
       }
     }
     return map;
@@ -354,6 +477,7 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
   Future<MealFoodItem> addFood(MealFoodItem item) async {
     final saved = await _repository.createFoodItem(item);
     _updateDay(item.planDayId, (d) => d.copyWith(foods: [...d.foods, saved]));
+    await _learnBlock(item.planDayId, saved.dayMealId);
     return saved;
   }
 

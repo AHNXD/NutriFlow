@@ -16,6 +16,7 @@ import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/profile_form.dart';
+import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
@@ -105,7 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const _SubscriptionCard(),
                       InkSectionHeader(l10n.accountSection),
-                      const _AccountGroup(),
+                      _AccountGroup(dirty: _dirty, busy: _busy),
                       const InkSectionHeader('حول'),
                       InkGroup(
                         children: [
@@ -147,7 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     label: _dirty ? 'حفظ التغييرات' : 'لا تغييرات',
                     expand: true,
                     busy: _busy,
-                    onPressed: _dirty ? _save : null,
+                    onPressed: _dirty ? () => unawaited(_save()) : null,
                   ),
                 ),
               ),
@@ -302,8 +303,32 @@ class _MiniScreen extends StatelessWidget {
 
 /// Who is signed in, and signing out (which revokes the session on the
 /// server and forgets it on this device).
+///
+/// Signing out replaces every provider of the account: not while the
+/// clinic profile is being saved (the save would stop half way, its
+/// contact details lost), and not over unsaved edits without asking.
 class _AccountGroup extends ConsumerWidget {
-  const _AccountGroup();
+  const _AccountGroup({required this.dirty, required this.busy});
+
+  /// The clinic profile has edits that are not saved.
+  final bool dirty;
+
+  /// The clinic profile is being saved.
+  final bool busy;
+
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final session = ref.read(sessionProvider.notifier);
+    if (dirty) {
+      final discard = await confirmInk(
+        context,
+        title: 'تغييرات غير محفوظة',
+        body: 'لديك تغييرات غير محفوظة في ملف العيادة. تسجيل الخروج يتجاهلها.',
+        confirmLabel: 'تسجيل الخروج دون حفظ',
+      );
+      if (!discard) return;
+    }
+    await session.signOut();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,15 +346,20 @@ class _AccountGroup extends ConsumerWidget {
         InkRow(
           leading: InkIcon(InkIcons.signOut, color: c.dangerText),
           title: l10n.signOutAction,
-          titleStyle: context.type.bodyStrong.copyWith(color: c.dangerText),
+          titleStyle: context.type.bodyStrong.copyWith(
+            color: busy ? c.inkMuted : c.dangerText,
+          ),
+          subtitle: busy ? 'بعد انتهاء حفظ ملف العيادة' : null,
           // Signing out revokes the session on the server and forgets it
           // here; a failure is said, never dropped (the user would stay
           // signed in with no word why).
-          onTap: () => launchInk(
-            context,
-            () => ref.read(sessionProvider.notifier).signOut(),
-            failure: 'تعذّر تسجيل الخروج.',
-          ),
+          onTap: busy
+              ? null
+              : () => launchInk(
+                  context,
+                  () => _signOut(context, ref),
+                  failure: 'تعذّر تسجيل الخروج.',
+                ),
         ),
       ],
     );
@@ -384,15 +414,26 @@ class _SubscriptionCard extends ConsumerWidget {
             ],
           ),
         ),
+        // A reload after a renewal keeps the old rows until the new ones
+        // come; a failure is said, with a retry, not hidden.
         switch (history) {
-          AsyncData(:final value) when value.isNotEmpty => Padding(
+          AsyncError(:final error) => Padding(
             padding: const EdgeInsetsDirectional.only(top: InkSpace.s3),
-            child: InkGroup(
-              children: [
-                for (final s in value) _HistoryRow(subscription: s, now: now),
-              ],
+            child: InkErrorInline(
+              title: 'تعذّر تحميل سجل الاشتراك',
+              error: error,
+              onRetry: () => ref.invalidate(mySubscriptionHistoryProvider),
             ),
           ),
+          AsyncValue(valueOrNull: final value?) when value.isNotEmpty =>
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: InkSpace.s3),
+              child: InkGroup(
+                children: [
+                  for (final s in value) _HistoryRow(subscription: s, now: now),
+                ],
+              ),
+            ),
           _ => const SizedBox.shrink(),
         },
       ],

@@ -137,7 +137,7 @@ void main() {
         id: 'p3',
         fullName: 'ريم',
         sex: PatientSex.female,
-        birthDate: DateTime(now.year - 10, 1, 1),
+        birthDate: DateTime(now.year - 10),
         heightCm: 140,
       ),
       weightKg: 35,

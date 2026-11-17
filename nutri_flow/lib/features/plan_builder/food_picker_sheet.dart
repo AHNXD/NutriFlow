@@ -10,7 +10,6 @@ import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
-import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
@@ -100,22 +99,12 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
     });
   }
 
-  /// The next page of public foods. Never throws: a failure is said.
-  Future<void> _loadMore() async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    try {
-      await ref.read(publicFoodsProvider(_place).notifier).loadMore();
-    } on Exception catch (e, s) {
-      debugLog('food picker: load more failed: $e\n$s');
-      messenger
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('تعذّر تحميل المزيد. ${describeError(e)}')),
-        );
-    }
-  }
-
-  void _onLoadMore() => unawaited(_loadMore());
+  /// The next page of public foods. A failure is said, never dropped.
+  void _onLoadMore() => launchInk(
+    context,
+    ref.read(publicFoodsProvider(_place).notifier).loadMore,
+    failure: 'تعذّر تحميل المزيد.',
+  );
 
   Future<void> _add() async {
     final food = _chosen;

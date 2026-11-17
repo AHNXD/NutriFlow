@@ -19,11 +19,12 @@
     --fi-good: {{ pdf_palette.fiberText }};
     --fi-danger: {{ pdf_palette.dangerText }};
   }
-  {# The dietitian's name in every content page's footer. Quotes are
-     stripped: this is CSS, where an entity would print literally. #}
+  {# The dietitian's name and contact in every content page's footer.
+     This is a CSS string inside <style>, where an HTML entity would print
+     literally: the value is CSS-escaped in pdf_renderer, hence |safe. #}
   @page content {
     @bottom-right {
-      content: "{{ ([dietitian.name or plan.dietitian_name or ''] + contact)|select|join(' · ')|replace('"', '')|replace('\\', '') }}";
+      content: "{{ page_footer_css|safe }}";
       font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
       font-size: 8.5px;
       color: {{ pdf_palette.inkMuted }};

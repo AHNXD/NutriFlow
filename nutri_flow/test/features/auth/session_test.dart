@@ -369,6 +369,26 @@ void main() {
       expect(find.byType(AppShell), findsOneWidget);
     });
 
+    testWidgets('the banner coming and going keeps the app state', (
+      tester,
+    ) async {
+      final auth = FakeAuthService()
+        ..status = const SubscriptionStatus(active: true, daysLeft: 8);
+      await pumpGate(tester, auth);
+      expect(find.byType(SubscriptionBanner), findsNothing);
+      final shell = tester.state(find.byType(AppShell));
+      // A day later the subscription is ending soon: the banner appears.
+      auth.status = const SubscriptionStatus(active: true, daysLeft: 7);
+      await resume(tester);
+      expect(find.byType(SubscriptionBanner), findsOneWidget);
+      expect(tester.state(find.byType(AppShell)), same(shell));
+      // The admin renews: the banner goes, the app stays as it was.
+      auth.status = const SubscriptionStatus(active: true, daysLeft: 40);
+      await resume(tester);
+      expect(find.byType(SubscriptionBanner), findsNothing);
+      expect(tester.state(find.byType(AppShell)), same(shell));
+    });
+
     testWidgets('offline, the app stays where it was', (tester) async {
       final auth = FakeAuthService()..status = soon;
       await pumpGate(tester, auth);

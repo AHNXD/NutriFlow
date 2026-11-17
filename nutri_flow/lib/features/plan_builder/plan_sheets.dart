@@ -177,8 +177,11 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
     final c = context.ink;
     final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
     if (plan != null) _chosen ??= {...plan.drinkIds};
-    final chosen = _chosen;
     final drinks = ref.watch(helperDrinkListProvider);
+    // A drink deleted from the bank since cannot be unticked here (it is
+    // not listed) and cannot be saved (the database refuses it): left out.
+    final known = drinks.valueOrNull?.map((d) => d.id).toSet();
+    final chosen = known == null ? _chosen : _chosen?.intersection(known);
     return InkSheetScaffold(
       title: 'المشروبات المساعدة',
       subtitle: 'تظهر بتوقيتها في صفحة المشروبات من ملف الخطة.',
@@ -205,8 +208,9 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
                   CheckboxListTile(
                     value: chosen.contains(d.id),
                     onChanged: (v) => setState(
-                      () =>
-                          (v ?? false) ? chosen.add(d.id) : chosen.remove(d.id),
+                      () => (v ?? false)
+                          ? _chosen?.add(d.id)
+                          : _chosen?.remove(d.id),
                     ),
                     title: Text(d.name, style: t.bodyStrong),
                     subtitle: d.timing == null
@@ -488,11 +492,9 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
   Set<String>? _chosen;
   bool _busy = false;
 
-  Future<void> _save(
-    List<FoodListItem> items,
-    Set<String> chosen,
-    String pageName,
-  ) async {
+  /// Saves both tabs at once: the counts on the segments say both hold
+  /// pending ticks, so saving only the open tab would drop the other's.
+  Future<void> _save(List<FoodListItem> items, Set<String> chosen) async {
     setState(() => _busy = true);
     final ok = await runInk(
       context,
@@ -503,9 +505,9 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
               for (final i in items)
                 if (chosen.contains(i.id)) i.id,
             ],
-            allIdsOfType: [for (final i in items) i.id],
+            allIds: [for (final i in items) i.id],
           ),
-      success: 'حُفظت قائمة $pageName.',
+      success: 'حُفظت قائمتا المسموح والممنوع.',
       failure: 'تعذّر الحفظ.',
     );
     if (!mounted) return;
@@ -532,18 +534,19 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
     final chosenHere = items.where((i) => chosen.contains(i.id)).length;
     final pageName = _type == FoodListType.allowed ? 'المسموح' : 'الممنوع';
     final ready = _chosen != null && all.hasValue;
-    int chosenOf(FoodListType type) => (all.valueOrNull ?? const [])
-        .where((i) => i.listType == type && chosen.contains(i.id))
-        .length;
+    final bank = all.valueOrNull ?? const <FoodListItem>[];
+    int chosenOf(FoodListType type) =>
+        bank.where((i) => i.listType == type && chosen.contains(i.id)).length;
+    final chosenTotal = bank.where((i) => chosen.contains(i.id)).length;
 
     return InkSheetScaffold(
       title: 'المسموح والممنوع',
       primary: InkButton(
-        label: 'حفظ $pageName ($chosenHere)',
+        label: 'حفظ ($chosenTotal)',
         expand: true,
         busy: _busy,
         onPressed: ready
-            ? () => launchInk(context, () => _save(items, chosen, pageName))
+            ? () => launchInk(context, () => _save(bank, chosen))
             : null,
       ),
       children: [
@@ -800,12 +803,14 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
     final ok = await runInk(
       context,
       () async {
-        final src = await ref.read(planDetailProvider(source.id).future);
-        await copyDays(
-          ref.read(planDetailProvider(widget.target.plan.id).notifier),
-          from: src.days,
-          to: widget.target.days,
+        // Read fresh, not from a plan cached when it was last open.
+        final notifier = ref.read(
+          planDetailProvider(widget.target.plan.id).notifier,
         );
+        final days = await ref
+            .read(planRepositoryProvider)
+            .fetchPlanDaysWithContent(source.id);
+        await copyDays(notifier, from: days, to: widget.target.days);
       },
       success: 'نُسخت أيام خطة ${source.patientName}.',
       failure: 'تعذّر النسخ.',
@@ -832,6 +837,13 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
       children: [
         if (plans.isLoading && others.isEmpty)
           const Skeleton(height: 120)
+        // A list that failed to load is not an empty one.
+        else if (plans.hasError && others.isEmpty)
+          InkErrorInline(
+            title: 'تعذّر تحميل الخطط',
+            error: plans.error!,
+            onRetry: () => ref.invalidate(planListProvider),
+          )
         else if (others.isEmpty)
           Text('لا خطط سابقة لتنسخ منها.', style: t.section)
         else

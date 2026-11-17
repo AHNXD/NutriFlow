@@ -53,6 +53,14 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   /// Moves shown before the server confirms them, by meal id.
   final Map<String, PlanMeal> _pending = {};
 
+  /// A day copy is running: its buttons wait, so a second tap cannot
+  /// copy every meal twice.
+  bool _copying = false;
+
+  /// A snack is being added: a second tap waits for it (two at once
+  /// would each save an order missing the other's block).
+  bool _addingSnack = false;
+
   PlanDetailNotifier get _notifier =>
       ref.read(planDetailProvider(widget.planId).notifier);
 
@@ -97,6 +105,20 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       return s != 0 ? s : order[a.id]!.compareTo(order[b.id]!);
     });
     return list;
+  }
+
+  /// A block's bank foods in their saved order, as the PDF prints them
+  /// (a food put back by Undo returns to its place, not the end).
+  List<MealFoodItem> _blockFoods(PlanDay day, DayMeal block) {
+    final indexed =
+        [
+          for (final (i, f) in day.foods.indexed)
+            if (_inBlock(day, f.dayMealId, f.mealType, block)) (i, f),
+        ]..sort((a, b) {
+          final s = a.$2.sortOrder.compareTo(b.$2.sortOrder);
+          return s != 0 ? s : a.$1.compareTo(b.$1);
+        });
+    return [for (final (_, f) in indexed) f];
   }
 
   /// Puts [meal] into [block], before [beforeId] (or last), renumbers
@@ -209,12 +231,34 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     }
   }
 
-  Future<void> _addSnack(PlanDay day, int index) => runInk(
-    context,
-    () => _notifier.addSnack(day.id, index),
-    success: 'أُضيف سناك.',
-    failure: 'تعذّرت إضافة السناك.',
-  );
+  Future<void> _addSnack(PlanDay day, int index) async {
+    if (_addingSnack) return;
+    setState(() => _addingSnack = true);
+    try {
+      await runInk(
+        context,
+        () => _notifier.addSnack(day.id, index),
+        success: 'أُضيف سناك.',
+        failure: 'تعذّرت إضافة السناك.',
+      );
+    } finally {
+      if (mounted) setState(() => _addingSnack = false);
+    }
+  }
+
+  /// Runs one day copy at a time.
+  Future<void> _copy(
+    Future<void> Function() action, {
+    required String success,
+  }) async {
+    if (_copying) return;
+    setState(() => _copying = true);
+    try {
+      await runInk(context, action, success: success, failure: 'تعذّر النسخ.');
+    } finally {
+      if (mounted) setState(() => _copying = false);
+    }
+  }
 
   Future<void> _renameBlock(PlanDay day, DayMeal block, String label) async {
     final name = await showRenameSheet(context, current: block.title ?? label);
@@ -336,14 +380,16 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       confirmLabel: 'حذف الخطة',
     );
     if (!confirmed || !mounted) return;
-    final nav = Navigator.of(context);
     final ok = await runInk(
       context,
       () => ref.read(planListProvider.notifier).delete(state.plan.id),
       success: 'حُذفت خطة ${state.plan.patientName}.',
       failure: 'تعذّر الحذف.',
     );
-    if (ok) nav.pop();
+    // Left (or already closed) during the request: a pop now would close
+    // the page under the builder instead.
+    if (!ok || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop();
   }
 
   void _more(PlanDetailState state) {
@@ -529,18 +575,19 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 children: [
                   const SizedBox(height: InkSpace.s3),
                   _DayMessage(planId: plan.id, day: day),
-                  if (day.meals.isNotEmpty && emptyDays.isNotEmpty)
+                  if (!day.isEmpty && emptyDays.isNotEmpty)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: InkButton.ghost(
+                      child: InkButton(
                         label:
                             'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة '
                             '(${emptyDays.length})',
                         icon: InkIcons.copy,
+                        kind: InkButtonKind.ghost,
                         compact: true,
+                        busy: _copying,
                         onPressed: () => go(
-                          () => runInk(
-                            context,
+                          () => _copy(
                             () async {
                               for (final d in emptyDays) {
                                 await copyDay(_notifier, from: day, to: d);
@@ -549,7 +596,6 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                             success:
                                 'نُسخ اليوم ${day.dayNumber} '
                                 'إلى الأيام الفارغة.',
-                            failure: 'تعذّر النسخ.',
                           ),
                         ),
                       ),
@@ -572,9 +618,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   else if (day.isEmpty && dayIndex > 0)
                     _RepeatDay(
                       from: state.days[dayIndex - 1],
+                      busy: _copying,
                       onCopy: () => go(
-                        () => runInk(
-                          context,
+                        () => _copy(
                           () => copyDay(
                             _notifier,
                             from: state.days[dayIndex - 1],
@@ -583,7 +629,6 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                           success:
                               'نُسخت وجبات اليوم '
                               '${state.days[dayIndex - 1].dayNumber}.',
-                          failure: 'تعذّر النسخ.',
                         ),
                       ),
                     ),
@@ -632,10 +677,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                           sortOrder: _blockMeals(day, block).length,
                         ),
                       ),
-                      foods: [
-                        for (final f in day.foods)
-                          if (_inBlock(day, f.dayMealId, f.mealType, block)) f,
-                      ],
+                      foods: _blockFoods(day, block),
                       onAddFood: () => go(
                         () => showFoodPicker(
                           context,
@@ -716,28 +758,15 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   /// Removes a food from a meal; Undo puts the same snapshot back.
   Future<void> _removeFood(MealFoodItem f) async {
-    final messenger = ScaffoldMessenger.of(context);
     // Taken now: Undo may be tapped after this screen is gone.
     final notifier = _notifier;
-    final undo = undoInk(context, () => notifier.addFood(f.copyWith(id: '')));
-    try {
-      await notifier.removeFood(f.planDayId, f.id);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('حُذف ${f.name}.'),
-            action: SnackBarAction(label: 'تراجع', onPressed: undo),
-          ),
-        );
-    } on Exception catch (e, s) {
-      debugLog('plan builder: remove food failed: $e\n$s');
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('تعذّر الحذف. ${describeError(e)}')),
-        );
-    }
+    await runInk(
+      context,
+      () => notifier.removeFood(f.planDayId, f.id),
+      success: 'حُذف ${f.name}.',
+      failure: 'تعذّر الحذف.',
+      onUndo: () => notifier.addFood(f.copyWith(id: '')),
+    );
   }
 
   /// The menu equivalent of every drag, plus edit and delete.
@@ -1254,20 +1283,27 @@ class _StartOptions extends StatelessWidget {
 }
 
 class _RepeatDay extends StatelessWidget {
-  const _RepeatDay({required this.from, required this.onCopy});
+  const _RepeatDay({
+    required this.from,
+    required this.onCopy,
+    this.busy = false,
+  });
 
   final PlanDay from;
   final VoidCallback onCopy;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    if (from.meals.isEmpty) return const SizedBox.shrink();
+    // Foods count too: copyDay copies a day's bank foods with its dishes.
+    if (from.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s4),
       child: InkButton.secondary(
         label: 'كرّر وجبات اليوم ${from.dayNumber}',
         icon: InkIcons.copy,
         expand: true,
+        busy: busy,
         onPressed: onCopy,
       ),
     );
@@ -1665,7 +1701,11 @@ class _TotalsBar extends StatelessWidget {
     final c = context.ink;
     final t = context.type;
     const slots = MealType.planMealTypes;
-    final filled = slots.where((s) => meals.any((m) => m.mealType == s)).length;
+    // A slot holding only bank foods is filled too, as on the day chips.
+    bool isFilled(MealType s) =>
+        meals.any((m) => m.mealType == s) ||
+        day.foods.any((f) => f.mealType == s);
+    final filled = slots.where(isFilled).length;
     return FrostedBar(
       radius: InkSpace.tileRadius,
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -1736,7 +1776,7 @@ class _TotalsBar extends StatelessWidget {
                               margin: const EdgeInsetsDirectional.only(end: 3),
                               decoration: BoxDecoration(
                                 borderRadius: InkSpace.pillRadius,
-                                color: meals.any((m) => m.mealType == s)
+                                color: isFilled(s)
                                     ? c.accent
                                     : c.onInverseMuted.withValues(alpha: 0.25),
                               ),

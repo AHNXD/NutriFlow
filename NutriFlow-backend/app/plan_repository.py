@@ -30,12 +30,15 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         # recipe (if any) directly in each meal row via the `recipe_id`
         # foreign key.
         day_ids = ",".join(str(day["id"]) for day in days)
-        all_meals = await db.select(
+        # Read page by page: across 31 days these child tables can pass
+        # PostgREST's max-rows, which truncates silently. `id` last makes
+        # the order total, so pages neither repeat nor skip rows.
+        all_meals = await db.select_all(
             "plan_meals",
             {
                 "plan_day_id": f"in.({day_ids})",
                 "select": "*,recipe:recipes(*)",
-                "order": "sort_order",
+                "order": "sort_order,id",
             },
         )
         meals_by_day: dict[str, list[dict]] = {day["id"]: [] for day in days}
@@ -48,10 +51,10 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         # meals. Optional: a database before those migrations prints as it
         # always did.
         blocks = await _optional_select(
-            "day_meals", {"plan_day_id": f"in.({day_ids})", "select": "*", "order": "position"}
+            "day_meals", {"plan_day_id": f"in.({day_ids})", "select": "*", "order": "position,id"}
         )
         foods = await _optional_select(
-            "meal_food_items", {"plan_day_id": f"in.({day_ids})", "select": "*", "order": "sort_order"}
+            "meal_food_items", {"plan_day_id": f"in.({day_ids})", "select": "*", "order": "sort_order,id"}
         )
         if blocks is not None:
             for day in days:
@@ -175,7 +178,7 @@ async def _optional_select(path: str, params: dict) -> list[dict] | None:
     answers 4xx). An outage or a 5xx is raised, so a PDF is never printed
     silently missing the day's foods."""
     try:
-        return await db.select(path, params)
+        return await db.select_all(path, params)
     except db.SupabaseRestError as e:
         if not e.is_client_error:
             raise

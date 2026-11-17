@@ -1,7 +1,81 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/services/auth_service.dart';
+
+import '../../support/fake_auth.dart';
+
+/// Points path_provider's temporary folder at a fresh folder for one test.
+Directory _fakeTemporaryFolder() {
+  final tmp = Directory.systemTemp.createTempSync('nutriflow-session');
+  const channel = MethodChannel('plugins.flutter.io/path_provider');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(channel, (_) async => tmp.path);
+  addTearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+  });
+  return tmp;
+}
+
+/// The clean-up runs alongside the session: waits for it, up to a limit.
+Future<List<String>> _sharedPdfsLeftIn(Directory dir) async {
+  for (var i = 0; i < 50 && _sharedPdfsIn(dir).isNotEmpty; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  return _sharedPdfsIn(dir);
+}
+
+List<String> _sharedPdfsIn(Directory dir) => [
+  for (final e in dir.listSync(recursive: true))
+    if (e is File && e.uri.pathSegments.last.startsWith('nutriflow-')) e.path,
+];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('signing out leaves no shared plan PDF on the device', () async {
+    final tmp = _fakeTemporaryFolder();
+    File('${tmp.path}/nutriflow-plan-1.pdf').writeAsStringSync('%PDF-1');
+    Directory('${tmp.path}/nutriflow-share').createSync();
+    File(
+      '${tmp.path}/nutriflow-share/nutriflow-plan-2.pdf',
+    ).writeAsStringSync('%PDF-1');
+    final auth = FakeAuthService();
+    final container = ProviderContainer(
+      overrides: [authServiceProvider.overrideWithValue(auth)],
+    );
+    addTearDown(container.dispose);
+    await container.read(sessionProvider.future);
+    // The session start may have cleared them already; put them back.
+    File('${tmp.path}/nutriflow-plan-1.pdf').writeAsStringSync('%PDF-1');
+
+    await container.read(sessionProvider.notifier).signOut();
+
+    expect(auth.signOuts, 1);
+    expect(await _sharedPdfsLeftIn(tmp), isEmpty);
+  });
+
+  test('a session that starts signed out removes copies a killed app '
+      'left behind', () async {
+    final tmp = _fakeTemporaryFolder();
+    File('${tmp.path}/nutriflow-plan-1.pdf').writeAsStringSync('%PDF-1');
+    final container = ProviderContainer(
+      overrides: [
+        authServiceProvider.overrideWithValue(FakeAuthService(signedIn: false)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(sessionProvider.future), isA<SignedOut>());
+
+    expect(await _sharedPdfsLeftIn(tmp), isEmpty);
+  });
+
   group('password rules match the backend (Python counts code points)', () {
     test('five emoji (ten UTF-16 units) are too short', () {
       expect(passwordProblem('😀🍎🥕🥑🍋'), PasswordProblem.tooShort);

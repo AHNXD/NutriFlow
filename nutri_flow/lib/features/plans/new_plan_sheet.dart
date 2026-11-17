@@ -306,8 +306,11 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               // "Create" is enabled by a name: rebuild as it is typed.
               // A name edited away from the chosen patient's is a different
               // person. With no name known for the link (the patient list
-              // has not loaded), any typed name is.
+              // has not loaded), any typed name is. A typed name keeps this
+              // field in view: the list arriving later must not swap it for
+              // chips with none selected, hiding who the plan is for.
               onChanged: (text) => setState(() {
+                if (text.trim().isNotEmpty) _typingName = true;
                 if (_patientId != null && text.trim() != _chosenName) {
                   _patientId = null;
                   _chosenName = null;

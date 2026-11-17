@@ -79,6 +79,24 @@ async def select(path: str, params: dict) -> list[dict]:
     return _rows(await _send(lambda c: c.get(f"/{path}", params=params)))
 
 
+async def select_all(path: str, params: dict, page_size: int = 1000) -> list[dict]:
+    """Every matching row, read page by page. PostgREST cuts a top-level
+    answer at its max-rows (1000 on Supabase) without an error, so a
+    cross-day child table read in one request can lose rows silently.
+
+    `params["order"]` must give a total order (end it on a unique column),
+    or rows can repeat or go missing between pages. Pages stop at the first
+    empty one: a short page does not mean the end when max-rows is lower
+    than `page_size`.
+    """
+    rows: list[dict] = []
+    while True:
+        page = await select(path, {**params, "limit": str(page_size), "offset": str(len(rows))})
+        if not page:
+            return rows
+        rows.extend(page)
+
+
 async def select_one(path: str, params: dict) -> dict | None:
     rows = await select(path, params)
     return rows[0] if rows else None

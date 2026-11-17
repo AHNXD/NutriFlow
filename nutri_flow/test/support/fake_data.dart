@@ -533,7 +533,7 @@ class FakePlanRepository extends PlanRepository {
 
   @override
   Future<MealFoodItem> createFoodItem(MealFoodItem item) async {
-    final saved = item.copyWith(id: 'fi${foodItems.length + 1}');
+    final saved = item.copyWith(id: 'fi${_next++}');
     foodItems.add(saved);
     return saved;
   }

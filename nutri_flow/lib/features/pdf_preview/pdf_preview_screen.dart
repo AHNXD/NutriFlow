@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +7,9 @@ import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_layout.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
+import 'package:nutri_flow/services/pdf_share_service.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/theme/pdf_theme.dart';
@@ -18,8 +19,6 @@ import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 /// The designs v2 offers: its own first, then the existing five.
 const _freshInk = PdfLayout(
@@ -45,9 +44,14 @@ class PdfPreviewScreen extends ConsumerWidget {
 
   final String planId;
 
-  /// runInk reports a failed share itself, so nothing is left to await.
-  void _startShare(BuildContext context, PdfPreviewData data, String? name) =>
-      unawaited(_share(context, data, name));
+  /// [_share] reports a failed share itself, so nothing is left to await.
+  void _startShare(
+    BuildContext context,
+    WidgetRef ref,
+    PdfPreviewData data,
+    String? name,
+  ) =>
+      unawaited(_share(context, ref.read(pdfShareServiceProvider), data, name));
 
   void _openStyle(BuildContext context) => unawaited(
     showInkSheet<void>(
@@ -57,31 +61,40 @@ class PdfPreviewScreen extends ConsumerWidget {
     ),
   );
 
+  /// A failed share is a local failure (no file access, no share sheet):
+  /// said as such, never as the server's.
   Future<void> _share(
     BuildContext context,
+    PdfShareService sharer,
     PdfPreviewData data,
     String? name,
   ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final object = context.findRenderObject();
     final box = object is RenderBox ? object : null;
-    await runInk(context, () async {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/nutriflow-$planId.pdf');
-      await file.writeAsBytes(data.bytes);
-      final origin = box != null && box.attached
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          // The name is missing when the plan's record failed to load.
-          text: name == null || name.trim().isEmpty
-              ? 'الخطة الغذائية'
-              : 'الخطة الغذائية — $name',
-          sharePositionOrigin: origin,
-        ),
+    final origin = box != null && box.attached
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    void fail(String why) => messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('تعذّرت مشاركة الملف. $why')));
+    try {
+      await sharer.share(
+        bytes: data.bytes,
+        fileName: 'nutriflow-$planId.pdf',
+        // The name is missing when the plan's record failed to load.
+        text: name == null || name.trim().isEmpty
+            ? 'الخطة الغذائية'
+            : 'الخطة الغذائية — $name',
+        origin: origin,
       );
-    }, failure: 'تعذّرت مشاركة الملف.');
+    } on PdfShareFailure catch (e) {
+      debugLog('pdf preview: share failed: $e');
+      fail(e.message);
+    } on Exception catch (e) {
+      debugLog('pdf preview: share failed: ${e.runtimeType}');
+      fail('أعد المحاولة.');
+    }
   }
 
   @override
@@ -176,43 +189,46 @@ class PdfPreviewScreen extends ConsumerWidget {
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
                       const SizedBox(height: InkSpace.s5),
-                      switch (preview) {
-                        _ when data != null => _Pages(
-                          data: data,
-                          updating: updating,
-                        ),
-                        _ when preview.isLoading => const _Preparing(),
-                        AsyncError(:final error)
-                            when error is PdfServiceNotConfiguredException =>
-                          const InkEmpty(
-                            line:
-                                'إنشاء الملفات غير متاح في هذه النسخة. '
-                                'الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
-                          ),
-                        AsyncError(:final error)
-                            when error is PdfExportFailure =>
-                          Semantics(
-                            liveRegion: true,
-                            child: InkEmpty(
-                              line: error.message,
-                              actionLabel: error.canRetry
-                                  ? 'إعادة المحاولة'
-                                  : null,
-                              actionIcon: InkIcons.retry,
-                              onAction: error.canRetry ? retry : null,
-                            ),
-                          ),
-                        AsyncError(:final error) => InkErrorInline(
-                          title: 'تعذّر تجهيز الملف',
-                          error: error,
-                          onRetry: retry,
-                        ),
-                        _ => const _Preparing(),
-                      },
-                      const SizedBox(height: InkSpace.s8),
                     ],
                   ),
                 ),
+                SliverInkWidth(
+                  sliver: data != null
+                      ? _Pages(data: data, updating: updating)
+                      : SliverToBoxAdapter(
+                          child: switch (preview) {
+                            _ when preview.isLoading => const _Preparing(),
+                            AsyncError(:final error)
+                                when error
+                                    is PdfServiceNotConfiguredException =>
+                              const InkEmpty(
+                                line:
+                                    'إنشاء الملفات غير متاح في هذه النسخة. '
+                                    'الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
+                              ),
+                            AsyncError(:final error)
+                                when error is PdfExportFailure =>
+                              Semantics(
+                                liveRegion: true,
+                                child: InkEmpty(
+                                  line: error.message,
+                                  actionLabel: error.canRetry
+                                      ? 'إعادة المحاولة'
+                                      : null,
+                                  actionIcon: InkIcons.retry,
+                                  onAction: error.canRetry ? retry : null,
+                                ),
+                              ),
+                            AsyncError(:final error) => InkErrorInline(
+                              title: 'تعذّر تجهيز الملف',
+                              error: error,
+                              onRetry: retry,
+                            ),
+                            _ => const _Preparing(),
+                          },
+                        ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: InkSpace.s8)),
               ],
             ),
           ),
@@ -250,6 +266,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                                 ? null
                                 : () => _startShare(
                                     context,
+                                    ref,
                                     data,
                                     plan?.patientName,
                                   ),
@@ -268,6 +285,10 @@ class PdfPreviewScreen extends ConsumerWidget {
   }
 }
 
+/// The pages, built as they scroll into view: a long plan has dozens, and
+/// each one decoded at once at raster size would exhaust a phone's memory.
+/// Each page is decoded at the width it is shown, not at the 144-dpi
+/// raster's.
 class _Pages extends StatelessWidget {
   const _Pages({required this.data, required this.updating});
 
@@ -278,15 +299,17 @@ class _Pages extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
-    return AnimatedOpacity(
+    final count = data.pages.length;
+    return SliverAnimatedOpacity(
       opacity: updating ? 0.5 : 1,
       duration: context.motionFor(context.motion.quick),
-      child: Column(
-        children: [
-          for (final (i, page) in data.pages.indexed) ...[
+      sliver: SliverList.builder(
+        itemCount: count,
+        itemBuilder: (context, i) => Column(
+          children: [
             Semantics(
               image: true,
-              label: 'الصفحة ${i + 1} من ${data.pages.length}',
+              label: 'الصفحة ${i + 1} من $count',
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: InkSpace.cardRadius,
@@ -294,10 +317,16 @@ class _Pages extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: InkSpace.cardRadius,
-                  child: Image.memory(
-                    page,
-                    fit: BoxFit.fitWidth,
-                    gaplessPlayback: true,
+                  child: LayoutBuilder(
+                    builder: (context, box) => Image.memory(
+                      data.pages[i],
+                      fit: BoxFit.fitWidth,
+                      gaplessPlayback: true,
+                      cacheWidth:
+                          (box.maxWidth *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .ceil(),
+                    ),
                   ),
                 ),
               ),
@@ -308,14 +337,14 @@ class _Pages extends StatelessWidget {
               ),
               child: ExcludeSemantics(
                 child: Text(
-                  '${i + 1} / ${data.pages.length}',
+                  '${i + 1} / $count',
                   textDirection: TextDirection.ltr,
                   style: t.numberSmall.copyWith(color: c.inkMuted),
                 ),
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }

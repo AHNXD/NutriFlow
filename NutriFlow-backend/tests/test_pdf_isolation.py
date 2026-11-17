@@ -105,7 +105,7 @@ def test_the_logo_is_not_fetched_from_elsewhere(project, monkeypatch):
         raise AssertionError("must not fetch")
 
     monkeypatch.setattr(logo_image.httpx, "stream", boom)
-    logo_image.transparent_logo_uri.cache_clear() if hasattr(logo_image.transparent_logo_uri, "cache_clear") else None
+    logo_image._fetch_transparent_logo.cache_clear()
     assert logo_image.transparent_logo_uri("http://10.0.0.1/logo.png") == ""
 
 

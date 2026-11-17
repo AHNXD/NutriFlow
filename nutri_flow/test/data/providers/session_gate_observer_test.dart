@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/widgets/states.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../support/fake_auth.dart';
@@ -96,4 +100,126 @@ void main() {
       expect(loads, 1);
     },
   );
+
+  group('a write refused outside a provider looks at the session again', () {
+    Future<ProviderContainer> signedIn(FakeAuthService auth) async {
+      final container = ProviderContainer(
+        overrides: [authServiceProvider.overrideWithValue(auth)],
+      );
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+      expect(
+        destinationFor(container.read(sessionProvider)),
+        SessionDestination.dietitian,
+      );
+      return container;
+    }
+
+    test('Storage refusing an upload under its RLS policy', () async {
+      final auth = FakeAuthService();
+      final container = await signedIn(auth);
+      // The subscription ran out: Storage's write policy
+      // (is_active_dietitian) refuses the photo, with no gate code.
+      auth.status = _lapsed;
+      recheckOnGateError(
+        container,
+        const StorageException(
+          'new row violates row-level security policy',
+          error: 'Unauthorized',
+          statusCode: '403',
+        ),
+      );
+      await pumpEventQueue();
+      expect(
+        destinationFor(container.read(sessionProvider)),
+        SessionDestination.subscriptionExpired,
+      );
+    });
+
+    test('other Storage failures leave the session alone', () async {
+      final auth = FakeAuthService();
+      final container = await signedIn(auth);
+      final checks = auth.statusChecks;
+      recheckOnGateError(
+        container,
+        const StorageException('Payload too large', statusCode: '413'),
+      );
+      await pumpEventQueue();
+      expect(auth.statusChecks, checks);
+    });
+
+    Future<ProviderContainer> pumpTap(
+      WidgetTester tester,
+      FakeAuthService auth,
+      void Function(BuildContext context) onTap,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authServiceProvider.overrideWithValue(auth)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => onTap(context),
+                  child: const Text('go'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('go')),
+      );
+      await tester.runAsync(() => container.read(sessionProvider.future));
+      return container;
+    }
+
+    const refused = PostgrestException(
+      message: 'subscription expired',
+      code: 'subscription_expired',
+    );
+
+    testWidgets('a drag or menu action started with launchInk', (tester) async {
+      final auth = FakeAuthService();
+      final container = await pumpTap(
+        tester,
+        auth,
+        (context) => launchInk(context, () async => throw refused),
+      );
+      auth.status = _lapsed;
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(
+        destinationFor(container.read(sessionProvider)),
+        SessionDestination.subscriptionExpired,
+      );
+    });
+
+    testWidgets('an Undo whose restore is refused', (tester) async {
+      final auth = FakeAuthService();
+      final container = await pumpTap(
+        tester,
+        auth,
+        (context) => unawaited(
+          runInk(
+            context,
+            () async {},
+            success: 'حُذف.',
+            failure: 'تعذّر الحذف.',
+            onUndo: () async => throw refused,
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      auth.status = _lapsed;
+      await tester.tap(find.text('تراجع'));
+      await tester.pumpAndSettle();
+      expect(
+        destinationFor(container.read(sessionProvider)),
+        SessionDestination.subscriptionExpired,
+      );
+    });
+  });
 }
