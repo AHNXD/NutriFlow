@@ -61,39 +61,18 @@ int _newestFirst(Plan a, Plan b) {
   return db.compareTo(da);
 }
 
-/// Patients with their plans, once both lists have loaded.
-///
-/// A list that failed with nothing loaded fails the join. One that has
-/// data is used even after a failed refresh, and that failure is carried
-/// forward (an error with the loaded value) so a screen can say the list
-/// may be out of date instead of showing it as fresh.
-final patientsProvider = Provider<AsyncValue<List<PatientEntry>>>((ref) {
-  final patients = ref.watch(patientListProvider);
-  final plans = ref.watch(planListProvider);
-  final lists = <AsyncValue<Object>>[patients, plans];
-  for (final list in lists) {
-    if (list case AsyncValue(
-      :final error?,
-      :final stackTrace?,
-      hasValue: false,
-    )) {
-      return AsyncError(error, stackTrace);
-    }
-  }
-  final joined = switch ((patients.valueOrNull, plans.valueOrNull)) {
-    (final patientRows?, final planRows?) => AsyncData(
-      joinPatients(patientRows, planRows),
-    ),
-    _ => null,
-  };
-  if (joined == null) return const AsyncLoading();
-  for (final list in lists) {
-    if (list case AsyncValue(:final error?, :final stackTrace?)) {
-      return AsyncError<List<PatientEntry>>(
-        error,
-        stackTrace,
-      ).copyWithPrevious(joined);
-    }
-  }
-  return joined;
-});
+/// One patient with their plans; null when there is no such patient. Reads
+/// the patient's own plans ([patientPlansProvider]), not every plan. While
+/// either reloads, the entry loaded before stays (AsyncValue keeps it).
+final AutoDisposeFutureProviderFamily<PatientEntry?, String>
+patientEntryProvider = FutureProvider.autoDispose.family<PatientEntry?, String>(
+  (ref, id) async {
+    final patients = await ref.watch(patientListProvider.future);
+    final record = patients.where((p) => p.id == id).firstOrNull;
+    if (record == null) return null;
+    final plans = await ref.watch(
+      patientPlansProvider((id: id, name: record.fullName)).future,
+    );
+    return joinPatients([record], plans).single;
+  },
+);

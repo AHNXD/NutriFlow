@@ -5,21 +5,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// How the app looks: light/dark mode. The root MaterialApp watches this,
-/// so a change re-themes every screen at once.
+/// The languages the app is written in. Arabic is the default: the app and
+/// the PDF it exports are Arabic first.
+enum AppLanguage {
+  arabic('ar'),
+  english('en');
+
+  const AppLanguage(this.code);
+
+  /// The language code, as stored and as passed to [Locale].
+  final String code;
+
+  Locale get locale => Locale(code);
+}
+
+/// How the app looks and reads: light/dark mode and language. The root
+/// MaterialApp watches this, so a change re-themes every screen at once.
 @immutable
 class Appearance {
-  const Appearance({this.mode = ThemeMode.system});
+  const Appearance({
+    this.mode = ThemeMode.system,
+    this.language = AppLanguage.arabic,
+  });
 
   final ThemeMode mode;
+  final AppLanguage language;
 
-  Appearance copyWith({ThemeMode? mode}) => Appearance(mode: mode ?? this.mode);
+  Appearance copyWith({ThemeMode? mode, AppLanguage? language}) =>
+      Appearance(mode: mode ?? this.mode, language: language ?? this.language);
 
   @override
-  bool operator ==(Object other) => other is Appearance && other.mode == mode;
+  bool operator ==(Object other) =>
+      other is Appearance && other.mode == mode && other.language == language;
 
   @override
-  int get hashCode => mode.hashCode;
+  int get hashCode => Object.hash(mode, language);
 }
 
 /// Device-local storage for [Appearance]. Read once in `main()` before
@@ -31,6 +51,7 @@ class AppearanceStore {
   final SharedPreferences _prefs;
 
   static const _modeKey = 'appearance.mode.v1';
+  static const _languageKey = 'appearance.language.v1';
 
   /// Written by builds that offered a palette choice; removed on next write.
   static const _legacyPaletteKey = 'appearance.palette.v1';
@@ -45,10 +66,15 @@ class AppearanceStore {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     },
+    language: switch (_prefs.getString(_languageKey)) {
+      'en' => AppLanguage.english,
+      _ => AppLanguage.arabic,
+    },
   );
 
   Future<void> write(Appearance a) async {
     await _prefs.setString(_modeKey, a.mode.name);
+    await _prefs.setString(_languageKey, a.language.code);
     await _prefs.remove(_legacyPaletteKey);
   }
 }
@@ -71,6 +97,9 @@ class AppearanceNotifier extends Notifier<Appearance> {
   Appearance build() => ref.read(initialAppearanceProvider);
 
   void setMode(ThemeMode mode) => _set(state.copyWith(mode: mode));
+
+  void setLanguage(AppLanguage language) =>
+      _set(state.copyWith(language: language));
 
   void _set(Appearance next) {
     if (next == state) return;

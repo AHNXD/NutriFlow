@@ -1,16 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/patient.dart';
-import 'package:nutri_flow/core/models/plan_timing.dart';
 import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/core/text/format.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
-import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/widgets/charts/ring.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
 import 'package:nutri_flow/widgets/ink_open.dart';
@@ -27,13 +28,27 @@ enum _Filter {
   const _Filter(this.label);
   final String label;
 
-  bool test(PatientEntry p) => switch (this) {
-    _Filter.all => true,
-    _Filter.running => p.hasRunningPlan,
-    _Filter.lose => p.record.goal == PatientGoal.lose,
-    _Filter.maintain => p.record.goal == PatientGoal.maintain,
-    _Filter.gain => p.record.goal == PatientGoal.gain,
+  /// The query this filter asks the server for, with [search].
+  PatientPageQuery query(String search) => switch (this) {
+    _Filter.all => PatientPageQuery(search: search),
+    _Filter.running => PatientPageQuery(search: search, runningOnly: true),
+    _Filter.lose => PatientPageQuery(search: search, goal: PatientGoal.lose),
+    _Filter.maintain => PatientPageQuery(
+      search: search,
+      goal: PatientGoal.maintain,
+    ),
+    _Filter.gain => PatientPageQuery(search: search, goal: PatientGoal.gain),
   };
+
+  static _Filter of(PatientPageQuery q) {
+    if (q.runningOnly) return _Filter.running;
+    return switch (q.goal) {
+      PatientGoal.lose => _Filter.lose,
+      PatientGoal.maintain => _Filter.maintain,
+      PatientGoal.gain => _Filter.gain,
+      _ => _Filter.all,
+    };
+  }
 }
 
 /// Arabic letters in dictionary order, for grouping and the scrubber.
@@ -42,8 +57,8 @@ const _alphabet = [
   'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
 ];
 
-String _letterOf(PatientEntry p) {
-  final i = Fold.of(Format.initial(p.name));
+String _letterOf(PatientListEntry p) {
+  final i = Fold.of(Format.initial(p.record.fullName));
   return _alphabet.contains(i) ? i : '#';
 }
 
@@ -52,8 +67,12 @@ int _letterRank(String l) {
   return i < 0 ? 999 : i;
 }
 
-/// Pattern: List / Index. Every patient (grouped from their plans), with
-/// search, filters, letter sections and a scrubber along the edge.
+/// How far from the end of the list a scroll starts loading the next page.
+const _loadAhead = 600.0;
+
+/// Pattern: List / Index. The patients, a server page at a time, with
+/// search and filters asked of the server, letter sections and a scrubber
+/// along the edge.
 class PatientsScreen extends ConsumerStatefulWidget {
   const PatientsScreen({super.key});
 
@@ -63,19 +82,91 @@ class PatientsScreen extends ConsumerStatefulWidget {
 
 class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   final _search = TextEditingController();
-  _Filter _filter = _Filter.all;
+  Timer? _debounce;
   final _sectionKeys = <String, GlobalKey>{};
+
+  /// A page loaded by scrolling failed: scrolling stops asking (it would
+  /// fail again on every move) until "show more" is tapped or the query
+  /// changes.
+  bool _autoLoadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.text = ref.read(patientPageQueryProvider).search;
+  }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
-  void _retry() {
-    ref
-      ..invalidate(patientListProvider)
-      ..invalidate(planListProvider);
+  void _setQuery(PatientPageQuery query) {
+    _autoLoadFailed = false;
+    ref.read(patientPageQueryProvider.notifier).state = query;
+  }
+
+  /// The search goes to the server once typing pauses.
+  void _onSearch(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const InkMotion().change, () {
+      if (!mounted) return;
+      _setQuery(
+        ref.read(patientPageQueryProvider).copyWith(search: text.trim()),
+      );
+    });
+  }
+
+  void _showAll() {
+    _debounce?.cancel();
+    _search.clear();
+    _setQuery(const PatientPageQuery());
+  }
+
+  void _retry() => ref
+    ..invalidate(patientPageProvider)
+    ..invalidate(recentPatientsProvider);
+
+  /// Pull to refresh: the rows shown stay while it loads; a failure is
+  /// said above them (the list carries the error).
+  Future<void> _refresh() async {
+    ref.invalidate(recentPatientsProvider);
+    try {
+      await ref.read(patientPageProvider.notifier).refresh();
+    } on Exception catch (e, s) {
+      debugLog('patients: refresh failed: $e\n$s');
+    }
+  }
+
+  /// The next page. A failure is said; one met while scrolling also stops
+  /// scrolling from asking again.
+  void _loadMore({bool auto = false}) {
+    if (auto && _autoLoadFailed) return;
+    _autoLoadFailed = false;
+    launchInk(context, _nextPage, failure: 'تعذّر تحميل المزيد.');
+  }
+
+  Future<void> _nextPage() async {
+    try {
+      await ref.read(patientPageProvider.notifier).loadMore();
+    } on Exception {
+      _autoLoadFailed = true;
+      rethrow;
+    }
+  }
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.depth == 0 &&
+        n.metrics.axis == Axis.vertical &&
+        n.metrics.extentAfter < _loadAhead) {
+      final loaded = ref.read(patientPageProvider).valueOrNull;
+      if (loaded != null && loaded.hasMore && !loaded.loadingMore) {
+        _loadMore(auto: true);
+      }
+    }
+    return false;
   }
 
   void _jump(String letter) {
@@ -89,152 +180,161 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final patients = ref.watch(patientsProvider);
-    // A failed refresh keeps the loaded list and carries its error.
-    final refreshError = patients.hasValue ? patients.error : null;
-    final all = patients.valueOrNull ?? const <PatientEntry>[];
-    final shown =
-        [
-          for (final p in all)
-            if (_filter.test(p) && Fold.matches(p.name, _search.text)) p,
-        ]..sort((a, b) {
-          final r = _letterRank(
-            _letterOf(a),
-          ).compareTo(_letterRank(_letterOf(b)));
-          return r != 0 ? r : Fold.of(a.name).compareTo(Fold.of(b.name));
-        });
-    final groups = <String, List<PatientEntry>>{};
-    for (final p in shown) {
+    final query = ref.watch(patientPageQueryProvider);
+    final filter = _Filter.of(query);
+    final list = ref.watch(patientPageProvider);
+    final everyone = ref.watch(recentPatientsProvider).valueOrNull?.total;
+    // A failed refresh keeps the loaded rows and carries its error.
+    final refreshError = list.hasValue && !list.isLoading ? list.error : null;
+    final loaded = list.valueOrNull;
+    final items = loaded?.items ?? const <PatientListEntry>[];
+    // Rows come by folded name from the server; sections follow the
+    // alphabet, a name in another script last.
+    final groups = <String, List<PatientListEntry>>{};
+    for (final p in items) {
       groups.putIfAbsent(_letterOf(p), () => []).add(p);
     }
+    final letters = groups.keys.toList()
+      ..sort((a, b) => _letterRank(a).compareTo(_letterRank(b)));
 
     return Stack(
       children: [
-        InkRootPage(
-          title: 'المرضى',
-          eyebrow: patients.hasValue ? Format.patients(all.length) : null,
-          onRefresh: () async {
-            await Future.wait([
-              ref.read(patientListProvider.notifier).refresh(),
-              ref.read(planListProvider.notifier).refresh(),
-            ]);
-          },
-          slivers: [
-            SliverInkWidth(
-              sliver: SliverToBoxAdapter(
-                child: InkSearchField(
-                  controller: _search,
-                  hint: 'ابحث باسم المريض',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: InkWidth(
-                padded: false,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    vertical: InkSpace.s4,
-                  ),
-                  child: InkChipRow(
-                    children: [
-                      for (final f in _Filter.values)
-                        InkChip(
-                          label: f.label,
-                          selected: _filter == f,
-                          count: patients.hasValue
-                              ? all.where(f.test).length
-                              : null,
-                          onTap: () => setState(() => _filter = f),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (refreshError != null)
+        NotificationListener<ScrollUpdateNotification>(
+          onNotification: _onScroll,
+          child: InkRootPage(
+            title: 'المرضى',
+            eyebrow: everyone == null ? null : Format.patients(everyone),
+            onRefresh: _refresh,
+            slivers: [
               SliverInkWidth(
                 sliver: SliverToBoxAdapter(
+                  child: InkSearchField(
+                    controller: _search,
+                    hint: 'ابحث باسم المريض',
+                    onChanged: _onSearch,
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: InkWidth(
+                  padded: false,
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      bottom: InkSpace.s4,
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      vertical: InkSpace.s4,
                     ),
-                    child: InkErrorInline(
-                      title: 'تعذّر تحديث المرضى',
-                      error: refreshError,
-                      onRetry: _retry,
+                    child: InkChipRow(
+                      children: [
+                        for (final f in _Filter.values)
+                          InkChip(
+                            label: f.label,
+                            selected: filter == f,
+                            // Only the list shown is counted (on the
+                            // server); the others would each cost a query.
+                            count: filter == f && loaded != null
+                                ? loaded.total
+                                : null,
+                            onTap: () => _setQuery(f.query(query.search)),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            SliverInkWidth(
-              sliver: switch (patients) {
-                AsyncError(:final error) when !patients.hasValue =>
-                  SliverToBoxAdapter(
-                    child: InkErrorInline(
-                      title: 'تعذّر تحميل المرضى',
-                      error: error,
-                      onRetry: _retry,
+              if (refreshError != null)
+                SliverInkWidth(
+                  sliver: SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        bottom: InkSpace.s4,
+                      ),
+                      child: InkErrorInline(
+                        title: 'تعذّر تحديث المرضى',
+                        error: refreshError,
+                        onRetry: _retry,
+                      ),
                     ),
                   ),
-                _ when !patients.hasValue => const SliverToBoxAdapter(
-                  child: DelayedReveal(child: _ListSkeleton()),
                 ),
-                _ when all.isEmpty => SliverToBoxAdapter(
-                  child: InkEmpty(
-                    line: 'لا مرضى بعد.',
-                    actionLabel: 'أضف أول مريض',
-                    onAction: () => openNewPatient(context),
+              SliverInkWidth(
+                sliver: switch (list) {
+                  AsyncError(:final error) when !list.hasValue =>
+                    SliverToBoxAdapter(
+                      child: InkErrorInline(
+                        title: 'تعذّر تحميل المرضى',
+                        error: error,
+                        onRetry: _retry,
+                      ),
+                    ),
+                  // First load, or a new query over an empty answer.
+                  _ when !list.hasValue || (items.isEmpty && list.isLoading) =>
+                    const SliverToBoxAdapter(
+                      child: DelayedReveal(child: _ListSkeleton()),
+                    ),
+                  _ when items.isEmpty && query.isEverything =>
+                    SliverToBoxAdapter(
+                      child: InkEmpty(
+                        line: 'لا مرضى بعد.',
+                        actionLabel: 'أضف أول مريض',
+                        onAction: () => openNewPatient(context),
+                      ),
+                    ),
+                  _ when items.isEmpty => SliverToBoxAdapter(
+                    child: InkEmpty(
+                      line: query.search.isEmpty
+                          ? 'لا مرضى في «${filter.label}».'
+                          : 'لا نتائج لـ «${query.search}».',
+                      actionLabel: 'عرض الكل',
+                      onAction: _showAll,
+                    ),
                   ),
-                ),
-                _ when shown.isEmpty => SliverToBoxAdapter(
-                  child: InkEmpty(
-                    line: _search.text.trim().isEmpty
-                        ? 'لا مرضى في «${_filter.label}».'
-                        : 'لا نتائج لـ «${_search.text.trim()}».',
-                    actionLabel: 'عرض الكل',
-                    onAction: () => setState(() {
-                      _search.clear();
-                      _filter = _Filter.all;
-                    }),
-                  ),
-                ),
-                _ => SliverList.list(
-                  children: [
-                    for (final e in groups.entries) ...[
-                      Padding(
-                        key: _sectionKeys.putIfAbsent(e.key, GlobalKey.new),
-                        padding: const EdgeInsetsDirectional.only(
-                          top: InkSpace.s4,
-                          bottom: InkSpace.s2,
-                          start: InkSpace.s2,
-                        ),
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            e.key,
-                            style: context.type.section.copyWith(
-                              color: context.ink.inkMuted,
+                  _ => SliverList.list(
+                    children: [
+                      for (final letter in letters) ...[
+                        Padding(
+                          key: _sectionKeys.putIfAbsent(letter, GlobalKey.new),
+                          padding: const EdgeInsetsDirectional.only(
+                            top: InkSpace.s4,
+                            bottom: InkSpace.s2,
+                            start: InkSpace.s2,
+                          ),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              letter,
+                              style: context.type.section.copyWith(
+                                color: context.ink.inkMuted,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      _Group(patients: e.value),
+                        _Group(patients: groups[letter]!),
+                      ],
+                      if (loaded != null && loaded.hasMore)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            top: InkSpace.s4,
+                          ),
+                          child: InkButton.secondary(
+                            label: 'عرض المزيد',
+                            busy: loaded.loadingMore,
+                            onPressed: _loadMore,
+                          ),
+                        ),
+                      // Room for the scrubber's last letter above the nav.
+                      const SizedBox(height: InkSpace.s8),
                     ],
-                    // Room for the scrubber's last letter above the nav.
-                    const SizedBox(height: InkSpace.s8),
-                  ],
-                ),
-              },
-            ),
-          ],
+                  ),
+                },
+              ),
+            ],
+          ),
         ),
-        if (groups.length > 4 && !largeText(context))
+        if (letters.length > 4 && !largeText(context))
           PositionedDirectional(
             end: 2,
             top: MediaQuery.paddingOf(context).top + 180,
             bottom: InkSpace.navClearance + InkSpace.s4,
-            child: _Scrubber(letters: groups.keys.toList(), onLetter: _jump),
+            child: _Scrubber(letters: letters, onLetter: _jump),
           ),
       ],
     );
@@ -245,7 +345,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
 class _Group extends StatelessWidget {
   const _Group({required this.patients});
 
-  final List<PatientEntry> patients;
+  final List<PatientListEntry> patients;
 
   @override
   Widget build(BuildContext context) {
@@ -285,32 +385,31 @@ class _Group extends StatelessWidget {
 class _PatientRow extends StatelessWidget {
   const _PatientRow({required this.patient, required this.onTap});
 
-  final PatientEntry patient;
+  final PatientListEntry patient;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
-    final running = patient.plans
-        .map((p) => (p, PlanTiming.of(p)))
-        .where((x) => x.$2.isRunning)
-        .firstOrNull;
-    final last = patient.lastSeen;
+    final name = patient.record.fullName;
+    final until = patient.runningUntil;
+    final running = until != null && patient.hasRunningPlan();
+    final last = patient.lastPlanAt?.toLocal();
     final meta = [
-      if (patient.plans.isEmpty)
+      if (patient.planCount == 0)
         'لا خطط بعد'
       else
-        Format.plans(patient.plans.length),
+        Format.plans(patient.planCount),
       if (last != null) 'آخر خطة ${Format.dayMonth(last)}',
     ].join(' · ');
-    final status = running == null
-        ? 'لا خطة جارية'
-        : 'يوم ${running.$2.dayIndex} من ${running.$2.total}';
+    final status = running
+        ? 'خطة جارية حتى ${Format.dayMonth(until)}'
+        : 'لا خطة جارية';
     final goal = patient.record.goal?.labelAr;
     return Semantics(
       button: true,
-      label: '${patient.name}. ${goal == null ? '' : '$goal. '}$meta. $status',
+      label: '$name. ${goal == null ? '' : '$goal. '}$meta. $status',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -321,13 +420,13 @@ class _PatientRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              InkAvatar(name: patient.name),
+              InkAvatar(name: name),
               const SizedBox(width: InkSpace.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(patient.name, style: t.bodyStrong),
+                    Text(name, style: t.bodyStrong),
                     if (goal != null)
                       Text(goal, style: t.captionStrong.copyWith(color: c.ink)),
                     Text(meta, style: t.caption.copyWith(color: c.inkMuted)),
@@ -335,26 +434,12 @@ class _PatientRow extends StatelessWidget {
                     Text(
                       status,
                       style: t.captionStrong.copyWith(
-                        color: running == null ? c.inkMuted : c.ink,
+                        color: running ? c.ink : c.inkMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: InkSpace.s3),
-              // Mini ring: progress through the running plan. Absent when
-              // nothing is running, rather than drawn empty.
-              if (running != null)
-                InkRing(
-                  size: 40,
-                  semanticLabel: status,
-                  scene: RingScene(
-                    segments: [RingSegment(running.$2.fraction, c.progress)],
-                    track: c.sunken,
-                    stroke: 5,
-                  ),
-                  child: Text('${running.$2.dayIndex}', style: t.numberSmall),
-                ),
               const SizedBox(width: InkSpace.s4),
             ],
           ),

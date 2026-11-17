@@ -8,7 +8,6 @@ import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -149,7 +148,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
         }
       }
       final created = await ref
-          .read(planListProvider.notifier)
+          .read(planWriterProvider)
           .create(
             Plan(
               id: const Uuid().v4(),
@@ -184,21 +183,24 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
       _prefilled = true;
       _dietitian.text = saved;
     }
-    final patients = ref.watch(patientsProvider).valueOrNull ?? const [];
+    // Patient records only (one per person), newest first: their plans are
+    // not needed to pick one, and every plan would be far more to load.
+    final patients = [...?ref.watch(patientListProvider).valueOrNull]
+      ..sort(_newestFirst);
     // A patient passed in (from their profile or the calculator) fills the
     // name once the list has loaded.
     if (_patientId != null && _patient.text.isEmpty) {
       final match = patients.where((p) => p.id == _patientId).firstOrNull;
       if (match != null) {
-        _patient.text = match.name;
-        _chosenName = match.name;
+        _patient.text = match.fullName;
+        _chosenName = match.fullName;
       }
     }
     final dietitianMissing = _dietitian.text.trim().isEmpty;
     final hasPatient = _patient.text.trim().isNotEmpty;
     final matches = [
       for (final p in patients)
-        if (Fold.matches(p.name, _search.text)) p,
+        if (Fold.matches(p.fullName, _search.text)) p,
     ];
     // The patient the plan is for stays in view (selected) even when it is
     // not among the first twelve matches, so it is never planned blind.
@@ -268,12 +270,12 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               children: [
                 for (final p in shown)
                   InkChip(
-                    label: p.name,
+                    label: p.fullName,
                     selected: _patientId == p.id,
                     onTap: () => setState(() {
                       _patientId = p.id;
-                      _chosenName = p.name;
-                      _patient.text = p.name;
+                      _chosenName = p.fullName;
+                      _patient.text = p.fullName;
                     }),
                   ),
                 InkChip(
@@ -441,4 +443,13 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
       ),
     );
   }
+}
+
+/// Newest record first; one with no date after, then by name.
+int _newestFirst(Patient a, Patient b) {
+  final da = a.createdAt;
+  final db = b.createdAt;
+  if (da != null && db != null && da != db) return db.compareTo(da);
+  if ((da == null) != (db == null)) return da == null ? 1 : -1;
+  return Fold.of(a.fullName).compareTo(Fold.of(b.fullName));
 }

@@ -90,6 +90,7 @@ class AvatarStack extends StatelessWidget {
     super.key,
     this.size = 40,
     this.max = 4,
+    this.total,
   });
 
   final List<String> names;
@@ -97,10 +98,14 @@ class AvatarStack extends StatelessWidget {
   final double size;
   final int max;
 
+  /// How many people there are in all, when [names] holds only the first
+  /// few; the "+n" counts the rest of them.
+  final int? total;
+
   @override
   Widget build(BuildContext context) {
     final shown = names.take(max).toList();
-    final extra = names.length - shown.length;
+    final extra = (total ?? names.length) - shown.length;
     final step = size * 0.68;
     final count = shown.length + (extra > 0 ? 1 : 0);
     return SizedBox(

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/data/providers/paged_list.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 
 final AutoDisposeFutureProvider<AdminOverview> adminOverviewProvider =
@@ -35,76 +36,6 @@ final dietitianQueryProvider = StateProvider<DietitianQuery>(
   (ref) => const DietitianQuery(),
 );
 
-/// A list loaded a page at a time: what is loaded so far, out of [total].
-class PagedList<T> {
-  const PagedList(this.items, this.total, {this.loadingMore = false});
-  final List<T> items;
-  final int total;
-  final bool loadingMore;
-
-  bool get hasMore => items.length < total;
-}
-
-/// The paging both admin lists share: the first page on build, the next
-/// on [loadMore].
-mixin _Paged<T> on AutoDisposeAsyncNotifier<PagedList<T>> {
-  int _page = 0;
-
-  /// Bumped by every first page: a later page fetched for an earlier
-  /// generation belongs to another list.
-  int _generation = 0;
-
-  /// Page [page] of the list as it is queried now.
-  Future<({List<T> items, int total})> fetchPage(int page);
-
-  /// What makes two rows the same row.
-  String idOf(T item);
-
-  Future<PagedList<T>> firstPage() async {
-    _page = 0;
-    _generation++;
-    final first = await fetchPage(0);
-    return PagedList(first.items, first.total);
-  }
-
-  void _setLoadingMore({required bool loading}) {
-    final now = state.valueOrNull;
-    if (now == null) return;
-    state = AsyncData(PagedList(now.items, now.total, loadingMore: loading));
-  }
-
-  /// The next page, appended to the rows as they are when it arrives.
-  /// Throws when it could not be loaded (the list stays as it was). A page
-  /// that arrives after the query changed or the list was reloaded is
-  /// dropped. A row already shown (the list shifted between pages) is not
-  /// repeated.
-  Future<void> loadMore() async {
-    final current = state.valueOrNull;
-    if (current == null || !current.hasMore || current.loadingMore) return;
-    final generation = _generation;
-    _setLoadingMore(loading: true);
-    final ({List<T> items, int total}) next;
-    try {
-      next = await fetchPage(_page + 1);
-    } on Exception {
-      if (generation == _generation) _setLoadingMore(loading: false);
-      rethrow;
-    }
-    if (generation != _generation) return;
-    _page++;
-    final now = state.valueOrNull ?? current;
-    final shown = {for (final x in now.items) idOf(x)};
-    final items = [
-      ...now.items,
-      for (final x in next.items)
-        if (!shown.contains(idOf(x))) x,
-    ];
-    // A page past the end has no total; what is loaded is then all.
-    final total = next.items.isEmpty ? items.length : next.total;
-    state = AsyncData(PagedList(items, total));
-  }
-}
-
 /// Paged: the first page for the current query, more on demand.
 final AutoDisposeAsyncNotifierProvider<
   DietitiansNotifier,
@@ -118,7 +49,7 @@ dietitiansProvider =
 
 class DietitiansNotifier
     extends AutoDisposeAsyncNotifier<PagedList<DietitianSummary>>
-    with _Paged<DietitianSummary> {
+    with PagedListLoader<DietitianSummary> {
   @override
   Future<PagedList<DietitianSummary>> build() {
     ref.watch(dietitianQueryProvider);
@@ -215,7 +146,7 @@ sharedFoodsProvider =
 
 class SharedFoodsNotifier
     extends AutoDisposeAsyncNotifier<PagedList<SharedFood>>
-    with _Paged<SharedFood> {
+    with PagedListLoader<SharedFood> {
   AdminService get _s => ref.read(adminServiceProvider);
 
   @override

@@ -47,8 +47,23 @@ class _HistoryFails extends FakeAuthService {
 Subscription _period(String id, String package, DateTime from, DateTime to) =>
     Subscription(id: id, startsAt: from, endsAt: to, packageName: package);
 
-Future<void> _scrollTo(WidgetTester tester, Finder target) => tester
-    .scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).first);
+/// Scrolls until [target] can be tapped (not merely built in the cache
+/// extent), then lets what scrolling brought into view finish loading:
+/// the subscription card starts its history request when it is built.
+/// [settle] is off while a request is deliberately held open (its spinner
+/// never settles).
+Future<void> _scrollTo(
+  WidgetTester tester,
+  Finder target, {
+  bool settle = true,
+}) async {
+  await tester.scrollUntilVisible(
+    target.hitTestable(),
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  if (settle) await settleInk(tester);
+}
 
 void main() {
   setUpAll(loadInkFonts);
@@ -132,11 +147,7 @@ void main() {
       inkApp(home: const SettingsScreen(), auth: _SignOutFails()),
     );
     await settleInk(tester);
-    await tester.scrollUntilVisible(
-      find.text('تسجيل الخروج'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _scrollTo(tester, find.text('تسجيل الخروج'));
     await tester.tap(find.text('تسجيل الخروج'));
     await settleInk(tester);
     expect(find.textContaining('تعذّر تسجيل الخروج.'), findsOneWidget);
@@ -177,7 +188,7 @@ void main() {
     await settleInk(tester);
     await tester.enterText(find.byType(TextField).first, 'عيادة النخيل');
     await settleInk(tester);
-    await _scrollTo(tester, find.text('تسجيل الخروج').hitTestable());
+    await _scrollTo(tester, find.text('تسجيل الخروج'), settle: false);
     await tester.tap(find.text('تسجيل الخروج'));
     await settleInk(tester);
     expect(find.text('تغييرات غير محفوظة'), findsOneWidget);
@@ -189,7 +200,7 @@ void main() {
     expect(find.text('حفظ التغييرات'), findsOneWidget);
 
     // The closed sheet gives focus back to the edited field, above.
-    await _scrollTo(tester, find.text('تسجيل الخروج').hitTestable());
+    await _scrollTo(tester, find.text('تسجيل الخروج'), settle: false);
     await tester.tap(find.text('تسجيل الخروج'));
     await settleInk(tester);
     await tester.tap(find.text('تسجيل الخروج دون حفظ'));
@@ -214,7 +225,7 @@ void main() {
     await settleInk(tester);
     await tester.tap(find.text('حفظ التغييرات'));
     await tester.pump();
-    await _scrollTo(tester, find.text('تسجيل الخروج').hitTestable());
+    await _scrollTo(tester, find.text('تسجيل الخروج'), settle: false);
     await tester.tap(find.text('تسجيل الخروج'));
     await tester.pump();
     // A sign-out now would dispose the account's providers under the save

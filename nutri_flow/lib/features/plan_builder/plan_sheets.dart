@@ -824,7 +824,9 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
-    final plans = ref.watch(planListProvider);
+    // The newest page: copying starts from a recent plan, and the whole
+    // history would be far more to load.
+    final plans = ref.watch(templatePlansProvider);
     final others = [
       for (final p in plans.valueOrNull ?? const <Plan>[])
         if (p.id != widget.target.plan.id) p,
@@ -842,7 +844,7 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
           InkErrorInline(
             title: 'تعذّر تحميل الخطط',
             error: plans.error!,
-            onRetry: () => ref.invalidate(planListProvider),
+            onRetry: () => ref.invalidate(templatePlansProvider),
           )
         else if (others.isEmpty)
           Text('لا خطط سابقة لتنسخ منها.', style: t.section)

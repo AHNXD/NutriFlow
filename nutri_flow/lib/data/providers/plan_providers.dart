@@ -9,6 +9,8 @@ import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
+import 'package:nutri_flow/data/providers/paged_list.dart';
+import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
@@ -17,43 +19,166 @@ final planRepositoryProvider = Provider<PlanRepository>((ref) {
   return PlanRepository(ref.watch(supabaseClientProvider));
 });
 
-final planListProvider = AsyncNotifierProvider<PlanListNotifier, List<Plan>>(
-  PlanListNotifier.new,
-);
+/// The plans list's search text (the patient's name).
+final planPageQueryProvider = StateProvider<String>((ref) => '');
 
-class PlanListNotifier extends AsyncNotifier<List<Plan>> {
-  PlanRepository get _repository => ref.read(planRepositoryProvider);
+/// The plans list, paged on the server (`list_plans`), newest first: the
+/// first page for the current search, more on [PagedListLoader.loadMore].
+final AutoDisposeAsyncNotifierProvider<PlanPageNotifier, PagedList<Plan>>
+planPageProvider =
+    AsyncNotifierProvider.autoDispose<PlanPageNotifier, PagedList<Plan>>(
+      PlanPageNotifier.new,
+    );
+
+class PlanPageNotifier extends AutoDisposeAsyncNotifier<PagedList<Plan>>
+    with PagedListLoader<Plan> {
+  @override
+  Future<PagedList<Plan>> build() {
+    ref
+      ..watch(planRepositoryProvider)
+      ..watch(planPageQueryProvider);
+    return firstPage();
+  }
 
   @override
-  Future<List<Plan>> build() => _repository.fetchPlans();
-
-  Future<void> refresh() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(_repository.fetchPlans);
+  Future<({List<Plan> items, int total})> fetchPage(int page) async {
+    final result = await ref
+        .read(planRepositoryProvider)
+        .fetchPlansPage(
+          query: ref.read(planPageQueryProvider),
+          page: page,
+          pageSize: ref.read(listPageSizeProvider),
+        );
+    return (items: result.items, total: result.total);
   }
+
+  @override
+  String idOf(Plan item) => item.id;
+
+  /// Reloads from the first page. The rows shown stay until it arrives;
+  /// throws when it failed (the list then carries the error).
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+/// The plans made on or after a day, newest first, with the count of all
+/// plans. What the home screen shows (running today, made today, the last
+/// seven days) never reaches back further than a plan's longest length,
+/// so it reads that window, not every plan ever made.
+class RecentPlans {
+  const RecentPlans(this.plans, this.total);
+  final List<Plan> plans;
+
+  /// Every plan, of any age.
+  final int total;
+}
+
+/// The longest plan the app makes (supabase list_pages: 1 to 31 days).
+const longestPlanDays = 31;
+
+/// Plans made on or after the given local day, read a server page at a
+/// time until the pages reach older plans.
+final AutoDisposeFutureProviderFamily<RecentPlans, DateTime>
+recentPlansProvider = FutureProvider.autoDispose.family<RecentPlans, DateTime>((
+  ref,
+  since,
+) async {
+  final repository = ref.watch(planRepositoryProvider);
+  final plans = <Plan>[];
+  var total = 0;
+  for (var page = 0; ; page++) {
+    final next = await repository.fetchPlansPage(page: page, pageSize: 100);
+    if (page == 0) total = next.total;
+    var older = false;
+    for (final p in next.items) {
+      final made = p.createdAt?.toLocal();
+      if (made != null && made.isBefore(since)) {
+        older = true;
+      } else {
+        plans.add(p);
+      }
+    }
+    if (older || next.items.isEmpty || !next.hasMoreAfter((page + 1) * 100)) {
+      break;
+    }
+  }
+  return RecentPlans(plans, total);
+});
+
+/// Plans to copy days from: the newest page, never the whole history.
+final AutoDisposeFutureProvider<List<Plan>> templatePlansProvider =
+    FutureProvider.autoDispose<List<Plan>>((ref) async {
+      final page = await ref
+          .watch(planRepositoryProvider)
+          .fetchPlansPage(pageSize: ref.watch(listPageSizeProvider));
+      return page.items;
+    });
+
+/// Which patient [patientPlansProvider] reads: their id, and their name for
+/// a plan saved without a link.
+typedef PatientPlansKey = ({String id, String name});
+
+/// One patient's plans, newest first: every plan linked to them (a
+/// patient's own history, about one a week), plus any plan saved without
+/// a link under their exact name (the legacy UI did that; joinPatients
+/// attaches those). The unlinked ones are looked for among the newest
+/// hundred plans matching the name, so a common name cannot pull in
+/// every other patient's plans.
+final AutoDisposeFutureProviderFamily<List<Plan>, PatientPlansKey>
+patientPlansProvider = FutureProvider.autoDispose
+    .family<List<Plan>, PatientPlansKey>((ref, key) async {
+      final repository = ref.watch(planRepositoryProvider);
+      final plans = <Plan>[];
+      for (var page = 0; ; page++) {
+        final next = await repository.fetchPlansPage(
+          patientId: key.id,
+          page: page,
+          pageSize: 100,
+        );
+        plans.addAll(next.items);
+        if (next.items.isEmpty || !next.hasMoreAfter(plans.length)) break;
+      }
+      final name = key.name.trim();
+      if (name.isNotEmpty) {
+        final named = await repository.fetchPlansPage(
+          query: name,
+          pageSize: 100,
+        );
+        plans.addAll(named.items.where((p) => p.patientId == null));
+      }
+      return plans;
+    });
+
+/// Creates and deletes plans, then has every list that shows plans (or
+/// patients' plan summaries) read again.
+final planWriterProvider = Provider<PlanWriter>(PlanWriter.new);
+
+class PlanWriter {
+  PlanWriter(this._ref);
+  final Ref<Object?> _ref;
+
+  PlanRepository get _repository => _ref.read(planRepositoryProvider);
 
   Future<Plan> create(Plan plan) async {
     final created = await _repository.createPlan(plan);
-    _apply((current) => [created, ...current]);
+    _changed();
     return created;
   }
 
   Future<void> delete(String id) async {
     await _repository.deletePlan(id);
-    _apply((current) => current.where((p) => p.id != id).toList());
+    _changed();
   }
 
-  /// Applies a saved change to the loaded list. With no list loaded (the
-  /// first fetch failed or is still running) there is nothing to patch:
-  /// the list is fetched again, so it never shows the changed row as if
-  /// it were all there is.
-  void _apply(List<Plan> Function(List<Plan>) change) {
-    final current = state.valueOrNull;
-    if (current == null) {
-      ref.invalidateSelf();
-      return;
-    }
-    state = AsyncData(change(current));
+  void _changed() {
+    _ref
+      ..invalidate(planPageProvider)
+      ..invalidate(recentPlansProvider)
+      ..invalidate(templatePlansProvider)
+      ..invalidate(patientPlansProvider);
+    patientPagesChanged(_ref);
   }
 }
 

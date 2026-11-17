@@ -445,6 +445,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a password different from the temporary one.'**
   String get authPasswordUnchanged;
+
+  /// Settings section: the app language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// The Arabic language, named in Arabic in every locale.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get languageArabic;
+
+  /// The English language, named in English in every locale.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// Under the language choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported PDFs stay in Arabic.'**
+  String get languageHint;
+
+  /// Kilocalories unit, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get unitKcal;
+
+  /// Daily kilocalories, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal a day'**
+  String get unitKcalPerDay;
+
+  /// Grams unit, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get unitGrams;
+
+  /// Kilograms unit, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get unitKg;
+
+  /// Centimetres unit, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get unitCm;
+
+  /// Macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get macroProtein;
+
+  /// Macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get macroCarbs;
+
+  /// Macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get macroFat;
+
+  /// Dietary fibre.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibre'**
+  String get macroFiber;
+
+  /// Separator between items of an inline list.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get actionDelete;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get actionRemove;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEdit;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get actionAdd;
+
+  /// Button after a failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionRetry;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// Button / tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get actionBack;
+
+  /// Snackbar action.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get actionUndo;
+
+  /// Link to the full list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get actionShowAll;
+
+  /// Loads the next page of a list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get actionShowMore;
+
+  /// Tooltip on a search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get actionClearSearch;
+
+  /// Button / title.
+  ///
+  /// In en, this message translates to:
+  /// **'New patient'**
+  String get actionNewPatient;
+
+  /// Button / title.
+  ///
+  /// In en, this message translates to:
+  /// **'New plan'**
+  String get actionNewPlan;
+
+  /// Button / title.
+  ///
+  /// In en, this message translates to:
+  /// **'New food'**
+  String get actionNewFood;
+
+  /// Snackbar after a failed save.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save.'**
+  String get failedSave;
+
+  /// Snackbar after a failed delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete.'**
+  String get failedDelete;
+
+  /// Snackbar after a failed undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo.'**
+  String get failedUndo;
+
+  /// Filter chip that shows everything.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get labelAll;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get labelNotes;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get labelName;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get labelPhone;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get labelWeight;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get labelHeight;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get labelAge;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex'**
+  String get labelSex;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get labelGoal;
+
+  /// After an optional field's label.
+  ///
+  /// In en, this message translates to:
+  /// **'(optional)'**
+  String get labelOptional;
+
+  /// Visible to every dietitian.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get labelPublic;
+
+  /// Visible only to its owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get labelPrivate;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietitian\'s name'**
+  String get labelDietitianName;
+
+  /// Tab / section.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients'**
+  String get navPatients;
+
+  /// Tab / section.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get navPlans;
+
+  /// Tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// Tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Foods'**
+  String get navFoods;
+
+  /// A count with its noun, agreeing in number.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String countDays(int count);
+
+  /// A count with its noun, agreeing in number.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No plans} =1{1 plan} other{{count} plans}}'**
+  String countPlans(int count);
+
+  /// A count with its noun, agreeing in number.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No meals} =1{1 meal} other{{count} meals}}'**
+  String countMeals(int count);
+
+  /// A count with its noun, agreeing in number.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No patients} =1{1 patient} other{{count} patients}}'**
+  String countPatients(int count);
+
+  /// A count with its noun, agreeing in number.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No items} =1{1 item} other{{count} items}}'**
+  String countItems(int count);
+
+  /// A date without the year, e.g. 4 November.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String dateDayMonth(int day, String month);
+
+  /// A full date, e.g. 4 November 2026.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String dateDayMonthYear(int day, String month, int year);
+
+  /// Home greeting before noon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// Home greeting from noon to 6 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// Home greeting after 6 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
 }
 
 class _AppLocalizationsDelegate

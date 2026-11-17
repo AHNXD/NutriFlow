@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
+import 'package:nutri_flow/data/providers/paged_list.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
+import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:nutri_flow/data/repositories/patient_repository.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
 
@@ -9,6 +12,10 @@ final patientRepositoryProvider = Provider<PatientRepository>(
   (ref) => PatientRepository(ref.watch(supabaseClientProvider)),
 );
 
+/// Every patient record, whole (one row per person the clinic sees, read
+/// in chunks). For picking a patient and opening one; a list of patients
+/// to browse pages through [patientPageProvider] instead, which also
+/// brings each patient's plan summary without loading their plans.
 final patientListProvider =
     AsyncNotifierProvider<PatientListNotifier, List<Patient>>(
       PatientListNotifier.new,
@@ -28,11 +35,13 @@ class PatientListNotifier extends AsyncNotifier<List<Patient>> {
   Future<Patient> create(Patient patient) async {
     final created = await _repository.create(patient);
     _apply((current) => [...current, created]);
+    patientPagesChanged(ref);
     return created;
   }
 
   Future<Patient> updatePatient(Patient patient) async {
     final updated = await _repository.update(patient);
+    patientPagesChanged(ref);
     _apply(
       (current) => [
         for (final p in current)
@@ -44,6 +53,7 @@ class PatientListNotifier extends AsyncNotifier<List<Patient>> {
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
+    patientPagesChanged(ref);
     _apply(
       (current) => [
         for (final p in current)
@@ -65,6 +75,111 @@ class PatientListNotifier extends AsyncNotifier<List<Patient>> {
     state = AsyncData(change(current));
   }
 }
+
+/// The patients list's search text and filters.
+@immutable
+class PatientPageQuery {
+  const PatientPageQuery({
+    this.search = '',
+    this.goal,
+    this.runningOnly = false,
+  });
+
+  final String search;
+  final PatientGoal? goal;
+
+  /// Only patients with a plan running today.
+  final bool runningOnly;
+
+  /// Neither searched nor filtered: an empty answer means no patients.
+  bool get isEverything => search.isEmpty && goal == null && !runningOnly;
+
+  PatientPageQuery copyWith({String? search}) => PatientPageQuery(
+    search: search ?? this.search,
+    goal: goal,
+    runningOnly: runningOnly,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PatientPageQuery &&
+      other.search == search &&
+      other.goal == goal &&
+      other.runningOnly == runningOnly;
+
+  @override
+  int get hashCode => Object.hash(search, goal, runningOnly);
+}
+
+final patientPageQueryProvider = StateProvider<PatientPageQuery>(
+  (ref) => const PatientPageQuery(),
+);
+
+/// The patients list, paged on the server (`list_patients`): the first
+/// page for the current query, by name, more on [PagedListLoader.loadMore].
+final AutoDisposeAsyncNotifierProvider<
+  PatientPageNotifier,
+  PagedList<PatientListEntry>
+>
+patientPageProvider =
+    AsyncNotifierProvider.autoDispose<
+      PatientPageNotifier,
+      PagedList<PatientListEntry>
+    >(PatientPageNotifier.new);
+
+class PatientPageNotifier
+    extends AutoDisposeAsyncNotifier<PagedList<PatientListEntry>>
+    with PagedListLoader<PatientListEntry> {
+  @override
+  Future<PagedList<PatientListEntry>> build() {
+    ref
+      ..watch(patientRepositoryProvider)
+      ..watch(patientPageQueryProvider);
+    return firstPage();
+  }
+
+  @override
+  Future<({List<PatientListEntry> items, int total})> fetchPage(
+    int page,
+  ) async {
+    final q = ref.read(patientPageQueryProvider);
+    final result = await ref
+        .read(patientRepositoryProvider)
+        .fetchPage(
+          query: q.search,
+          goal: q.goal,
+          runningOnly: q.runningOnly,
+          page: page,
+          pageSize: ref.read(listPageSizeProvider),
+        );
+    return (items: result.items, total: result.total);
+  }
+
+  @override
+  String idOf(PatientListEntry item) => item.id;
+
+  /// Reloads from the first page. The rows shown stay until it arrives;
+  /// throws when it failed (the list then carries the error).
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+/// How many patients there are, and the few seen most recently (newest
+/// plan, else when added): one short page, never the whole list.
+final AutoDisposeFutureProvider<ListPage<PatientListEntry>>
+recentPatientsProvider = FutureProvider.autoDispose<ListPage<PatientListEntry>>(
+  (ref) => ref
+      .watch(patientRepositoryProvider)
+      .fetchPage(newestFirst: true, pageSize: 6),
+);
+
+/// After a patient or a plan was saved or deleted: the paged patient
+/// lists read again (names, counts and plan summaries may have changed).
+void patientPagesChanged(Ref<Object?> ref) => ref
+  ..invalidate(patientPageProvider)
+  ..invalidate(recentPatientsProvider);
 
 /// One patient's measurements, oldest first.
 final AsyncNotifierProviderFamily<

@@ -83,6 +83,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       InkSectionHeader(l10n.appearanceTitle),
                       const _AppearanceControl(),
+                      InkSectionHeader(l10n.languageTitle),
+                      const _LanguageControl(),
                       const InkSectionHeader('التفضيلات'),
                       InkGroup(
                         children: [
@@ -163,6 +165,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
 /// System / Light / Dark, with a small live preview of the result. The
 /// choice is saved on the device and applied before the next launch's
 /// first frame.
+/// Arabic / English. The choice is saved on the device; the whole app
+/// switches at once, and right-to-left follows the language.
+class _LanguageControl extends ConsumerWidget {
+  const _LanguageControl();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final t = context.type;
+    final c = context.ink;
+    final language = ref.watch(appearanceProvider.select((a) => a.language));
+    return InkTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkSegmented<AppLanguage>(
+            semanticLabel: l10n.languageTitle,
+            segments: [
+              (AppLanguage.arabic, l10n.languageArabic),
+              (AppLanguage.english, l10n.languageEnglish),
+            ],
+            selected: language,
+            onChanged: (v) =>
+                ref.read(appearanceProvider.notifier).setLanguage(v),
+          ),
+          const SizedBox(height: InkSpace.s2),
+          Text(l10n.languageHint, style: t.caption.copyWith(color: c.inkMuted)),
+        ],
+      ),
+    );
+  }
+}
+
 class _AppearanceControl extends ConsumerWidget {
   const _AppearanceControl();
 

@@ -1,0 +1,96 @@
+{
+ "countDays": {
+  "en": "{count, plural, =1{1 day} other{{count} days}}",
+  "ar": "{count, plural, =0{0 يوم} =1{يوم واحد} =2{يومان} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
+  "description": "A count with its noun, agreeing in number.",
+  "placeholders": {
+   "count": {
+    "type": "int"
+   }
+  }
+ },
+ "countPlans": {
+  "en": "{count, plural, =0{No plans} =1{1 plan} other{{count} plans}}",
+  "ar": "{count, plural, =0{لا خطط} =1{خطة واحدة} =2{خطتان} few{{count} خطط} many{{count} خطة} other{{count} خطة}}",
+  "description": "A count with its noun, agreeing in number.",
+  "placeholders": {
+   "count": {
+    "type": "int"
+   }
+  }
+ },
+ "countMeals": {
+  "en": "{count, plural, =0{No meals} =1{1 meal} other{{count} meals}}",
+  "ar": "{count, plural, =0{لا وجبات} =1{وجبة واحدة} =2{وجبتان} few{{count} وجبات} many{{count} وجبة} other{{count} وجبة}}",
+  "description": "A count with its noun, agreeing in number.",
+  "placeholders": {
+   "count": {
+    "type": "int"
+   }
+  }
+ },
+ "countPatients": {
+  "en": "{count, plural, =0{No patients} =1{1 patient} other{{count} patients}}",
+  "ar": "{count, plural, =0{لا مرضى} =1{مريض واحد} =2{مريضان} few{{count} مرضى} many{{count} مريضًا} other{{count} مريض}}",
+  "description": "A count with its noun, agreeing in number.",
+  "placeholders": {
+   "count": {
+    "type": "int"
+   }
+  }
+ },
+ "countItems": {
+  "en": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
+  "ar": "{count, plural, =0{لا أصناف} =1{صنف واحد} =2{صنفان} few{{count} أصناف} many{{count} صنفًا} other{{count} صنف}}",
+  "description": "A count with its noun, agreeing in number.",
+  "placeholders": {
+   "count": {
+    "type": "int"
+   }
+  }
+ },
+ "dateDayMonth": {
+  "en": "{day} {month}",
+  "ar": "{day} {month}",
+  "description": "A date without the year, e.g. 4 November.",
+  "placeholders": {
+   "day": {
+    "type": "int"
+   },
+   "month": {
+    "type": "String"
+   }
+  }
+ },
+ "dateDayMonthYear": {
+  "en": "{day} {month} {year}",
+  "ar": "{day} {month} {year}",
+  "description": "A full date, e.g. 4 November 2026.",
+  "placeholders": {
+   "day": {
+    "type": "int"
+   },
+   "month": {
+    "type": "String"
+   },
+   "year": {
+    "type": "int"
+   }
+  }
+ },
+ "greetingMorning": {
+  "en": "Good morning",
+  "ar": "صباح الخير",
+  "description": "Home greeting before noon."
+ },
+ "greetingAfternoon": {
+  "en": "Good afternoon",
+  "ar": "مساء الخير",
+  "description": "Home greeting from noon to 6 pm."
+ },
+ "greetingEvening": {
+  "en": "Good evening",
+  "ar": "مساء النور",
+  "description": "Home greeting after 6 pm."
+ }
+}

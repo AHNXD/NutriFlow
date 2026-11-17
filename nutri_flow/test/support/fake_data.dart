@@ -4,6 +4,7 @@
 // states) or failing (to show error states).
 
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/models/supplement.dart';
 import 'package:nutri_flow/core/models/tip.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
@@ -37,6 +39,8 @@ import 'package:nutri_flow/data/repositories/dietitian_profile_repository.dart';
 import 'package:nutri_flow/data/repositories/drink_supplement_repository.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/data/repositories/food_list_repository.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
+import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:nutri_flow/data/repositories/patient_repository.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
 import 'package:nutri_flow/data/repositories/recipe_repository.dart';
@@ -295,6 +299,14 @@ final sampleFoodList = <FoodListItem>[
   ),
 ];
 
+/// Page [page] of [all] as the paged RPCs answer: at most 100 a page, and
+/// a page past the end is empty with no total.
+ListPage<T> fakePage<T>(List<T> all, int page, int pageSize) {
+  final size = pageSize.clamp(1, 100);
+  final items = all.skip(max(page, 0) * size).take(size).toList();
+  return ListPage(items, items.isEmpty ? 0 : all.length);
+}
+
 class FakePlanRepository extends PlanRepository {
   FakePlanRepository(this.behaviour) : super(_unusedClient) {
     _plans = [
@@ -393,10 +405,34 @@ class FakePlanRepository extends PlanRepository {
   final _supps = <PlanSupplement>[];
   var _next = 100;
 
+  /// The plans as stored now, newest first.
+  List<Plan> get plans => List.unmodifiable(_plans);
+
   @override
   Future<List<Plan>> fetchPlans() async {
     await behaviour.gate();
     return List.of(_plans);
+  }
+
+  /// [fetchPlans], searched and paged as `list_plans` does.
+  @override
+  Future<ListPage<Plan>> fetchPlansPage({
+    String query = '',
+    String? patientId,
+    int page = 0,
+    int pageSize = 50,
+  }) async {
+    final all = await fetchPlans();
+    return fakePage(
+      [
+        for (final p in all)
+          if ((patientId == null || p.patientId == patientId) &&
+              Fold.matches(p.patientName, query))
+            p,
+      ],
+      page,
+      pageSize,
+    );
   }
 
   @override
@@ -1083,8 +1119,14 @@ class FakePdfExportService extends PdfExportService {
 }
 
 class FakePatientRepository extends PatientRepository {
-  FakePatientRepository(this.behaviour) : super(_unusedClient);
+  /// [plans] are what the paged list's plan summaries count; the sample
+  /// plans when not given.
+  FakePatientRepository(this.behaviour, {List<Plan> Function()? plans})
+    : _plansOf = plans,
+      super(_unusedClient);
   final FakeBehaviour behaviour;
+  final List<Plan> Function()? _plansOf;
+  late final List<Plan> _samplePlans = FakePlanRepository(behaviour).plans;
   var _next = 1;
 
   final _patients = <Patient>[
@@ -1121,6 +1163,73 @@ class FakePatientRepository extends PatientRepository {
   Future<List<Patient>> fetchAll() async {
     await behaviour.gate();
     return List.of(_patients);
+  }
+
+  /// [fetchAll], filtered, summarised and paged as `list_patients` does.
+  @override
+  Future<ListPage<PatientListEntry>> fetchPage({
+    String query = '',
+    PatientGoal? goal,
+    bool runningOnly = false,
+    bool newestFirst = false,
+    int page = 0,
+    int pageSize = 50,
+    DateTime? now,
+  }) async {
+    final patients = await fetchAll();
+    final plans = _plansOf?.call() ?? _samplePlans;
+    final entries = [
+      for (final p in patients)
+        if (Fold.matches(p.fullName, query) && (goal == null || p.goal == goal))
+          _entryOf(p, plans),
+    ].where((e) => !runningOnly || e.hasRunningPlan(now: now)).toList();
+    int byName(PatientListEntry a, PatientListEntry b) {
+      final n = Fold.of(
+        a.record.fullName,
+      ).compareTo(Fold.of(b.record.fullName));
+      return n != 0 ? n : a.id.compareTo(b.id);
+    }
+
+    entries.sort((a, b) {
+      if (newestFirst) {
+        final da = a.lastPlanAt ?? a.record.createdAt;
+        final db = b.lastPlanAt ?? b.record.createdAt;
+        if (da != db) {
+          if (da == null) return 1;
+          if (db == null) return -1;
+          return db.compareTo(da);
+        }
+      }
+      return byName(a, b);
+    });
+    return fakePage(entries, page, pageSize);
+  }
+
+  static PatientListEntry _entryOf(Patient patient, List<Plan> plans) {
+    final mine = [
+      for (final p in plans)
+        if (p.patientId == patient.id) p,
+    ];
+    DateTime? last;
+    DateTime? until;
+    for (final p in mine) {
+      final made = p.createdAt?.toLocal();
+      if (made == null) continue;
+      if (last == null || made.isAfter(last)) last = made;
+      final end = DateTime(
+        made.year,
+        made.month,
+        made.day + max<int>(p.durationDays, 1) - 1,
+      );
+      if (until == null || end.isAfter(until)) until = end;
+    }
+    return PatientListEntry(
+      record: patient,
+      planCount: mine.length,
+      totalDays: mine.fold(0, (a, p) => a + p.durationDays),
+      lastPlanAt: last,
+      runningUntil: until,
+    );
   }
 
   @override
@@ -1194,12 +1303,25 @@ List<Override> fakeOverrides([
   FakeBehaviour behaviour = const FakeBehaviour(),
   AuthService? auth,
   AdminService? admin,
-]) => [
+]) {
+  final plans = FakePlanRepository(behaviour);
+  return _fakeOverrides(behaviour, auth, admin, plans);
+}
+
+List<Override> _fakeOverrides(
+  FakeBehaviour behaviour,
+  AuthService? auth,
+  AdminService? admin,
+  FakePlanRepository plans,
+) => [
   // Signed in as a dietitian unless a test passes another.
   authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
   adminServiceProvider.overrideWithValue(admin ?? FakeAdminService()),
-  planRepositoryProvider.overrideWithValue(FakePlanRepository(behaviour)),
-  patientRepositoryProvider.overrideWithValue(FakePatientRepository(behaviour)),
+  planRepositoryProvider.overrideWithValue(plans),
+  // The patients' plan summaries count the plans stored above.
+  patientRepositoryProvider.overrideWithValue(
+    FakePatientRepository(behaviour, plans: () => plans.plans),
+  ),
   recipeRepositoryProvider.overrideWithValue(FakeRecipeRepository(behaviour)),
   tipsRepositoryProvider.overrideWithValue(FakeTipsRepository(behaviour)),
   helperDrinkRepositoryProvider.overrideWithValue(

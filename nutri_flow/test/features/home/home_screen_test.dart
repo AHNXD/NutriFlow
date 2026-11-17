@@ -72,10 +72,9 @@ void main() {
     expect(find.text('قيد التنفيذ'), findsOneWidget);
 
     plans.offline = true;
-    final container = ProviderScope.containerOf(
+    ProviderScope.containerOf(
       tester.element(find.byType(HomeScreen)),
-    );
-    await container.read(planListProvider.notifier).refresh();
+    ).invalidate(recentPlansProvider);
     await settleInk(tester);
 
     expect(find.text('قيد التنفيذ'), findsOneWidget, reason: 'stale content');

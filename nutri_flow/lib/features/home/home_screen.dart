@@ -4,11 +4,14 @@ import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_timing.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
-import 'package:nutri_flow/data/providers/patient_entries.dart';
+import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
+import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -30,17 +33,35 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plans = ref.watch(planListProvider);
-    final patients = ref.watch(patientsProvider);
-    final profile = ref.watch(dietitianProfileProvider).valueOrNull;
     final today = now ?? DateTime.now();
+    // Nothing on this screen reaches back further than the longest plan:
+    // it reads that window of plans, not all of them.
+    final since = DateTime(
+      today.year,
+      today.month,
+      today.day - longestPlanDays,
+    );
+    final recent = recentPlansProvider(since);
+    final plans = ref.watch(recent);
+    final patients = ref.watch(recentPatientsProvider);
+    final profile = ref.watch(dietitianProfileProvider).valueOrNull;
     final name = profile?.name?.trim();
 
     return InkRootPage(
       eyebrow: '${Format.weekday(today)} ${Format.dayMonth(today)}',
       title: 'نظرة اليوم',
       max: InkSpace.maxWide,
-      onRefresh: () => ref.read(planListProvider.notifier).refresh(),
+      // What was loaded stays while this runs; a failure is said above it.
+      onRefresh: () async {
+        ref
+          ..invalidate(recentPatientsProvider)
+          ..invalidate(recent);
+        try {
+          await ref.read(recent.future);
+        } on Exception catch (e, s) {
+          debugLog('home: refresh failed: $e\n$s');
+        }
+      },
       actions: [
         InkIconButton(
           icon: InkIcons.settings,
@@ -63,12 +84,13 @@ class HomeScreen extends ConsumerWidget {
                     InkErrorInline(
                       title: 'تعذّر تحديث الخطط',
                       error: error,
-                      onRetry: () => ref.invalidate(planListProvider),
+                      onRetry: () => ref.invalidate(recentPlansProvider),
                     ),
                     const SizedBox(height: InkSpace.s4),
                   ],
                   _Bento(
-                    plans: value,
+                    plans: value.plans,
+                    anyPlans: value.total > 0,
                     patients: patients,
                     name: name,
                     now: today,
@@ -81,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
                   InkErrorInline(
                     title: 'تعذّر تحميل الخطط',
                     error: error,
-                    onRetry: () => ref.invalidate(planListProvider),
+                    onRetry: () => ref.invalidate(recentPlansProvider),
                   ),
                   const SizedBox(height: InkSpace.s4),
                   const _QuickActions(columns: 2),
@@ -101,15 +123,20 @@ class HomeScreen extends ConsumerWidget {
 class _Bento extends StatelessWidget {
   const _Bento({
     required this.plans,
+    required this.anyPlans,
     required this.patients,
     required this.name,
     required this.now,
   });
 
   /// Loading or failed is not "no patients": the tile says which.
-  final AsyncValue<List<PatientEntry>> patients;
+  final AsyncValue<ListPage<PatientListEntry>> patients;
 
+  /// The plans of the last [longestPlanDays] days, newest first.
   final List<Plan> plans;
+
+  /// Whether any plan was ever made (older ones are not loaded).
+  final bool anyPlans;
   final String? name;
   final DateTime now;
 
@@ -133,7 +160,7 @@ class _Bento extends StatelessWidget {
       now: now,
       running: running.length,
       createdToday: createdToday,
-      empty: plans.isEmpty,
+      empty: !anyPlans,
     );
     final progress = _InProgressTile(running: running, now: now);
     final recent = _RecentPatientsTile(patients: patients);
@@ -430,13 +457,16 @@ class _RunningRow extends StatelessWidget {
 class _RecentPatientsTile extends StatelessWidget {
   const _RecentPatientsTile({required this.patients});
 
-  final AsyncValue<List<PatientEntry>> patients;
+  /// The patients seen most recently, and how many there are in all.
+  final AsyncValue<ListPage<PatientListEntry>> patients;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
-    final list = patients.valueOrNull;
+    final page = patients.valueOrNull;
+    final list = page?.items;
+    final count = page?.total ?? 0;
     // Shown instead of the avatars; null while loading or when there are
     // patients to show.
     final state = patients.hasError && list == null
@@ -449,7 +479,7 @@ class _RecentPatientsTile extends StatelessWidget {
       onTap: () => AppShellScope.maybeOf(context)?.select(AppTab.patients),
       semanticLabel: list == null
           ? '${state ?? 'المرضى'}. فتح المرضى'
-          : '${Format.patients(list.length)}. فتح المرضى',
+          : '${Format.patients(count)}. فتح المرضى',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,7 +487,7 @@ class _RecentPatientsTile extends StatelessWidget {
           children: [
             Text('المرضى', style: t.captionStrong.copyWith(color: c.inkMuted)),
             Text(
-              list == null ? '—' : '${list.length}',
+              list == null ? '—' : '$count',
               style: t.title,
               textDirection: TextDirection.ltr,
             ),
@@ -466,14 +496,15 @@ class _RecentPatientsTile extends StatelessWidget {
               Text(state, style: t.caption.copyWith(color: c.inkMuted))
             else if (list != null && list.isNotEmpty)
               AvatarStack(
-                names: [for (final p in list) p.name],
+                names: [for (final p in list) p.record.fullName],
+                total: count,
                 ring: c.surface,
                 size: 36,
               ),
             const SizedBox(height: InkSpace.s2),
             if (list != null && list.isNotEmpty)
               Text(
-                'آخرهم ${list.first.name}',
+                'آخرهم ${list.first.record.fullName}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: t.caption.copyWith(color: c.inkMuted),

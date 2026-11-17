@@ -223,4 +223,248 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authPasswordUnchanged => 'اختر كلمة مرور مختلفة عن المؤقتة.';
+
+  @override
+  String get languageTitle => 'اللغة';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageHint => 'تبقى ملفات PDF المُصدَّرة بالعربية.';
+
+  @override
+  String get unitKcal => 'سعرة';
+
+  @override
+  String get unitKcalPerDay => 'سعرة يوميًا';
+
+  @override
+  String get unitGrams => 'غ';
+
+  @override
+  String get unitKg => 'كغ';
+
+  @override
+  String get unitCm => 'سم';
+
+  @override
+  String get macroProtein => 'بروتين';
+
+  @override
+  String get macroCarbs => 'كربوهيدرات';
+
+  @override
+  String get macroFat => 'دهون';
+
+  @override
+  String get macroFiber => 'ألياف';
+
+  @override
+  String get listSeparator => '، ';
+
+  @override
+  String get actionSave => 'حفظ';
+
+  @override
+  String get actionCancel => 'إلغاء';
+
+  @override
+  String get actionDelete => 'حذف';
+
+  @override
+  String get actionRemove => 'إزالة';
+
+  @override
+  String get actionEdit => 'تعديل';
+
+  @override
+  String get actionAdd => 'إضافة';
+
+  @override
+  String get actionRetry => 'إعادة المحاولة';
+
+  @override
+  String get actionClose => 'إغلاق';
+
+  @override
+  String get actionBack => 'رجوع';
+
+  @override
+  String get actionUndo => 'تراجع';
+
+  @override
+  String get actionShowAll => 'عرض الكل';
+
+  @override
+  String get actionShowMore => 'عرض المزيد';
+
+  @override
+  String get actionClearSearch => 'مسح البحث';
+
+  @override
+  String get actionNewPatient => 'مريض جديد';
+
+  @override
+  String get actionNewPlan => 'خطة جديدة';
+
+  @override
+  String get actionNewFood => 'صنف جديد';
+
+  @override
+  String get failedSave => 'تعذّر الحفظ.';
+
+  @override
+  String get failedDelete => 'تعذّر الحذف.';
+
+  @override
+  String get failedUndo => 'تعذّر التراجع.';
+
+  @override
+  String get labelAll => 'الكل';
+
+  @override
+  String get labelNotes => 'ملاحظات';
+
+  @override
+  String get labelName => 'الاسم';
+
+  @override
+  String get labelPhone => 'الهاتف';
+
+  @override
+  String get labelWeight => 'الوزن';
+
+  @override
+  String get labelHeight => 'الطول';
+
+  @override
+  String get labelAge => 'العمر';
+
+  @override
+  String get labelSex => 'الجنس';
+
+  @override
+  String get labelGoal => 'الهدف';
+
+  @override
+  String get labelOptional => '(اختياري)';
+
+  @override
+  String get labelPublic => 'عام';
+
+  @override
+  String get labelPrivate => 'خاص';
+
+  @override
+  String get labelDietitianName => 'اسم الأخصائي';
+
+  @override
+  String get navPatients => 'المرضى';
+
+  @override
+  String get navPlans => 'الخطط';
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navFoods => 'الأطعمة';
+
+  @override
+  String countDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+      zero: '0 يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countPlans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count خطة',
+      many: '$count خطة',
+      few: '$count خطط',
+      two: 'خطتان',
+      one: 'خطة واحدة',
+      zero: 'لا خطط',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countMeals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count وجبة',
+      many: '$count وجبة',
+      few: '$count وجبات',
+      two: 'وجبتان',
+      one: 'وجبة واحدة',
+      zero: 'لا وجبات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countPatients(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مريض',
+      many: '$count مريضًا',
+      few: '$count مرضى',
+      two: 'مريضان',
+      one: 'مريض واحد',
+      zero: 'لا مرضى',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صنف',
+      many: '$count صنفًا',
+      few: '$count أصناف',
+      two: 'صنفان',
+      one: 'صنف واحد',
+      zero: 'لا أصناف',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateDayMonth(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String dateDayMonthYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String get greetingMorning => 'صباح الخير';
+
+  @override
+  String get greetingAfternoon => 'مساء الخير';
+
+  @override
+  String get greetingEvening => 'مساء النور';
 }

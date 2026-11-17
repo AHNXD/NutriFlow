@@ -53,7 +53,7 @@ class NutriFlowApp extends ConsumerWidget {
           child: page,
         );
       },
-      locale: const Locale('ar'),
+      locale: look.language.locale,
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         AppLocalizations.delegate,

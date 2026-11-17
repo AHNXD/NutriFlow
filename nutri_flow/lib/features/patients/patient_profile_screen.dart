@@ -35,10 +35,8 @@ class PatientProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final patients = ref.watch(patientsProvider);
-    final entry = patients.valueOrNull
-        ?.where((p) => p.id == patientId)
-        .firstOrNull;
+    final patients = ref.watch(patientEntryProvider(patientId));
+    final entry = patients.valueOrNull;
     return Scaffold(
       body: switch (patients) {
         _ when entry != null => _Profile(patient: entry),
@@ -53,7 +51,8 @@ class PatientProfileScreen extends ConsumerWidget {
                   onRetry: () {
                     ref
                       ..invalidate(patientListProvider)
-                      ..invalidate(planListProvider);
+                      ..invalidate(patientPlansProvider)
+                      ..invalidate(patientEntryProvider(patientId));
                   },
                 ),
               ),

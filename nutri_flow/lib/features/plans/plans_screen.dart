@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -21,9 +21,13 @@ import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
+/// How far from the end of the list a scroll starts loading the next page.
+const _loadAhead = 600.0;
+
 /// Pattern: List / Index. Plans by where they stand: running now (large,
 /// with their progress and a direct PDF action), then the rest as compact
-/// rows. Newest first within each.
+/// rows. Newest first within each. Loaded a server page at a time; the
+/// search is asked of the server, so it finds plans not loaded yet.
 class PlansScreen extends ConsumerStatefulWidget {
   const PlansScreen({super.key});
 
@@ -33,11 +37,82 @@ class PlansScreen extends ConsumerStatefulWidget {
 
 class _PlansScreenState extends ConsumerState<PlansScreen> {
   final _search = TextEditingController();
+  Timer? _debounce;
+
+  /// A page loaded by scrolling failed: scrolling stops asking (it would
+  /// fail again on every move) until "show more" is tapped or the search
+  /// changes.
+  bool _autoLoadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.text = ref.read(planPageQueryProvider);
+  }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  void _setSearch(String text) {
+    _autoLoadFailed = false;
+    ref.read(planPageQueryProvider.notifier).state = text;
+  }
+
+  /// The search goes to the server once typing pauses.
+  void _onSearch(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const InkMotion().change, () {
+      if (mounted) _setSearch(text.trim());
+    });
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _search.clear();
+    _setSearch('');
+  }
+
+  /// Pull to refresh: the rows shown stay while it loads; a failure is
+  /// said above them (the list carries the error).
+  Future<void> _refresh() async {
+    try {
+      await ref.read(planPageProvider.notifier).refresh();
+    } on Exception catch (e, s) {
+      debugLog('plans: refresh failed: $e\n$s');
+    }
+  }
+
+  /// The next page. A failure is said; one met while scrolling also stops
+  /// scrolling from asking again.
+  void _loadMore({bool auto = false}) {
+    if (auto && _autoLoadFailed) return;
+    _autoLoadFailed = false;
+    launchInk(context, _nextPage, failure: 'تعذّر تحميل المزيد.');
+  }
+
+  Future<void> _nextPage() async {
+    try {
+      await ref.read(planPageProvider.notifier).loadMore();
+    } on Exception {
+      _autoLoadFailed = true;
+      rethrow;
+    }
+  }
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.depth == 0 &&
+        n.metrics.axis == Axis.vertical &&
+        n.metrics.extentAfter < _loadAhead) {
+      final loaded = ref.read(planPageProvider).valueOrNull;
+      if (loaded != null && loaded.hasMore && !loaded.loadingMore) {
+        _loadMore(auto: true);
+      }
+    }
+    return false;
   }
 
   Future<void> _delete(Plan plan) async {
@@ -50,7 +125,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     if (!ok || !mounted) return;
     await runInk(
       context,
-      () => ref.read(planListProvider.notifier).delete(plan.id),
+      () => ref.read(planWriterProvider).delete(plan.id),
       success: 'حُذفت خطة ${plan.patientName}.',
       failure: 'تعذّر الحذف.',
     );
@@ -101,17 +176,15 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plans = ref.watch(planListProvider);
+    final search = ref.watch(planPageQueryProvider);
+    final plans = ref.watch(planPageProvider);
     // A failed refresh keeps the loaded list (the error carries it), so the
     // failure is shown above the list rather than lost behind it.
     final refreshError = plans.hasValue && !plans.isLoading
         ? plans.error
         : null;
-    final all = plans.valueOrNull ?? const <Plan>[];
-    final hits = [
-      for (final p in all)
-        if (Fold.matches(p.patientName, _search.text)) p,
-    ];
+    final loaded = plans.valueOrNull;
+    final hits = loaded?.items ?? const <Plan>[];
     final running = [
       for (final p in hits)
         if (PlanTiming.of(p).isRunning) p,
@@ -123,119 +196,138 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     final t = context.type;
     final c = context.ink;
 
-    return InkRootPage(
-      title: 'الخطط',
-      eyebrow: plans.hasValue ? Format.plans(all.length) : null,
-      onRefresh: () => ref.read(planListProvider.notifier).refresh(),
-      slivers: [
-        SliverInkWidth(
-          sliver: SliverToBoxAdapter(
-            child: InkSearchField(
-              controller: _search,
-              hint: 'ابحث باسم المريض',
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
-        ),
-        if (refreshError != null)
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: _onScroll,
+      child: InkRootPage(
+        title: 'الخطط',
+        eyebrow: loaded != null && search.isEmpty
+            ? Format.plans(loaded.total)
+            : null,
+        onRefresh: _refresh,
+        slivers: [
           SliverInkWidth(
             sliver: SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
-                child: InkErrorInline(
-                  title: 'تعذّر تحديث الخطط',
-                  error: refreshError,
-                  onRetry: () => ref.invalidate(planListProvider),
-                ),
+              child: InkSearchField(
+                controller: _search,
+                hint: 'ابحث باسم المريض',
+                onChanged: _onSearch,
               ),
             ),
           ),
-        SliverInkWidth(
-          sliver: switch (plans) {
-            AsyncError(:final error) when !plans.hasValue => SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(top: InkSpace.s5),
-                child: InkErrorInline(
-                  title: 'تعذّر تحميل الخطط',
-                  error: error,
-                  onRetry: () => ref.invalidate(planListProvider),
-                ),
-              ),
-            ),
-            _ when !plans.hasValue => const SliverToBoxAdapter(
-              child: DelayedReveal(
+          if (refreshError != null)
+            SliverInkWidth(
+              sliver: SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsetsDirectional.only(top: InkSpace.s5),
-                  child: Column(
-                    children: [
-                      Skeleton(height: 132, radius: InkSpace.tileRadius),
-                      SizedBox(height: InkSpace.s3),
-                      Skeleton(height: 132, radius: InkSpace.tileRadius),
-                    ],
+                  padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
+                  child: InkErrorInline(
+                    title: 'تعذّر تحديث الخطط',
+                    error: refreshError,
+                    onRetry: () => ref.invalidate(planPageProvider),
                   ),
                 ),
               ),
             ),
-            _ when all.isEmpty => SliverToBoxAdapter(
-              child: InkEmpty(
-                line: 'لا خطط بعد.',
-                actionLabel: 'أنشئ أول خطة',
-                onAction: () =>
-                    unawaited(openNewPlan(context, newPatient: true)),
-              ),
-            ),
-            _ when hits.isEmpty => SliverToBoxAdapter(
-              child: InkEmpty(
-                line: 'لا نتائج لـ «${_search.text.trim()}».',
-                actionLabel: 'مسح البحث',
-                actionIcon: InkIcons.close,
-                onAction: () => setState(_search.clear),
-              ),
-            ),
-            _ => SliverList.list(
-              children: [
-                if (running.isNotEmpty) ...[
-                  InkSectionHeader(
-                    'جارية الآن',
-                    top: InkSpace.s6,
-                    trailing: Text(
-                      '${running.length}',
-                      style: t.number.copyWith(color: c.inkMuted),
+          SliverInkWidth(
+            sliver: switch (plans) {
+              AsyncError(:final error) when !plans.hasValue =>
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(top: InkSpace.s5),
+                    child: InkErrorInline(
+                      title: 'تعذّر تحميل الخطط',
+                      error: error,
+                      onRetry: () => ref.invalidate(planPageProvider),
                     ),
                   ),
-                  for (final p in running) ...[
-                    _RunningCard(plan: p, onMenu: () => _menu(p)),
-                    const SizedBox(height: InkSpace.s3),
-                  ],
-                ],
-                if (rest.isNotEmpty) ...[
-                  const InkSectionHeader('غير جارية', top: InkSpace.s6),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: InkSpace.cardRadius,
-                    ),
-                    child: Column(
-                      children: [
-                        for (final (i, p) in rest.indexed) ...[
-                          if (i > 0)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                start: 72,
-                              ),
-                              child: Divider(color: c.hairline),
-                            ),
-                          _PlanRow(plan: p, onMenu: () => _menu(p)),
+                ),
+              // First load, or a new search over an empty answer.
+              _ when !plans.hasValue || (hits.isEmpty && plans.isLoading) =>
+                const SliverToBoxAdapter(
+                  child: DelayedReveal(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(top: InkSpace.s5),
+                      child: Column(
+                        children: [
+                          Skeleton(height: 132, radius: InkSpace.tileRadius),
+                          SizedBox(height: InkSpace.s3),
+                          Skeleton(height: 132, radius: InkSpace.tileRadius),
                         ],
-                      ],
+                      ),
                     ),
                   ),
+                ),
+              _ when hits.isEmpty && search.isEmpty => SliverToBoxAdapter(
+                child: InkEmpty(
+                  line: 'لا خطط بعد.',
+                  actionLabel: 'أنشئ أول خطة',
+                  onAction: () =>
+                      unawaited(openNewPlan(context, newPatient: true)),
+                ),
+              ),
+              _ when hits.isEmpty => SliverToBoxAdapter(
+                child: InkEmpty(
+                  line: 'لا نتائج لـ «$search».',
+                  actionLabel: 'مسح البحث',
+                  actionIcon: InkIcons.close,
+                  onAction: _clearSearch,
+                ),
+              ),
+              _ => SliverList.list(
+                children: [
+                  if (running.isNotEmpty) ...[
+                    InkSectionHeader(
+                      'جارية الآن',
+                      top: InkSpace.s6,
+                      trailing: Text(
+                        '${running.length}',
+                        style: t.number.copyWith(color: c.inkMuted),
+                      ),
+                    ),
+                    for (final p in running) ...[
+                      _RunningCard(plan: p, onMenu: () => _menu(p)),
+                      const SizedBox(height: InkSpace.s3),
+                    ],
+                  ],
+                  if (rest.isNotEmpty) ...[
+                    const InkSectionHeader('غير جارية', top: InkSpace.s6),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        borderRadius: InkSpace.cardRadius,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final (i, p) in rest.indexed) ...[
+                            if (i > 0)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 72,
+                                ),
+                                child: Divider(color: c.hairline),
+                              ),
+                            _PlanRow(plan: p, onMenu: () => _menu(p)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (loaded != null && loaded.hasMore)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: InkSpace.s4,
+                      ),
+                      child: InkButton.secondary(
+                        label: 'عرض المزيد',
+                        busy: loaded.loadingMore,
+                        onPressed: _loadMore,
+                      ),
+                    ),
                 ],
-              ],
-            ),
-          },
-        ),
-      ],
+              ),
+            },
+          ),
+        ],
+      ),
     );
   }
 }

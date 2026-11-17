@@ -127,5 +127,289 @@
   "durationInvalid": "Enter a number of days between 1 and 3660.",
   "priceInvalid": "Enter a price of 0 or more.",
   "currencyInvalid": "Three capital letters, e.g. USD.",
-  "authPasswordUnchanged": "Choose a password different from the temporary one."
+  "authPasswordUnchanged": "Choose a password different from the temporary one.",
+  "languageTitle": "Language",
+  "@languageTitle": {
+    "description": "Settings section: the app language."
+  },
+  "languageArabic": "العربية",
+  "@languageArabic": {
+    "description": "The Arabic language, named in Arabic in every locale."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "The English language, named in English in every locale."
+  },
+  "languageHint": "Exported PDFs stay in Arabic.",
+  "@languageHint": {
+    "description": "Under the language choice."
+  },
+  "unitKcal": "kcal",
+  "@unitKcal": {
+    "description": "Kilocalories unit, after a number."
+  },
+  "unitKcalPerDay": "kcal a day",
+  "@unitKcalPerDay": {
+    "description": "Daily kilocalories, after a number."
+  },
+  "unitGrams": "g",
+  "@unitGrams": {
+    "description": "Grams unit, after a number."
+  },
+  "unitKg": "kg",
+  "@unitKg": {
+    "description": "Kilograms unit, after a number."
+  },
+  "unitCm": "cm",
+  "@unitCm": {
+    "description": "Centimetres unit, after a number."
+  },
+  "macroProtein": "Protein",
+  "@macroProtein": {
+    "description": "Macronutrient."
+  },
+  "macroCarbs": "Carbs",
+  "@macroCarbs": {
+    "description": "Macronutrient."
+  },
+  "macroFat": "Fat",
+  "@macroFat": {
+    "description": "Macronutrient."
+  },
+  "macroFiber": "Fibre",
+  "@macroFiber": {
+    "description": "Dietary fibre."
+  },
+  "listSeparator": ", ",
+  "@listSeparator": {
+    "description": "Separator between items of an inline list."
+  },
+  "actionSave": "Save",
+  "@actionSave": {
+    "description": "Button."
+  },
+  "actionCancel": "Cancel",
+  "@actionCancel": {
+    "description": "Button."
+  },
+  "actionDelete": "Delete",
+  "@actionDelete": {
+    "description": "Button."
+  },
+  "actionRemove": "Remove",
+  "@actionRemove": {
+    "description": "Button."
+  },
+  "actionEdit": "Edit",
+  "@actionEdit": {
+    "description": "Button."
+  },
+  "actionAdd": "Add",
+  "@actionAdd": {
+    "description": "Button."
+  },
+  "actionRetry": "Try again",
+  "@actionRetry": {
+    "description": "Button after a failure."
+  },
+  "actionClose": "Close",
+  "@actionClose": {
+    "description": "Button."
+  },
+  "actionBack": "Back",
+  "@actionBack": {
+    "description": "Button / tooltip."
+  },
+  "actionUndo": "Undo",
+  "@actionUndo": {
+    "description": "Snackbar action."
+  },
+  "actionShowAll": "Show all",
+  "@actionShowAll": {
+    "description": "Link to the full list."
+  },
+  "actionShowMore": "Show more",
+  "@actionShowMore": {
+    "description": "Loads the next page of a list."
+  },
+  "actionClearSearch": "Clear search",
+  "@actionClearSearch": {
+    "description": "Tooltip on a search field."
+  },
+  "actionNewPatient": "New patient",
+  "@actionNewPatient": {
+    "description": "Button / title."
+  },
+  "actionNewPlan": "New plan",
+  "@actionNewPlan": {
+    "description": "Button / title."
+  },
+  "actionNewFood": "New food",
+  "@actionNewFood": {
+    "description": "Button / title."
+  },
+  "failedSave": "Could not save.",
+  "@failedSave": {
+    "description": "Snackbar after a failed save."
+  },
+  "failedDelete": "Could not delete.",
+  "@failedDelete": {
+    "description": "Snackbar after a failed delete."
+  },
+  "failedUndo": "Could not undo.",
+  "@failedUndo": {
+    "description": "Snackbar after a failed undo."
+  },
+  "labelAll": "All",
+  "@labelAll": {
+    "description": "Filter chip that shows everything."
+  },
+  "labelNotes": "Notes",
+  "@labelNotes": {
+    "description": "Field label."
+  },
+  "labelName": "Name",
+  "@labelName": {
+    "description": "Field label."
+  },
+  "labelPhone": "Phone",
+  "@labelPhone": {
+    "description": "Field label."
+  },
+  "labelWeight": "Weight",
+  "@labelWeight": {
+    "description": "Field label."
+  },
+  "labelHeight": "Height",
+  "@labelHeight": {
+    "description": "Field label."
+  },
+  "labelAge": "Age",
+  "@labelAge": {
+    "description": "Field label."
+  },
+  "labelSex": "Sex",
+  "@labelSex": {
+    "description": "Field label."
+  },
+  "labelGoal": "Goal",
+  "@labelGoal": {
+    "description": "Field label."
+  },
+  "labelOptional": "(optional)",
+  "@labelOptional": {
+    "description": "After an optional field's label."
+  },
+  "labelPublic": "Public",
+  "@labelPublic": {
+    "description": "Visible to every dietitian."
+  },
+  "labelPrivate": "Private",
+  "@labelPrivate": {
+    "description": "Visible only to its owner."
+  },
+  "labelDietitianName": "Dietitian's name",
+  "@labelDietitianName": {
+    "description": "Field label."
+  },
+  "navPatients": "Patients",
+  "@navPatients": {
+    "description": "Tab / section."
+  },
+  "navPlans": "Plans",
+  "@navPlans": {
+    "description": "Tab / section."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Tab."
+  },
+  "navFoods": "Foods",
+  "@navFoods": {
+    "description": "Tab."
+  },
+  "countDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@countDays": {
+    "description": "A count with its noun, agreeing in number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countPlans": "{count, plural, =0{No plans} =1{1 plan} other{{count} plans}}",
+  "@countPlans": {
+    "description": "A count with its noun, agreeing in number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countMeals": "{count, plural, =0{No meals} =1{1 meal} other{{count} meals}}",
+  "@countMeals": {
+    "description": "A count with its noun, agreeing in number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countPatients": "{count, plural, =0{No patients} =1{1 patient} other{{count} patients}}",
+  "@countPatients": {
+    "description": "A count with its noun, agreeing in number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countItems": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
+  "@countItems": {
+    "description": "A count with its noun, agreeing in number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateDayMonth": "{day} {month}",
+  "@dateDayMonth": {
+    "description": "A date without the year, e.g. 4 November.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDayMonthYear": "{day} {month} {year}",
+  "@dateDayMonthYear": {
+    "description": "A full date, e.g. 4 November 2026.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "greetingMorning": "Good morning",
+  "@greetingMorning": {
+    "description": "Home greeting before noon."
+  },
+  "greetingAfternoon": "Good afternoon",
+  "@greetingAfternoon": {
+    "description": "Home greeting from noon to 6 pm."
+  },
+  "greetingEvening": "Good evening",
+  "@greetingEvening": {
+    "description": "Home greeting after 6 pm."
+  }
 }

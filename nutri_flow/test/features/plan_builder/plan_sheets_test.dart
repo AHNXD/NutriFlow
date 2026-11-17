@@ -215,9 +215,9 @@ void main() {
     final container =
         ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
           ..listen(planDetailProvider(samplePlanId), (_, _) {})
-          ..listen(planListProvider, (_, _) {});
+          ..listen(templatePlansProvider, (_, _) {});
     await settleInk(tester);
-    expect(container.read(planListProvider).hasError, isTrue);
+    expect(container.read(templatePlansProvider).hasError, isTrue);
 
     await tester.tap(find.text('open'));
     await settleInk(tester);

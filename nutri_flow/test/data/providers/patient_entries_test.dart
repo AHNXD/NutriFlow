@@ -5,10 +5,12 @@ import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
 
 import '../../support/fake_data.dart';
 import 'offline_once.dart';
 
+/// No plan can be read.
 class _PlansOffline extends FakePlanRepository {
   _PlansOffline() : super(const FakeBehaviour());
 
@@ -16,75 +18,97 @@ class _PlansOffline extends FakePlanRepository {
   Future<List<Plan>> fetchPlans() async => throw const Offline();
 }
 
-/// Plans load once; every later fetch (a refresh) is offline.
-class _PlansRefreshOffline extends FakePlanRepository {
-  _PlansRefreshOffline() : super(const FakeBehaviour());
+/// Records what was asked; also holds a plan saved without a link under
+/// Sara's name (the legacy UI) and one linked to someone else.
+class _Asked extends FakePlanRepository {
+  _Asked() : super(const FakeBehaviour());
 
-  var _fetched = false;
+  final asked = <({String query, String? patientId})>[];
 
   @override
-  Future<List<Plan>> fetchPlans() async {
-    if (_fetched) throw const Offline();
-    _fetched = true;
-    return await super.fetchPlans();
+  Future<List<Plan>> fetchPlans() async => [
+    ...await super.fetchPlans(),
+    Plan(
+      id: 'legacy',
+      patientName: ' سارة أحمد ',
+      dietitianName: 'د',
+      createdAt: DateTime(2026, 10, 2),
+    ),
+    Plan(
+      id: 'other-sara',
+      patientName: 'سارة أحمد',
+      dietitianName: 'د',
+      patientId: 'pt-other',
+      createdAt: DateTime(2026, 10),
+    ),
+  ];
+
+  @override
+  Future<ListPage<Plan>> fetchPlansPage({
+    String query = '',
+    String? patientId,
+    int page = 0,
+    int pageSize = 50,
+  }) {
+    asked.add((query: query, patientId: patientId));
+    return super.fetchPlansPage(
+      query: query,
+      patientId: patientId,
+      page: page,
+      pageSize: pageSize,
+    );
   }
 }
 
-ProviderContainer _container({FakePlanRepository? plans}) {
+ProviderContainer _container(FakePlanRepository plans) {
   final c = ProviderContainer(
     overrides: [
       patientRepositoryProvider.overrideWithValue(
         FakePatientRepository(const FakeBehaviour()),
       ),
-      planRepositoryProvider.overrideWithValue(
-        plans ?? FakePlanRepository(const FakeBehaviour()),
-      ),
+      planRepositoryProvider.overrideWithValue(plans),
     ],
   );
   addTearDown(c.dispose);
-  final sub = c.listen(patientsProvider, (_, _) {});
-  addTearDown(sub.close);
   return c;
 }
 
 void main() {
-  test(
-    'loading until both lists are in, then each patient with plans',
-    () async {
-      final c = _container();
-      expect(c.read(patientsProvider), isA<AsyncLoading<Object?>>());
+  test('a patient comes with their own plans, asked for by id', () async {
+    final repo = _Asked();
+    final c = _container(repo);
+    final sub = c.listen(patientEntryProvider('pt-sara'), (_, _) {});
+    addTearDown(sub.close);
 
-      final patients = await c.read(patientListProvider.future);
-      await c.read(planListProvider.future);
+    final sara = await c.read(patientEntryProvider('pt-sara').future);
 
-      final entries = c.read(patientsProvider).requireValue;
-      expect(entries, hasLength(patients.length));
-      final sara = entries.firstWhere((e) => e.id == 'pt-sara');
-      expect(sara.plans.map((p) => p.id), contains(samplePlanId));
-    },
-  );
-
-  test('plans that failed with nothing loaded fail the list', () async {
-    final c = _container(plans: _PlansOffline());
-    await c.read(patientListProvider.future);
-    await expectLater(c.read(planListProvider.future), throwsA(isA<Offline>()));
-
-    final value = c.read(patientsProvider);
-    expect(value.hasError, isTrue);
-    expect(value.error, isA<Offline>());
+    expect(sara?.plans.map((p) => p.id), [samplePlanId, 'legacy']);
+    expect(
+      repo.asked,
+      everyElement(
+        predicate<({String query, String? patientId})>(
+          (a) => a.patientId == 'pt-sara' || a.query.isNotEmpty,
+        ),
+      ),
+      reason: 'never every plan',
+    );
   });
 
-  test('a failed refresh keeps the list and carries the error', () async {
-    final c = _container(plans: _PlansRefreshOffline());
-    await c.read(patientListProvider.future);
-    await c.read(planListProvider.future);
-    final before = c.read(patientsProvider).requireValue;
+  test('a patient who is not there is null', () async {
+    final c = _container(FakePlanRepository(const FakeBehaviour()));
+    final sub = c.listen(patientEntryProvider('pt-gone'), (_, _) {});
+    addTearDown(sub.close);
+    expect(await c.read(patientEntryProvider('pt-gone').future), isNull);
+  });
 
-    await c.read(planListProvider.notifier).refresh();
-
-    final value = c.read(patientsProvider);
-    expect(value.error, isA<Offline>());
-    expect(value.valueOrNull, hasLength(before.length));
+  test('plans that cannot be read fail the patient', () async {
+    final c = _container(_PlansOffline());
+    final sub = c.listen(patientEntryProvider('pt-sara'), (_, _) {});
+    addTearDown(sub.close);
+    await expectLater(
+      c.read(patientEntryProvider('pt-sara').future),
+      throwsA(isA<Offline>()),
+    );
   });
 
   test('a patient with no plans gets an empty list of their own', () {

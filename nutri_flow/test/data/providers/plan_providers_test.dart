@@ -9,6 +9,7 @@ import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
 
 import '../../support/fake_data.dart';
@@ -18,9 +19,19 @@ class _OfflineAtLaunch extends FakePlanRepository with OfflineOnce {
   _OfflineAtLaunch() : super(const FakeBehaviour());
 
   @override
-  Future<List<Plan>> fetchPlans() async {
+  Future<ListPage<Plan>> fetchPlansPage({
+    String query = '',
+    String? patientId,
+    int page = 0,
+    int pageSize = 50,
+  }) async {
     failFirstRead();
-    return await super.fetchPlans();
+    return await super.fetchPlansPage(
+      query: query,
+      patientId: patientId,
+      page: page,
+      pageSize: pageSize,
+    );
   }
 }
 
@@ -158,26 +169,46 @@ void main() {
     expect([for (final b in after.days.first.orderedBlocks) b.id], before);
   });
 
-  test('a plan made after a failed first load shows every plan', () async {
+  test('a plan made after a failed first page shows in the list', () async {
     final repo = _OfflineAtLaunch();
     final c = ProviderContainer(
       overrides: [planRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(c.dispose);
-    final sub = c.listen(planListProvider, (_, _) {});
+    final sub = c.listen(planPageProvider, (_, _) {});
     addTearDown(sub.close);
-    await expectLater(c.read(planListProvider.future), throwsA(isA<Offline>()));
+    await expectLater(c.read(planPageProvider.future), throwsA(isA<Offline>()));
     final stored = (await repo.fetchPlans()).length;
 
     final created = await c
-        .read(planListProvider.notifier)
+        .read(planWriterProvider)
         .create(
           const Plan(id: '', patientName: 'سارة', dietitianName: 'د. لينا'),
         );
 
-    final plans = await c.read(planListProvider.future);
-    expect(plans, hasLength(stored + 1));
-    expect(plans.map((p) => p.id), contains(created.id));
+    final plans = await c.read(planPageProvider.future);
+    expect(plans.total, stored + 1);
+    expect(plans.items.map((p) => p.id), contains(created.id));
+  });
+
+  test('a deleted plan leaves the list it was in', () async {
+    final c = ProviderContainer(
+      overrides: [
+        planRepositoryProvider.overrideWithValue(
+          FakePlanRepository(const FakeBehaviour()),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    final sub = c.listen(planPageProvider, (_, _) {});
+    addTearDown(sub.close);
+    final before = await c.read(planPageProvider.future);
+
+    await c.read(planWriterProvider).delete(samplePlanId);
+
+    final after = await c.read(planPageProvider.future);
+    expect(after.total, before.total - 1);
+    expect(after.items.map((p) => p.id), isNot(contains(samplePlanId)));
   });
 
   test('a snack whose place cannot be saved is not left behind', () async {

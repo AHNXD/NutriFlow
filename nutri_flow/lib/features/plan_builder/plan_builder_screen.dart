@@ -382,7 +382,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     if (!confirmed || !mounted) return;
     final ok = await runInk(
       context,
-      () => ref.read(planListProvider.notifier).delete(state.plan.id),
+      () => ref.read(planWriterProvider).delete(state.plan.id),
       success: 'حُذفت خطة ${state.plan.patientName}.',
       failure: 'تعذّر الحذف.',
     );

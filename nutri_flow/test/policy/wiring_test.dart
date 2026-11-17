@@ -56,7 +56,6 @@ void main() {
         tester.element(find.byType(SizedBox)),
       );
       await container.read(patientListProvider.future);
-      await container.read(planListProvider.future);
       final context = tester.element(find.byType(SizedBox));
       final result = showNewPlanSheet(
         context,
@@ -81,10 +80,7 @@ void main() {
       final planId = await result;
       final patients = container.read(patientListProvider).value!;
       final omar = patients.singleWhere((p) => p.fullName == 'عمر يوسف');
-      final plan = container
-          .read(planListProvider)
-          .value!
-          .singleWhere((p) => p.id == planId);
+      final plan = _storedPlans(container).singleWhere((p) => p.id == planId);
       expect(plan.patientId, omar.id);
       expect(
         (
@@ -121,3 +117,7 @@ void main() {
     expect(pdf.lastPlanId, samplePlanId);
   });
 }
+
+/// The plans as the (fake) server stores them now.
+List<Plan> _storedPlans(ProviderContainer container) =>
+    (container.read(planRepositoryProvider) as FakePlanRepository).plans;

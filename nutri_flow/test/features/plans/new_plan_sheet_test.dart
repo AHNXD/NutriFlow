@@ -109,7 +109,6 @@ Future<(ProviderContainer, Future<String?>)> _openSheet(
   final page = tester.element(find.byKey(_page));
   final container = ProviderScope.containerOf(page);
   await container.read(patientListProvider.future);
-  await container.read(planListProvider.future);
   final result = showNewPlanSheet(page, newPatient: true);
   await settleInk(tester);
   return (container, result);
@@ -150,10 +149,7 @@ void main() {
     await settleInk(tester);
     final planId = await result;
 
-    final plan = container
-        .read(planListProvider)
-        .requireValue
-        .singleWhere((p) => p.id == planId);
+    final plan = _storedPlans(container).singleWhere((p) => p.id == planId);
     expect(plan.patientName, 'خالد عمر');
     expect(plan.patientId, isNot('pt-sara'));
   });
@@ -201,10 +197,7 @@ void main() {
     final patients = container.read(patientListProvider).requireValue;
     expect(patients, hasLength(before + 1));
     final omar = patients.singleWhere((p) => p.fullName == 'عمر يوسف');
-    final plan = container
-        .read(planListProvider)
-        .requireValue
-        .singleWhere((p) => p.id == planId);
+    final plan = _storedPlans(container).singleWhere((p) => p.id == planId);
     expect(plan.patientId, omar.id);
   });
 
@@ -229,10 +222,7 @@ void main() {
     final planId = await result;
 
     final patients = container.read(patientListProvider).requireValue;
-    final plan = container
-        .read(planListProvider)
-        .requireValue
-        .singleWhere((p) => p.id == planId);
+    final plan = _storedPlans(container).singleWhere((p) => p.id == planId);
     final linked = patients.singleWhere((p) => p.id == plan.patientId);
     expect(linked.fullName, 'عمر يوسف الخطيب');
   });
@@ -240,7 +230,7 @@ void main() {
   testWidgets('a cleared plan length blocks creating instead of saving '
       'a length nobody chose', (tester) async {
     final (container, _) = await _openSheet(tester);
-    final before = container.read(planListProvider).requireValue.length;
+    final before = _storedPlans(container).length;
 
     await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
     await tester.ensureVisible(find.text('مدة أخرى'));
@@ -255,12 +245,12 @@ void main() {
     await settleInk(tester);
 
     expect(find.text('إنشاء الخطة'), findsOneWidget, reason: 'still open');
-    expect(container.read(planListProvider).requireValue, hasLength(before));
+    expect(_storedPlans(container), hasLength(before));
   });
 
   testWidgets('fasting with no hours blocks creating', (tester) async {
     final (container, _) = await _openSheet(tester);
-    final before = container.read(planListProvider).requireValue.length;
+    final before = _storedPlans(container).length;
 
     await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
     await tester.ensureVisible(find.text('صيام متقطع'));
@@ -275,6 +265,10 @@ void main() {
     await settleInk(tester);
 
     expect(find.text('إنشاء الخطة'), findsOneWidget, reason: 'still open');
-    expect(container.read(planListProvider).requireValue, hasLength(before));
+    expect(_storedPlans(container), hasLength(before));
   });
 }
+
+/// The plans as the (fake) server stores them now.
+List<Plan> _storedPlans(ProviderContainer container) =>
+    (container.read(planRepositoryProvider) as FakePlanRepository).plans;
