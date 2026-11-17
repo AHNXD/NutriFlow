@@ -1,12 +1,16 @@
 """The service's own auth: who the caller is, admin-only routes, the
 temporary-password change, security headers and the operator CLI."""
 
+import json
+
+import httpx
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from app import accounts, cli, gotrue
 from app import supabase_rest as db
+from app.config import Settings
 from app.main import app
 from app.routers import account as account_router
 
@@ -49,15 +53,12 @@ ROWS = {
 
 @pytest.fixture
 def calls(monkeypatch):
-    log = {"gotrue": [], "update": [], "logout_others": []}
+    log = {"gotrue": [], "update": []}
     # What each account's password is right now (the temporary one for d@x.io).
     passwords = {"d@x.io": "Tmp7kQx9vWm2Pz", "p@x.io": "current-pass-9"}
 
     async def password_works(email, password):
         return passwords.get(email) == password
-
-    async def logout_others(token):
-        log["logout_others"].append(token)
 
     async def get_user(token):
         if token not in ROWS:
@@ -79,7 +80,6 @@ def calls(monkeypatch):
 
     monkeypatch.setattr(gotrue, "get_user", get_user)
     monkeypatch.setattr(gotrue, "password_works", password_works)
-    monkeypatch.setattr(gotrue, "logout_others", logout_others)
     monkeypatch.setattr(gotrue, "admin_update_user", admin_update_user)
     monkeypatch.setattr(db, "select_one", select_one)
     monkeypatch.setattr(db, "update", update)
@@ -116,8 +116,6 @@ def test_password_change_sets_it_and_clears_the_flag(calls):
     assert r.status_code == 200
     assert calls["gotrue"] == [("u-diet", ["password"])]
     assert calls["update"] == [("accounts", {"id": "eq.u-diet"}, {"must_change_password": False})]
-    # Sessions opened with the temporary password end; this one stays.
-    assert calls["logout_others"] == ["tok-diet"]
 
 
 def test_the_temporary_password_cannot_be_kept(calls):
@@ -136,7 +134,7 @@ def test_an_ordinary_change_needs_the_current_password(calls):
         json={"new_password": GOOD, "current_password": "current-pass-9"},
         headers=auth("tok-plain"),
     )
-    assert r.status_code == 200 and calls["logout_others"] == ["tok-plain"]
+    assert r.status_code == 200 and calls["gotrue"] == [("u-plain", ["password"])]
 
 
 @pytest.mark.parametrize("pw", ["short", "1234567890123", "aaaaaaaaaaaa", "ب" * 40])
@@ -235,3 +233,94 @@ def test_cli_refuses_missing_or_weak_input(monkeypatch, capsys):
     assert cli.main(["create-admin"]) == 1
     assert cli.main(["assign-existing-data", "--dietitian-id", "not-a-uuid"]) == 1
     assert "short" not in capsys.readouterr().err
+
+
+class FakeGoTrue:
+    """Supabase Auth's HTTP API, as far as the password change uses it,
+    with its session rules: a token is only good while its session exists,
+    and an admin password update ends every session of that user
+    (GoTrue's `UpdatePassword(tx, nil)` logs the user out everywhere)."""
+
+    def __init__(self, users: dict[str, tuple[str, str]]):
+        self.users = dict(users)  # email -> (id, password)
+        self.sessions: dict[str, str] = {}  # access token -> user id
+        self._n = 0
+
+    def sign_in(self, email: str) -> str:
+        self._n += 1
+        token = f"s-{self._n}"
+        self.sessions[token] = self.users[email][0]
+        return token
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path.removeprefix("/auth/v1")
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        gone = httpx.Response(403, json={"code": "session_not_found", "msg": "Session does not exist"})
+        if path == "/token":
+            body = json.loads(request.content)
+            user = self.users.get(body["email"])
+            if user is None or user[1] != body["password"]:
+                return httpx.Response(400, json={"code": "invalid_credentials"})
+            return httpx.Response(200, json={"access_token": self.sign_in(body["email"])})
+        if path == "/user":
+            if token not in self.sessions:
+                return gone
+            return httpx.Response(200, json={"id": self.sessions[token]})
+        if path == "/logout":
+            if token not in self.sessions:
+                return gone
+            uid = self.sessions[token]
+            scope = request.url.params.get("scope")
+            for t, u in list(self.sessions.items()):
+                if u == uid and (t == token) == (scope == "local"):
+                    del self.sessions[t]
+            return httpx.Response(204)
+        if path.startswith("/admin/users/") and request.method == "PUT":
+            uid = path.rsplit("/", 1)[1]
+            fields = json.loads(request.content)
+            if "password" in fields:
+                email = next(e for e, (i, _) in self.users.items() if i == uid)
+                self.users[email] = (uid, fields["password"])
+                self.sessions = {t: u for t, u in self.sessions.items() if u != uid}
+            return httpx.Response(200, json={"id": uid})
+        return httpx.Response(404)
+
+
+@pytest.fixture
+def real_auth(monkeypatch):
+    """The real gotrue module against FakeGoTrue; accounts rows in memory."""
+    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", supabase_anon_key="anon")
+    monkeypatch.setattr(gotrue, "get_settings", lambda: s)
+    fake = FakeGoTrue({"d@x.io": ("u-diet", "Tmp7kQx9vWm2Pz")})
+    real = httpx.AsyncClient
+
+    def factory(*args, **kwargs):
+        return real(*args, transport=httpx.MockTransport(fake.handler), **kwargs)
+
+    monkeypatch.setattr(gotrue.httpx, "AsyncClient", factory)
+    rows = {"u-diet": dict(ROWS["tok-diet"])}
+
+    async def select_one(path, params):
+        return rows.get(params["id"].removeprefix("eq."))
+
+    async def update(path, params, values):
+        rows[params["id"].removeprefix("eq.")].update(values)
+        return [values]
+
+    monkeypatch.setattr(db, "select_one", select_one)
+    monkeypatch.setattr(db, "update", update)
+    account_router.password_limiter.reset()
+    return fake, rows
+
+
+def test_the_forced_change_clears_the_flag_although_auth_ends_every_session(real_auth):
+    fake, rows = real_auth
+    app_session = fake.sign_in("d@x.io")
+    other_session = fake.sign_in("d@x.io")  # e.g. another device, same temporary password
+    r = client.post("/account/password", json={"new_password": GOOD}, headers=auth(app_session))
+    assert r.status_code == 200, r.text
+    assert rows["u-diet"]["must_change_password"] is False
+    assert fake.users["d@x.io"][1] == GOOD
+    # No session opened with the temporary password survives; the app signs
+    # in again with the new password.
+    assert other_session not in fake.sessions and app_session not in fake.sessions

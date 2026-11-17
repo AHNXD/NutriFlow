@@ -11,7 +11,13 @@ String adminFailureText(Object error) => switch (error) {
     'هذا البريد مسجّل لحساب آخر.',
   AdminFailure(code: AdminFailureCode.packageInUse) =>
     'هذه الباقة استُخدمت في اشتراكات، فلا تُحذف. أوقفها بدلًا من ذلك.',
+  AdminFailure(code: AdminFailureCode.packageInactive) =>
+    'هذه الباقة لم تعد فعّالة. اختر باقة أخرى.',
   AdminFailure(code: AdminFailureCode.notFound) => 'الحساب غير موجود.',
+  AdminFailure(code: AdminFailureCode.invalidRequest) =>
+    'رفض الخادم بعض البيانات. راجع الحقول ثم أعد المحاولة.',
+  AdminFailure(code: AdminFailureCode.rateLimited) =>
+    'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.',
   AdminFailure(code: AdminFailureCode.forbidden) => 'هذه العملية للمسؤول فقط.',
   AdminFailure(code: AdminFailureCode.serviceNotConfigured) =>
     'هذه النسخة غير متصلة بخدمة الحسابات.',

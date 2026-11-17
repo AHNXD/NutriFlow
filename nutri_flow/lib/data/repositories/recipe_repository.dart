@@ -58,8 +58,18 @@ class RecipeRepository {
   /// stores it (`<user id>/<recipe id>.jpg`) and from the path used before
   /// per-account folders (`<recipe id>.jpg`); a photo left behind costs
   /// storage, not data.
+  ///
+  /// A recipe that plans use keeps its photo: deleting it copies the
+  /// recipe, photo link included, into those plans' meals
+  /// (copy_recipe_into_plans), which still show it.
   Future<void> delete(String id) async {
+    final uses = await _client
+        .from('plan_meals')
+        .select('id')
+        .eq('recipe_id', id)
+        .limit(1);
     await _client.from('recipes').delete().eq('id', id);
+    if (uses.isNotEmpty) return;
     final uid = _client.auth.currentUser?.id;
     try {
       await _client.storage.from(_bucket).remove([

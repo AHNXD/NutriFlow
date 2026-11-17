@@ -53,7 +53,21 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
   @override
   void initState() {
     super.initState();
-    _search.text = ref.read(foodQueryProvider(_place)).text;
+    final q = ref.read(foodQueryProvider(_place));
+    _search.text = q.text;
+    _group = q.group;
+  }
+
+  /// One group for both tabs: my bank filters what it holds; the public
+  /// tab asks the server, so its chips cover every page.
+  void _setGroup(ExchangeGroup? group) {
+    setState(() => _group = group);
+    final q = ref.read(foodQueryProvider(_place));
+    if (q.group != group) {
+      ref.read(foodQueryProvider(_place).notifier).state = q.copyWith(
+        group: () => group,
+      );
+    }
   }
 
   @override
@@ -69,9 +83,8 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
     _debounce = Timer(const InkMotion().change, () {
       if (!mounted) return;
       final q = ref.read(foodQueryProvider(_place));
-      ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
+      ref.read(foodQueryProvider(_place).notifier).state = q.copyWith(
         text: text.trim(),
-        by: q.by,
       );
     });
   }
@@ -83,7 +96,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
     _search.clear();
     final q = ref.read(foodQueryProvider(_place));
     if (q.text.isNotEmpty) {
-      ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(by: q.by);
+      ref.read(foodQueryProvider(_place).notifier).state = q.copyWith(text: '');
     }
   }
 
@@ -129,13 +142,19 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
       FoodTab.public => publicAsync!.whenData((p) => p.items),
     };
     final all = foods.valueOrNull ?? const <ExchangeFood>[];
-    final shown = [
-      for (final f in all)
-        if ((_group == null || f.allocations.any((a) => a.group == _group)) &&
-            // Public results are already searched on the server.
-            (_tab == FoodTab.public || Fold.matches(f.name, _search.text)))
-          f,
-    ];
+    // Public results are already searched (and grouped) on the server.
+    final shown = _tab == FoodTab.public
+        ? all
+        : [
+            for (final f in all)
+              if ((_group == null ||
+                      f.allocations.any((a) => a.group == _group)) &&
+                  Fold.matches(f.name, _search.text))
+                f,
+          ];
+    // Per-group counts are known only for my bank; the public tab holds
+    // a page, and its total is in the eyebrow.
+    final counted = foods.hasValue && _tab == FoodTab.mine;
     final c = context.ink;
     final width = MediaQuery.sizeOf(context).width;
     final cols = switch (sizeClassOf(width)) {
@@ -201,7 +220,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                       selected: query.by,
                       onChanged: (by) =>
                           ref.read(foodQueryProvider(_place).notifier).state =
-                              FoodQuery(text: query.text, by: by),
+                              query.copyWith(by: by),
                     ),
                   ],
                 ],
@@ -226,15 +245,15 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                     InkChip(
                       label: 'الكل',
                       selected: _group == null,
-                      count: foods.hasValue ? all.length : null,
-                      onTap: () => setState(() => _group = null),
+                      count: counted ? all.length : null,
+                      onTap: () => _setGroup(null),
                     ),
                     for (final g in ExchangeGroup.values)
                       InkChip(
                         label: g.labelAr,
                         leadingDot: groupColor(g, c),
                         selected: _group == g,
-                        count: foods.hasValue
+                        count: counted
                             ? all
                                   .where(
                                     (f) =>
@@ -242,7 +261,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                                   )
                                   .length
                             : null,
-                        onTap: () => setState(() => _group = g),
+                        onTap: () => _setGroup(g),
                       ),
                   ],
                 ),
@@ -286,11 +305,11 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                   onAction: () => setState(_clearSearch),
                 ),
               ),
-            _ when all.isEmpty && _tab == FoodTab.public =>
+            _ when all.isEmpty && _tab == FoodTab.public && _group == null =>
               const SliverToBoxAdapter(
                 child: InkEmpty(line: 'لم يشارك أحد أصنافًا بعد.'),
               ),
-            _ when all.isEmpty => SliverToBoxAdapter(
+            _ when all.isEmpty && _tab == FoodTab.mine => SliverToBoxAdapter(
               child: InkEmpty(
                 line: 'بنكك فارغ. أضف صنفًا، أو احفظ أصنافًا من «عام».',
                 actionLabel: 'أضف أول صنف',
@@ -302,10 +321,10 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                 line: 'لا أصناف هنا.',
                 actionLabel: 'عرض الكل',
                 actionIcon: InkIcons.close,
-                onAction: () => setState(() {
-                  _clearSearch();
-                  _group = null;
-                }),
+                onAction: () {
+                  setState(_clearSearch);
+                  _setGroup(null);
+                },
               ),
             ),
             _ => SliverGrid.builder(
@@ -402,7 +421,9 @@ class _FoodCard extends StatelessWidget {
           if (measure.isNotEmpty) measure,
         ].join('، '),
         if (owner != null) 'من $owner',
-        if (food.isMine && food.visibility == FoodVisibility.public) 'عام',
+        // Hidden: the owner still sees it, nobody else does.
+        if (food.isMine && food.visibility == FoodVisibility.public)
+          if (food.hidden) 'مخفي من المسؤول' else 'عام',
         if (food.isSaved) 'محفوظ في بنكك',
       ].join('. '),
       excludeSemantics: true,
@@ -455,14 +476,18 @@ class _FoodCard extends StatelessWidget {
                         Row(
                           children: [
                             InkIcon(
-                              InkIcons.globe,
+                              food.hidden ? InkIcons.eyeOff : InkIcons.globe,
                               size: InkSpace.iconSmall,
                               color: c.inkMuted,
                             ),
                             const SizedBox(width: InkSpace.s1),
-                            Text(
-                              'عام',
-                              style: t.caption.copyWith(color: c.inkMuted),
+                            Flexible(
+                              child: Text(
+                                food.hidden ? 'مخفي من المسؤول' : 'عام',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.caption.copyWith(color: c.inkMuted),
+                              ),
                             ),
                           ],
                         ),

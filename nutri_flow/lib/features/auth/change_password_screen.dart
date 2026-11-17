@@ -56,10 +56,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     } on AuthFailure catch (f) {
       if (!mounted) return;
       setState(() => _failure = f.code);
-      // The session itself changed: look again, which signs out with the
-      // reason when the server confirms it. (recheck never throws.)
-      if (f.code == AuthFailureCode.sessionExpired ||
-          f.code == AuthFailureCode.accountDisabled ||
+      // The account itself changed: look again, which signs out with the
+      // reason when the server confirms it. (recheck never throws; an
+      // ended session has already signed out.)
+      if (f.code == AuthFailureCode.accountDisabled ||
           f.code == AuthFailureCode.noAccount) {
         await ref.read(sessionProvider.notifier).recheck();
       }

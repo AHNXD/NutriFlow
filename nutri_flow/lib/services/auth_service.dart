@@ -57,7 +57,9 @@ abstract interface class AuthService {
   /// The caller's `accounts` row. Throws [AuthFailure].
   Future<Account> fetchAccount();
 
-  /// Sets a new password and clears the forced change. Throws [AuthFailure].
+  /// Sets a new password and clears the forced change, then signs in again
+  /// with it (the server ends every session of the account). Throws
+  /// [AuthFailure].
   Future<void> changePassword(String newPassword);
 
   /// The caller's subscription standing (my_status). Throws [AuthFailure].
@@ -67,7 +69,9 @@ abstract interface class AuthService {
   Future<List<Subscription>> myHistory();
 
   /// A current access token for the backend service, refreshed first if
-  /// it is about to expire.
+  /// it is about to expire. Null when there is no session or the server
+  /// refused the refresh; throws [AuthFailure] ([AuthFailureCode.network])
+  /// when the refresh could not reach the server.
   Future<String?> freshAccessToken();
 }
 
@@ -80,13 +84,17 @@ class SupabaseAuthService implements AuthService {
     this._client, {
     http.Client? httpClient,
     String serviceUrl = Env.pdfServiceUrl,
+    this.timeout = serviceTimeout,
   }) : _http = httpClient ?? http.Client(),
        // `https://host/` and `https://host` are the same service.
        _serviceUrl = serviceUrl.replaceFirst(RegExp(r'/+$'), '');
 
-  /// How long a call to the backend service may take before it counts as
-  /// offline.
+  /// How long a call (sign-in, the account, the backend service) may take
+  /// before it counts as offline: a connection that never answers must
+  /// not leave a spinner with no way out.
   static const serviceTimeout = Duration(seconds: 30);
+
+  final Duration timeout;
 
   final SupabaseClient _client;
   final http.Client _http;
@@ -105,7 +113,9 @@ class SupabaseAuthService implements AuthService {
   @override
   Future<void> signIn({required String email, required String password}) async {
     try {
-      await _auth.signInWithPassword(email: email.trim(), password: password);
+      await _auth
+          .signInWithPassword(email: email.trim(), password: password)
+          .timeout(timeout);
     } on AuthRetryableFetchException catch (e) {
       // GoTrue wraps a request that never reached the server (offline,
       // DNS, TLS) as a retryable fetch error with no status; with a status
@@ -183,7 +193,7 @@ class SupabaseAuthService implements AuthService {
   /// session.
   Future<T> _gated<T>(Future<T> Function() call) async {
     try {
-      return await call();
+      return await call().timeout(timeout);
     } on PostgrestException catch (e) {
       throw AuthFailure(failureForGateCode(e.code));
     } on AuthRetryableFetchException catch (e) {
@@ -232,7 +242,7 @@ class SupabaseAuthService implements AuthService {
             },
             body: jsonEncode({'new_password': newPassword}),
           )
-          .timeout(serviceTimeout);
+          .timeout(timeout);
     } on IOException {
       throw const AuthFailure(AuthFailureCode.network);
     } on http.ClientException {
@@ -242,6 +252,24 @@ class SupabaseAuthService implements AuthService {
     }
     final failure = failureForPasswordResponse(r.statusCode, r.body);
     if (failure != null) throw AuthFailure(failure);
+    await _signInAgain(newPassword);
+  }
+
+  /// Setting the password ended every session of the account on the
+  /// server, this device's too: sign in again with the new one. When that
+  /// fails the device signs out, so the user signs in with the new
+  /// password instead of keeping a session that can no longer refresh.
+  Future<void> _signInAgain(String newPassword) async {
+    final email = _auth.currentUser?.email;
+    try {
+      if (email == null) {
+        throw const AuthFailure(AuthFailureCode.sessionExpired);
+      }
+      await signIn(email: email, password: newPassword);
+    } on AuthFailure catch (f) {
+      debugLog('sign-in after password change failed: ${f.code.name}');
+      await signOut(reason: SignOutReason.sessionExpired);
+    }
   }
 
   @override
@@ -249,7 +277,9 @@ class SupabaseAuthService implements AuthService {
     try {
       return await _requireAccessToken();
     } on AuthFailure catch (f) {
-      // Callers treat no token as an ended session.
+      // Offline is not an ended session: callers read no token as one
+      // (an admin action as "not allowed").
+      if (f.code == AuthFailureCode.network) rethrow;
       debugLog('no access token: ${f.code.name}');
       return null;
     }
@@ -268,7 +298,7 @@ class SupabaseAuthService implements AuthService {
     if (expiresAt == null || expiresAt > soon) return s.accessToken;
     final AuthResponse refreshed;
     try {
-      refreshed = await _auth.refreshSession();
+      refreshed = await _auth.refreshSession().timeout(timeout);
     } on AuthRetryableFetchException catch (e) {
       throw AuthFailure(
         e.statusCode == null

@@ -15,6 +15,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 enum AdminFailureCode {
   emailTaken,
   packageInUse,
+
+  /// The package was deactivated (or deleted) since it was offered.
+  packageInactive,
   notFound,
   network,
 
@@ -22,6 +25,12 @@ enum AdminFailureCode {
   timeout,
   forbidden,
   serviceNotConfigured,
+
+  /// The server refused what was sent (a field it does not accept).
+  invalidRequest,
+
+  /// Too many admin actions in a short time; the server asks to wait.
+  rateLimited,
   unknown,
 }
 
@@ -119,6 +128,8 @@ class SupabaseAdminService implements AdminService {
         '23503' => AdminFailureCode.packageInUse,
         _ when e.message.contains('package_in_use') =>
           AdminFailureCode.packageInUse,
+        '22023' when e.message.contains('package is not active') =>
+          AdminFailureCode.packageInactive,
         _ => AdminFailureCode.unknown,
       });
     } on SocketException {
@@ -335,11 +346,14 @@ Map<String, dynamic> adminResponseJson(int status, String body) {
 
 /// The failure an HTTP status stands for; null when it worked. The
 /// backend sends one code per status for these routes (409 is only ever
-/// `email_taken`, 404 only `not_found`), so the status alone decides.
+/// `email_taken`, 404 only `not_found`, 422 `invalid_request`, 429
+/// `rate_limited`), so the status alone decides.
 AdminFailureCode? adminFailureForStatus(int status) => switch (status) {
   >= 200 && < 300 => null,
   409 => AdminFailureCode.emailTaken,
   404 => AdminFailureCode.notFound,
   401 || 403 => AdminFailureCode.forbidden,
+  422 => AdminFailureCode.invalidRequest,
+  429 => AdminFailureCode.rateLimited,
   _ => AdminFailureCode.unknown,
 };

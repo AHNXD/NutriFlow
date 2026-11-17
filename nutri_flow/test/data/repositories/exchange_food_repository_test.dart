@@ -30,4 +30,30 @@ void main() {
       throwsA(isA<PostgrestException>()),
     );
   });
+
+  test('saving a food that is no longer public fails as a typed failure; '
+      'other refusals stay as they are', () async {
+    var answer = json({
+      'code': 'P0002',
+      'message': 'food not found',
+    }, status: 400);
+    final fake = fakeSupabase((_) => answer);
+    final repository = ExchangeFoodRepository(fake.client);
+    await expectLater(
+      repository.saveToMyBank('f1'),
+      throwsA(
+        isA<FoodNoLongerSharedException>().having(
+          (e) => e.foodId,
+          'foodId',
+          'f1',
+        ),
+      ),
+    );
+
+    answer = json({'code': '42501', 'message': 'not allowed'}, status: 403);
+    await expectLater(
+      repository.saveToMyBank('f1'),
+      throwsA(isA<PostgrestException>()),
+    );
+  });
 }

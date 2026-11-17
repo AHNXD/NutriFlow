@@ -182,3 +182,82 @@ def test_only_dietitian_accounts_are_targets(world, target):
 
 def test_temporary_passwords_differ():
     assert len({admin_router.temporary_password() for _ in range(50)}) == 50
+
+
+# ------------------------------------------- a sign-in user left behind
+
+ORPHAN = "00000000-0000-0000-0000-0000000000e1"
+
+
+@pytest.fixture
+def orphan(world, monkeypatch):
+    """Auth already has o@x.io (a create that timed out after Auth made the
+    user, or a cleanup that failed), but there is no accounts row."""
+
+    async def taken(email, password):
+        world["gotrue"].append(("create", email))
+        raise gotrue.AuthError(409, "email already registered")
+
+    async def find(email):
+        world["gotrue"].append(("find", email))
+        return {"id": ORPHAN, "email": email} if email == "o@x.io" else None
+
+    monkeypatch.setattr(gotrue, "admin_create_user", taken)
+    monkeypatch.setattr(gotrue, "admin_find_user_by_email", find, raising=False)
+    return world
+
+
+def test_a_sign_in_user_without_an_account_is_taken_over(orphan, caplog):
+    caplog.set_level(logging.DEBUG)
+    r = client.post("/admin/dietitians", json={"email": "O@x.io", "full_name": "أ"}, headers=auth("tok-admin"))
+    assert r.status_code == 201, r.text
+    body = r.json()
+    pw = body["temporary_password"]
+    assert body["account"]["id"] == ORPHAN and body["account"]["email"] == "o@x.io"
+    ((_, row),) = orphan["insert"]
+    assert row["id"] == ORPHAN and row["role"] == "dietitian" and row["must_change_password"] is True
+    # The row is claimed first, then the left-behind user gets a fresh password.
+    assert orphan["gotrue"][-1] == ("update", ORPHAN, ["password"], None)
+    assert orphan["deleted"] == []
+    assert pw not in caplog.text
+
+
+def test_an_email_auth_has_for_no_one_found_stays_taken(orphan):
+    r = client.post("/admin/dietitians", json={"email": "p@x.io", "full_name": "ب"}, headers=auth("tok-admin"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (409, "email_taken")
+    assert orphan["insert"] == [] and orphan["deleted"] == []
+
+
+def test_a_take_over_that_loses_the_race_changes_nothing(orphan, monkeypatch):
+    async def conflict(path, row):
+        raise db.SupabaseRestError(409, "duplicate key")
+
+    monkeypatch.setattr(db, "insert", conflict)
+    r = client.post("/admin/dietitians", json={"email": "o@x.io", "full_name": "أ"}, headers=auth("tok-admin"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (409, "email_taken")
+    # Whoever won keeps their user and password.
+    assert [c for c in orphan["gotrue"] if c[0] == "update"] == [] and orphan["deleted"] == []
+
+
+def test_a_failed_cleanup_is_logged_for_an_operator(world, monkeypatch, caplog):
+    async def broken(path, row):
+        raise db.SupabaseRestError(500, "x")
+
+    async def delete_fails(uid):
+        raise gotrue.AuthError(502)
+
+    monkeypatch.setattr(db, "insert", broken)
+    monkeypatch.setattr(gotrue, "admin_delete_user", delete_fails)
+    caplog.set_level(logging.WARNING)
+    r = client.post("/admin/dietitians", json={"email": "z@x.io", "full_name": "ز"}, headers=auth("tok-admin"))
+    assert r.status_code == 502
+    assert "00000000-0000-0000-0000-0000000000d2" in caplog.text
+
+
+def test_auth_refusing_the_password_is_not_a_taken_email(world, monkeypatch):
+    async def weak(email, password):
+        raise gotrue.AuthError(422, "weak password")
+
+    monkeypatch.setattr(gotrue, "admin_create_user", weak)
+    r = client.post("/admin/dietitians", json={"email": "w@x.io", "full_name": "و"}, headers=auth("tok-admin"))
+    assert r.status_code == 502 and r.json()["detail"]["code"] != "email_taken"

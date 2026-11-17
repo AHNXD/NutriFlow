@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nutri_flow/services/debug_log.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The few calls the session store needs from a secure key-value store.
@@ -42,8 +43,33 @@ class SecureSessionStorage extends LocalStorage {
   final SecureStore _store;
   final String key;
 
+  /// Set in shared preferences once this install has started.
+  static const installedKey = 'session.installed.v1';
+
+  /// iOS and macOS keep keychain items after the app is deleted; shared
+  /// preferences go with it. No marker means a fresh install: a session
+  /// an earlier install left in the keychain is dropped, so reinstalling
+  /// (or handing on a device) never signs the previous user back in.
   @override
-  Future<void> initialize() async {}
+  Future<void> initialize() async {
+    final SharedPreferences prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(installedKey) ?? false) return;
+    } on Exception catch (e) {
+      // Cannot tell a fresh install: keep the session rather than sign
+      // the user out on every launch.
+      debugLog('install marker unreadable: ${e.runtimeType}');
+      return;
+    }
+    await removePersistedSession();
+    try {
+      await prefs.setBool(installedKey, true);
+    } on Exception catch (e) {
+      // The next launch drops the session again: signing in, not a leak.
+      debugLog('install marker not saved: ${e.runtimeType}');
+    }
+  }
 
   @override
   Future<bool> hasAccessToken() async => (await _read()) != null;

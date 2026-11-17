@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
+import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -131,18 +133,45 @@ class SaveFoodButton extends StatelessWidget {
 }
 
 /// Saves a public food into the caller's bank, with feedback. Never
-/// throws: a failure is shown as a snackbar and returns false.
+/// throws: a failure is shown as a snackbar and returns false. A food
+/// withdrawn since the list loaded (made private, deleted or hidden)
+/// leaves the list and is named as no longer available, since a retry
+/// can never succeed.
 Future<bool> saveFoodToMyBank(
   BuildContext context,
   WidgetRef ref,
   String place,
   ExchangeFood food,
-) => runInk(
-  context,
-  () => ref.read(publicFoodsProvider(place).notifier).save(food),
-  success: 'حُفظ «${food.name}» في بنكك.',
-  failure: 'تعذّر الحفظ.',
-);
+) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var withdrawn = false;
+  final ok = await runInk(
+    context,
+    () async {
+      try {
+        await ref.read(publicFoodsProvider(place).notifier).save(food);
+      } on FoodNoLongerSharedException {
+        withdrawn = true;
+        rethrow;
+      }
+    },
+    success: 'حُفظ «${food.name}» في بنكك.',
+    failure: 'تعذّر الحفظ.',
+  );
+  if (withdrawn) {
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'تعذّر الحفظ. لم يعد «${food.name}» متاحًا: '
+            'أوقف صاحبه مشاركته أو أخفاه المسؤول.',
+          ),
+        ),
+      );
+  }
+  return ok;
+}
 
 MacroGrams _scale(MacroGrams g, double f) =>
     MacroGrams(carb: g.carb * f, protein: g.protein * f, fat: g.fat * f);
@@ -230,6 +259,8 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
     ].join(' · ');
     final owner = !f.isMine && f.ownerName != null
         ? 'من ${f.ownerName}'
+        : f.visibility == FoodVisibility.public && f.hidden
+        ? 'مخفي من المسؤول: لا يظهر لغيرك حتى يعيده.'
         : f.visibility == FoodVisibility.public
         ? 'عام: يظهر لكل الأخصائيين باسمك'
         : 'خاص: في بنكك وحدك';
@@ -397,8 +428,14 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
               .fold<double>(0, (s, a) => s + a.count) ??
           0,
   };
-  late FoodVisibility _visibility =
-      widget.existing?.visibility ?? FoodVisibility.private;
+
+  /// A copy saved from someone's public food stays private: sharing it
+  /// again would republish their food under this name, past an admin's
+  /// hide (exchange_foods_copy_private).
+  late final bool _isCopy = widget.existing?.sourceFoodId != null;
+  late FoodVisibility _visibility = _isCopy
+      ? FoodVisibility.private
+      : widget.existing?.visibility ?? FoodVisibility.private;
   bool _busy = false;
   bool _showCountError = false;
 
@@ -418,7 +455,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     householdMeasure: _measure.text.trim().isEmpty
         ? null
         : _measure.text.trim(),
-    grams: double.tryParse(asciiDigits(_grams.text.trim())),
+    grams: _parseGrams(_grams.text),
     allocations: [
       for (final e in _counts.entries)
         if (e.value > 0) ExchangeAllocation(group: e.key, count: e.value),
@@ -426,6 +463,16 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
     visibility: _visibility,
   );
+
+  /// A weight a plan can hold: plain decimal digits, above zero. Not
+  /// double.tryParse alone, which also reads '-50', 'NaN', 'Infinity' and
+  /// '1e999' (infinite), none of which can be saved or sent as JSON.
+  static double? _parseGrams(String text) {
+    final t = asciiDigits(text.trim());
+    if (!RegExp(r'^(\d+(\.\d*)?|\.\d+)$').hasMatch(t)) return null;
+    final v = double.parse(t);
+    return v.isFinite && v > 0 ? v : null;
+  }
 
   /// Validates and saves. Never throws: [runInk] says a failure.
   Future<void> _save() async {
@@ -475,6 +522,8 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
             controller: _name,
             required: true,
             hint: 'مثال: خبز عربي',
+            // What a plan's copy of the food accepts.
+            inputFormatters: [LengthLimitingTextInputFormatter(200)],
           ),
           const SizedBox(height: InkSpace.s4),
           Row(
@@ -499,11 +548,9 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
                     decimal: true,
                   ),
                   inputFormatters: const [AsciiDigitsFormatter()],
-                  validator: (v) =>
-                      v.trim().isEmpty ||
-                          double.tryParse(asciiDigits(v.trim())) != null
+                  validator: (v) => v.trim().isEmpty || _parseGrams(v) != null
                       ? null
-                      : 'رقم فقط.',
+                      : 'وزن أكبر من صفر.',
                 ),
               ),
             ],
@@ -573,18 +620,26 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
           const SizedBox(height: InkSpace.s6),
           Text('من يراه؟', style: t.section),
           const SizedBox(height: InkSpace.s3),
-          InkSegmented<FoodVisibility>(
-            semanticLabel: 'من يرى الصنف',
-            segments: const [
-              (FoodVisibility.private, 'خاص'),
-              (FoodVisibility.public, 'عام'),
-            ],
-            selected: _visibility,
-            onChanged: (v) => setState(() => _visibility = v),
-          ),
-          const SizedBox(height: InkSpace.s2),
+          if (!_isCopy) ...[
+            InkSegmented<FoodVisibility>(
+              semanticLabel: 'من يرى الصنف',
+              segments: const [
+                (FoodVisibility.private, 'خاص'),
+                (FoodVisibility.public, 'عام'),
+              ],
+              selected: _visibility,
+              onChanged: (v) => setState(() => _visibility = v),
+            ),
+            const SizedBox(height: InkSpace.s2),
+          ],
           Text(
-            _visibility == FoodVisibility.public
+            _isCopy
+                ? 'نسخة محفوظة من صنف عام؛ تبقى في بنكك ولا تُعاد مشاركتها.'
+                // Only an admin unhides: the toggle cannot bring it back.
+                : _visibility == FoodVisibility.public &&
+                      (widget.existing?.hidden ?? false)
+                ? 'أخفاه المسؤول من «عام»؛ لا يظهر لغيرك حتى يعيده.'
+                : _visibility == FoodVisibility.public
                 ? 'يظهر لكل الأخصائيين في بحث «عام» باسمك، '
                       'ويستطيعون حفظ نسخة منه. لا يعدّله غيرك.'
                 : 'في بنكك وحدك. يمكنك مشاركته لاحقًا.',

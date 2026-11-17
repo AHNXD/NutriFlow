@@ -312,9 +312,6 @@ def test_every_auth_failure_is_an_auth_error(rest, answer):
         with pytest.raises(gotrue.AuthError) as e:
             run(call)
         assert e.value.status == 502
-    if isinstance(answer, Exception) or answer.status_code >= 400:
-        with pytest.raises(gotrue.AuthError):
-            run(gotrue.logout_others("t"))
 
 
 def test_password_check_survives_auth_being_down(rest):
@@ -380,13 +377,9 @@ def signed_in(monkeypatch):
     async def works(*args, **kwargs):
         return False
 
-    async def nothing(*args, **kwargs):
-        return None
-
     monkeypatch.setattr(gotrue, "get_user", get_user)
     monkeypatch.setattr(gotrue, "admin_update_user", ok_auth)
     monkeypatch.setattr(gotrue, "password_works", works)
-    monkeypatch.setattr(gotrue, "logout_others", nothing)
     monkeypatch.setattr(db, "select_one", select_one)
     monkeypatch.setattr(db, "update", broken)
     monkeypatch.setattr(db, "rpc", broken)

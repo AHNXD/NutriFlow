@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nutri_flow/features/admin/admin_feedback.dart';
-import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/auth_notice.dart';
@@ -182,7 +182,8 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
       context,
       title: 'حذف «${p.name}»؟',
       body:
-          'تُحذف الباقة نهائيًا. إن كانت استُخدمت في اشتراك فلن تُحذف؛ أوقفها بدلًا من ذلك.',
+          'تُحذف الباقة نهائيًا. إن كانت استُخدمت في اشتراك فلن تُحذف؛ '
+          'أوقفها بدلًا من ذلك.',
       confirmLabel: 'حذف الباقة',
     );
     if (ok && mounted) await _do((n) => n.delete(p.id!));
@@ -235,7 +236,11 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                 suffix: 'يومًا',
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                // Arabic-Indic and Persian digits too: asciiDigits reads
+                // them when the value is parsed.
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]')),
+                ],
                 validator: (v) {
                   final n = int.tryParse(asciiDigits(v.trim()));
                   return n == null || n < 1 || n > 3660
@@ -260,7 +265,13 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                       validator: (v) {
                         if (v.trim().isEmpty) return null;
                         final n = double.tryParse(asciiDigits(v.trim()));
-                        return n == null || n < 0 ? l10n.priceInvalid : null;
+                        if (n == null || !n.isFinite || n < 0) {
+                          return l10n.priceInvalid;
+                        }
+                        // packages.price is numeric(10, 2).
+                        return n >= 100000000
+                            ? 'السعر أكبر من المسموح (أقل من 100000000).'
+                            : null;
                       },
                     ),
                   ),

@@ -38,6 +38,7 @@ class _LibForm extends StatefulWidget {
     required this.children,
     this.delete,
     this.deleteName,
+    this.deleteNote = 'يُحذف من المكتبة.',
   });
 
   final String title;
@@ -45,6 +46,11 @@ class _LibForm extends StatefulWidget {
   final Future<void> Function() save;
   final Future<void> Function()? delete;
   final String? deleteName;
+
+  /// What deleting does to the plans that use the entry, in the confirm.
+  /// Each kind says its own truth: a recipe is copied into its plans,
+  /// a drink or a list item leaves them.
+  final String deleteNote;
   final List<Widget> children;
 
   @override
@@ -82,7 +88,7 @@ class _LibFormState extends State<_LibForm> {
     final ok = await confirmInk(
       context,
       title: 'حذف «${widget.deleteName}»؟',
-      body: 'يُحذف من المكتبة. الخطط التي نسخته تبقى كما هي.',
+      body: widget.deleteNote,
       confirmLabel: 'حذف',
     );
     if (!ok || !mounted) return;
@@ -254,6 +260,8 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       saveLabel: e == null ? 'إضافة الوصفة' : 'حفظ الوصفة',
       save: _save,
       deleteName: e?.name,
+      // copy_recipe_into_plans keeps it in every plan that used it.
+      deleteNote: 'يُحذف من المكتبة. الخطط التي استخدمته تحتفظ بنسخة منه.',
       delete: e == null
           ? null
           : () => ref.read(recipeListProvider.notifier).deleteRecipe(e.id),
@@ -374,6 +382,8 @@ class _DrinkFormState extends ConsumerState<_DrinkForm> {
       title: e == null ? 'مشروب جديد' : 'تعديل المشروب',
       saveLabel: e == null ? 'إضافة المشروب' : 'حفظ المشروب',
       deleteName: e?.name,
+      // plan_drinks.drink_id is on delete cascade.
+      deleteNote: 'يُحذف من المكتبة ويُزال من كل خطة اختارته.',
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
         final d = HelperDrink(
@@ -453,6 +463,10 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
       title: e == null ? 'مكمّل جديد' : 'تعديل المكمّل',
       saveLabel: e == null ? 'إضافة المكمّل' : 'حفظ المكمّل',
       deleteName: e?.name,
+      // plan_supplements.supplement_id is on delete set null.
+      deleteNote:
+          'يُحذف من المكتبة. الخطط التي تضمّنته تبقي جرعته وتوقيته '
+          'بلا اسمه.',
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
         final s = Supplement(
@@ -658,6 +672,8 @@ class _FoodListFormState extends ConsumerState<_FoodListForm> {
       title: e == null ? 'صنف جديد' : 'تعديل الصنف',
       saveLabel: e == null ? 'إضافة الصنف' : 'حفظ الصنف',
       deleteName: e?.item,
+      // plan_food_lists.food_list_id is on delete cascade.
+      deleteNote: 'يُحذف من المكتبة ويُزال من كل خطة اختارته.',
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
         final i = FoodListItem(

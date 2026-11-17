@@ -2,14 +2,15 @@
 
 Setting the password and clearing `must_change_password` happen here,
 together, so the flag cannot be cleared without the password changing.
+Setting it ends every session of the account, the caller's too: the
+client signs in again with the new password.
 """
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import gotrue
 from .. import supabase_rest as db
-from ..access import bearer_token
 from ..accounts import Account, current_account
 from ..errors import api_error, database_error
 from ..ratelimit import RateLimiter
@@ -37,11 +38,7 @@ def _unavailable() -> HTTPException:
 
 
 @router.post("/password")
-async def change_password(
-    body: PasswordChange,
-    account: Account = Depends(current_account),
-    authorization: str | None = Header(default=None),
-) -> dict:
+async def change_password(body: PasswordChange, account: Account = Depends(current_account)) -> dict:
     password_limiter.hit(account.id)
     check_strength(body.new_password)
     try:
@@ -55,10 +52,10 @@ async def change_password(
         # the admin who issued it — must not still know the new one.
         if await gotrue.password_works(account.email, body.new_password):
             raise HTTPException(422, {"code": "password_unchanged", "message": "اختر كلمة مرور مختلفة عن الحالية"})
+        # Supabase Auth ends every session of the user with this, the
+        # caller's own included (and any opened with the temporary
+        # password): the app signs in again with the new password.
         await gotrue.admin_update_user(account.id, password=body.new_password)
-        # Every other session (e.g. one opened with the temporary password)
-        # ends; this one stays.
-        await gotrue.logout_others(bearer_token(authorization) or "")
     except gotrue.AuthError as e:
         if e.status == 429:
             # Supabase Auth's own sign-in limit, hit by the password checks.

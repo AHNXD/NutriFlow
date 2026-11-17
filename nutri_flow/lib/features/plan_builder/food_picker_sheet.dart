@@ -11,6 +11,7 @@ import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
@@ -100,6 +101,23 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
     });
   }
 
+  /// The next page of public foods. Never throws: a failure is said.
+  Future<void> _loadMore() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(publicFoodsProvider(_place).notifier).loadMore();
+    } on Exception catch (e, s) {
+      debugLog('food picker: load more failed: $e\n$s');
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('تعذّر تحميل المزيد. ${describeError(e)}')),
+        );
+    }
+  }
+
+  void _onLoadMore() => unawaited(_loadMore());
+
   Future<void> _add() async {
     final food = _chosen;
     if (food == null || _busy) return;
@@ -132,11 +150,14 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
     final chosen = _chosen;
     if (chosen != null) return _portionsStep(context, chosen);
     final query = ref.watch(foodQueryProvider(_place));
+    final publicFoods = _tab == FoodTab.public
+        ? ref.watch(publicFoodsProvider(_place))
+        : null;
     final async = switch (_tab) {
       FoodTab.mine => ref.watch(exchangeFoodListProvider),
-      FoodTab.public =>
-        ref.watch(publicFoodsProvider(_place)).whenData((p) => p.items),
+      FoodTab.public => publicFoods!.whenData((p) => p.items),
     };
+    final page = publicFoods?.valueOrNull;
     final all = async.valueOrNull ?? const <ExchangeFood>[];
     final shown = _tab == FoodTab.public
         ? all
@@ -225,6 +246,14 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
             ],
           ),
         },
+        if (page != null && page.hasMore && async.hasValue) ...[
+          const SizedBox(height: InkSpace.s4),
+          InkButton.secondary(
+            label: 'عرض المزيد',
+            busy: page.loadingMore,
+            onPressed: _onLoadMore,
+          ),
+        ],
       ],
     );
   }

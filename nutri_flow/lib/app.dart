@@ -12,6 +12,7 @@ import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/states.dart';
 
 /// The Fresh Ink app. Arabic, right to left; light/dark from
 /// [appearanceProvider] (saved on the device, read before the first frame).
@@ -97,6 +98,17 @@ class _FirstRunGateState extends ConsumerState<_FirstRunGate> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(dietitianProfileProvider);
+    // Neither screen until the first load answers: the home screen must
+    // not flash (and start its own loads) before onboarding replaces it.
+    if (!profile.hasValue && !profile.hasError) {
+      return Scaffold(
+        body: Center(
+          child: DelayedReveal(
+            child: CircularProgressIndicator(color: context.ink.inkMuted),
+          ),
+        ),
+      );
+    }
     // Only once the profile has loaded: a failed load does not send the
     // user to onboarding.
     final needsName =

@@ -56,16 +56,26 @@ def b_plan(url):
         ("insert into plan_drinks (plan_id, drink_id) values (%(plan)s, %(id)s)", "drink"),
         ("insert into plan_supplements (plan_id, supplement_id) values (%(plan)s, %(id)s)", "supplement"),
         ("insert into plan_food_lists (plan_id, food_list_id) values (%(plan)s, %(id)s)", "list"),
-        (
-            "insert into meal_food_items (plan_day_id, meal_type, food_id, name) values (%(day)s, 'lunch', %(id)s, 'x')",
-            "food",
-        ),
     ],
 )
 def test_a_plan_cannot_point_at_another_dietitians_rows(url, a_rows, b_plan, sql, key):
     plan, day = b_plan
     with db.as_user(url, B) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
         c.execute(sql, {"plan": plan, "day": day, "id": a_rows[key]})
+
+
+def test_a_food_item_does_not_keep_a_link_to_another_dietitians_private_food(url, a_rows, b_plan):
+    # The item is its own snapshot, so it is stored (copy-day and Undo
+    # re-insert items whose food has since been unshared), but the link to
+    # a food B cannot see is not (20261117100000_food_plan_snapshots.sql).
+    _plan, day = b_plan
+    with db.as_user(url, B) as c:
+        link = c.execute(
+            "insert into meal_food_items (plan_day_id, meal_type, food_id, name) values (%s, 'lunch', %s, 'x')"
+            " returning food_id",
+            (day, a_rows["food"]),
+        ).fetchone()[0]
+    assert link is None
 
 
 def test_own_and_public_rows_still_attach(url, b_plan):

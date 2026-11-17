@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
@@ -179,8 +180,12 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                   textInputAction: TextInputAction.done,
                   textDirection: TextDirection.ltr,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  validator: (v) =>
-                      v.trim().length > 40 ? l10n.fieldTooLong : null,
+                  validator: (v) => switch (v.trim()) {
+                    '' => null,
+                    final p when p.length > 40 => l10n.fieldTooLong,
+                    final p when !_isPhoneNumber(p) => 'اكتب رقم هاتف صحيحًا.',
+                    _ => null,
+                  },
                   onSubmitted: (_) => _submit(),
                 ),
               ],
@@ -190,6 +195,16 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
       ),
     );
   }
+}
+
+/// Whether [text] is a phone number as the backend accepts one: digits
+/// (Arabic-Indic too), spaces and `+ - ( ) .`, 3 to 40 characters, at
+/// least 3 of them digits. One number only: no second number, no
+/// extension.
+bool _isPhoneNumber(String text) {
+  final t = asciiDigits(text.trim());
+  return RegExp(r'^[0-9\s+\-().]{3,40}$').hasMatch(t) &&
+      RegExp('[0-9]').allMatches(t).length >= 3;
 }
 
 /// The temporary password, once. It is not stored anywhere in the app:
@@ -387,6 +402,10 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
           .activate(widget.dietitian.id, id);
     } on Exception catch (e, st) {
       debugLog('admin: activate failed: $e\n$st');
+      // Deactivated since the sheet opened: offer what is active now.
+      if (e case AdminFailure(code: AdminFailureCode.packageInactive)) {
+        container.invalidate(packagesProvider);
+      }
       if (mounted) {
         setState(() {
           _busy = false;
@@ -417,24 +436,29 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
   @override
   Widget build(BuildContext context) {
     final d = widget.dietitian;
-    final running =
-        d.standing == Standing.active || d.standing == Standing.expiring;
-    // Extends from the current end only when there is one to extend.
-    final currentEnd = running ? d.endsAt : null;
+    final now = DateTime.now();
+    // Extends from the current end only when there is one to extend: the
+    // row may be older than an end that has passed since, and the server
+    // then starts today.
+    final end =
+        (d.standing == Standing.active || d.standing == Standing.expiring)
+        ? d.endsAt
+        : null;
+    final currentEnd = end != null && end.isAfter(now) ? end : null;
     final packages = ref.watch(packagesProvider);
     final active = [
       for (final p in packages.valueOrNull ?? const <Package>[])
         if (p.active) p,
     ];
     final chosen = active.where((p) => p.id == _packageId).firstOrNull;
-    final from = currentEnd ?? DateTime.now();
+    final from = currentEnd ?? now;
     final until = chosen == null
         ? null
         : Format.dayMonthYear(from.add(Duration(days: chosen.durationDays)));
     return PopScope(
       canPop: !_busy,
       child: InkSheetScaffold(
-        title: running ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
+        title: currentEnd != null ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
         subtitle: currentEnd != null
             ? 'يمتد من نهاية الاشتراك الحالي '
                   '(${Format.dayMonthYear(currentEnd)})، فلا يضيع يوم.'

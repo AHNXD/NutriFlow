@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/config/env.dart';
+import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
 import 'package:nutri_flow/features/auth/account_scope.dart';
 import 'package:nutri_flow/features/auth/change_password_screen.dart';
 import 'package:nutri_flow/features/auth/sign_in_screen.dart';
+import 'package:nutri_flow/features/auth/subscription_expired_screen.dart';
 import 'package:nutri_flow/features/settings/settings_screen.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/routes.dart';
@@ -168,7 +170,10 @@ void main() {
         );
         expect(await storage.hasAccessToken(), isTrue);
         expect(await storage.accessToken(), contains('refresh_token'));
-        expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+        final prefs = await SharedPreferences.getInstance();
+        for (final k in prefs.getKeys()) {
+          expect('${prefs.get(k)}', isNot(contains('refresh')));
+        }
         await storage.removePersistedSession();
         expect(store.values, isEmpty);
       },
@@ -341,6 +346,42 @@ void main() {
     await tester.tap(find.text('إعادة المحاولة'));
     await settleInk(tester);
     expect(find.byType(AppShell), findsOneWidget);
+  });
+
+  group('the subscription standing is read again when the app returns', () {
+    Future<void> resume(WidgetTester tester) async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settleInk(tester);
+    }
+
+    const soon = SubscriptionStatus(active: true, daysLeft: 3);
+
+    testWidgets('a renewal clears the ending-soon banner', (tester) async {
+      final auth = FakeAuthService()..status = soon;
+      await pumpGate(tester, auth);
+      expect(find.byType(SubscriptionBanner), findsOneWidget);
+      // The admin renews while the app is in the background.
+      auth.status = const SubscriptionStatus(active: true, daysLeft: 33);
+      await resume(tester);
+      expect(find.byType(SubscriptionBanner), findsNothing);
+      expect(find.byType(AppShell), findsOneWidget);
+    });
+
+    testWidgets('offline, the app stays where it was', (tester) async {
+      final auth = FakeAuthService()..status = soon;
+      await pumpGate(tester, auth);
+      await openSettingsFrom(tester);
+      auth.fetchFailure = AuthFailureCode.network;
+      await resume(tester);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('تعذّر تحميل حسابك'), findsNothing);
+      expect(
+        find.byType(SubscriptionBanner, skipOffstage: false),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('signing out closes every open screen', (tester) async {

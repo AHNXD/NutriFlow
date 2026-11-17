@@ -109,18 +109,43 @@ class _SessionError extends ConsumerWidget {
   }
 }
 
-/// The dietitian app, under the ending-soon banner when there is one.
-class SubscriptionFrame extends ConsumerWidget {
+/// The dietitian app, under the ending-soon banner when there is one. The
+/// standing is read again whenever the app returns to the foreground, so
+/// a renewal (or a lapse) shows without signing in again.
+class SubscriptionFrame extends ConsumerStatefulWidget {
   const SubscriptionFrame({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SubscriptionFrame> createState() => _SubscriptionFrameState();
+}
+
+class _SubscriptionFrameState extends ConsumerState<SubscriptionFrame> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      // Never throws (SessionNotifier.refreshStatus).
+      onResume: () =>
+          unawaited(ref.read(sessionProvider.notifier).refreshStatus()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final soon = ref.watch(
       subscriptionStatusProvider.select((s) => s?.endingSoon ?? false),
     );
-    if (!soon) return child;
+    if (!soon) return widget.child;
     return Column(
       children: [
         const SubscriptionBanner(),
@@ -128,7 +153,7 @@ class SubscriptionFrame extends ConsumerWidget {
           child: MediaQuery.removePadding(
             context: context,
             removeTop: true,
-            child: child,
+            child: widget.child,
           ),
         ),
       ],

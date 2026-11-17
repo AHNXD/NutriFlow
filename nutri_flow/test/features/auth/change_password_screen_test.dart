@@ -68,4 +68,50 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(auth.signOuts, 1);
   });
+
+  Future<void> submit(WidgetTester tester) async {
+    await _type(tester, 'كلمة المرور الجديدة', 'a-long-new-pass-9');
+    await _type(tester, 'تأكيد كلمة المرور', 'a-long-new-pass-9');
+    await tester.tap(find.text('حفظ ومتابعة'));
+    await settleInk(tester);
+  }
+
+  testWidgets('a session Supabase Auth ended (an admin reset the password) '
+      'signs out with the reason, although the database still accepts the '
+      'access token', (tester) async {
+    setWindow(tester, phone);
+    final auth = FakeAuthService(
+      account: sampleDietitian.copyWith(mustChangePassword: true),
+    );
+    await tester.pumpWidget(inkApp(home: const AppEntrance(), auth: auth));
+    await settleInk(tester);
+    // The backend's 401: the session no longer exists. A recheck through
+    // the database still reads the account (fetchFailure stays null).
+    auth.changeFailure = AuthFailureCode.sessionExpired;
+    await submit(tester);
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(find.text('انتهت الجلسة. سجّل الدخول من جديد.'), findsOneWidget);
+    expect(auth.signOuts, 1);
+  });
+
+  testWidgets('a change whose answer was lost is not a dead end: the retry '
+      'finds the session ended and the user signs in with the new password', (
+    tester,
+  ) async {
+    setWindow(tester, phone);
+    final auth = FakeAuthService(
+      account: sampleDietitian.copyWith(mustChangePassword: true),
+    );
+    await tester.pumpWidget(inkApp(home: const AppEntrance(), auth: auth));
+    await settleInk(tester);
+    // The client timed out; the server finished the change, which ended
+    // every session of the account.
+    auth.changeFailure = AuthFailureCode.network;
+    await submit(tester);
+    expect(find.byType(ChangePasswordScreen), findsOneWidget);
+    auth.changeFailure = AuthFailureCode.sessionExpired;
+    await submit(tester);
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(auth.signOuts, 1);
+  });
 }

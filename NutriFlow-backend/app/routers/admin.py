@@ -9,7 +9,7 @@ logged.
 
 from __future__ import annotations
 
-import contextlib
+import logging
 import re
 import secrets
 import string
@@ -24,6 +24,7 @@ from ..accounts import Account, require_admin
 from ..errors import api_error, database_error
 from ..ratelimit import RateLimiter
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin")
 admin_limiter = RateLimiter(limit=30, window_s=60)
 
@@ -106,8 +107,59 @@ async def _dietitian(account_id: str) -> str:
 
 def _auth_failed(e: gotrue.AuthError) -> HTTPException:
     if e.status == 409:
-        return _error(409, "email_taken", "هذا البريد مسجّل لحساب آخر")
+        return _email_taken()
+    if e.status == 422:
+        return _error(502, "auth_refused", "رفضت خدمة الحسابات إنشاء الحساب")
     return _error(502, "auth_unavailable", "خدمة الحسابات غير متاحة")
+
+
+def _email_taken() -> HTTPException:
+    return _error(409, "email_taken", "هذا البريد مسجّل لحساب آخر")
+
+
+def _new_account(user_id: str, body: NewDietitian, admin: Account) -> dict:
+    return {
+        "id": user_id,
+        "email": body.email,
+        "full_name": body.full_name,
+        "phone": body.phone,
+        "role": "dietitian",
+        "must_change_password": True,
+        "created_by": admin.id,
+    }
+
+
+def _created(row: dict, password: str) -> dict:
+    return {"account": {k: row.get(k) for k in PUBLIC_FIELDS.split(",")}, "temporary_password": password}
+
+
+async def _take_over(body: NewDietitian, admin: Account, password: str) -> dict:
+    """Auth already has a user with this email but no account uses it: a
+    create whose answer timed out after Auth made the user, or a cleanup
+    that failed. That user becomes the new dietitian. The accounts row is
+    claimed first (its id and unique email decide a race between two
+    creates), and only then does the user get a fresh password."""
+    try:
+        user = await gotrue.admin_find_user_by_email(body.email)
+    except gotrue.AuthError as e:
+        raise _auth_failed(e) from None
+    if user is None:
+        raise _email_taken()
+    try:
+        row = await db.insert("accounts", _new_account(user["id"], body, admin))
+    except db.SupabaseRestError as e:
+        if e.is_client_error:
+            # Another account holds this user or email (or just claimed it).
+            raise _email_taken() from None
+        raise database_error(e) from None
+    try:
+        await gotrue.admin_update_user(user["id"], password=password)
+    except gotrue.AuthError as e:
+        # The account exists and is listed; a password reset from the app
+        # finishes it.
+        logger.warning("admin: took over sign-in user %s but could not set its password", user["id"])
+        raise _auth_failed(e) from None
+    return _created(row, password)
 
 
 @router.post("/dietitians", status_code=201)
@@ -119,26 +171,20 @@ async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_
     try:
         user = await gotrue.admin_create_user(body.email, password)
     except gotrue.AuthError as e:
+        if e.status == 409:
+            return await _take_over(body, admin, password)
         raise _auth_failed(e) from None
     try:
-        row = await db.insert(
-            "accounts",
-            {
-                "id": user["id"],
-                "email": body.email,
-                "full_name": body.full_name,
-                "phone": body.phone,
-                "role": "dietitian",
-                "must_change_password": True,
-                "created_by": admin.id,
-            },
-        )
+        row = await db.insert("accounts", _new_account(user["id"], body, admin))
     except db.SupabaseRestError:
         # No half-made accounts: a sign-in user without an accounts row.
-        with contextlib.suppress(gotrue.AuthError):
+        try:
             await gotrue.admin_delete_user(user["id"])
+        except gotrue.AuthError:
+            # Left behind; the next create with this email takes it over.
+            logger.warning("admin: could not remove sign-in user %s after a failed create", user["id"])
         raise _error(502, "create_failed", "تعذّر إنشاء الحساب") from None
-    return {"account": {k: row.get(k) for k in PUBLIC_FIELDS.split(",")}, "temporary_password": password}
+    return _created(row, password)
 
 
 @router.post("/dietitians/{account_id}/disable")

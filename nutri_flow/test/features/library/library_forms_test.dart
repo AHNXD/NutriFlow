@@ -10,7 +10,8 @@ import 'package:nutri_flow/data/providers/tips_providers.dart';
 import 'package:nutri_flow/features/library/library_forms.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/fake_data.dart' show FakeTipsRepository, sampleTips;
+import '../../support/fake_data.dart'
+    show FakeTipsRepository, sampleDrinks, sampleTips;
 
 /// Tips whose delete waits until [finishDelete] is called, and which
 /// count every update.
@@ -125,5 +126,31 @@ void main() {
     await settleInk(tester);
     expect(find.text('حُذف «${tip.text}».'), findsOneWidget);
     expect(find.text('حفظ النصيحة'), findsNothing);
+  });
+
+  testWidgets('deleting a drink says it leaves the plans that chose it', (
+    tester,
+  ) async {
+    // plan_drinks.drink_id is on delete cascade: the confirm must not
+    // promise that plans keep it.
+    final drink = sampleDrinks.first;
+    setWindow(tester, phone);
+    await tester.pumpWidget(inkApp(home: const Scaffold(body: SizedBox())));
+    await settleInk(tester);
+    unawaited(
+      showDrinkForm(
+        tester.element(find.byType(SizedBox).first),
+        existing: drink,
+      ),
+    );
+    await settleInk(tester);
+
+    await tester.tap(find.byTooltip('حذف «${drink.name}»'));
+    await settleInk(tester);
+    expect(find.textContaining('تبقى كما هي'), findsNothing);
+    expect(
+      find.text('يُحذف من المكتبة ويُزال من كل خطة اختارته.'),
+      findsOneWidget,
+    );
   });
 }

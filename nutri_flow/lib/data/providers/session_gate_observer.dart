@@ -22,8 +22,14 @@ String? gateCodeOf(Object error) =>
 /// Any provider that fails with a gate refusal makes the session look
 /// again, so a subscription that ran out mid-session (or an account
 /// disabled meanwhile) moves the app to the right screen at once.
+///
+/// The refused providers are remembered: once the session opens an area
+/// again (the subscription renewed, the password changed), they load
+/// again, instead of keeping the refusal on screen until each is retried
+/// by hand.
 class SessionGateObserver extends ProviderObserver {
   bool _checking = false;
+  final _refused = <ProviderBase<Object?>>{};
 
   @override
   void providerDidFail(
@@ -32,9 +38,30 @@ class SessionGateObserver extends ProviderObserver {
     StackTrace stackTrace,
     ProviderContainer container,
   ) {
-    if (gateCodeOf(error) == null || _checking) return;
+    if (gateCodeOf(error) == null) return;
+    _refused.add(provider);
+    if (_checking) return;
     _checking = true;
     unawaited(_recheck(container).whenComplete(() => _checking = false));
+  }
+
+  @override
+  void didUpdateProvider(
+    ProviderBase<Object?> provider,
+    Object? previousValue,
+    Object? newValue,
+    ProviderContainer container,
+  ) {
+    if (provider != sessionProvider || _refused.isEmpty) return;
+    if (newValue is! AsyncData<SessionState>) return;
+    final open = switch (destinationFor(newValue)) {
+      SessionDestination.dietitian || SessionDestination.admin => true,
+      _ => false,
+    };
+    if (!open) return;
+    final stale = {..._refused};
+    _refused.clear();
+    stale.forEach(container.invalidate);
   }
 }
 

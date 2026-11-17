@@ -1,4 +1,5 @@
 import 'package:nutri_flow/core/models/exchange_food.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,6 +9,16 @@ enum FoodScope { public, mine, all }
 
 /// What the search text matches: the food's name or its owner's name.
 enum FoodSearchBy { food, owner }
+
+/// A public food that can no longer be saved: since the list loaded, its
+/// owner made it private or deleted it, or an admin hid it.
+class FoodNoLongerSharedException implements Exception {
+  const FoodNoLongerSharedException(this.foodId);
+  final String foodId;
+
+  @override
+  String toString() => 'FoodNoLongerSharedException($foodId)';
+}
 
 class FoodPage {
   const FoodPage(this.items, this.total);
@@ -53,13 +64,15 @@ class ExchangeFoodRepository {
   Future<void> delete(String id) =>
       _client.from('exchange_foods').delete().eq('id', id);
 
-  /// Server-side search, Arabic-insensitive, paged (search_foods).
+  /// Server-side search, Arabic-insensitive, paged (search_foods),
+  /// optionally of one exchange [group].
   Future<FoodPage> search({
     FoodScope scope = FoodScope.public,
     String query = '',
     FoodSearchBy by = FoodSearchBy.food,
     int page = 0,
     int pageSize = 40,
+    ExchangeGroup? group,
   }) async {
     final rows = await _client.rpc<dynamic>(
       'search_foods',
@@ -69,6 +82,8 @@ class ExchangeFoodRepository {
         'by': by.name,
         'page': page,
         'page_size': pageSize,
+        // Only foods with an exchange of this group, across every page.
+        'food_group': ?group?.value,
       },
     );
     final result = ListPage<ExchangeFood>.fromRows(
@@ -79,11 +94,19 @@ class ExchangeFoodRepository {
   }
 
   /// A private copy in the caller's bank; the same copy if saved before.
+  /// Throws [FoodNoLongerSharedException] when the food is no longer
+  /// public (the RPC's P0002).
   Future<String> saveToMyBank(String foodId) async {
-    final id = await _client.rpc<dynamic>(
-      'save_food_to_my_bank',
-      params: {'food': foodId},
-    );
+    final Object? id;
+    try {
+      id = await _client.rpc<dynamic>(
+        'save_food_to_my_bank',
+        params: {'food': foodId},
+      );
+    } on PostgrestException catch (e) {
+      if (e.code == 'P0002') throw FoodNoLongerSharedException(foodId);
+      rethrow;
+    }
     if (id is! String) {
       // A failed call as callers already handle it, not an Error.
       throw const PostgrestException(

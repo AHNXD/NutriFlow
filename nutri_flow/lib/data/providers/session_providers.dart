@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/account.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 
 /// The session, resolved once per signed-in user.
 sealed class SessionState {
@@ -134,9 +135,20 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
     _set(await AsyncValue.guard(_resolve));
   }
 
-  /// Throws [AuthFailure].
+  /// Throws [AuthFailure]. A session the backend says has ended signs out
+  /// with the reason: Supabase Auth ended it (an admin reset the password,
+  /// or an earlier change whose answer was lost), but the database accepts
+  /// the access token until it expires, so a recheck would leave the user
+  /// on a form that cannot work.
   Future<void> changePassword(String newPassword) async {
-    await _auth.changePassword(newPassword);
+    try {
+      await _auth.changePassword(newPassword);
+    } on AuthFailure catch (f) {
+      if (f.code == AuthFailureCode.sessionExpired) {
+        _set(AsyncData(await _signOutFor(SignOutReason.sessionExpired)));
+      }
+      rethrow;
+    }
     _set(await AsyncValue.guard(_resolve));
   }
 
@@ -154,6 +166,33 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
   /// password change pending): look again, without leaving the screen
   /// unless the answer changed.
   Future<void> recheck() async => _set(await AsyncValue.guard(_resolve));
+
+  /// Reads the dietitian's subscription standing again (the app came back
+  /// to the foreground), so a renewal or a lapse shows without signing in
+  /// again. Never throws. Offline or a server error keeps what is on
+  /// screen; the next data call finds out. A refusal that concerns the
+  /// account itself goes through [recheck].
+  Future<void> refreshStatus() async {
+    final before = state.valueOrNull;
+    if (before is! SignedIn || before.status == null) return;
+    try {
+      final status = await _auth.fetchStatus();
+      // Only if nothing else changed the session meanwhile.
+      if (_disposed || !identical(state.valueOrNull, before)) return;
+      _set(AsyncData(SignedIn(before.account, status: status)));
+    } on AuthFailure catch (f) {
+      debugLog('subscription status not refreshed: ${f.code.name}');
+      if (f.code
+          case AuthFailureCode.accountDisabled ||
+              AuthFailureCode.noAccount ||
+              AuthFailureCode.sessionExpired) {
+        await recheck();
+      }
+    } on Exception catch (e) {
+      // An answer that does not read: the standing on screen stays.
+      debugLog('subscription status unreadable: ${e.runtimeType}');
+    }
+  }
 }
 
 /// Password rules, the same as the backend's (app/routers/account.py).

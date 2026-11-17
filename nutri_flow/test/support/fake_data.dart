@@ -909,15 +909,17 @@ class FakeExchangeFoodRepository extends ExchangeFoodRepository {
     FoodSearchBy by = FoodSearchBy.food,
     int page = 0,
     int pageSize = 40,
+    ExchangeGroup? group,
   }) async {
     await behaviour.gate();
     searches.add('${scope.name}:${by.name}:$query');
     final rows = [
       for (final f in publicItems)
-        if (query.isEmpty ||
-            (by == FoodSearchBy.food ? f.name : f.ownerName ?? '').contains(
-              query,
-            ))
+        if ((query.isEmpty ||
+                (by == FoodSearchBy.food ? f.name : f.ownerName ?? '').contains(
+                  query,
+                )) &&
+            (group == null || f.allocations.any((a) => a.group == group)))
           f,
     ];
     return FoodPage(rows, rows.length);
