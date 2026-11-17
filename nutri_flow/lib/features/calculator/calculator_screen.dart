@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan_targets.dart';
@@ -106,8 +108,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   double? _carbPortion;
   bool _showWorking = false;
 
+  /// Age 0 is a real age (an infant, Henry's 0–3 band); only a missing age
+  /// is "not entered".
   bool get _hasBody =>
-      (_age ?? 0) > 0 && (_height ?? 0) > 0 && (_weight ?? 0) > 0;
+      (_age ?? -1) >= 0 && (_height ?? 0) > 0 && (_weight ?? 0) > 0;
   int get _ageYears => (_age ?? 0).round();
   bool get _isChild => _ageYears < EnergyCalculator.adultFromAge;
   bool get _usesChildActivity =>
@@ -122,6 +126,29 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   double get _portionGrams =>
       _carbPortion ?? _method.carbPortionGrams.toDouble();
 
+  /// Only one activity scale is shown at a time (the child PA scale on the
+  /// American path for ages 3–18, the adult scale otherwise), but both
+  /// methods are run for the comparison. The hidden method takes the
+  /// shown choice, mapped by name, never a default nobody picked.
+  ActivityLevel get _adultActivity =>
+      _usesChildActivity ? _childActivity.adultLevel : _activity;
+  ChildActivity get _childActivityInUse => _usesChildActivity
+      ? _childActivity
+      : ChildActivity.forAdultLevel(_activity);
+
+  /// Applies a change that can swap which activity scale is shown (method
+  /// or age), carrying the shown choice over to the scale that appears.
+  void _changeScale(VoidCallback change) => setState(() {
+    final wasChild = _usesChildActivity;
+    change();
+    if (wasChild == _usesChildActivity) return;
+    if (wasChild) {
+      _activity = _childActivity.adultLevel;
+    } else {
+      _childActivity = ChildActivity.forAdultLevel(_activity);
+    }
+  });
+
   _Result? _compute() {
     if (!_hasBody) return null;
     EnergyEstimate run(CalcMethod m) => EnergyCalculator.estimate(
@@ -130,8 +157,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       weightKg: _weight!,
       heightCm: _height!,
       ageYears: _ageYears,
-      activity: _activity,
-      childActivity: _childActivity,
+      activity: _adultActivity,
+      childActivity: _childActivityInUse,
     );
     final estimate = run(_method);
     final other = run(_method.other);
@@ -172,11 +199,27 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
+  /// Why these targets cannot be saved in a plan, or null when they can.
+  /// The plan columns refuse values outside [PlanTargets]' ranges.
+  static String? _whyNotStorable(PlanTargets targets) {
+    if (!targets.kcalFitsPlan) {
+      return 'السعرات المستهدفة يجب أن تكون بين ${PlanTargets.minKcal} '
+          'و${PlanTargets.maxKcal} لتُحفظ في خطة.';
+    }
+    if (!targets.macrosFitPlan) {
+      return 'كل ماكرو يجب ألا يتجاوز ${PlanTargets.maxMacroG} غ يوميًا '
+          'لتُحفظ في خطة.';
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = _compute();
     final t = context.type;
     final c = context.ink;
+    final targets = r != null && r.hasTarget ? _targets(r) : null;
+    final notStorable = targets == null ? null : _whyNotStorable(targets);
 
     return Scaffold(
       body: Column(
@@ -208,7 +251,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           (CalcMethod.british, 'مرجع بريطاني · SACN'),
                         ],
                         selected: _method,
-                        onChanged: (m) => setState(() => _method = m),
+                        onChanged: (m) => _changeScale(() {
+                          _method = m;
+                          // A custom portion equal to the new method's own
+                          // is that method's default: follow the method.
+                          if (_carbPortion == m.carbPortionGrams) {
+                            _carbPortion = null;
+                          }
+                        }),
                       ),
                       Padding(
                         padding: const EdgeInsetsDirectional.only(
@@ -217,7 +267,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         ),
                         child: Text(
                           '${_method.sourceAr} · '
-                          'حصة الكارب ${_method.carbPortionGrams} غ',
+                          'حصة الكارب ${_portionGrams.round()} غ',
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
                       ),
@@ -284,12 +334,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           ),
           _UseBar(
             result: r,
-            onUse: r == null || !r.hasTarget
+            blockedReason: notStorable,
+            onUse: targets == null || notStorable != null
                 ? null
-                : () => openNewPlan(
-                    context,
-                    patientId: widget.patient?.id,
-                    targets: _targets(r),
+                : () => unawaited(
+                    openNewPlan(
+                      context,
+                      patientId: widget.patient?.id,
+                      targets: targets,
+                    ),
                   ),
           ),
         ],
@@ -305,7 +358,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         value: _age,
         max: 120,
         compact: true,
-        onChanged: (v) => setState(() => _age = v),
+        onChanged: (v) => _changeScale(() => _age = v),
       ),
       InkStepper(
         label: 'الطول',
@@ -465,7 +518,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             unit: 'سعرة يوميًا',
             value: _customTarget,
             step: 50,
-            max: 9000,
+            min: PlanTargets.minKcal.toDouble(),
+            max: PlanTargets.maxKcal.toDouble(),
             onChanged: (v) => setState(() => _customTarget = v ?? 0),
           ),
         ],
@@ -1067,10 +1121,17 @@ class _Working extends StatelessWidget {
 /// and "Use in a plan". Solid ink, not frosted: the blur is reserved for
 /// the nav and the plan builder's bar.
 class _UseBar extends StatelessWidget {
-  const _UseBar({required this.result, required this.onUse});
+  const _UseBar({
+    required this.result,
+    required this.onUse,
+    required this.blockedReason,
+  });
 
   final _Result? result;
   final VoidCallback? onUse;
+
+  /// Why "Use in a plan" is off although there is a result.
+  final String? blockedReason;
 
   @override
   Widget build(BuildContext context) {
@@ -1162,6 +1223,16 @@ class _UseBar extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: InkSpace.s3),
+                if (blockedReason case final why?) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      why,
+                      style: t.captionStrong.copyWith(color: c.onInverse),
+                    ),
+                  ),
+                  const SizedBox(height: InkSpace.s2),
+                ],
                 InkButton(
                   label: 'استخدمها في خطة',
                   // Drawn pointing right (forward in LTR); mirrors to

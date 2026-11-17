@@ -11,7 +11,6 @@ import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/routing/routes.dart';
-import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -344,7 +343,8 @@ class _Measurements extends ConsumerWidget {
                   icon: InkIcons.trash,
                   tooltip: 'حذف قياس ${Format.dayMonth(m.measuredOn)}',
                   color: c.dangerText,
-                  onPressed: () => unawaited(_remove(context, ref, m)),
+                  onPressed: () =>
+                      launchInk(context, () => _remove(context, ref, m)),
                 ),
               ),
           ],
@@ -361,36 +361,16 @@ Future<void> _remove(
   WidgetRef ref,
   PatientMeasurement m,
 ) async {
-  final notifier = ref.read(measurementsProvider(m.patientId).notifier);
   // Taken now: the row (and maybe the whole list) is gone by the time
   // Undo is tapped.
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final notifier = ref.read(measurementsProvider(m.patientId).notifier);
   await runInk(
     context,
     () => notifier.remove(m.id),
     success: 'حُذف القياس.',
     failure: 'تعذّر الحذف.',
-    onUndo: () => unawaited(_restore(notifier, messenger, m)),
+    onUndo: () => notifier.add(m),
   );
-}
-
-/// Adds [m] back; a failed restore is said, so a deletion never looks
-/// undone when it is not.
-Future<void> _restore(
-  MeasurementsNotifier notifier,
-  ScaffoldMessengerState? messenger,
-  PatientMeasurement m,
-) async {
-  try {
-    await notifier.add(m);
-  } on Exception catch (e, s) {
-    debugLog('measurement restore failed: $e\n$s');
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('تعذّر التراجع. ${describeError(e)}')),
-      );
-  }
 }
 
 class _MeasurementSheet extends ConsumerStatefulWidget {

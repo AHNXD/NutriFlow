@@ -213,6 +213,10 @@ class _SkeletonState extends State<Skeleton>
 /// Runs [action] with feedback: a short message on success (and the
 /// commit haptic), a plain-language one on failure. Returns success.
 ///
+/// [onUndo] puts back what [action] changed. It is awaited when the
+/// snackbar's Undo is tapped, and a failed restore is said, so a change
+/// never looks undone when it is not.
+///
 /// Only [Exception]s are failures the user is told about. An [Error] is a
 /// bug, not an outcome: it propagates rather than being dressed up as a
 /// server message.
@@ -222,7 +226,7 @@ Future<bool> runInk(
   required String failure,
   String? success,
   String? undoLabel,
-  VoidCallback? onUndo,
+  Future<Object?> Function()? onUndo,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
@@ -238,14 +242,16 @@ Future<bool> runInk(
                 ? null
                 : SnackBarAction(
                     label: undoLabel ?? 'تراجع',
-                    onPressed: onUndo,
+                    onPressed: () => unawaited(
+                      _reportFailure(messenger, onUndo, _undoFailure),
+                    ),
                   ),
           ),
         );
     }
     return true;
-  } on Exception catch (e) {
-    debugLog('runInk: $failure $e');
+  } on Exception catch (e, s) {
+    debugLog('runInk: $failure $e\n$s');
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));
@@ -253,6 +259,48 @@ Future<bool> runInk(
       recheckOnGateError(ProviderScope.containerOf(context, listen: false), e);
     }
     return false;
+  }
+}
+
+/// Starts [action] from a slot that cannot await: a tap, a menu row, a
+/// drop. The future is never dropped: a failure the action does not
+/// report itself is logged and shown with [failure].
+///
+/// Returns void on purpose. A Future here would let `onTap: () => ...`
+/// drop it again, and its error with it.
+void launchInk(
+  BuildContext context,
+  Future<Object?> Function() action, {
+  String failure = 'تعذّر إتمام العملية.',
+}) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  unawaited(_reportFailure(messenger, action, failure));
+}
+
+/// The Undo of a snackbar the caller shows itself (one that goes through
+/// [runInk] passes `onUndo` instead). The messenger is taken now: the
+/// sheet or screen that showed the snackbar may be gone when Undo is
+/// tapped. A failed restore is shown, so a deletion never looks undone
+/// when it is not.
+VoidCallback undoInk(BuildContext context, Future<Object?> Function() restore) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  return () => unawaited(_reportFailure(messenger, restore, _undoFailure));
+}
+
+const _undoFailure = 'تعذّر التراجع.';
+
+Future<void> _reportFailure(
+  ScaffoldMessengerState? messenger,
+  Future<Object?> Function() action,
+  String failure,
+) async {
+  try {
+    await action();
+  } on Exception catch (e, s) {
+    debugLog('launchInk: $failure $e\n$s');
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));
   }
 }
 

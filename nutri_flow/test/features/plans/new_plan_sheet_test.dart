@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
@@ -26,7 +27,53 @@ class _FirstPlanSaveFails extends FakePlanRepository {
   }
 }
 
+/// Twenty patients, newest first by creation; the oldest is `pt-19`.
+class _ManyPatients extends FakePatientRepository {
+  _ManyPatients() : super(const FakeBehaviour());
+
+  @override
+  Future<List<Patient>> fetchAll() async => [
+    for (var i = 0; i < 20; i++)
+      Patient(
+        id: 'pt-$i',
+        fullName: 'مريض $i',
+        createdAt: DateTime(2026, 10, 30 - i),
+      ),
+  ];
+}
+
+/// The patient list cannot be loaded (the plan list still can).
+class _PatientsFail extends FakePatientRepository {
+  _PatientsFail() : super(const FakeBehaviour());
+
+  @override
+  Future<List<Patient>> fetchAll() async =>
+      throw Exception('SocketException: Failed host lookup');
+}
+
 const _page = Key('page');
+
+/// Opens the sheet for [patientId] (as the calculator does), with
+/// [overrides] in place; does not wait for the patient list.
+Future<(ProviderContainer, Future<String?>)> _openFor(
+  WidgetTester tester,
+  String patientId, {
+  List<Override> overrides = const [],
+}) async {
+  setWindow(tester, phone);
+  setLook(tester);
+  await tester.pumpWidget(
+    inkApp(
+      home: const Scaffold(body: SizedBox(key: _page)),
+      overrides: overrides,
+    ),
+  );
+  final page = tester.element(find.byKey(_page));
+  final container = ProviderScope.containerOf(page);
+  final result = showNewPlanSheet(page, patientId: patientId);
+  await settleInk(tester);
+  return (container, result);
+}
 
 /// Opens the sheet for a new patient over a blank page, lists loaded.
 Future<(ProviderContainer, Future<String?>)> _openSheet(
@@ -58,6 +105,41 @@ Finder _stepperField(String label) => find.descendant(
 
 void main() {
   setUpAll(loadInkFonts);
+
+  testWidgets('a preselected patient outside the first twelve is shown '
+      'selected', (tester) async {
+    await _openFor(
+      tester,
+      'pt-19',
+      overrides: [patientRepositoryProvider.overrideWithValue(_ManyPatients())],
+    );
+
+    final chip = find.widgetWithText(InkChip, 'مريض 19');
+    expect(chip, findsOneWidget);
+    expect(tester.widget<InkChip>(chip).selected, isTrue);
+  });
+
+  testWidgets('a name typed while the patient list is unavailable is not '
+      'linked to the preselected patient', (tester) async {
+    final (container, result) = await _openFor(
+      tester,
+      'pt-sara',
+      overrides: [patientRepositoryProvider.overrideWithValue(_PatientsFail())],
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'خالد عمر');
+    await settleInk(tester);
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+    final planId = await result;
+
+    final plan = container
+        .read(planListProvider)
+        .requireValue
+        .singleWhere((p) => p.id == planId);
+    expect(plan.patientName, 'خالد عمر');
+    expect(plan.patientId, isNot('pt-sara'));
+  });
 
   testWidgets('a plan that fails to save, tried again, adds the new patient '
       'once', (tester) async {

@@ -238,6 +238,28 @@ enum ChildActivity {
   final double _girls;
 
   double coefficient(Sex sex) => sex == Sex.male ? _boys : _girls;
+
+  /// The adult activity level with the same name, so a comparison with a
+  /// PAL-multiplier method uses the activity the dietitian chose rather
+  /// than an unrelated default. The two scales are not numerically
+  /// equivalent (PA sits inside EER; a PAL multiplies a BMR).
+  ActivityLevel get adultLevel => switch (this) {
+    ChildActivity.sedentary => ActivityLevel.sedentary,
+    ChildActivity.lowActive => ActivityLevel.light,
+    ChildActivity.active => ActivityLevel.moderate,
+    ChildActivity.veryActive => ActivityLevel.veryActive,
+  };
+
+  /// The child level with the same name as [level]; the adult scale's top
+  /// step ("شديد الحركة") has no child step of its own and maps to the
+  /// highest one.
+  static ChildActivity forAdultLevel(ActivityLevel level) => switch (level) {
+    ActivityLevel.sedentary => ChildActivity.sedentary,
+    ActivityLevel.light => ChildActivity.lowActive,
+    ActivityLevel.moderate => ChildActivity.active,
+    ActivityLevel.veryActive ||
+    ActivityLevel.extraActive => ChildActivity.veryActive,
+  };
 }
 
 /// IOM/DRI Estimated Energy Requirement for children, the American

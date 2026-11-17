@@ -16,6 +16,20 @@ class _PlansOffline extends FakePlanRepository {
   Future<List<Plan>> fetchPlans() async => throw const Offline();
 }
 
+/// Plans load once; every later fetch (a refresh) is offline.
+class _PlansRefreshOffline extends FakePlanRepository {
+  _PlansRefreshOffline() : super(const FakeBehaviour());
+
+  var _fetched = false;
+
+  @override
+  Future<List<Plan>> fetchPlans() async {
+    if (_fetched) throw const Offline();
+    _fetched = true;
+    return await super.fetchPlans();
+  }
+}
+
 ProviderContainer _container({FakePlanRepository? plans}) {
   final c = ProviderContainer(
     overrides: [
@@ -58,6 +72,19 @@ void main() {
     final value = c.read(patientsProvider);
     expect(value.hasError, isTrue);
     expect(value.error, isA<Offline>());
+  });
+
+  test('a failed refresh keeps the list and carries the error', () async {
+    final c = _container(plans: _PlansRefreshOffline());
+    await c.read(patientListProvider.future);
+    await c.read(planListProvider.future);
+    final before = c.read(patientsProvider).requireValue;
+
+    await c.read(planListProvider.notifier).refresh();
+
+    final value = c.read(patientsProvider);
+    expect(value.error, isA<Offline>());
+    expect(value.valueOrNull, hasLength(before.length));
   });
 
   test('a patient with no plans gets an empty list of their own', () {

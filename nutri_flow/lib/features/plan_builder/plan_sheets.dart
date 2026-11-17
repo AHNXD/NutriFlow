@@ -10,7 +10,6 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
-import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -297,10 +296,7 @@ class _SupplementsSheet extends ConsumerWidget {
                           () => notifier.removeSupplement(s.id),
                           success: 'أُزيل ${nameOf(s)}.',
                           failure: 'تعذّرت الإزالة.',
-                          onUndo: undoInk(
-                            context,
-                            () => notifier.addSupplement(s),
-                          ),
+                          onUndo: () => notifier.addSupplement(s),
                         ),
                       );
                     },

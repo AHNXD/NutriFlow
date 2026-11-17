@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -65,33 +66,157 @@ void main() {
     );
   });
 
-  test('any other failure carries the status, never the server text', () {
-    final service = _service(
-      (_) async => http.Response('Traceback: secret internals', 503),
+  Future<Object?> failureFor(
+    Future<http.Response> Function(http.Request) handler,
+  ) async {
+    try {
+      await _service(handler).generatePlanPdf('plan-1');
+    } on Exception catch (e) {
+      return e;
+    }
+    return null;
+  }
+
+  http.Response shaped(int status, String code, [String message = 'نص']) =>
+      http.Response(
+        jsonEncode({
+          'detail': {'code': code, 'message': message},
+        }),
+        status,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+
+  group('each failure becomes a typed failure, never the server text', () {
+    final cases = <String, (http.Response, PdfExportFailureCode)>{
+      '404 plan_not_found': (
+        shaped(404, 'plan_not_found'),
+        PdfExportFailureCode.notFound,
+      ),
+      '401 not_authenticated': (
+        shaped(401, 'not_authenticated'),
+        PdfExportFailureCode.notSignedIn,
+      ),
+      '403 that is not a gate answer': (
+        http.Response('<html>', 403),
+        PdfExportFailureCode.forbidden,
+      ),
+      '403 forbidden from the framework': (
+        shaped(403, 'forbidden'),
+        PdfExportFailureCode.forbidden,
+      ),
+      '429 rate_limited': (
+        shaped(429, 'rate_limited'),
+        PdfExportFailureCode.serviceUnavailable,
+      ),
+      '502 access_check_failed': (
+        shaped(502, 'access_check_failed'),
+        PdfExportFailureCode.serviceUnavailable,
+      ),
+      '503 pdf_render_failed': (
+        shaped(503, 'pdf_render_failed'),
+        PdfExportFailureCode.serviceUnavailable,
+      ),
+      '503 from a proxy, not JSON': (
+        http.Response('Traceback: secret internals', 503),
+        PdfExportFailureCode.serviceUnavailable,
+      ),
+      '504 gateway timeout': (
+        http.Response('', 504),
+        PdfExportFailureCode.timeout,
+      ),
+      '500 internal_error': (
+        shaped(500, 'internal_error'),
+        PdfExportFailureCode.unknown,
+      ),
+      '422 invalid_request': (
+        shaped(422, 'invalid_request'),
+        PdfExportFailureCode.unknown,
+      ),
+    };
+    for (final MapEntry(key: name, value: (response, code)) in cases.entries) {
+      test(name, () async {
+        final failure = await failureFor((_) async => response);
+        expect(
+          failure,
+          isA<PdfExportFailure>()
+              .having((f) => f.code, 'code', code)
+              .having((f) => f.statusCode, 'statusCode', response.statusCode)
+              .having((f) => '$f', 'text', isNot(contains('Traceback')))
+              .having((f) => '$f', 'text', isNot(contains('نص')))
+              .having((f) => f.message, 'message', isNotEmpty)
+              .having((f) => f.message, 'message', isNot(contains('نص'))),
+        );
+      });
+    }
+  });
+
+  test('a connection that drops is a network failure', () async {
+    final failure = await failureFor(
+      (_) async => throw http.ClientException('Connection reset by peer'),
     );
     expect(
-      service.generatePlanPdf('plan-1'),
-      throwsA(
-        isA<PdfServiceException>()
-            .having((e) => e.statusCode, 'statusCode', 503)
-            .having((e) => '$e', 'text', isNot(contains('Traceback'))),
+      failure,
+      isA<PdfExportFailure>()
+          .having((f) => f.code, 'code', PdfExportFailureCode.network)
+          .having((f) => '$f', 'text', isNot(contains('reset'))),
+    );
+  });
+
+  test('a TLS failure the client does not wrap is a network failure', () async {
+    final failure = await failureFor(
+      (_) async => throw const HandshakeException('certificate expired'),
+    );
+    expect(
+      failure,
+      isA<PdfExportFailure>().having(
+        (f) => f.code,
+        'code',
+        PdfExportFailureCode.network,
       ),
     );
   });
 
-  test('a 403 that is not a gate answer is a plain service failure', () {
-    final service = _service((_) async => http.Response('<html>', 403));
-    expect(
-      service.generatePlanPdf('plan-1'),
-      throwsA(isA<PdfServiceException>()),
-    );
-  });
-
-  test('a service that never answers times out', () {
+  test('a service that never answers times out', () async {
     final service = _service(
       (_) => Completer<http.Response>().future,
       timeout: const Duration(milliseconds: 10),
     );
-    expect(service.generatePlanPdf('plan-1'), throwsA(isA<TimeoutException>()));
+    await expectLater(
+      service.generatePlanPdf('plan-1'),
+      throwsA(
+        isA<PdfExportFailure>().having(
+          (f) => f.code,
+          'code',
+          PdfExportFailureCode.timeout,
+        ),
+      ),
+    );
+  });
+
+  test('a 200 that is not a PDF (a captive portal, an empty body) is a '
+      'failure, not a blank preview', () async {
+    for (final body in ['<html>Sign in to Wi-Fi</html>', '']) {
+      final failure = await failureFor((_) async => http.Response(body, 200));
+      expect(
+        failure,
+        isA<PdfExportFailure>().having(
+          (f) => f.code,
+          'code',
+          PdfExportFailureCode.unknown,
+        ),
+        reason: 'body: "$body"',
+      );
+    }
+  });
+
+  test('every failure has its own Arabic sentence', () {
+    final messages = {
+      for (final code in PdfExportFailureCode.values)
+        PdfExportFailure(code).message,
+    };
+    expect(messages, hasLength(PdfExportFailureCode.values.length));
+    for (final m in messages) {
+      expect(m, matches(RegExp('[؀-ۿ]')));
+    }
   });
 }

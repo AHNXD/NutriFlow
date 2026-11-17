@@ -297,4 +297,18 @@ void main() {
       expect(CalcMethod.british.other, CalcMethod.american);
     });
   });
+
+  group('activity scales', () {
+    test('each child PA level maps to the adult level of the same name '
+        'and back', () {
+      for (final a in ChildActivity.values) {
+        expect(a.adultLevel.labelAr, a.labelAr);
+        expect(ChildActivity.forAdultLevel(a.adultLevel), a);
+      }
+      expect(
+        ChildActivity.forAdultLevel(ActivityLevel.extraActive),
+        ChildActivity.veryActive,
+      );
+    });
+  });
 }

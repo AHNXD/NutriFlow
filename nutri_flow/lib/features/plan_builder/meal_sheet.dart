@@ -10,7 +10,6 @@ import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
-import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -199,22 +198,19 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       () => notifier.deleteMeal(existing.planDayId, existing.id),
       success: 'حُذفت الوجبة.',
       failure: 'تعذّر الحذف.',
-      onUndo: undoInk(
-        context,
-        () => notifier.saveMeal(
-          PlanMeal(
-            id: 'new-${existing.id}',
-            planDayId: existing.planDayId,
-            mealType: existing.mealType,
-            recipeId: existing.recipeId,
-            customName: existing.customName,
-            customIngredients: existing.customIngredients,
-            customSteps: existing.customSteps,
-            customImageUrl: existing.customImageUrl,
-            sortOrder: existing.sortOrder,
-            // Back into the same block (the 2nd snack, not the 1st).
-            dayMealId: existing.dayMealId,
-          ),
+      onUndo: () => notifier.saveMeal(
+        PlanMeal(
+          id: 'new-${existing.id}',
+          planDayId: existing.planDayId,
+          mealType: existing.mealType,
+          recipeId: existing.recipeId,
+          customName: existing.customName,
+          customIngredients: existing.customIngredients,
+          customSteps: existing.customSteps,
+          customImageUrl: existing.customImageUrl,
+          sortOrder: existing.sortOrder,
+          // Back into the same block (the 2nd snack, not the 1st).
+          dayMealId: existing.dayMealId,
         ),
       ),
     );

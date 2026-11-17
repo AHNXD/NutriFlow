@@ -90,12 +90,8 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   @override
   Widget build(BuildContext context) {
     final patients = ref.watch(patientsProvider);
-    // A failed refresh keeps the loaded list; patientsProvider drops such
-    // an error, so it is read from the two lists it joins.
-    final listError =
-        ref.watch(patientListProvider).error ??
-        ref.watch(planListProvider).error;
-    final refreshError = patients.hasValue ? listError : null;
+    // A failed refresh keeps the loaded list and carries its error.
+    final refreshError = patients.hasValue ? patients.error : null;
     final all = patients.valueOrNull ?? const <PatientEntry>[];
     final shown =
         [

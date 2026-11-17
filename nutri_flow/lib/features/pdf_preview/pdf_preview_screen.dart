@@ -46,7 +46,7 @@ class PdfPreviewScreen extends ConsumerWidget {
   final String planId;
 
   /// runInk reports a failed share itself, so nothing is left to await.
-  void _startShare(BuildContext context, PdfPreviewData data, String name) =>
+  void _startShare(BuildContext context, PdfPreviewData data, String? name) =>
       unawaited(_share(context, data, name));
 
   void _openStyle(BuildContext context) => unawaited(
@@ -60,7 +60,7 @@ class PdfPreviewScreen extends ConsumerWidget {
   Future<void> _share(
     BuildContext context,
     PdfPreviewData data,
-    String name,
+    String? name,
   ) async {
     final object = context.findRenderObject();
     final box = object is RenderBox ? object : null;
@@ -74,7 +74,10 @@ class PdfPreviewScreen extends ConsumerWidget {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          text: 'الخطة الغذائية — $name',
+          // The name is missing when the plan's record failed to load.
+          text: name == null || name.trim().isEmpty
+              ? 'الخطة الغذائية'
+              : 'الخطة الغذائية — $name',
           sharePositionOrigin: origin,
         ),
       );
@@ -84,7 +87,9 @@ class PdfPreviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preview = ref.watch(pdfPreviewProvider(planId));
-    final plan = ref.watch(planDetailProvider(planId)).valueOrNull?.plan;
+    final detail = ref.watch(planDetailProvider(planId));
+    final plan = detail.valueOrNull?.plan;
+    void retry() => ref.invalidate(pdfPreviewProvider(planId));
     final t = context.type;
     final c = context.ink;
     // A failed rebuild still carries the pages it replaced; they no longer
@@ -140,6 +145,22 @@ class PdfPreviewScreen extends ConsumerWidget {
                         header: true,
                         child: Text(plan?.patientName ?? '…', style: t.title),
                       ),
+                      // Without the plan's record there is no name and no
+                      // design to change: said, with its own retry.
+                      if (detail case AsyncError(
+                        :final error,
+                      ) when plan == null)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            top: InkSpace.s3,
+                          ),
+                          child: InkErrorInline(
+                            title: 'تعذّر تحميل بيانات الخطة',
+                            error: error,
+                            onRetry: () =>
+                                ref.invalidate(planDetailProvider(planId)),
+                          ),
+                        ),
                       if (data != null)
                         Text(
                           [
@@ -168,11 +189,23 @@ class PdfPreviewScreen extends ConsumerWidget {
                                 'إنشاء الملفات غير متاح في هذه النسخة. '
                                 'الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
                           ),
+                        AsyncError(:final error)
+                            when error is PdfExportFailure =>
+                          Semantics(
+                            liveRegion: true,
+                            child: InkEmpty(
+                              line: error.message,
+                              actionLabel: error.canRetry
+                                  ? 'إعادة المحاولة'
+                                  : null,
+                              actionIcon: InkIcons.retry,
+                              onAction: error.canRetry ? retry : null,
+                            ),
+                          ),
                         AsyncError(:final error) => InkErrorInline(
                           title: 'تعذّر تجهيز الملف',
                           error: error,
-                          onRetry: () =>
-                              ref.invalidate(pdfPreviewProvider(planId)),
+                          onRetry: retry,
                         ),
                         _ => const _Preparing(),
                       },
@@ -218,7 +251,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                                 : () => _startShare(
                                     context,
                                     data,
-                                    plan?.patientName ?? '',
+                                    plan?.patientName,
                                   ),
                           ),
                         ),

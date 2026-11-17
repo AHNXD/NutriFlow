@@ -62,12 +62,16 @@ int _newestFirst(Plan a, Plan b) {
 }
 
 /// Patients with their plans, once both lists have loaded.
+///
+/// A list that failed with nothing loaded fails the join. One that has
+/// data is used even after a failed refresh, and that failure is carried
+/// forward (an error with the loaded value) so a screen can say the list
+/// may be out of date instead of showing it as fresh.
 final patientsProvider = Provider<AsyncValue<List<PatientEntry>>>((ref) {
   final patients = ref.watch(patientListProvider);
   final plans = ref.watch(planListProvider);
-  // A list that failed with nothing loaded fails the join; one that has
-  // data (even while it reloads or after a failed refresh) is used.
-  for (final list in <AsyncValue<Object>>[patients, plans]) {
+  final lists = <AsyncValue<Object>>[patients, plans];
+  for (final list in lists) {
     if (list case AsyncValue(
       :final error?,
       :final stackTrace?,
@@ -76,10 +80,20 @@ final patientsProvider = Provider<AsyncValue<List<PatientEntry>>>((ref) {
       return AsyncError(error, stackTrace);
     }
   }
-  return switch ((patients.valueOrNull, plans.valueOrNull)) {
+  final joined = switch ((patients.valueOrNull, plans.valueOrNull)) {
     (final patientRows?, final planRows?) => AsyncData(
       joinPatients(patientRows, planRows),
     ),
-    _ => const AsyncLoading(),
+    _ => null,
   };
+  if (joined == null) return const AsyncLoading();
+  for (final list in lists) {
+    if (list case AsyncValue(:final error?, :final stackTrace?)) {
+      return AsyncError<List<PatientEntry>>(
+        error,
+        stackTrace,
+      ).copyWithPrevious(joined);
+    }
+  }
+  return joined;
 });

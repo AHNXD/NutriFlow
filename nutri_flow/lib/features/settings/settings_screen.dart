@@ -6,7 +6,6 @@ import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
-import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -323,26 +322,17 @@ class _AccountGroup extends ConsumerWidget {
           leading: InkIcon(InkIcons.signOut, color: c.dangerText),
           title: l10n.signOutAction,
           titleStyle: context.type.bodyStrong.copyWith(color: c.dangerText),
-          onTap: () => unawaited(_signOut(context, ref)),
+          // Signing out revokes the session on the server and forgets it
+          // here; a failure is said, never dropped (the user would stay
+          // signed in with no word why).
+          onTap: () => launchInk(
+            context,
+            () => ref.read(sessionProvider.notifier).signOut(),
+            failure: 'تعذّر تسجيل الخروج.',
+          ),
         ),
       ],
     );
-  }
-}
-
-/// Signs out; a failure is said, never dropped (the user would stay
-/// signed in with no word why).
-Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  try {
-    await ref.read(sessionProvider.notifier).signOut();
-  } on Exception catch (e, s) {
-    debugLog('sign-out failed: $e\n$s');
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('تعذّر تسجيل الخروج. ${describeError(e)}')),
-      );
   }
 }
 

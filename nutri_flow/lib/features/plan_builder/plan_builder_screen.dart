@@ -15,7 +15,6 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
-import 'package:nutri_flow/features/plan_builder/launch_ink.dart';
 import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
@@ -847,21 +846,18 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         () => notifier.deleteMeal(day.id, meal.id),
                         success: 'حُذفت $name.',
                         failure: 'تعذّر الحذف.',
-                        onUndo: undoInk(
-                          context,
-                          () => notifier.saveMeal(
-                            PlanMeal(
-                              id: 'new-${meal.id}',
-                              planDayId: meal.planDayId,
-                              mealType: meal.mealType,
-                              recipeId: meal.recipeId,
-                              customName: meal.customName,
-                              customIngredients: meal.customIngredients,
-                              customSteps: meal.customSteps,
-                              customImageUrl: meal.customImageUrl,
-                              sortOrder: meal.sortOrder,
-                              dayMealId: meal.dayMealId,
-                            ),
+                        onUndo: () => notifier.saveMeal(
+                          PlanMeal(
+                            id: 'new-${meal.id}',
+                            planDayId: meal.planDayId,
+                            mealType: meal.mealType,
+                            recipeId: meal.recipeId,
+                            customName: meal.customName,
+                            customIngredients: meal.customIngredients,
+                            customSteps: meal.customSteps,
+                            customImageUrl: meal.customImageUrl,
+                            sortOrder: meal.sortOrder,
+                            dayMealId: meal.dayMealId,
                           ),
                         ),
                       );

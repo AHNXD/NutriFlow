@@ -200,6 +200,14 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
       for (final p in patients)
         if (Fold.matches(p.name, _search.text)) p,
     ];
+    // The patient the plan is for stays in view (selected) even when it is
+    // not among the first twelve matches, so it is never planned blind.
+    final chosen = patients.where((p) => p.id == _patientId).firstOrNull;
+    final shown = matches.take(12).toList();
+    if (chosen != null && !shown.contains(chosen)) {
+      shown.insert(0, chosen);
+      if (shown.length > 12) shown.removeLast();
+    }
 
     return Form(
       key: _form,
@@ -258,7 +266,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               spacing: InkSpace.s2,
               runSpacing: InkSpace.s2,
               children: [
-                for (final p in matches.take(12))
+                for (final p in shown)
                   InkChip(
                     label: p.name,
                     selected: _patientId == p.id,
@@ -296,8 +304,11 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               autofocus: widget.newPatient,
               hint: 'مثال: سارة أحمد',
               // "Create" is enabled by a name: rebuild as it is typed.
+              // A name edited away from the chosen patient's is a different
+              // person. With no name known for the link (the patient list
+              // has not loaded), any typed name is.
               onChanged: (text) => setState(() {
-                if (_chosenName != null && text.trim() != _chosenName) {
+                if (_patientId != null && text.trim() != _chosenName) {
                   _patientId = null;
                   _chosenName = null;
                 }
