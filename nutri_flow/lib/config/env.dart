@@ -21,7 +21,7 @@ class Env {
 
   static bool isServiceUrlSecure(String url) {
     final u = Uri.tryParse(url);
-    if (u == null || url.isEmpty) return false;
+    if (u == null || u.host.isEmpty) return false;
     if (u.scheme == 'https') return true;
     return u.scheme == 'http' &&
         const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(u.host);

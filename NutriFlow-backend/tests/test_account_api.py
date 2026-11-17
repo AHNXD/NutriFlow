@@ -146,6 +146,16 @@ def test_weak_or_too_long_passwords_are_refused(calls, pw):
     assert calls["gotrue"] == []
 
 
+def test_auths_own_sign_in_limit_is_a_429_not_auth_down(calls, monkeypatch):
+    async def limited(email, password):
+        raise gotrue.AuthError(429, "sign-in rate limit")
+
+    monkeypatch.setattr(gotrue, "password_works", limited)
+    r = client.post("/account/password", json={"new_password": GOOD}, headers=auth("tok-diet"))
+    assert (r.status_code, r.json()["detail"]["code"]) == (429, "rate_limited")
+    assert calls["gotrue"] == [] and calls["update"] == []
+
+
 def test_password_change_is_rate_limited(calls):
     codes = [
         client.post("/account/password", json={"new_password": "1234567890123"}, headers=auth("tok-diet")).status_code

@@ -40,6 +40,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     super.dispose();
   }
 
+  /// For buttons and the keyboard's done key.
+  void _onSubmit() => unawaited(_submit());
+
   /// Never throws: every failure ends up in the notice above the form.
   Future<void> _submit() async {
     if (_busy || !(_form.currentState?.validate() ?? false)) return;
@@ -53,8 +56,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     } on AuthFailure catch (f) {
       if (!mounted) return;
       setState(() => _failure = f.code);
+      // The session itself changed: look again, which signs out with the
+      // reason when the server confirms it. (recheck never throws.)
       if (f.code == AuthFailureCode.sessionExpired ||
-          f.code == AuthFailureCode.accountDisabled) {
+          f.code == AuthFailureCode.accountDisabled ||
+          f.code == AuthFailureCode.noAccount) {
         await ref.read(sessionProvider.notifier).recheck();
       }
     } on Exception catch (e) {
@@ -117,7 +123,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 autofillHints: const [AutofillHints.newPassword],
                 validator: (v) =>
                     v != _password.text ? l10n.passwordMismatch : null,
-                onSubmitted: (_) => unawaited(_submit()),
+                onSubmitted: (_) => _onSubmit(),
               ),
             ],
           ),
@@ -137,7 +143,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           expand: true,
           busy: _busy,
           onPressed: _password.text.isNotEmpty && _confirm.text.isNotEmpty
-              ? _submit
+              ? _onSubmit
               : null,
         ),
       ),

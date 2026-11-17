@@ -5,6 +5,8 @@ import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// A day with its dishes, bank foods and meal blocks, embedded over each
@@ -29,13 +31,16 @@ class PlanRepository {
   PlanRepository(this._client);
   final SupabaseClient _client;
 
-  /// Every plan, newest first. Grows by about one per patient per week:
-  /// prefer [fetchPlansPage] for lists.
+  /// Every plan, newest first, however many (read [wholeListChunk] at a
+  /// time). Grows by about one per patient per week: prefer
+  /// [fetchPlansPage] for lists.
   Future<List<Plan>> fetchPlans() async {
     final rows = await _client
         .from('plans')
         .select()
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .allRows();
     return [for (final r in rows) Plan.fromMap(r)];
   }
 
@@ -67,6 +72,10 @@ class PlanRepository {
   }
 
   /// Creates the plan row and seeds one `plan_days` row per day (1..duration).
+  ///
+  /// All or nothing: when the days cannot be added the plan row is removed
+  /// again and the failure rethrown, so no plan without days is left
+  /// behind (it would open with no day to edit and print empty).
   Future<Plan> createPlan(Plan plan) async {
     final row = await _client
         .from('plans')
@@ -74,10 +83,20 @@ class PlanRepository {
         .select()
         .single();
     final created = Plan.fromMap(row);
-    await _client.from('plan_days').insert([
-      for (var day = 1; day <= created.durationDays; day++)
-        {'plan_id': created.id, 'day_number': day},
-    ]);
+    try {
+      await _client.from('plan_days').insert([
+        for (var day = 1; day <= created.durationDays; day++)
+          {'plan_id': created.id, 'day_number': day},
+      ]);
+    } on Exception catch (e, s) {
+      debugLog('plan ${created.id}: adding its days failed: $e\n$s');
+      try {
+        await deletePlan(created.id);
+      } on Exception catch (undo) {
+        debugLog('plan ${created.id}: removing it after that failed: $undo');
+      }
+      rethrow;
+    }
     return created;
   }
 
@@ -252,6 +271,10 @@ class PlanRepository {
     return MealFoodItem.fromMap(row);
   }
 
+  /// The day's meal blocks in order; none on a database before the
+  /// day_meals migration. Any other failure (offline, the request gate,
+  /// a server error) is rethrown: an empty answer would show the day as
+  /// having no meals and let the next edit act on that.
   Future<List<DayMeal>> fetchBlocksForDay(String planDayId) async {
     try {
       final rows = await _client
@@ -260,8 +283,9 @@ class PlanRepository {
           .eq('plan_day_id', planDayId)
           .order('position', ascending: true);
       return [for (final r in rows) DayMeal.fromMap(r)];
-    } on PostgrestException {
-      return const []; // a database before the day_meals migration
+    } on PostgrestException catch (e) {
+      if (!_missingRelation.contains(e.code)) rethrow;
+      return const [];
     }
   }
 
@@ -309,12 +333,21 @@ class PlanRepository {
   }
 
   /// Replaces the full set of attached drinks for [planId] with [drinkIds].
+  ///
+  /// The new set is added first (rows already attached are left as they
+  /// are), and only then are the drinks outside it removed. A failure part
+  /// way leaves the plan with at least the drinks it had, never with none,
+  /// as deleting everything first and inserting after did.
   Future<void> setPlanDrinks(String planId, List<String> drinkIds) async {
-    await _client.from('plan_drinks').delete().eq('plan_id', planId);
-    if (drinkIds.isEmpty) return;
-    await _client.from('plan_drinks').insert([
-      for (final id in drinkIds) {'plan_id': planId, 'drink_id': id},
-    ]);
+    final keep = drinkIds.toSet().toList();
+    if (keep.isNotEmpty) {
+      await _client.from('plan_drinks').upsert([
+        for (final id in keep) {'plan_id': planId, 'drink_id': id},
+      ], ignoreDuplicates: true);
+    }
+    var removal = _client.from('plan_drinks').delete().eq('plan_id', planId);
+    if (keep.isNotEmpty) removal = removal.not('drink_id', 'in', keep);
+    await removal;
   }
 
   Future<List<String>> fetchPlanFoodListIds(String planId) async {

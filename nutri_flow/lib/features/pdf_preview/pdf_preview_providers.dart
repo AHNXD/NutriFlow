@@ -51,7 +51,9 @@ class PdfPreviewData {
 }
 
 /// The plan's PDF as it would be sent. Rebuilding it (after a style change)
-/// keeps the previous pages on screen until the new ones are ready.
+/// keeps the previous pages on screen until the new ones are ready; a
+/// failed rebuild still carries them, so the screen reads `hasError` before
+/// `valueOrNull`.
 final AutoDisposeAsyncNotifierProviderFamily<
   PdfPreviewNotifier,
   PdfPreviewData,
@@ -62,18 +64,14 @@ pdfPreviewProvider = AsyncNotifierProvider.autoDispose
 
 class PdfPreviewNotifier
     extends AutoDisposeFamilyAsyncNotifier<PdfPreviewData, String> {
-  /// Bumped by every build, regeneration and disposal: a result is shown
-  /// only if nothing newer started while it was being made.
-  int _generation = 0;
+  /// False once this provider is disposed or about to rebuild: a style
+  /// saved after the preview closed has nothing to refresh.
+  bool _live = false;
 
   @override
-  Future<PdfPreviewData> build(String planId) {
-    _generation++;
-    ref.onDispose(() => _generation++);
-    return _generate(planId);
-  }
-
-  Future<PdfPreviewData> _generate(String planId) async {
+  Future<PdfPreviewData> build(String planId) async {
+    _live = true;
+    ref.onDispose(() => _live = false);
     final bytes = await ref
         .read(pdfExportServiceProvider)
         .generatePlanPdf(
@@ -84,14 +82,11 @@ class PdfPreviewNotifier
     return PdfPreviewData(bytes: bytes, pages: pages);
   }
 
-  /// Builds the PDF again, keeping the current pages visible meanwhile.
-  /// When style changes come quickly, the last one wins even if an earlier
-  /// render finishes after it.
-  Future<void> regenerate() async {
-    final generation = ++_generation;
-    state = const AsyncLoading<PdfPreviewData>().copyWithPrevious(state);
-    final next = await AsyncValue.guard(() => _generate(arg));
-    if (generation != _generation) return;
-    state = next;
+  /// Builds the PDF again from the saved plan, keeping the current pages
+  /// visible meanwhile. A render still running (the first one included) is
+  /// dropped, so the last style change wins whatever order the server
+  /// answers in.
+  void regenerate() {
+    if (_live) ref.invalidateSelf();
   }
 }

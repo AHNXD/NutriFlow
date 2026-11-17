@@ -5,8 +5,9 @@ The admin calls use the service-role key and run server-side only.
 Passwords and tokens are never logged.
 
 Every failure surfaces as AuthError: 401 for a token Auth refuses, 409 for
-an email already registered, 502 for everything else (Auth down, a
-timeout, an answer that is not the JSON Auth promises).
+an email already registered, 429 when Auth's own sign-in rate limit
+refuses a password check, 502 for everything else (Auth down, a timeout,
+an answer that is not the JSON Auth promises).
 """
 
 from __future__ import annotations
@@ -127,6 +128,8 @@ async def password_works(email: str, password: str) -> bool:
             if r.status_code != 200:
                 if r.status_code in (400, 401, 403, 422):
                     return False
+                if r.status_code == 429:
+                    raise AuthError(429, "sign-in rate limit")
                 raise _unavailable()
             try:
                 body = r.json()

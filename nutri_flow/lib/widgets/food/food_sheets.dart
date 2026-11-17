@@ -42,7 +42,8 @@ class GroupArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ink;
-    final color = group == null ? c.inkMuted : groupColor(group!, c);
+    final group = this.group;
+    final color = group == null ? c.inkMuted : groupColor(group, c);
     return ExcludeSemantics(
       child: Container(
         height: height,
@@ -53,7 +54,7 @@ class GroupArt extends StatelessWidget {
         alignment: AlignmentDirectional.bottomStart,
         padding: const EdgeInsetsDirectional.all(InkSpace.s3),
         child: InkIcon(
-          group == null ? InkIcons.apple : groupIcon(group!),
+          group == null ? InkIcons.apple : groupIcon(group),
           size: height * 0.42,
           color: color,
         ),
@@ -169,6 +170,11 @@ class _FoodSheet extends ConsumerStatefulWidget {
 class _FoodSheetState extends ConsumerState<_FoodSheet> {
   double _portions = 1;
 
+  /// A delete is running: the sheet's actions wait for it, so the food
+  /// is not opened for editing while it is being removed.
+  bool _deleting = false;
+
+  /// Asks, then deletes. Never throws: [runInk] says a failure.
   Future<void> _delete() async {
     final f = widget.food;
     final nav = Navigator.of(context);
@@ -179,6 +185,7 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
       confirmLabel: 'حذف الصنف',
     );
     if (!ok || !mounted) return;
+    setState(() => _deleting = true);
     final done = await runInk(
       context,
       () => ref.read(exchangeFoodListProvider.notifier).delete(f.id),
@@ -186,7 +193,18 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
       failure: 'تعذّر الحذف.',
     );
     // Dismissed while deleting: the route on top is no longer this sheet.
-    if (done && mounted) nav.pop();
+    if (!mounted) return;
+    setState(() => _deleting = false);
+    if (done) nav.pop();
+  }
+
+  void _onDelete() => unawaited(_delete());
+
+  void _onEdit(ExchangeFood f) {
+    Navigator.of(context).pop();
+    // This sheet is still mounted while it animates out, so its context
+    // can open the form in its place.
+    unawaited(showFoodFormSheet(context, existing: f));
   }
 
   @override
@@ -207,8 +225,8 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
     final g = _scale(base, _portions);
     final group = mainGroup(f);
     final measure = [
-      if ((f.householdMeasure ?? '').isNotEmpty) f.householdMeasure!,
-      if (f.grams != null) '${Format.num(f.grams!)} غ',
+      if (f.householdMeasure case final m? when m.isNotEmpty) m,
+      if (f.grams case final grams?) '${Format.num(grams)} غ',
     ].join(' · ');
     final owner = !f.isMine && f.ownerName != null
         ? 'من ${f.ownerName}'
@@ -223,7 +241,7 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
               icon: InkIcons.trash,
               tooltip: 'حذف ${f.name}',
               color: c.dangerText,
-              onPressed: _delete,
+              onPressed: _deleting ? null : _onDelete,
             )
           : null,
       primary: f.isMine
@@ -231,12 +249,7 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
               label: 'تعديل الصنف',
               icon: InkIcons.edit,
               expand: true,
-              onPressed: () {
-                Navigator.of(context).pop();
-                // This sheet is still mounted while it animates out, so its
-                // context can open the form in its place.
-                unawaited(showFoodFormSheet(context, existing: f));
-              },
+              onPressed: _deleting ? null : () => _onEdit(f),
             )
           : InkButton(
               label: f.isSaved ? 'محفوظ في بنكي' : 'حفظ في بنكي',
@@ -336,9 +349,9 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
               ),
           ],
         ),
-        if ((f.notes ?? '').trim().isNotEmpty) ...[
+        if (f.notes case final notes? when notes.trim().isNotEmpty) ...[
           const SizedBox(height: InkSpace.s4),
-          Text(f.notes!, style: t.body.copyWith(color: c.inkMuted)),
+          Text(notes, style: t.body.copyWith(color: c.inkMuted)),
         ],
       ],
     );
@@ -370,9 +383,10 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     text: widget.existing?.householdMeasure ?? '',
   );
   late final _grams = TextEditingController(
-    text: widget.existing?.grams == null
-        ? ''
-        : Format.num(widget.existing!.grams!),
+    text: switch (widget.existing?.grams) {
+      final grams? => Format.num(grams),
+      null => '',
+    },
   );
   late final _notes = TextEditingController(text: widget.existing?.notes ?? '');
   late final Map<ExchangeGroup, double> _counts = {
@@ -413,6 +427,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     visibility: _visibility,
   );
 
+  /// Validates and saves. Never throws: [runInk] says a failure.
   Future<void> _save() async {
     final fieldsOk = _form.currentState?.validate() ?? false;
     setState(() => _showCountError = !_hasAny);
@@ -436,6 +451,8 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     if (ok) nav.pop();
   }
 
+  void _onSave() => unawaited(_save());
+
   @override
   Widget build(BuildContext context) {
     final t = context.type;
@@ -450,7 +467,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
           label: widget.existing == null ? 'إضافة الصنف' : 'حفظ الصنف',
           expand: true,
           busy: _busy,
-          onPressed: _save,
+          onPressed: _onSave,
         ),
         children: [
           InkField(

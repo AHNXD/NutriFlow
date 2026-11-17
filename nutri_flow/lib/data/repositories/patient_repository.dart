@@ -2,6 +2,7 @@ import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Patients and their measurements (migrations 20261114110000_patients and
@@ -11,8 +12,15 @@ class PatientRepository {
   PatientRepository(this._client);
   final SupabaseClient _client;
 
+  /// Every patient by name, however many (read [wholeListChunk] at a
+  /// time). Prefer [fetchPage] for lists.
   Future<List<Patient>> fetchAll() async {
-    final rows = await _client.from('patients').select().order('full_name');
+    final rows = await _client
+        .from('patients')
+        .select()
+        .order('full_name', ascending: true)
+        .order('id', ascending: true)
+        .allRows();
     return [for (final r in rows) Patient.fromMap(r)];
   }
 

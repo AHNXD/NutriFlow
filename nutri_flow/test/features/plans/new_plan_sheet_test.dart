@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/data/providers/patient_providers.dart';
+import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
+import 'package:nutri_flow/widgets/controls.dart';
+
+import '../../support/app_harness.dart';
+import '../../support/fake_data.dart';
+
+/// The first plan save fails (the network drops), later ones succeed.
+class _FirstPlanSaveFails extends FakePlanRepository {
+  _FirstPlanSaveFails() : super(const FakeBehaviour());
+
+  var _failed = false;
+
+  @override
+  Future<Plan> createPlan(Plan plan) async {
+    if (!_failed) {
+      _failed = true;
+      throw Exception('SocketException: Failed host lookup');
+    }
+    return await super.createPlan(plan);
+  }
+}
+
+const _page = Key('page');
+
+/// Opens the sheet for a new patient over a blank page, lists loaded.
+Future<(ProviderContainer, Future<String?>)> _openSheet(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
+  setWindow(tester, phone);
+  setLook(tester);
+  // A real page under the sheet: its Scaffold presents the snackbars.
+  await tester.pumpWidget(
+    inkApp(
+      home: const Scaffold(body: SizedBox(key: _page)),
+      overrides: overrides,
+    ),
+  );
+  final page = tester.element(find.byKey(_page));
+  final container = ProviderScope.containerOf(page);
+  await container.read(patientListProvider.future);
+  await container.read(planListProvider.future);
+  final result = showNewPlanSheet(page, newPatient: true);
+  await settleInk(tester);
+  return (container, result);
+}
+
+Finder _stepperField(String label) => find.descendant(
+  of: find.widgetWithText(InkStepper, label),
+  matching: find.byType(TextField),
+);
+
+void main() {
+  setUpAll(loadInkFonts);
+
+  testWidgets('a plan that fails to save, tried again, adds the new patient '
+      'once', (tester) async {
+    final (container, result) = await _openSheet(
+      tester,
+      overrides: [
+        planRepositoryProvider.overrideWithValue(_FirstPlanSaveFails()),
+      ],
+    );
+    final before = container.read(patientListProvider).requireValue.length;
+
+    await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
+    await settleInk(tester);
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+    expect(find.text('إنشاء الخطة'), findsOneWidget, reason: 'still open');
+
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+    final planId = await result;
+
+    final patients = container.read(patientListProvider).requireValue;
+    expect(patients, hasLength(before + 1));
+    final omar = patients.singleWhere((p) => p.fullName == 'عمر يوسف');
+    final plan = container
+        .read(planListProvider)
+        .requireValue
+        .singleWhere((p) => p.id == planId);
+    expect(plan.patientId, omar.id);
+  });
+
+  testWidgets('a name changed after a failed save is a different patient', (
+    tester,
+  ) async {
+    final (container, result) = await _openSheet(
+      tester,
+      overrides: [
+        planRepositoryProvider.overrideWithValue(_FirstPlanSaveFails()),
+      ],
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
+    await settleInk(tester);
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+    await tester.enterText(find.byType(TextField).first, 'عمر يوسف الخطيب');
+    await settleInk(tester);
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+    final planId = await result;
+
+    final patients = container.read(patientListProvider).requireValue;
+    final plan = container
+        .read(planListProvider)
+        .requireValue
+        .singleWhere((p) => p.id == planId);
+    final linked = patients.singleWhere((p) => p.id == plan.patientId);
+    expect(linked.fullName, 'عمر يوسف الخطيب');
+  });
+
+  testWidgets('a cleared plan length blocks creating instead of saving '
+      'a length nobody chose', (tester) async {
+    final (container, _) = await _openSheet(tester);
+    final before = container.read(planListProvider).requireValue.length;
+
+    await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
+    await tester.ensureVisible(find.text('مدة أخرى'));
+    await tester.tap(find.text('مدة أخرى'));
+    await settleInk(tester);
+    await tester.ensureVisible(_stepperField('عدد الأيام'));
+    await tester.enterText(_stepperField('عدد الأيام'), '');
+    await settleInk(tester);
+    expect(find.text('المدة يوم واحد على الأقل.'), findsOneWidget);
+
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+
+    expect(find.text('إنشاء الخطة'), findsOneWidget, reason: 'still open');
+    expect(container.read(planListProvider).requireValue, hasLength(before));
+  });
+
+  testWidgets('fasting with no hours blocks creating', (tester) async {
+    final (container, _) = await _openSheet(tester);
+    final before = container.read(planListProvider).requireValue.length;
+
+    await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
+    await tester.ensureVisible(find.text('صيام متقطع'));
+    await tester.tap(find.text('صيام متقطع'));
+    await settleInk(tester);
+    await tester.ensureVisible(_stepperField('ساعات الصيام'));
+    await tester.enterText(_stepperField('ساعات الصيام'), '');
+    await settleInk(tester);
+    expect(find.text('ساعات الصيام ساعة واحدة على الأقل.'), findsOneWidget);
+
+    await tester.tap(find.text('إنشاء الخطة'));
+    await settleInk(tester);
+
+    expect(find.text('إنشاء الخطة'), findsOneWidget, reason: 'still open');
+    expect(container.read(planListProvider).requireValue, hasLength(before));
+  });
+}

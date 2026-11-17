@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/features/food_bank/food_bank_screen.dart';
 import 'package:nutri_flow/features/home/home_screen.dart';
 import 'package:nutri_flow/features/patients/patients_screen.dart';
 import 'package:nutri_flow/features/plans/plans_screen.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
@@ -46,13 +46,15 @@ class AppShell extends StatefulWidget {
   final AppTab initial;
 
   @override
-  State<AppShell> createState() => _InkShellState();
+  State<AppShell> createState() => _AppShellState();
 }
 
-class _InkShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> {
   late AppTab _tab = widget.initial;
 
   void _select(AppTab tab) => setState(() => _tab = tab);
+
+  void _openCreate() => unawaited(showCreateSheet(context));
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +100,7 @@ class _InkShellState extends State<AppShell> {
                         child: _FloatingNav(
                           current: _tab,
                           onSelect: _select,
-                          onCreate: () => showCreateSheet(context),
+                          onCreate: _openCreate,
                         ),
                       ),
                     ),
@@ -268,13 +270,7 @@ Future<void> showCreateSheet(BuildContext context) {
     builder: (sheet) {
       void go(Future<void> Function(BuildContext) action) {
         Navigator.of(sheet).pop();
-        // Opening a page or sheet: nothing for the user to retry, but a
-        // failure is logged instead of vanishing.
-        unawaited(
-          action(context).catchError((Object e, StackTrace st) {
-            debugLog('create sheet: opening failed: $e\n$st');
-          }),
-        );
+        unawaited(_open(context, action));
       }
 
       return InkSheetScaffold(
@@ -312,6 +308,19 @@ Future<void> showCreateSheet(BuildContext context) {
       );
     },
   );
+}
+
+/// Opening a page or sheet: nothing for the user to retry, but a failure
+/// is logged instead of vanishing. An [Error] is a bug and propagates.
+Future<void> _open(
+  BuildContext context,
+  Future<void> Function(BuildContext) action,
+) async {
+  try {
+    await action(context);
+  } on Exception catch (e, s) {
+    debugLog('create sheet: opening failed: $e\n$s');
+  }
 }
 
 class _CreateGrid extends StatelessWidget {

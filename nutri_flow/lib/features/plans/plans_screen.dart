@@ -102,6 +102,11 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   @override
   Widget build(BuildContext context) {
     final plans = ref.watch(planListProvider);
+    // A failed refresh keeps the loaded list (the error carries it), so the
+    // failure is shown above the list rather than lost behind it.
+    final refreshError = plans.hasValue && !plans.isLoading
+        ? plans.error
+        : null;
     final all = plans.valueOrNull ?? const <Plan>[];
     final hits = [
       for (final p in all)
@@ -132,6 +137,19 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
             ),
           ),
         ),
+        if (refreshError != null)
+          SliverInkWidth(
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
+                child: InkErrorInline(
+                  title: 'تعذّر تحديث الخطط',
+                  error: refreshError,
+                  onRetry: () => ref.invalidate(planListProvider),
+                ),
+              ),
+            ),
+          ),
         SliverInkWidth(
           sliver: switch (plans) {
             AsyncError(:final error) when !plans.hasValue => SliverToBoxAdapter(
@@ -286,7 +304,7 @@ class _RunningCard extends StatelessWidget {
                     ),
                     const SizedBox(height: InkSpace.s2),
                     MeterBar(
-                      value: timing.dayIndex!.toDouble(),
+                      value: (timing.dayIndex ?? 0).toDouble(),
                       target: timing.total.toDouble(),
                       color: c.progress,
                     ),

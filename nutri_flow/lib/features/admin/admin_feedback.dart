@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -15,6 +17,8 @@ String adminFailureText(Object error) => switch (error) {
     'هذه النسخة غير متصلة بخدمة الحسابات.',
   AdminFailure(code: AdminFailureCode.network) =>
     'لا اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.',
+  AdminFailure(code: AdminFailureCode.timeout) =>
+    'استغرق الخادم وقتًا طويلًا في الرد. أعد المحاولة.',
   _ => describeError(error),
 };
 
@@ -36,6 +40,26 @@ void showAdminFailure(
   showAdminMessage(messenger, adminFailureText(error));
 }
 
+/// Runs [action] for a tap. A failure is logged and said through
+/// [messenger], never dropped; the tap itself returns at once.
+void runOrSay(
+  ScaffoldMessengerState messenger,
+  Future<void> Function() action, {
+  required String during,
+}) => unawaited(_runOrSay(messenger, action, during));
+
+Future<void> _runOrSay(
+  ScaffoldMessengerState messenger,
+  Future<void> Function() action,
+  String during,
+) async {
+  try {
+    await action();
+  } on Exception catch (e, s) {
+    showAdminFailure(messenger, e, s, during: during);
+  }
+}
+
 /// Pull-to-refresh that says when it failed. The list keeps what it
 /// showed; without this the failure would end the spinner silently.
 Future<void> refreshOrSay(
@@ -48,4 +72,13 @@ Future<void> refreshOrSay(
   } on Exception catch (e, s) {
     showAdminFailure(messenger, e, s, during: 'refresh');
   }
+}
+
+/// Closes the sheet [route] with [result] when it is still the one
+/// showing, and says whether it did. A sheet swiped away while its call
+/// ran is gone already: popping then would close the page beneath it.
+bool closeIfShowing<T>(NavigatorState nav, Route<T>? route, [T? result]) {
+  if (route == null || !route.isCurrent) return false;
+  nav.pop(result);
+  return true;
 }

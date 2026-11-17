@@ -326,6 +326,13 @@ def test_password_check_survives_auth_being_down(rest):
         run(gotrue.password_works("a@x.io", "x"))
 
 
+def test_auths_sign_in_rate_limit_is_its_own_answer(rest):
+    mock_httpx(rest, gotrue, lambda request: httpx.Response(429, json={"msg": "too many"}))
+    with pytest.raises(gotrue.AuthError) as e:
+        run(gotrue.password_works("a@x.io", "x"))
+    assert e.value.status == 429
+
+
 # ------------------------------------------------ signed-in routes
 
 
@@ -503,3 +510,30 @@ def test_the_cli_reports_a_database_failure_without_a_traceback(monkeypatch, cap
     assert cli.main(["create-admin"]) == 1
     err = capsys.readouterr().err
     assert "status 503" in err and "a-long-operator-pass" not in err
+
+
+def test_the_cli_names_an_existing_account_even_without_its_role(monkeypatch, capsys):
+    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x")
+    monkeypatch.setattr(cli, "get_settings", lambda: s)
+
+    async def existing(*args):
+        return {"id": "u1"}
+
+    monkeypatch.setenv("ADMIN_EMAIL", "admin@x.io")
+    monkeypatch.setenv("ADMIN_PASSWORD", "a-long-operator-pass")
+    monkeypatch.setenv("ADMIN_NAME", "م")
+    monkeypatch.setattr(db, "select_one", existing)
+    assert cli.main(["create-admin"]) == 1
+    assert "already exists" in capsys.readouterr().err
+
+
+def test_the_cli_prints_an_assignment_answer_that_is_not_an_object(monkeypatch, capsys):
+    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x")
+    monkeypatch.setattr(cli, "get_settings", lambda: s)
+
+    async def rpc(*args):
+        return None
+
+    monkeypatch.setattr(db, "rpc", rpc)
+    assert cli.main(["assign-existing-data", "--dietitian-id", DIET_ID]) == 0
+    assert capsys.readouterr().out.strip() == "assigned: None"

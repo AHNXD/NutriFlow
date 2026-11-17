@@ -23,13 +23,16 @@ import 'package:nutri_flow/widgets/surfaces.dart';
 /// New dietitian: name, email, phone. On success the temporary password
 /// is shown once. Returns the new account, or null.
 Future<NewAccount?> showNewDietitianSheet(BuildContext context) async {
+  // The password is the only copy: it is shown even if [context] is gone
+  // by the time the sheet closes.
+  final navContext = Navigator.of(context, rootNavigator: true).context;
   final created = await showInkSheet<NewAccount>(
     context,
     builder: (_) => const _NewDietitianForm(),
   );
-  if (created != null && context.mounted) {
+  if (created != null && navContext.mounted) {
     await showTemporaryPassword(
-      context,
+      navContext,
       name: created.summary.fullName,
       email: created.summary.email,
       password: created.temporaryPassword,
@@ -61,120 +64,168 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
     super.dispose();
   }
 
+  /// For taps and the keyboard's done key: [_create] says its own
+  /// failures in the form.
+  void _submit() => unawaited(_create());
+
   Future<void> _create() async {
     if (_busy || !(_form.currentState?.validate() ?? false)) return;
     setState(() {
       _busy = true;
       _error = null;
     });
+    // The sheet can be swiped away while the account is created; what
+    // follows must not depend on it.
     final nav = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final NewAccount created;
     try {
-      final created = await ref
+      created = await container
           .read(adminServiceProvider)
           .createDietitian(
             email: _email.text.trim(),
             fullName: _name.text.trim(),
             phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
           );
-      ref
-        ..invalidate(dietitiansProvider)
-        ..invalidate(adminOverviewProvider);
-      nav.pop(created);
     } on Exception catch (e, s) {
       debugLog('admin: create dietitian failed: $e\n$s');
-      if (mounted) setState(() => _error = adminFailureText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = adminFailureText(e);
+        });
+      }
+      return;
+    }
+    container
+      ..invalidate(dietitiansProvider)
+      ..invalidate(adminOverviewProvider);
+    if (mounted) setState(() => _busy = false);
+    if (closeIfShowing(nav, route, created)) return;
+    // Swiped away meanwhile: the account exists, and its password must
+    // still be shown, once.
+    if (nav.mounted) {
+      await showTemporaryPassword(
+        nav.context,
+        name: created.summary.fullName,
+        email: created.summary.email,
+        password: created.temporaryPassword,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return InkSheetScaffold(
-      title: 'أخصائي جديد',
-      subtitle: 'يصله بريده وكلمة مرور مؤقتة منك، ويغيّرها عند أول دخول.',
-      primary: ListenableBuilder(
-        listenable: Listenable.merge([_name, _email]),
-        builder: (context, _) => InkButton(
-          label: 'إنشاء الحساب',
-          expand: true,
-          busy: _busy,
-          onPressed:
-              _name.text.trim().isNotEmpty && _email.text.trim().isNotEmpty
-              ? _create
-              : null,
-        ),
-      ),
-      children: [
-        Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_error != null) ...[
-                AuthNotice(_error!),
-                const SizedBox(height: InkSpace.s4),
-              ],
-              InkField(
-                label: 'الاسم الكامل',
-                controller: _name,
-                required: true,
-                autofocus: true,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.name],
-                validator: (v) =>
-                    v.trim().length > 120 ? l10n.fieldTooLong : null,
-              ),
-              const SizedBox(height: InkSpace.s4),
-              InkField(
-                label: 'البريد الإلكتروني',
-                controller: _email,
-                required: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.none,
-                textDirection: TextDirection.ltr,
-                autofillHints: const [AutofillHints.email],
-                validator: (v) =>
-                    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())
-                    ? null
-                    : l10n.emailInvalid,
-              ),
-              const SizedBox(height: InkSpace.s4),
-              InkField(
-                label: 'الهاتف',
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
-                textDirection: TextDirection.ltr,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                validator: (v) =>
-                    v.trim().length > 40 ? l10n.fieldTooLong : null,
-                // _create reports its own failures in the form.
-                onSubmitted: (_) => unawaited(_create()),
-              ),
-            ],
+    return PopScope(
+      canPop: !_busy,
+      child: InkSheetScaffold(
+        title: 'أخصائي جديد',
+        subtitle: 'يصله بريده وكلمة مرور مؤقتة منك، ويغيّرها عند أول دخول.',
+        primary: ListenableBuilder(
+          listenable: Listenable.merge([_name, _email]),
+          builder: (context, _) => InkButton(
+            label: 'إنشاء الحساب',
+            expand: true,
+            busy: _busy,
+            onPressed:
+                _name.text.trim().isNotEmpty && _email.text.trim().isNotEmpty
+                ? _submit
+                : null,
           ),
         ),
-      ],
+        children: [
+          Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error != null) ...[
+                  AuthNotice(_error!),
+                  const SizedBox(height: InkSpace.s4),
+                ],
+                InkField(
+                  label: 'الاسم الكامل',
+                  controller: _name,
+                  required: true,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  validator: (v) =>
+                      v.trim().length > 120 ? l10n.fieldTooLong : null,
+                ),
+                const SizedBox(height: InkSpace.s4),
+                InkField(
+                  label: 'البريد الإلكتروني',
+                  controller: _email,
+                  required: true,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.none,
+                  textDirection: TextDirection.ltr,
+                  autofillHints: const [AutofillHints.email],
+                  validator: (v) =>
+                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())
+                      ? null
+                      : l10n.emailInvalid,
+                ),
+                const SizedBox(height: InkSpace.s4),
+                InkField(
+                  label: 'الهاتف',
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  textDirection: TextDirection.ltr,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  validator: (v) =>
+                      v.trim().length > 40 ? l10n.fieldTooLong : null,
+                  onSubmitted: (_) => _submit(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// The temporary password, once. It is not stored anywhere in the app:
-/// closing this sheet is the last time it can be read.
+/// closing this sheet is the last time it can be read, so only its button
+/// closes it. A swipe or a tap outside would lose the only copy: unlike
+/// [showInkSheet], this sheet cannot be dragged away or dismissed (a
+/// PopScope stops the back button, not a drag).
 Future<void> showTemporaryPassword(
   BuildContext context, {
   required String name,
   required String email,
   required String password,
-}) => showInkSheet<void>(
-  context,
-  builder: (sheet) =>
-      _TemporaryPassword(name: name, email: email, password: password),
-);
+}) {
+  final motion = context.motion;
+  final reduce = context.reduceMotion;
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    isDismissible: false,
+    enableDrag: false,
+    sheetAnimationStyle: AnimationStyle(
+      duration: reduce ? Duration.zero : motion.sheet,
+      reverseDuration: reduce ? Duration.zero : motion.change,
+      curve: motion.spring,
+      reverseCurve: motion.easeOut,
+    ),
+    constraints: BoxConstraints(
+      maxWidth: InkSpace.maxContent,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+    ),
+    builder: (_) =>
+        _TemporaryPassword(name: name, email: email, password: password),
+  );
+}
 
 class _TemporaryPassword extends StatefulWidget {
   const _TemporaryPassword({
@@ -203,18 +254,24 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
   void _scheduleClear() {
     _clear?.cancel();
     final pw = widget.password;
-    _clear = Timer(_clipboardLife, () async {
-      try {
-        final now = await Clipboard.getData(Clipboard.kTextPlain);
-        if (now?.text == pw) {
-          await Clipboard.setData(const ClipboardData(text: ''));
-        }
-      } on PlatformException catch (e) {
-        // Nobody is left to tell; the copy stays until overwritten.
-        debugLog('admin: clearing the copied password failed: $e');
-      }
-    });
+    // Touches no state of this sheet, which may be closed by then.
+    _clear = Timer(_clipboardLife, () => unawaited(_clearIfStill(pw)));
   }
+
+  static Future<void> _clearIfStill(String pw) async {
+    try {
+      final now = await Clipboard.getData(Clipboard.kTextPlain);
+      if (now?.text == pw) {
+        await Clipboard.setData(const ClipboardData(text: ''));
+      }
+    } on PlatformException catch (e) {
+      // Nobody is left to tell; the copy stays until overwritten.
+      debugLog('admin: clearing the copied password failed: $e');
+    }
+  }
+
+  /// [_copy] says its own failure on the button.
+  void _onCopy() => unawaited(_copy());
 
   Future<void> _copy() async {
     try {
@@ -233,7 +290,7 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
     final t = context.type;
     final c = context.ink;
     return PopScope(
-      // A swipe-down must not lose the only copy by accident.
+      // The back button must not lose the only copy by accident.
       canPop: false,
       child: InkSheetScaffold(
         title: 'كلمة المرور المؤقتة',
@@ -274,7 +331,7 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
                 null => 'نسخ',
               },
               icon: _copied ?? false ? InkIcons.check : InkIcons.copy,
-              onPressed: _copy,
+              onPressed: _onCopy,
             ),
           ),
         ],
@@ -307,6 +364,9 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
   bool _busy = false;
   String? _error;
 
+  /// [_activate] says its own failures in the sheet.
+  void _submit() => unawaited(_activate());
+
   Future<void> _activate() async {
     final id = _packageId;
     if (id == null || _busy) return;
@@ -315,12 +375,14 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
       _error = null;
     });
     final nav = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     // The sheet may be swiped away while this runs; the reloads must
     // happen anyway.
     final container = ProviderScope.containerOf(context, listen: false);
     final Subscription s;
     try {
-      s = await ref
+      s = await container
           .read(adminServiceProvider)
           .activate(widget.dietitian.id, id);
     } on Exception catch (e, st) {
@@ -342,7 +404,14 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
       debugLog('admin: list reload after activate failed: $e\n$st');
     }
     if (mounted) setState(() => _busy = false);
-    nav.pop(s);
+    if (!closeIfShowing(nav, route, s)) {
+      // Swiped away meanwhile: nobody awaits the sheet's answer any more.
+      showAdminMessage(
+        messenger,
+        'فُعّل اشتراك ${widget.dietitian.fullName} حتى '
+        '${Format.dayMonthYear(s.endsAt)}.',
+      );
+    }
   }
 
   @override
@@ -359,84 +428,90 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
     ];
     final chosen = active.where((p) => p.id == _packageId).firstOrNull;
     final from = currentEnd ?? DateTime.now();
-    return InkSheetScaffold(
-      title: running ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
-      subtitle: currentEnd != null
-          ? 'يمتد من نهاية الاشتراك الحالي '
-                '(${Format.dayMonthYear(currentEnd)})، فلا يضيع يوم.'
-          : 'يبدأ اليوم.',
-      primary: InkButton(
-        label: chosen == null
-            ? 'اختر باقة'
-            : 'تفعيل حتى ${Format.dayMonthYear(from.add(Duration(days: chosen.durationDays)))}',
-        expand: true,
-        busy: _busy,
-        onPressed: chosen == null ? null : _activate,
-      ),
-      children: [
-        if (_error != null) ...[
-          AuthNotice(_error!),
-          const SizedBox(height: InkSpace.s4),
-        ],
-        switch (packages) {
-          AsyncError(:final error) when !packages.hasValue => InkErrorInline(
-            title: 'تعذّر تحميل الباقات',
-            error: error,
-            onRetry: () => ref.invalidate(packagesProvider),
-          ),
-          _ when !packages.hasValue => const Skeleton(height: 120),
-          _ when active.isEmpty => const InkEmpty(
-            line: 'لا باقات فعّالة. أنشئ باقة من «الباقات» أولًا.',
-          ),
-          _ => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final p in active)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    bottom: InkSpace.s2,
-                  ),
-                  child: InkTile.card(
-                    tone: p.id == _packageId
-                        ? InkTileTone.selected
-                        : InkTileTone.sunken,
-                    onTap: () => setState(() => _packageId = p.id),
-                    semanticLabel: [
-                      p.name,
-                      Format.days(p.durationDays),
-                      if (p.id == _packageId) 'مختارة',
-                    ].join('، '),
-                    child: ExcludeSemantics(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(p.name, style: context.type.bodyStrong),
-                                Text(
-                                  '${Format.days(p.durationDays)} · '
-                                  '${Format.ltr('${Format.num(p.price, places: 2)} '
-                                  '${p.currency}')}',
-                                  style: context.type.caption,
-                                ),
-                              ],
+    final until = chosen == null
+        ? null
+        : Format.dayMonthYear(from.add(Duration(days: chosen.durationDays)));
+    return PopScope(
+      canPop: !_busy,
+      child: InkSheetScaffold(
+        title: running ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
+        subtitle: currentEnd != null
+            ? 'يمتد من نهاية الاشتراك الحالي '
+                  '(${Format.dayMonthYear(currentEnd)})، فلا يضيع يوم.'
+            : 'يبدأ اليوم.',
+        primary: InkButton(
+          label: until == null ? 'اختر باقة' : 'تفعيل حتى $until',
+          expand: true,
+          busy: _busy,
+          onPressed: chosen == null ? null : _submit,
+        ),
+        children: [
+          if (_error != null) ...[
+            AuthNotice(_error!),
+            const SizedBox(height: InkSpace.s4),
+          ],
+          switch (packages) {
+            AsyncError(:final error) when !packages.hasValue => InkErrorInline(
+              title: 'تعذّر تحميل الباقات',
+              error: error,
+              onRetry: () => ref.invalidate(packagesProvider),
+            ),
+            _ when !packages.hasValue => const Skeleton(height: 120),
+            _ when active.isEmpty => const InkEmpty(
+              line: 'لا باقات فعّالة. أنشئ باقة من «الباقات» أولًا.',
+            ),
+            _ => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final p in active)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: InkSpace.s2,
+                    ),
+                    child: InkTile.card(
+                      tone: p.id == _packageId
+                          ? InkTileTone.selected
+                          : InkTileTone.sunken,
+                      onTap: () => setState(() => _packageId = p.id),
+                      semanticLabel: [
+                        p.name,
+                        Format.days(p.durationDays),
+                        if (p.id == _packageId) 'مختارة',
+                      ].join('، '),
+                      child: ExcludeSemantics(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(p.name, style: context.type.bodyStrong),
+                                  Text(
+                                    '${Format.days(p.durationDays)} · '
+                                    '${Format.ltr(_price(p))}',
+                                    style: context.type.caption,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          if (p.id == _packageId)
-                            InkIcon(
-                              InkIcons.check,
-                              color: context.ink.onSelected,
-                            ),
-                        ],
+                            if (p.id == _packageId)
+                              InkIcon(
+                                InkIcons.check,
+                                color: context.ink.onSelected,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        },
-      ],
+              ],
+            ),
+          },
+        ],
+      ),
     );
   }
+
+  static String _price(Package p) =>
+      '${Format.num(p.price, places: 2)} ${p.currency}';
 }

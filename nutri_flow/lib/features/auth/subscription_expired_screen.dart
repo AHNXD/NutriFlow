@@ -30,11 +30,18 @@ class _SubscriptionExpiredScreenState
     extends ConsumerState<SubscriptionExpiredScreen> {
   bool _checking = false;
 
+  void _onCheckAgain() => unawaited(_checkAgain());
+
+  /// Never throws: recheck puts any failure in the session, and the gate
+  /// shows it.
   Future<void> _checkAgain() async {
     if (_checking) return;
     setState(() => _checking = true);
-    await ref.read(sessionProvider.notifier).recheck();
-    if (mounted) setState(() => _checking = false);
+    try {
+      await ref.read(sessionProvider.notifier).recheck();
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
   }
 
   @override
@@ -67,7 +74,7 @@ class _SubscriptionExpiredScreenState
         icon: InkIcons.retry,
         expand: true,
         busy: _checking,
-        onPressed: _checkAgain,
+        onPressed: _onCheckAgain,
       ),
     );
   }

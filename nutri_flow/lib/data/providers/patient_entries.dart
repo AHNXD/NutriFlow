@@ -40,7 +40,7 @@ List<PatientEntry> joinPatients(List<Patient> patients, List<Plan> plans) {
   final out =
       [
         for (final p in patients)
-          PatientEntry(record: p, plans: byId[p.id]!..sort(_newestFirst)),
+          PatientEntry(record: p, plans: [...?byId[p.id]]..sort(_newestFirst)),
       ]..sort((a, b) {
         final da = a.lastSeen;
         final db = b.lastSeen;
@@ -65,12 +65,21 @@ int _newestFirst(Plan a, Plan b) {
 final patientsProvider = Provider<AsyncValue<List<PatientEntry>>>((ref) {
   final patients = ref.watch(patientListProvider);
   final plans = ref.watch(planListProvider);
-  if (patients.hasError && !patients.hasValue) {
-    return AsyncError(patients.error!, patients.stackTrace!);
+  // A list that failed with nothing loaded fails the join; one that has
+  // data (even while it reloads or after a failed refresh) is used.
+  for (final list in <AsyncValue<Object>>[patients, plans]) {
+    if (list case AsyncValue(
+      :final error?,
+      :final stackTrace?,
+      hasValue: false,
+    )) {
+      return AsyncError(error, stackTrace);
+    }
   }
-  if (plans.hasError && !plans.hasValue) {
-    return AsyncError(plans.error!, plans.stackTrace!);
-  }
-  if (!patients.hasValue || !plans.hasValue) return const AsyncLoading();
-  return AsyncData(joinPatients(patients.value!, plans.value!));
+  return switch ((patients.valueOrNull, plans.valueOrNull)) {
+    (final patientRows?, final planRows?) => AsyncData(
+      joinPatients(patientRows, planRows),
+    ),
+    _ => const AsyncLoading(),
+  };
 });

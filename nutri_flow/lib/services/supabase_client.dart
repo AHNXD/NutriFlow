@@ -17,6 +17,10 @@ Future<void> initSupabase() async {
     // storage; the access token is refreshed before it expires.
     authOptions: FlutterAuthClientOptions(
       localStorage: SecureSessionStorage(PlatformSecureStore()),
+      // Sign-in is by password only: no magic link or OAuth comes back
+      // through a URL. Left on, a crafted link (a web URL fragment) could
+      // sign the user into someone else's account.
+      detectSessionInUri: false,
     ),
     // No client logging: it would print auth events.
     debug: false,

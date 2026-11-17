@@ -1,4 +1,5 @@
 import 'package:nutri_flow/core/models/food_list_item.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FoodListRepository {
@@ -9,7 +10,9 @@ class FoodListRepository {
     final rows = await _client
         .from('food_lists')
         .select()
-        .order('category', ascending: true);
+        .order('category', ascending: true)
+        .order('id', ascending: true)
+        .allRows();
     return [for (final r in rows) FoodListItem.fromMap(r)];
   }
 

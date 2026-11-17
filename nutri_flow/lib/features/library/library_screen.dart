@@ -108,7 +108,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 _Item(
                   title: d.name,
                   subtitle: [
-                    if ((d.timing ?? '').isNotEmpty) d.timing!,
+                    if (d.timing case final timing? when timing.isNotEmpty)
+                      timing,
                     if (d.ingredients.isNotEmpty)
                       ingredientSummary(d.ingredients, max: 3),
                   ].join(' · '),
@@ -400,7 +401,11 @@ class _Rows extends StatelessWidget {
                 ),
               Semantics(
                 button: true,
-                label: [i.title, ?i.subtitle, 'تعديل'].join('. '),
+                label: [
+                  i.title,
+                  if (i.subtitle case final sub? when sub.isNotEmpty) sub,
+                  'تعديل',
+                ].join('. '),
                 excludeSemantics: true,
                 child: InkWell(
                   borderRadius: InkSpace.cardRadius,
@@ -412,13 +417,13 @@ class _Rows extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        if (i.thumb != null) ...[
+                        if (i.thumb case final thumb?) ...[
                           ClipRRect(
                             borderRadius: InkSpace.innerRadius,
                             child: SizedBox.square(
                               dimension: 52,
                               child: Image.network(
-                                i.thumb!,
+                                thumb,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
                                     ColoredBox(color: c.sunken),
@@ -435,9 +440,10 @@ class _Rows extends StatelessWidget {
                                 i.quote ? '«${i.title}»' : i.title,
                                 style: i.quote ? t.body : t.bodyStrong,
                               ),
-                              if ((i.subtitle ?? '').isNotEmpty)
+                              if (i.subtitle case final sub?
+                                  when sub.isNotEmpty)
                                 Text(
-                                  i.subtitle!,
+                                  sub,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: t.caption.copyWith(color: c.inkMuted),

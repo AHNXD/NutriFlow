@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
 import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
 import 'package:nutri_flow/features/admin/standing.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -41,7 +42,11 @@ class DietitiansScreen extends ConsumerStatefulWidget {
 class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
-  String? _selectedId;
+
+  /// The dietitian open in the detail pane. Kept as a row, not an id: an
+  /// action can move them out of the list (another filter, a later page)
+  /// and the detail must stay.
+  DietitianSummary? _selected;
 
   @override
   void initState() {
@@ -59,6 +64,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
   void _onSearch(String text) {
     _debounce?.cancel();
     _debounce = Timer(const InkMotion().change, () {
+      if (!mounted) return;
       final q = ref.read(dietitianQueryProvider);
       ref.read(dietitianQueryProvider.notifier).state = q.copyWith(
         search: text.trim(),
@@ -66,27 +72,65 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
     });
   }
 
-  Future<void> _create() async {
+  /// The search was set from elsewhere (the overview's figures): the
+  /// field shows what the list is filtered by, and a search still
+  /// waiting to be applied would undo it.
+  void _onQuery(DietitianQuery? before, DietitianQuery now) {
+    if (before?.search == now.search || _search.text.trim() == now.search) {
+      return;
+    }
+    _debounce?.cancel();
+    _search.text = now.search;
+  }
+
+  void _create() => unawaited(_createThenSelect());
+
+  Future<void> _createThenSelect() async {
     final created = await showNewDietitianSheet(context);
     if (created != null && mounted) {
-      setState(() => _selectedId = created.summary.id);
+      setState(() => _selected = created.summary);
     }
+  }
+
+  void _loadMore() => runOrSay(
+    ScaffoldMessenger.of(context),
+    ref.read(dietitiansProvider.notifier).loadMore,
+    during: 'load more dietitians',
+  );
+
+  void _open(DietitianSummary d, {required bool twoPane}) {
+    if (twoPane) {
+      setState(() => _selected = d);
+      return;
+    }
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(inkRoute<void>((_) => DietitianDetailPage(dietitian: d)));
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(dietitianQueryProvider, _onQuery);
     final query = ref.watch(dietitianQueryProvider);
     final list = ref.watch(dietitiansProvider);
     return LayoutBuilder(
       builder: (context, box) {
         final twoPane = box.maxWidth >= 840;
-        final items = list.valueOrNull?.items ?? const <DietitianSummary>[];
-        final selected = items.where((d) => d.id == _selectedId).firstOrNull;
+        final loaded = list.valueOrNull;
+        final items = loaded?.items ?? const <DietitianSummary>[];
+        final picked = _selected;
+        final selected = picked == null
+            ? null
+            : items.where((d) => d.id == picked.id).firstOrNull ?? picked;
         final listPane = InkRootPage(
           title: 'الأخصائيون',
-          eyebrow: list.hasValue ? '${list.requireValue.total}' : null,
+          eyebrow: loaded == null ? null : '${loaded.total}',
           max: twoPane ? 520 : InkSpace.maxContent,
-          onRefresh: () => ref.read(dietitiansProvider.notifier).refresh(),
+          onRefresh: () => refreshOrSay(
+            context,
+            ref.read(dietitiansProvider.notifier).refresh,
+          ),
           actions: [
             InkButton(
               label: 'جديد',
@@ -178,30 +222,19 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                             subtitle: Format.ltr(d.email),
                             semanticLabel: '${d.fullName}، ${d.standingLine}',
                             trailing: StandingBadge(dietitian: d),
-                            onTap: () {
-                              if (twoPane) {
-                                setState(() => _selectedId = d.id);
-                              } else {
-                                Navigator.of(context, rootNavigator: true).push(
-                                  inkRoute<void>(
-                                    (_) => DietitianDetailPage(id: d.id),
-                                  ),
-                                );
-                              }
-                            },
+                            onTap: () => _open(d, twoPane: twoPane),
                           ),
                       ],
                     ),
-                    if (list.requireValue.hasMore)
+                    if (loaded != null && loaded.hasMore)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(
                           top: InkSpace.s3,
                         ),
                         child: InkButton.secondary(
                           label: 'عرض المزيد',
-                          busy: list.requireValue.loadingMore,
-                          onPressed: () =>
-                              ref.read(dietitiansProvider.notifier).loadMore(),
+                          busy: loaded.loadingMore,
+                          onPressed: _loadMore,
                         ),
                       ),
                     const SizedBox(height: InkSpace.navClearance),
@@ -239,41 +272,30 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
 }
 
 /// The detail as its own page (compact widths).
-class DietitianDetailPage extends ConsumerWidget {
-  const DietitianDetailPage({required this.id, super.key});
+class DietitianDetailPage extends StatelessWidget {
+  const DietitianDetailPage({required this.dietitian, super.key});
 
-  final String id;
+  final DietitianSummary dietitian;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final d = ref
-        .watch(dietitiansProvider)
-        .valueOrNull
-        ?.items
-        .where((x) => x.id == id)
-        .firstOrNull;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const InkTopBar(),
-            Expanded(
-              child: d == null
-                  ? const Center(child: InkEmpty(line: 'الحساب غير موجود.'))
-                  : DietitianDetail(dietitian: d),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const InkTopBar(),
+          Expanded(child: DietitianDetail(dietitian: dietitian)),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// One dietitian: account, standing, actions, subscription history.
 class DietitianDetail extends ConsumerStatefulWidget {
   const DietitianDetail({required this.dietitian, super.key});
 
+  /// As the list showed them; the detail then follows the server.
   final DietitianSummary dietitian;
 
   @override
@@ -283,79 +305,135 @@ class DietitianDetail extends ConsumerStatefulWidget {
 class _DietitianDetailState extends ConsumerState<DietitianDetail> {
   bool _busy = false;
 
+  DietitianKey get _key =>
+      (id: widget.dietitian.id, email: widget.dietitian.email);
+
+  /// The dietitian as the server has them now, else as the list had them.
+  DietitianSummary get _current =>
+      ref.read(dietitianProvider(_key)).valueOrNull ?? widget.dietitian;
+
+  /// Runs an account action; on success reloads the list and says
+  /// [success]. Everything it needs is taken before the first await: the
+  /// detail may close while the call runs.
   Future<void> _run(
     Future<void> Function(AdminService s) action, {
     required String success,
+    required String during,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(adminServiceProvider);
+    final list = ref.read(dietitiansProvider.notifier);
     setState(() => _busy = true);
     try {
-      await action(ref.read(adminServiceProvider));
-      await ref.read(dietitiansProvider.notifier).refresh();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(success)));
+      await action(service);
     } on Exception catch (e, s) {
-      showAdminFailure(messenger, e, s, during: success);
-    } finally {
+      showAdminFailure(messenger, e, s, during: during);
       if (mounted) setState(() => _busy = false);
+      return;
+    }
+    final reloaded = await _reload(list);
+    showAdminMessage(
+      messenger,
+      reloaded ? success : '$success تعذّر تحديث القائمة؛ اسحبها للتحديث.',
+    );
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// Reloads the list after a change that worked. A reload that fails
+  /// must not read as the change failing: trying again could repeat it.
+  static Future<bool> _reload(DietitiansNotifier list) async {
+    try {
+      await list.refresh();
+      return true;
+    } on Exception catch (e, s) {
+      debugLog('admin: list reload after a change failed: $e\n$s');
+      return false;
     }
   }
 
-  Future<void> _resetPassword() async {
-    final d = widget.dietitian;
+  void _resetPassword() => unawaited(_confirmAndResetPassword());
+
+  Future<void> _confirmAndResetPassword() async {
+    final d = _current;
+    // The new password is the only copy: it is shown even if this detail
+    // closes while the call runs (another dietitian picked, page left).
+    final navContext = Navigator.of(context, rootNavigator: true).context;
+    final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(adminServiceProvider);
+    final list = ref.read(dietitiansProvider.notifier);
     final ok = await confirmInk(
       context,
       title: 'إعادة تعيين كلمة المرور؟',
       body:
-          'تتوقف كلمة مرور ${d.fullName} الحالية فورًا، ويدخل بكلمة مؤقتة جديدة تظهر لك مرة واحدة.',
+          'تتوقف كلمة مرور ${d.fullName} الحالية فورًا، ويدخل بكلمة مؤقتة '
+          'جديدة تظهر لك مرة واحدة.',
       confirmLabel: 'إعادة التعيين',
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
+    final String pw;
     try {
-      final pw = await ref.read(adminServiceProvider).resetPassword(d.id);
-      if (!mounted) return;
+      pw = await service.resetPassword(d.id);
+    } on Exception catch (e, s) {
+      showAdminFailure(messenger, e, s, during: 'reset password');
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    if (navContext.mounted) {
       await showTemporaryPassword(
-        context,
+        navContext,
         name: d.fullName,
         email: d.email,
         password: pw,
       );
-      await ref.read(dietitiansProvider.notifier).refresh();
-    } on Exception catch (e, s) {
-      if (mounted) {
-        showAdminFailure(
-          ScaffoldMessenger.of(context),
-          e,
-          s,
-          during: 'reset password',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
+    if (!await _reload(list)) {
+      showAdminMessage(messenger, 'تعذّر تحديث القائمة؛ اسحبها للتحديث.');
+    }
+    if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _disable() async {
-    final d = widget.dietitian;
+  void _disable() => unawaited(_confirmAndDisable());
+
+  Future<void> _confirmAndDisable() async {
+    final d = _current;
     final ok = await confirmInk(
       context,
       title: 'إيقاف حساب ${d.fullName}؟',
       body:
-          'يُسجَّل خروجه من كل الأجهزة ولا يستطيع الدخول حتى تعيد تفعيله. بياناته واشتراكه يبقيان كما هما.',
+          'يُسجَّل خروجه من كل الأجهزة ولا يستطيع الدخول حتى تعيد تفعيله. '
+          'بياناته واشتراكه يبقيان كما هما.',
       confirmLabel: 'إيقاف الحساب',
     );
     if (!ok || !mounted) return;
     await _run(
       (s) => s.setDisabled(d.id, disabled: true),
       success: 'أُوقف الحساب.',
+      during: 'disable account',
     );
+  }
+
+  void _enable() => unawaited(
+    _run(
+      (s) => s.setDisabled(_current.id, disabled: false),
+      success: 'أُعيد تفعيل الحساب.',
+      during: 'enable account',
+    ),
+  );
+
+  void _activate() => unawaited(_activateAndSay());
+
+  Future<void> _activateAndSay() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final s = await showActivateSheet(context, _current);
+    if (s == null) return;
+    showAdminMessage(messenger, 'فُعّل حتى ${Format.dayMonthYear(s.endsAt)}.');
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = widget.dietitian;
+    final d =
+        ref.watch(dietitianProvider(_key)).valueOrNull ?? widget.dietitian;
     final t = context.type;
     final c = context.ink;
     final history = ref.watch(dietitianHistoryProvider(d.id));
@@ -370,8 +448,8 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
       children: [
         Semantics(header: true, child: Text(d.fullName, style: t.title)),
         Text(Format.ltr(d.email), style: t.body.copyWith(color: c.inkMuted)),
-        if ((d.phone ?? '').isNotEmpty)
-          Text(Format.ltr(d.phone!), style: t.body.copyWith(color: c.inkMuted)),
+        if (d.phone case final phone? when phone.isNotEmpty)
+          Text(Format.ltr(phone), style: t.body.copyWith(color: c.inkMuted)),
         const SizedBox(height: InkSpace.s3),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -397,22 +475,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                   : 'تفعيل اشتراك',
               icon: InkIcons.package,
               compact: true,
-              onPressed: _busy || d.disabled
-                  ? null
-                  : () async {
-                      final s = await showActivateSheet(context, d);
-                      if (s != null && context.mounted) {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'فُعّل حتى ${Format.dayMonthYear(s.endsAt)}.',
-                              ),
-                            ),
-                          );
-                      }
-                    },
+              onPressed: _busy || d.disabled ? null : _activate,
             ),
             InkButton.secondary(
               label: 'إعادة تعيين كلمة المرور',
@@ -426,10 +489,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                 icon: InkIcons.retry,
                 compact: true,
                 busy: _busy,
-                onPressed: () => _run(
-                  (s) => s.setDisabled(d.id, disabled: false),
-                  success: 'أُعيد تفعيل الحساب.',
-                ),
+                onPressed: _enable,
               )
             else
               InkButton(
@@ -470,15 +530,17 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                     if (s.upcomingAt(now)) 'قادم',
                   ].join(' · '),
                   subtitle:
-                      '${Format.dayMonthYear(s.startsAt)} – ${Format.dayMonthYear(s.endsAt)}',
-                  trailing: s.price == null
-                      ? null
-                      : Text(
-                          Format.ltr(
-                            '${Format.num(s.price!, places: 2)} ${s.currency ?? ''}',
-                          ),
-                          style: t.caption,
-                        ),
+                      '${Format.dayMonthYear(s.startsAt)} – '
+                      '${Format.dayMonthYear(s.endsAt)}',
+                  trailing: switch (s.price) {
+                    null => null,
+                    final price => Text(
+                      Format.ltr(
+                        '${Format.num(price, places: 2)} ${s.currency ?? ''}',
+                      ),
+                      style: t.caption,
+                    ),
+                  },
                 ),
             ],
           ),

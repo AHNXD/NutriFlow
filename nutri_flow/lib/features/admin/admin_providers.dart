@@ -35,77 +35,138 @@ final dietitianQueryProvider = StateProvider<DietitianQuery>(
   (ref) => const DietitianQuery(),
 );
 
-class DietitianList {
-  const DietitianList(this.items, this.total, {this.loadingMore = false});
-  final List<DietitianSummary> items;
+/// A list loaded a page at a time: what is loaded so far, out of [total].
+class PagedList<T> {
+  const PagedList(this.items, this.total, {this.loadingMore = false});
+  final List<T> items;
   final int total;
   final bool loadingMore;
 
   bool get hasMore => items.length < total;
 }
 
-/// Paged: the first page for the current query, more on demand.
-final AutoDisposeAsyncNotifierProvider<DietitiansNotifier, DietitianList>
-dietitiansProvider =
-    AsyncNotifierProvider.autoDispose<DietitiansNotifier, DietitianList>(
-      DietitiansNotifier.new,
-    );
-
-class DietitiansNotifier extends AutoDisposeAsyncNotifier<DietitianList> {
-  static const pageSize = 50;
+/// The paging both admin lists share: the first page on build, the next
+/// on [loadMore].
+mixin _Paged<T> on AutoDisposeAsyncNotifier<PagedList<T>> {
   int _page = 0;
 
-  @override
-  Future<DietitianList> build() async {
-    final q = ref.watch(dietitianQueryProvider);
+  /// Bumped by every first page: a later page fetched for an earlier
+  /// generation belongs to another list.
+  int _generation = 0;
+
+  /// Page [page] of the list as it is queried now.
+  Future<({List<T> items, int total})> fetchPage(int page);
+
+  /// What makes two rows the same row.
+  String idOf(T item);
+
+  Future<PagedList<T>> firstPage() async {
     _page = 0;
-    final page = await ref
-        .read(adminServiceProvider)
-        .dietitians(search: q.search, standing: q.standing);
-    return DietitianList(page.items, page.total);
+    _generation++;
+    final first = await fetchPage(0);
+    return PagedList(first.items, first.total);
   }
 
-  /// The next page, appended. Throws when it could not be loaded (the
-  /// list stays as it was). A page that arrives after the query changed
-  /// or the list was reloaded is dropped: it belongs to another list.
+  void _setLoadingMore({required bool loading}) {
+    final now = state.valueOrNull;
+    if (now == null) return;
+    state = AsyncData(PagedList(now.items, now.total, loadingMore: loading));
+  }
+
+  /// The next page, appended to the rows as they are when it arrives.
+  /// Throws when it could not be loaded (the list stays as it was). A page
+  /// that arrives after the query changed or the list was reloaded is
+  /// dropped. A row already shown (the list shifted between pages) is not
+  /// repeated.
   Future<void> loadMore() async {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.loadingMore) return;
-    final loading = DietitianList(
-      current.items,
-      current.total,
-      loadingMore: true,
-    );
-    state = AsyncData(loading);
-    bool stillCurrent() =>
-        state is AsyncData<DietitianList> && identical(state.value, loading);
-    final q = ref.read(dietitianQueryProvider);
-    final DietitianPage next;
+    final generation = _generation;
+    _setLoadingMore(loading: true);
+    final ({List<T> items, int total}) next;
     try {
-      next = await ref
-          .read(adminServiceProvider)
-          .dietitians(search: q.search, standing: q.standing, page: _page + 1);
+      next = await fetchPage(_page + 1);
     } on Exception {
-      if (stillCurrent()) {
-        state = AsyncData(DietitianList(current.items, current.total));
-      }
+      if (generation == _generation) _setLoadingMore(loading: false);
       rethrow;
     }
-    if (!stillCurrent()) return;
+    if (generation != _generation) return;
     _page++;
-    state = AsyncData(
-      DietitianList([...current.items, ...next.items], next.total),
-    );
+    final now = state.valueOrNull ?? current;
+    final shown = {for (final x in now.items) idOf(x)};
+    final items = [
+      ...now.items,
+      for (final x in next.items)
+        if (!shown.contains(idOf(x))) x,
+    ];
+    // A page past the end has no total; what is loaded is then all.
+    final total = next.items.isEmpty ? items.length : next.total;
+    state = AsyncData(PagedList(items, total));
   }
+}
+
+/// Paged: the first page for the current query, more on demand.
+final AutoDisposeAsyncNotifierProvider<
+  DietitiansNotifier,
+  PagedList<DietitianSummary>
+>
+dietitiansProvider =
+    AsyncNotifierProvider.autoDispose<
+      DietitiansNotifier,
+      PagedList<DietitianSummary>
+    >(DietitiansNotifier.new);
+
+class DietitiansNotifier
+    extends AutoDisposeAsyncNotifier<PagedList<DietitianSummary>>
+    with _Paged<DietitianSummary> {
+  @override
+  Future<PagedList<DietitianSummary>> build() {
+    ref.watch(dietitianQueryProvider);
+    return firstPage();
+  }
+
+  @override
+  Future<({List<DietitianSummary> items, int total})> fetchPage(
+    int page,
+  ) async {
+    final q = ref.read(dietitianQueryProvider);
+    final result = await ref
+        .read(adminServiceProvider)
+        .dietitians(search: q.search, standing: q.standing, page: page);
+    return (items: result.items, total: result.total);
+  }
+
+  @override
+  String idOf(DietitianSummary item) => item.id;
 
   /// After an action changed a row (status, days left).
   Future<void> refresh() async {
     ref
       ..invalidate(adminOverviewProvider)
+      ..invalidate(dietitianProvider)
       ..invalidateSelf();
     await future;
   }
 }
+
+/// Which dietitian [dietitianProvider] fetches.
+typedef DietitianKey = ({String id, String email});
+
+/// One dietitian as the server has them now; null when not found. The
+/// detail shows this rather than the list's row: after an action the row
+/// can leave the list (another filter, a page not reloaded) while the
+/// detail stays open, and it must still show where they stand.
+final AutoDisposeFutureProviderFamily<DietitianSummary?, DietitianKey>
+dietitianProvider = FutureProvider.autoDispose
+    .family<DietitianSummary?, DietitianKey>((ref, key) async {
+      // There is no lookup by id; the email is unique and the search
+      // matches it as text. The id picks the row among near matches.
+      if (key.email.isEmpty) return null;
+      final page = await ref
+          .watch(adminServiceProvider)
+          .dietitians(search: key.email, pageSize: 200);
+      return page.items.where((d) => d.id == key.id).firstOrNull;
+    });
 
 final AutoDisposeFutureProviderFamily<List<Subscription>, String>
 dietitianHistoryProvider = FutureProvider.autoDispose
@@ -140,50 +201,95 @@ class PackagesNotifier extends AutoDisposeAsyncNotifier<List<Package>> {
 
 final sharedFoodQueryProvider = StateProvider<String>((ref) => '');
 
-final AutoDisposeAsyncNotifierProvider<SharedFoodsNotifier, List<SharedFood>>
+/// Paged like the dietitians: the first page for the search, more on
+/// demand.
+final AutoDisposeAsyncNotifierProvider<
+  SharedFoodsNotifier,
+  PagedList<SharedFood>
+>
 sharedFoodsProvider =
-    AsyncNotifierProvider.autoDispose<SharedFoodsNotifier, List<SharedFood>>(
-      SharedFoodsNotifier.new,
-    );
+    AsyncNotifierProvider.autoDispose<
+      SharedFoodsNotifier,
+      PagedList<SharedFood>
+    >(SharedFoodsNotifier.new);
 
-class SharedFoodsNotifier extends AutoDisposeAsyncNotifier<List<SharedFood>> {
+class SharedFoodsNotifier
+    extends AutoDisposeAsyncNotifier<PagedList<SharedFood>>
+    with _Paged<SharedFood> {
   AdminService get _s => ref.read(adminServiceProvider);
 
   @override
-  Future<List<SharedFood>> build() => ref
-      .watch(adminServiceProvider)
-      .sharedFoods(query: ref.watch(sharedFoodQueryProvider));
+  Future<PagedList<SharedFood>> build() {
+    ref
+      ..watch(adminServiceProvider)
+      ..watch(sharedFoodQueryProvider);
+    return firstPage();
+  }
+
+  @override
+  Future<({List<SharedFood> items, int total})> fetchPage(int page) async {
+    final result = await _s.sharedFoods(
+      query: ref.read(sharedFoodQueryProvider),
+      page: page,
+    );
+    return (items: result.items, total: result.total);
+  }
+
+  @override
+  String idOf(SharedFood item) => item.id;
+
+  /// The list with [id]'s row changed by [change].
+  void _updateRow(String id, SharedFood Function(SharedFood) change) {
+    final now = state.valueOrNull;
+    if (now == null) return;
+    state = AsyncData(
+      PagedList(
+        [
+          for (final x in now.items)
+            if (x.id == id) change(x) else x,
+        ],
+        now.total,
+        loadingMore: now.loadingMore,
+      ),
+    );
+  }
+
+  static SharedFood _withHidden(SharedFood x, {required bool hidden}) =>
+      SharedFood(
+        id: x.id,
+        name: x.name,
+        ownerName: x.ownerName,
+        householdMeasure: x.householdMeasure,
+        hidden: hidden,
+      );
 
   /// Optimistic: the row changes at once and changes back if the server
-  /// refused. Throws then.
+  /// refused. Throws then. Only this row changes back: what happened to
+  /// other rows meanwhile stays.
   Future<void> setHidden(SharedFood f, {required bool hidden}) async {
-    final before = state.valueOrNull ?? const <SharedFood>[];
-    state = AsyncData([
-      for (final x in before)
-        if (x.id == f.id)
-          SharedFood(
-            id: x.id,
-            name: x.name,
-            ownerName: x.ownerName,
-            householdMeasure: x.householdMeasure,
-            hidden: hidden,
-          )
-        else
-          x,
-    ]);
+    _updateRow(f.id, (x) => _withHidden(x, hidden: hidden));
     try {
       await _s.setFoodHidden(f.id, hidden: hidden);
     } on Exception {
-      state = AsyncData(before);
+      _updateRow(f.id, (x) => _withHidden(x, hidden: !hidden));
       rethrow;
     }
   }
 
   Future<void> delete(SharedFood f) async {
     await _s.deleteFood(f.id);
-    state = AsyncData([
-      for (final x in state.valueOrNull ?? const <SharedFood>[])
+    final now = state.valueOrNull;
+    if (now == null) return;
+    final items = [
+      for (final x in now.items)
         if (x.id != f.id) x,
-    ]);
+    ];
+    state = AsyncData(
+      PagedList(
+        items,
+        now.total - (now.items.length - items.length),
+        loadingMore: now.loadingMore,
+      ),
+    );
   }
 }

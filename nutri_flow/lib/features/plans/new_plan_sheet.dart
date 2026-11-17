@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/patient.dart';
@@ -55,6 +57,10 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
 
   /// The chosen existing patient; null while a new name is being typed.
   late String? _patientId = widget.patientId;
+
+  /// The name [_patientId] was chosen under, when known. Editing the name
+  /// away from it means a different person, so the link is dropped.
+  String? _chosenName;
   final _dietitian = TextEditingController();
   final _notes = TextEditingController();
   final _fastingNotes = TextEditingController();
@@ -87,24 +93,62 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
   String? _text(TextEditingController c) =>
       c.text.trim().isEmpty ? null : c.text.trim();
 
+  /// The plan length as entered, or null while the field holds none.
+  int? get _durationDays {
+    final days = _days?.round();
+    return days != null && days >= 1 ? days.clamp(1, 31) : null;
+  }
+
+  /// The fasting window as entered, or null while the field holds none.
+  int? get _fastingWindow {
+    final hours = _fastingHours?.round();
+    return hours != null && hours >= 1 ? hours.clamp(1, 24) : null;
+  }
+
+  /// What the plan is missing before it can be created; the button stays
+  /// off until then, so nothing is saved with a value nobody typed.
+  bool get _ready =>
+      _patient.text.trim().isNotEmpty &&
+      _durationDays != null &&
+      (!_fasting || _fastingWindow != null);
+
+  void _submit() {
+    if (_busy) return;
+    // runInk reports a failed save; nothing here throws.
+    unawaited(_create());
+  }
+
   Future<void> _create() async {
     if (!(_form.currentState?.validate() ?? false)) return;
     if (_patient.text.trim().isEmpty) {
       setState(() => _typingName = true);
       return;
     }
+    final days = _durationDays;
+    final hours = _fasting ? _fastingWindow : null;
+    if (days == null || (_fasting && hours == null)) return;
     setState(() => _busy = true);
-    Plan? created;
+    String? createdId;
     final targets = widget.targets;
+    final name = _patient.text.trim();
     final ok = await runInk(context, () async {
       // A new name becomes a patient record first, so the plan links to it.
-      final patientId =
-          _patientId ??
-          (await ref
-                  .read(patientListProvider.notifier)
-                  .create(Patient(id: '', fullName: _patient.text.trim())))
-              .id;
-      created = await ref
+      // It is kept as the chosen patient at once: if the plan then fails,
+      // trying again reuses the record instead of adding a second one.
+      var patientId = _patientId;
+      if (patientId == null) {
+        final patient = await ref
+            .read(patientListProvider.notifier)
+            .create(Patient(id: '', fullName: name));
+        patientId = patient.id;
+        if (mounted) {
+          setState(() {
+            _patientId = patient.id;
+            _chosenName = name;
+          });
+        }
+      }
+      final created = await ref
           .read(planListProvider.notifier)
           .create(
             Plan(
@@ -114,38 +158,41 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               targetProteinG: targets?.proteinG,
               targetCarbG: targets?.carbG,
               targetFatG: targets?.fatG,
-              patientName: _patient.text.trim(),
+              patientName: name,
               dietitianName: _dietitian.text.trim(),
-              durationDays: (_days ?? 7).round().clamp(1, 31),
-              fastingHours: _fasting
-                  ? _fastingHours?.round().clamp(1, 24)
-                  : null,
+              durationDays: days,
+              fastingHours: hours,
               fastingNotes: _fasting ? _text(_fastingNotes) : null,
               generalNotes: _text(_notes),
               pdfLayout: freshInkLayoutId,
             ),
           );
+      createdId = created.id;
     }, failure: 'تعذّر إنشاء الخطة.');
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) Navigator.of(context).pop(created!.id);
+    final id = createdId;
+    if (ok && id != null) Navigator.of(context).pop(id);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
-    final profile = ref.watch(dietitianProfileProvider).valueOrNull;
-    if (!_prefilled && profile?.name != null && _dietitian.text.isEmpty) {
+    final saved = ref.watch(dietitianProfileProvider).valueOrNull?.name;
+    if (!_prefilled && saved != null && _dietitian.text.isEmpty) {
       _prefilled = true;
-      _dietitian.text = profile!.name!;
+      _dietitian.text = saved;
     }
     final patients = ref.watch(patientsProvider).valueOrNull ?? const [];
     // A patient passed in (from their profile or the calculator) fills the
     // name once the list has loaded.
     if (_patientId != null && _patient.text.isEmpty) {
       final match = patients.where((p) => p.id == _patientId).firstOrNull;
-      if (match != null) _patient.text = match.name;
+      if (match != null) {
+        _patient.text = match.name;
+        _chosenName = match.name;
+      }
     }
     final dietitianMissing = _dietitian.text.trim().isEmpty;
     final hasPatient = _patient.text.trim().isNotEmpty;
@@ -163,7 +210,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
           label: 'إنشاء الخطة',
           expand: true,
           busy: _busy,
-          onPressed: hasPatient ? _create : null,
+          onPressed: _ready ? _submit : null,
         ),
         children: [
           if (widget.targets case final targets?) ...[
@@ -183,7 +230,11 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                   ),
                   if (targets.proteinG != null)
                     Text(
-                      'بروتين ${targets.proteinG} غ · كارب ${targets.carbG} غ · دهون ${targets.fatG} غ',
+                      [
+                        'بروتين ${targets.proteinG} غ',
+                        'كارب ${targets.carbG} غ',
+                        'دهون ${targets.fatG} غ',
+                      ].join(' · '),
                       style: t.caption.copyWith(color: c.onBrand),
                     ),
                 ],
@@ -213,6 +264,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                     selected: _patientId == p.id,
                     onTap: () => setState(() {
                       _patientId = p.id;
+                      _chosenName = p.name;
                       _patient.text = p.name;
                     }),
                   ),
@@ -222,6 +274,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                   onTap: () => setState(() {
                     _patient.clear();
                     _patientId = null;
+                    _chosenName = null;
                     _typingName = true;
                   }),
                 ),
@@ -243,7 +296,12 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               autofocus: widget.newPatient,
               hint: 'مثال: سارة أحمد',
               // "Create" is enabled by a name: rebuild as it is typed.
-              onChanged: (_) => setState(() {}),
+              onChanged: (text) => setState(() {
+                if (_chosenName != null && text.trim() != _chosenName) {
+                  _patientId = null;
+                  _chosenName = null;
+                }
+              }),
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
             ),
@@ -281,7 +339,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               onChanged: (v) => setState(() => _days = v),
             ),
           ],
-          if ((_days ?? 0) < 1)
+          if (_durationDays == null)
             Padding(
               padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
               child: Text(
@@ -310,6 +368,14 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               max: 24,
               onChanged: (v) => setState(() => _fastingHours = v),
             ),
+            if (_fastingWindow == null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
+                child: Text(
+                  'ساعات الصيام ساعة واحدة على الأقل.',
+                  style: t.caption.copyWith(color: c.dangerText),
+                ),
+              ),
             const SizedBox(height: InkSpace.s4),
             InkField(
               label: 'ملاحظات الصيام',

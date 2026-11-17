@@ -71,6 +71,11 @@ class DietitianProfileRepository {
   }
 
   Future<String> uploadLogo(Uint8List bytes) async {
+    // Checked first: nothing is compressed for an upload that cannot go.
+    final uid = _client.auth.currentUser?.id;
+    // An Exception (callers catch those and say so), not an Error.
+    if (uid == null) throw const AuthException('not signed in');
+
     var toUpload = bytes;
     if (_compressionSupported) {
       try {
@@ -82,15 +87,13 @@ class DietitianProfileRepository {
           quality: 85,
           format: CompressFormat.png,
         );
-      } on Object catch (e) {
-        // Any codec failure (an Exception from the plugin or an Error from
-        // an image it cannot read) falls back to the original bytes.
+      } on Exception catch (e) {
+        // A codec failure (the plugin's PlatformException, an image it
+        // cannot read) falls back to the original bytes.
         debugLog('logo compression failed, uploading original: $e');
       }
     }
 
-    final uid = _client.auth.currentUser?.id;
-    if (uid == null) throw StateError('not signed in');
     final logoPath = '$uid/$_logoName';
     await _client.storage
         .from(_bucket)

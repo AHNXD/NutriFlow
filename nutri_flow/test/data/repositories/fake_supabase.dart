@@ -34,3 +34,22 @@ http.Response json(Object? body, {int status = 200}) => http.Response(
   status,
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
+
+/// [rows] answered the way PostgREST pages a table: from the request's
+/// `offset`, at most its `limit` and never more than [maxRows] (Supabase's
+/// max-rows) in one answer.
+http.Response pagedRows(
+  http.Request request,
+  List<Map<String, Object?>> rows, {
+  int maxRows = 1000,
+}) {
+  final query = request.url.queryParameters;
+  final offset = int.tryParse(query['offset'] ?? '') ?? 0;
+  final limit = int.tryParse(query['limit'] ?? '') ?? maxRows;
+  final start = offset.clamp(0, rows.length);
+  final end = (offset + (limit < maxRows ? limit : maxRows)).clamp(
+    start,
+    rows.length,
+  );
+  return json(rows.sublist(start, end));
+}

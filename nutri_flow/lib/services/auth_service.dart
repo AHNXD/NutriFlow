@@ -81,7 +81,8 @@ class SupabaseAuthService implements AuthService {
     http.Client? httpClient,
     String serviceUrl = Env.pdfServiceUrl,
   }) : _http = httpClient ?? http.Client(),
-       _serviceUrl = serviceUrl;
+       // `https://host/` and `https://host` are the same service.
+       _serviceUrl = serviceUrl.replaceFirst(RegExp(r'/+$'), '');
 
   /// How long a call to the backend service may take before it counts as
   /// offline.
@@ -219,8 +220,7 @@ class SupabaseAuthService implements AuthService {
     if (!Env.isServiceUrlSecure(_serviceUrl)) {
       throw const AuthFailure(AuthFailureCode.serviceNotConfigured);
     }
-    final token = await freshAccessToken();
-    if (token == null) throw const AuthFailure(AuthFailureCode.sessionExpired);
+    final token = await _requireAccessToken();
     final http.Response r;
     try {
       r = await _http
@@ -246,33 +246,61 @@ class SupabaseAuthService implements AuthService {
 
   @override
   Future<String?> freshAccessToken() async {
+    try {
+      return await _requireAccessToken();
+    } on AuthFailure catch (f) {
+      // Callers treat no token as an ended session.
+      debugLog('no access token: ${f.code.name}');
+      return null;
+    }
+  }
+
+  /// The current access token, refreshed first if it expires within a
+  /// minute. Throws [AuthFailure]: [AuthFailureCode.network] when the
+  /// refresh could not reach the server (the session may well still hold),
+  /// [AuthFailureCode.sessionExpired] when there is no session or the
+  /// server refused the refresh.
+  Future<String> _requireAccessToken() async {
     final s = _auth.currentSession;
-    if (s == null) return null;
+    if (s == null) throw const AuthFailure(AuthFailureCode.sessionExpired);
     final expiresAt = s.expiresAt;
     final soon = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 60; // seconds
-    if (expiresAt != null && expiresAt <= soon) {
-      try {
-        final refreshed = await _auth.refreshSession();
-        return refreshed.session?.accessToken;
-      } on AuthException catch (e) {
-        // Callers treat no token as an ended session.
-        debugLog('session refresh failed: ${e.runtimeType}');
-        return null;
-      }
+    if (expiresAt == null || expiresAt > soon) return s.accessToken;
+    final AuthResponse refreshed;
+    try {
+      refreshed = await _auth.refreshSession();
+    } on AuthRetryableFetchException catch (e) {
+      throw AuthFailure(
+        e.statusCode == null
+            ? AuthFailureCode.network
+            : AuthFailureCode.unknown,
+      );
+    } on AuthException {
+      throw const AuthFailure(AuthFailureCode.sessionExpired);
+    } on IOException {
+      throw const AuthFailure(AuthFailureCode.network);
+    } on http.ClientException {
+      throw const AuthFailure(AuthFailureCode.network);
+    } on TimeoutException {
+      throw const AuthFailure(AuthFailureCode.network);
     }
-    return s.accessToken;
+    final token = refreshed.session?.accessToken;
+    if (token == null) throw const AuthFailure(AuthFailureCode.sessionExpired);
+    return token;
   }
 }
 
 /// Supabase Auth's answer to a sign-in, as a failure code.
 AuthFailureCode failureForAuthException(String? status, String? code) {
+  // Disabling an account bans it; Supabase Auth refuses a banned user's
+  // sign-in with a 400, so this comes before the 400 rule below.
+  if (code == 'user_banned') return AuthFailureCode.accountDisabled;
   if (status == '429' || code == 'over_request_rate_limit') {
     return AuthFailureCode.rateLimited;
   }
   if (code == 'invalid_credentials' || status == '400') {
     return AuthFailureCode.invalidCredentials;
   }
-  if (code == 'user_banned') return AuthFailureCode.accountDisabled;
   return AuthFailureCode.unknown;
 }
 

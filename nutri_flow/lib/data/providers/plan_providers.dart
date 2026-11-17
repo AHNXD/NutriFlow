@@ -100,22 +100,18 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
   @override
   Future<PlanDetailState> build(String arg) => _load();
 
+  /// The plan and everything on it. The days come with their dishes,
+  /// foods and blocks in one request, not three per day: a 30-day plan
+  /// opened in about a hundred sequential round trips.
   Future<PlanDetailState> _load() async {
     final plan = await _repository.fetchPlanById(_planId);
-    final days = await _repository.fetchPlanDays(_planId);
-    final withMeals = <PlanDay>[];
-    for (final day in days) {
-      final meals = await _repository.fetchMealsForDay(day.id);
-      final foods = await _repository.fetchFoodsForDay(day.id);
-      final blocks = await _repository.fetchBlocksForDay(day.id);
-      withMeals.add(day.copyWith(meals: meals, foods: foods, blocks: blocks));
-    }
+    final days = await _repository.fetchPlanDaysWithContent(_planId);
     final drinkIds = await _repository.fetchPlanDrinkIds(_planId);
     final supplements = await _repository.fetchPlanSupplements(_planId);
     final foodListIds = await _repository.fetchPlanFoodListIds(_planId);
     return PlanDetailState(
       plan: plan,
-      days: withMeals,
+      days: days,
       drinkIds: drinkIds,
       supplements: supplements,
       foodListIds: foodListIds,
@@ -247,13 +243,14 @@ class PlanDetailNotifier extends FamilyAsyncNotifier<PlanDetailState, String> {
         ],
       ),
     );
+    var saved = false;
     try {
       await _repository.setBlockOrder(dayId, ids);
-    } on Object {
+      saved = true;
+    } finally {
       // Whatever failed, the screen must not keep an order that was never
       // saved. The error itself goes on to the caller.
-      _updateDay(dayId, (d) => d.copyWith(blocks: before));
-      rethrow;
+      if (!saved) _updateDay(dayId, (d) => d.copyWith(blocks: before));
     }
   }
 

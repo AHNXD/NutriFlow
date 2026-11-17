@@ -62,14 +62,14 @@ class Ingredient {
   final String unit;
   final SubRecipe? sub;
 
-  bool get hasSub => sub != null && sub!.isNotEmpty;
+  bool get hasSub => sub?.isNotEmpty ?? false;
 
   Map<String, dynamic> toMap() => {
     'item': item,
     'amount': amount,
     'unit': unit,
     // Omitted entirely when absent, so rows stay as small as before.
-    if (hasSub) 'sub': sub!.toMap(),
+    if (sub case final sub? when sub.isNotEmpty) 'sub': sub.toMap(),
   };
 
   Ingredient copyWith({

@@ -45,6 +45,18 @@ class PdfPreviewScreen extends ConsumerWidget {
 
   final String planId;
 
+  /// runInk reports a failed share itself, so nothing is left to await.
+  void _startShare(BuildContext context, PdfPreviewData data, String name) =>
+      unawaited(_share(context, data, name));
+
+  void _openStyle(BuildContext context) => unawaited(
+    showInkSheet<void>(
+      context,
+      fullHeight: true,
+      builder: (_) => _StyleSheet(planId: planId),
+    ),
+  );
+
   Future<void> _share(
     BuildContext context,
     PdfPreviewData data,
@@ -75,7 +87,10 @@ class PdfPreviewScreen extends ConsumerWidget {
     final plan = ref.watch(planDetailProvider(planId)).valueOrNull?.plan;
     final t = context.type;
     final c = context.ink;
-    final data = preview.valueOrNull;
+    // A failed rebuild still carries the pages it replaced; they no longer
+    // match the saved design, so the failure is shown instead of them.
+    final failed = preview.hasError && !preview.isLoading;
+    final data = failed ? null : preview.valueOrNull;
     final updating = preview.isLoading && data != null;
     final design = _designs
         .where((d) => d.id == plan?.pdfLayout)
@@ -145,6 +160,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                           data: data,
                           updating: updating,
                         ),
+                        _ when preview.isLoading => const _Preparing(),
                         AsyncError(:final error)
                             when error is PdfServiceNotConfiguredException =>
                           const InkEmpty(
@@ -186,31 +202,23 @@ class PdfPreviewScreen extends ConsumerWidget {
                         icon: InkIcons.palette,
                         onPressed: plan == null
                             ? null
-                            : () => unawaited(
-                                showInkSheet<void>(
-                                  context,
-                                  fullHeight: true,
-                                  builder: (_) => _StyleSheet(planId: planId),
-                                ),
-                              ),
+                            : () => _openStyle(context),
                       ),
                       const SizedBox(width: InkSpace.s3),
                       Expanded(
                         child: Builder(
                           builder: (context) => InkButton(
-                            label: data == null
+                            label: data == null && preview.isLoading
                                 ? 'جارٍ التجهيز…'
                                 : 'مشاركة الملف',
                             icon: InkIcons.share,
                             expand: true,
                             onPressed: data == null || updating
                                 ? null
-                                : () => unawaited(
-                                    _share(
-                                      context,
-                                      data,
-                                      plan?.patientName ?? '',
-                                    ),
+                                : () => _startShare(
+                                    context,
+                                    data,
+                                    plan?.patientName ?? '',
                                   ),
                           ),
                         ),
@@ -328,15 +336,15 @@ class _StyleSheet extends ConsumerWidget {
     unawaited(_saveThenRegenerate(context, preview, save));
   }
 
-  /// runInk reports a failed save; regenerate() turns a failed render into
-  /// the preview's error state, with its own retry. Neither throws.
+  /// runInk reports a failed save; a failed render becomes the preview's
+  /// error state, with its own retry. Neither throws.
   static Future<void> _saveThenRegenerate(
     BuildContext context,
     PdfPreviewNotifier preview,
     Future<void> Function() save,
   ) async {
     final ok = await runInk(context, save, failure: 'تعذّر حفظ التصميم.');
-    if (ok) await preview.regenerate();
+    if (ok) preview.regenerate();
   }
 
   @override
@@ -426,8 +434,9 @@ class _StyleSheet extends ConsumerWidget {
                   excludeSemantics: true,
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () =>
-                        _apply(context, ref, () => n.updateTheme(p.id)),
+                    onTap: p.id == plan.theme
+                        ? null
+                        : () => _apply(context, ref, () => n.updateTheme(p.id)),
                     child: Column(
                       children: [
                         Container(

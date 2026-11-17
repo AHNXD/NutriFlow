@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
@@ -15,6 +17,9 @@ enum AdminFailureCode {
   packageInUse,
   notFound,
   network,
+
+  /// The server did not answer in time.
+  timeout,
   forbidden,
   serviceNotConfigured,
   unknown,
@@ -55,25 +60,55 @@ abstract interface class AdminService {
 
   /// Throws [AdminFailure] `packageInUse` if anyone ever subscribed to it.
   Future<void> deletePackage(String id);
-  Future<List<SharedFood>> sharedFoods({String query = ''});
+
+  /// Public foods matching [query], a page at a time (the server sends
+  /// at most 100 a page).
+  Future<ListPage<SharedFood>> sharedFoods({
+    String query = '',
+    int page = 0,
+    int pageSize = 100,
+  });
   Future<void> setFoodHidden(String id, {required bool hidden});
   Future<void> deleteFood(String id);
 }
 
-final adminServiceProvider = Provider<AdminService>(
-  (ref) => SupabaseAdminService(
+final adminServiceProvider = Provider<AdminService>((ref) {
+  final service = SupabaseAdminService(
     ref.watch(supabaseClientProvider),
     ref.watch(authServiceProvider),
-  ),
-);
+  );
+  ref.onDispose(service.close);
+  return service;
+});
 
 class SupabaseAdminService implements AdminService {
-  SupabaseAdminService(this._db, this._auth, {http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+  /// [httpClient], [serviceUrl] and [timeout] are for tests; the app uses
+  /// the defaults.
+  SupabaseAdminService(
+    this._db,
+    this._auth, {
+    http.Client? httpClient,
+    String? serviceUrl,
+    this.timeout = defaultTimeout,
+  }) : _http = httpClient ?? http.Client(),
+       _ownsHttp = httpClient == null,
+       _serviceUrl = serviceUrl ?? Env.pdfServiceUrl;
+
+  /// How long a backend call may take before it counts as failed: a call
+  /// that never answers must not leave a button spinning for good.
+  static const defaultTimeout = Duration(seconds: 30);
 
   final SupabaseClient _db;
   final AuthService _auth;
   final http.Client _http;
+  final bool _ownsHttp;
+  final String _serviceUrl;
+  final Duration timeout;
+
+  /// Closes the HTTP client this service opened (not one passed in).
+  void close() {
+    if (_ownsHttp) _http.close();
+  }
 
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
@@ -90,6 +125,12 @@ class SupabaseAdminService implements AdminService {
       throw const AdminFailure(AdminFailureCode.network);
     } on http.ClientException {
       throw const AdminFailure(AdminFailureCode.network);
+    } on TimeoutException {
+      throw const AdminFailure(AdminFailureCode.timeout);
+    } on FormatException catch (e) {
+      // A row whose dates or numbers do not read.
+      debugLog('admin: unreadable row: $e');
+      throw const AdminFailure(AdminFailureCode.unknown);
     }
   }
 
@@ -107,19 +148,21 @@ class SupabaseAdminService implements AdminService {
 
   Future<Map<String, dynamic>> _post(String path, [Object? body]) =>
       _guard(() async {
-        if (!Env.isPdfServiceConfigured) {
+        if (!Env.isServiceUrlSecure(_serviceUrl)) {
           throw const AdminFailure(AdminFailureCode.serviceNotConfigured);
         }
         final token = await _auth.freshAccessToken();
         if (token == null) throw const AdminFailure(AdminFailureCode.forbidden);
-        final r = await _http.post(
-          Uri.parse('${Env.pdfServiceUrl}$path'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: body == null ? null : jsonEncode(body),
-        );
+        final r = await _http
+            .post(
+              Uri.parse('$_serviceUrl$path'),
+              headers: {
+                'Authorization': 'Bearer $token',
+                'Content-Type': 'application/json',
+              },
+              body: body == null ? null : jsonEncode(body),
+            )
+            .timeout(timeout);
         return adminResponseJson(r.statusCode, r.body);
       });
 
@@ -146,14 +189,18 @@ class SupabaseAdminService implements AdminService {
       },
     );
     final list = _rows(rows);
-    final total = switch (list.firstOrNull?['total']) {
-      final num n => n.toInt(),
-      _ => list.length,
-    };
     return DietitianPage([
       for (final r in list) DietitianSummary.fromMap(r),
-    ], total);
+    ], _total(list));
   });
+
+  /// Every paged row carries `total`, the count of all matches. A page
+  /// past the end has no rows, so no total: 0.
+  static int _total(List<Map<String, dynamic>> rows) =>
+      switch (rows.firstOrNull?['total']) {
+        final num n => n.toInt(),
+        _ => rows.length,
+      };
 
   @override
   Future<NewAccount> createDietitian({
@@ -218,12 +265,13 @@ class SupabaseAdminService implements AdminService {
 
   @override
   Future<Package> savePackage(Package p) => _guard(() async {
-    final row = p.id == null
+    final id = p.id;
+    final row = id == null
         ? await _db.from('packages').insert(p.toMap()).select().single()
         : await _db
               .from('packages')
               .update(p.toMap())
-              .eq('id', p.id!)
+              .eq('id', id)
               .select()
               .single();
     return Package.fromMap(row);
@@ -234,7 +282,11 @@ class SupabaseAdminService implements AdminService {
       _guard(() => _db.rpc<dynamic>('delete_package', params: {'package': id}));
 
   @override
-  Future<List<SharedFood>> sharedFoods({String query = ''}) => _guard(() async {
+  Future<ListPage<SharedFood>> sharedFoods({
+    String query = '',
+    int page = 0,
+    int pageSize = 100,
+  }) => _guard(() async {
     // Public foods only: a dietitian's private foods are not the admin's
     // to see. Hidden ones are included, marked.
     final rows = await _db.rpc<dynamic>(
@@ -243,17 +295,18 @@ class SupabaseAdminService implements AdminService {
         'scope': 'public',
         'query': query.trim(),
         'by': 'food',
-        'page': 0,
-        'page_size': 100,
+        'page': page,
+        'page_size': pageSize,
       },
     );
-    return [
-      for (final r in _rows(rows))
+    final list = _rows(rows);
+    return ListPage([
+      for (final r in list)
         SharedFood.fromMap({
           ...r,
           'owner': {'full_name': r['owner_name']},
         }),
-    ];
+    ], _total(list));
   });
 
   @override

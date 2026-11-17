@@ -67,6 +67,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
     setState(() {}); // my bank filters as you type
     _debounce?.cancel();
     _debounce = Timer(const InkMotion().change, () {
+      if (!mounted) return;
       final q = ref.read(foodQueryProvider(_place));
       ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
         text: text.trim(),
@@ -388,7 +389,11 @@ class _FoodCard extends StatelessWidget {
     final g = food.macros();
     final measure =
         food.householdMeasure ??
-        (food.grams == null ? '' : '${Format.num(food.grams!)} غ');
+        switch (food.grams) {
+          final grams? => '${Format.num(grams)} غ',
+          null => '',
+        };
+    final owner = food.isMine ? null : food.ownerName;
     return Semantics(
       button: true,
       label: [
@@ -396,7 +401,7 @@ class _FoodCard extends StatelessWidget {
           '${food.name}. ${g.kcal.round()} سعرة للحصة',
           if (measure.isNotEmpty) measure,
         ].join('، '),
-        if (!food.isMine && food.ownerName != null) 'من ${food.ownerName}',
+        if (owner != null) 'من $owner',
         if (food.isMine && food.visibility == FoodVisibility.public) 'عام',
         if (food.isSaved) 'محفوظ في بنكك',
       ].join('. '),
@@ -439,9 +444,9 @@ class _FoodCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (!food.isMine && food.ownerName != null)
+                      if (owner != null)
                         Text(
-                          food.ownerName!,
+                          owner,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.caption.copyWith(color: c.inkMuted),
@@ -465,11 +470,8 @@ class _FoodCard extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(child: MacroDots(grams: g)),
-                          if (onSave != null)
-                            SaveFoodButton(
-                              saved: food.isSaved,
-                              onSave: onSave!,
-                            ),
+                          if (onSave case final save?)
+                            SaveFoodButton(saved: food.isSaved, onSave: save),
                         ],
                       ),
                     ],

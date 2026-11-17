@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -181,5 +182,164 @@ void main() {
 
     expect(await repository.fetchPlanDrinkIds('p1'), ['d1']);
     expect(await repository.fetchPlanFoodListIds('p1'), ['f1']);
+  });
+
+  group('createPlan', () {
+    const plan = Plan(
+      id: '',
+      patientName: 'سارة',
+      dietitianName: 'د',
+      durationDays: 3,
+    );
+
+    test('seeds one day per day of the plan', () async {
+      final fake = fakeSupabase((r) {
+        if (r.url.path.endsWith('/plans')) {
+          return json({'id': 'p1', 'duration_days': 3});
+        }
+        return json(null, status: 201);
+      });
+
+      final created = await PlanRepository(fake.client).createPlan(plan);
+
+      expect(created.id, 'p1');
+      final days = fake.requests[1];
+      expect(days.url.path, '/rest/v1/plan_days');
+      expect(jsonDecode(days.body), [
+        {'plan_id': 'p1', 'day_number': 1},
+        {'plan_id': 'p1', 'day_number': 2},
+        {'plan_id': 'p1', 'day_number': 3},
+      ]);
+    });
+
+    test('removes the plan again when its days cannot be added', () async {
+      final fake = fakeSupabase((r) {
+        if (r.url.path.endsWith('/plans') && r.method == 'POST') {
+          return json({'id': 'p1', 'duration_days': 3});
+        }
+        if (r.url.path.endsWith('/plan_days')) {
+          return json({'code': '23514', 'message': 'check'}, status: 400);
+        }
+        return json(null, status: 204);
+      });
+
+      await expectLater(
+        PlanRepository(fake.client).createPlan(plan),
+        throwsA(isA<PostgrestException>()),
+      );
+
+      final undo = fake.requests.last;
+      expect(undo.method, 'DELETE');
+      expect(undo.url.path, '/rest/v1/plans');
+      expect(undo.url.queryParameters['id'], 'eq.p1');
+    });
+
+    test('the days failure is what the caller sees even when removing the '
+        'plan fails too', () async {
+      final fake = fakeSupabase((r) {
+        if (r.url.path.endsWith('/plans') && r.method == 'POST') {
+          return json({'id': 'p1', 'duration_days': 3});
+        }
+        return json({'code': 'days', 'message': 'no'}, status: 400);
+      });
+
+      await expectLater(
+        PlanRepository(fake.client).createPlan(plan),
+        throwsA(
+          isA<PostgrestException>().having((e) => e.code, 'code', 'days'),
+        ),
+      );
+      expect(fake.requests, hasLength(3));
+    });
+  });
+
+  group('fetchBlocksForDay', () {
+    test('no blocks on a database before day_meals', () async {
+      final fake = fakeSupabase(
+        (_) => json({
+          'code': 'PGRST205',
+          'message': 'Could not find the table',
+        }, status: 404),
+      );
+
+      expect(
+        await PlanRepository(fake.client).fetchBlocksForDay('d1'),
+        isEmpty,
+      );
+    });
+
+    test('any other failure is not shown as a day with no meals', () async {
+      final fake = fakeSupabase(
+        (_) => json({
+          'code': 'subscription_expired',
+          'message': 'انتهى الاشتراك',
+        }, status: 402),
+      );
+
+      await expectLater(
+        PlanRepository(fake.client).fetchBlocksForDay('d1'),
+        throwsA(isA<PostgrestException>()),
+      );
+    });
+  });
+
+  group('setPlanDrinks', () {
+    test('adds the new set first, then removes only the drinks outside '
+        'it', () async {
+      final fake = fakeSupabase((_) => json(null, status: 201));
+
+      await PlanRepository(fake.client).setPlanDrinks('p1', ['d1', 'd2', 'd1']);
+
+      expect(fake.requests, hasLength(2));
+      final add = fake.requests.first;
+      expect(add.method, 'POST');
+      expect(add.headers['Prefer'], contains('resolution=ignore-duplicates'));
+      expect(jsonDecode(add.body), [
+        {'plan_id': 'p1', 'drink_id': 'd1'},
+        {'plan_id': 'p1', 'drink_id': 'd2'},
+      ]);
+      final remove = fake.requests.last;
+      expect(remove.method, 'DELETE');
+      expect(remove.url.queryParameters['plan_id'], 'eq.p1');
+      expect(remove.url.queryParameters['drink_id'], 'not.in.("d1","d2")');
+    });
+
+    test('a failed save keeps the drinks the plan had', () async {
+      final fake = fakeSupabase(
+        (_) => json({'code': '23503', 'message': 'fk'}, status: 409),
+      );
+
+      await expectLater(
+        PlanRepository(fake.client).setPlanDrinks('p1', ['gone']),
+        throwsA(isA<PostgrestException>()),
+      );
+      expect([for (final r in fake.requests) r.method], ['POST']);
+    });
+
+    test('an empty set removes them all', () async {
+      final fake = fakeSupabase((_) => json(null, status: 204));
+
+      await PlanRepository(fake.client).setPlanDrinks('p1', const []);
+
+      final remove = fake.requests.single;
+      expect(remove.method, 'DELETE');
+      expect(remove.url.queryParameters, {'plan_id': 'eq.p1'});
+    });
+  });
+
+  test('fetchPlans loads every plan past the row cap, newest first', () async {
+    final fake = fakeSupabase(
+      (r) => pagedRows(r, [
+        for (var i = 0; i < 1001; i++) {'id': 'p$i'},
+      ]),
+    );
+
+    final plans = await PlanRepository(fake.client).fetchPlans();
+
+    expect(plans, hasLength(1001));
+    expect(
+      fake.requests.first.url.queryParameters['order'],
+      'created_at.desc.nullslast,id.desc.nullslast',
+    );
   });
 }

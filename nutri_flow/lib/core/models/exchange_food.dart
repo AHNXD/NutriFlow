@@ -1,14 +1,26 @@
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/core/text/format.dart';
 
 /// One line of an [ExchangeFood]'s worth: this food counts as [count]
 /// exchanges of [group].
 class ExchangeAllocation {
   const ExchangeAllocation({required this.group, required this.count});
 
+  /// One element of the jsonb list. Public foods are written by other
+  /// dietitians' clients, so a value of the wrong type reads as the
+  /// fallback (an unknown group as starch, a count that is not a number
+  /// as none) instead of failing every search the food appears in.
   factory ExchangeAllocation.fromMap(Map<String, dynamic> map) =>
       ExchangeAllocation(
-        group: ExchangeGroup.fromValue(map['group'] as String? ?? 'starch'),
-        count: (map['count'] as num?)?.toDouble() ?? 0,
+        group: ExchangeGroup.fromValue(switch (map['group']) {
+          final String value => value,
+          _ => ExchangeGroup.starch.value,
+        }),
+        count: switch (map['count']) {
+          final num n => n.toDouble(),
+          final String s => double.tryParse(s.trim()) ?? 0,
+          _ => 0,
+        },
       );
 
   final ExchangeGroup group;
@@ -146,11 +158,8 @@ class ExchangeFood {
   String get summaryAr => allocations.isEmpty
       ? 'بلا حصص'
       : allocations
-            .map((a) => '${_fmt(a.count)} ${a.group.labelAr}')
+            .map((a) => '${Format.num(a.count)} ${a.group.labelAr}')
             .join(' · ');
-
-  static String _fmt(double v) =>
-      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
   Map<String, dynamic> toInsertMap() => {
     'name': name,

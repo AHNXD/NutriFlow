@@ -94,6 +94,23 @@ void main() {
         AuthFailureCode.invalidCredentials,
       );
     });
+
+    test('a disabled (banned) account says so, not "wrong password"', () async {
+      // Disabling an account bans it in Supabase Auth, which refuses the
+      // sign-in with 400 user_banned.
+      final client = _client(
+        (_) async => http.Response(
+          jsonEncode({'code': 'user_banned', 'msg': 'User is banned'}),
+          400,
+          headers: {'x-supabase-api-version': '2024-01-01'},
+        ),
+      );
+      final auth = SupabaseAuthService(client);
+      expect(
+        await _failureOf(auth.signIn(email: 'a@b.io', password: 'x')),
+        AuthFailureCode.accountDisabled,
+      );
+    });
   });
 
   group('the caller account', () {
@@ -167,6 +184,77 @@ void main() {
       );
     });
 
+    test('a token refresh that cannot reach the server is offline, not an '
+        'ended session', () async {
+      var sent = false;
+      final client = _client((r) async {
+        if (r.url.path.endsWith('/token')) {
+          throw const SocketException('offline');
+        }
+        return http.Response('{}', 200);
+      });
+      await client.auth.setInitialSession(
+        _sessionJson(expiresIn: const Duration(seconds: 20)),
+      );
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'https://pdf.test',
+        httpClient: MockClient((_) async {
+          sent = true;
+          return http.Response('{}', 200);
+        }),
+      );
+      expect(
+        await _failureOf(auth.changePassword('a-long-new-pass-9')),
+        AuthFailureCode.network,
+      );
+      expect(sent, isFalse);
+    });
+
+    test('a refresh the server refused is an ended session', () async {
+      final client = _client((r) async {
+        if (r.url.path.endsWith('/token')) {
+          return http.Response(
+            jsonEncode({'code': 'refresh_token_not_found', 'msg': 'gone'}),
+            400,
+            headers: {'x-supabase-api-version': '2024-01-01'},
+          );
+        }
+        return http.Response('{}', 200);
+      });
+      await client.auth.setInitialSession(
+        _sessionJson(expiresIn: const Duration(seconds: 20)),
+      );
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'https://pdf.test',
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      expect(
+        await _failureOf(auth.changePassword('a-long-new-pass-9')),
+        AuthFailureCode.sessionExpired,
+      );
+    });
+
+    test(
+      'a service URL with a trailing slash still reaches the route',
+      () async {
+        final paths = <String>[];
+        final client = _client((_) async => http.Response('{}', 200));
+        await client.auth.setInitialSession(_sessionJson());
+        final auth = SupabaseAuthService(
+          client,
+          serviceUrl: 'https://pdf.test/',
+          httpClient: MockClient((r) async {
+            paths.add(r.url.path);
+            return http.Response('{"ok":true}', 200);
+          }),
+        );
+        await auth.changePassword('a-long-new-pass-9');
+        expect(paths, ['/account/password']);
+      },
+    );
+
     test('an http service is refused before any token is sent', () async {
       var sent = false;
       final client = _client((_) async => http.Response('{}', 200));
@@ -213,5 +301,16 @@ void main() {
       AuthFailureCode.weakPassword,
     );
     expect(failureForPasswordResponse(502, ''), AuthFailureCode.unknown);
+  });
+
+  test('a banned user is a disabled account whatever the status', () {
+    expect(
+      failureForAuthException('400', 'user_banned'),
+      AuthFailureCode.accountDisabled,
+    );
+    expect(
+      failureForAuthException('403', 'user_banned'),
+      AuthFailureCode.accountDisabled,
+    );
   });
 }

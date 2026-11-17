@@ -42,6 +42,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
+  /// For buttons and the keyboard's done key.
+  void _onSubmit() => unawaited(_submit());
+
   /// Never throws: every failure ends up in the notice above the form.
   Future<void> _submit() async {
     if (_busy || !(_form.currentState?.validate() ?? false)) return;
@@ -112,7 +115,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 textDirection: TextDirection.ltr,
                 autofillHints: const [AutofillHints.password],
                 validator: (v) => v.isEmpty ? l10n.fieldRequired : null,
-                onSubmitted: (_) => unawaited(_submit()),
+                onSubmitted: (_) => _onSubmit(),
                 trailing: RevealButton(
                   hidden: _hidden,
                   onToggle: () => setState(() => _hidden = !_hidden),
@@ -129,7 +132,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           expand: true,
           busy: _busy,
           onPressed: _email.text.trim().isNotEmpty && _password.text.isNotEmpty
-              ? _submit
+              ? _onSubmit
               : null,
         ),
       ),

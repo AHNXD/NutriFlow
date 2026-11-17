@@ -16,9 +16,10 @@ class DayMeal {
     id: m['id'] as String,
     planDayId: m['plan_day_id'] as String,
     mealType: MealType.fromValue(m['meal_type'] as String? ?? 'snack'),
-    title: (m['title'] as String?)?.trim().isEmpty ?? true
-        ? null
-        : (m['title'] as String).trim(),
+    title: switch ((m['title'] as String?)?.trim()) {
+      final String t when t.isNotEmpty => t,
+      _ => null,
+    },
     position: (m['position'] as num?)?.toInt() ?? 0,
   );
 
@@ -59,8 +60,8 @@ Map<String, String> dayMealLabels(List<DayMeal> blocks) {
     for (final b in blocks)
       b.id: () {
         final n = seen[b.mealType] = (seen[b.mealType] ?? 0) + 1;
-        if (b.title != null) return b.title!;
-        return totals[b.mealType]! > 1
+        if (b.title case final title?) return title;
+        return (totals[b.mealType] ?? 0) > 1
             ? '${b.mealType.labelAr} $n'
             : b.mealType.labelAr;
       }(),

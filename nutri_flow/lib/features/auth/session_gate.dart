@@ -18,19 +18,10 @@ import 'package:nutri_flow/widgets/states.dart';
 /// role), everything pushed on top — screens, sheets, dialogs — is closed,
 /// so no screen of one area stays reachable from another.
 class SessionGate extends ConsumerWidget {
-  const SessionGate({
-    required this.dietitian,
-    required this.admin,
-    super.key,
-    this.frame,
-  });
+  const SessionGate({required this.dietitian, required this.admin, super.key});
 
   final WidgetBuilder dietitian;
   final WidgetBuilder admin;
-
-  /// Wraps the gate's own screens (the legacy app gives them the Fresh
-  /// Ink theme).
-  final Widget Function(Widget child)? frame;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,24 +33,20 @@ class SessionGate extends ConsumerWidget {
     });
     final session = ref.watch(sessionProvider);
     final destination = destinationFor(session);
-    Widget own(Widget w) => frame?.call(w) ?? w;
     final child = switch (destination) {
-      SessionDestination.loading => own(const _Waiting()),
-      SessionDestination.error => own(
-        _SessionError(error: session.error ?? const Object()),
+      SessionDestination.loading => const _Waiting(),
+      SessionDestination.error => _SessionError(
+        error: session.error ?? const Object(),
       ),
-      SessionDestination.signIn => own(
-        SignInScreen(
-          reason: switch (session.valueOrNull) {
-            SignedOut(:final reason) => reason,
-            _ => null,
-          },
-        ),
+      SessionDestination.signIn => SignInScreen(
+        reason: switch (session.valueOrNull) {
+          SignedOut(:final reason) => reason,
+          _ => null,
+        },
       ),
-      SessionDestination.changePassword => own(const ChangePasswordScreen()),
-      SessionDestination.subscriptionExpired => own(
+      SessionDestination.changePassword => const ChangePasswordScreen(),
+      SessionDestination.subscriptionExpired =>
         const SubscriptionExpiredScreen(),
-      ),
       SessionDestination.admin => admin(context),
       SessionDestination.dietitian => SubscriptionFrame(
         child: dietitian(context),

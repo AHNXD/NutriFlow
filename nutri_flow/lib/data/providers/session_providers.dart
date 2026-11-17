@@ -77,12 +77,15 @@ final currentAccountProvider = Provider<Account?>((ref) {
 class SessionNotifier extends AsyncNotifier<SessionState> {
   bool _disposed = false;
 
-  AuthService get _auth => ref.read(authServiceProvider);
+  /// Read once per build: the container may be gone by the time an
+  /// awaited call returns, and reading through `ref` then throws.
+  late AuthService _auth;
 
   @override
   Future<SessionState> build() {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
+    _auth = ref.watch(authServiceProvider);
     return _resolve();
   }
 
@@ -113,9 +116,12 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
     }
   }
 
+  /// The reason stays with the auth service: in the app the sign-out
+  /// changes the user, so a new container shows the sign-in screen and
+  /// takes the reason there (see AccountScope).
   Future<SessionState> _signOutFor(SignOutReason reason) async {
     await _auth.signOut(reason: reason);
-    return SignedOut(reason: _auth.takeSignOutReason() ?? reason);
+    return SignedOut(reason: reason);
   }
 
   void _set(AsyncValue<SessionState> value) {

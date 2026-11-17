@@ -35,6 +35,7 @@ class MealFoodItem {
     String? dayMealId,
   }) {
     final g = food.macros();
+    final grams = food.grams;
     return MealFoodItem(
       id: '',
       planDayId: planDayId,
@@ -44,7 +45,7 @@ class MealFoodItem {
       foodId: food.id,
       name: food.name,
       householdMeasure: food.householdMeasure,
-      grams: food.grams == null ? null : food.grams! * portions,
+      grams: grams == null ? null : grams * portions,
       portions: portions,
       allocations: [
         for (final a in food.allocations)

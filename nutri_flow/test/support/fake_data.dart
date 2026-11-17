@@ -487,6 +487,30 @@ class FakePlanRepository extends PlanRepository {
     return _days.where((d) => d.planId == planId).toList();
   }
 
+  /// As the database's embed: each day with its dishes, foods and blocks.
+  /// Built from the stores directly, so a test counting the per-day reads
+  /// sees only the ones the app makes.
+  @override
+  Future<List<PlanDay>> fetchPlanDaysWithContent(String planId) async {
+    await behaviour.gate();
+    return [
+      for (final d in _days)
+        if (d.planId == planId)
+          d.copyWith(
+            meals: [
+              for (final m in _meals)
+                if (m.planDayId == d.id) m,
+            ],
+            foods: [
+              for (final f in foodItems)
+                if (f.planDayId == d.id) f,
+            ],
+            blocks: [..._blocksOf(d.id)]
+              ..sort((a, b) => a.position.compareTo(b.position)),
+          ),
+    ];
+  }
+
   @override
   Future<void> updatePlanDayMotivationalText(String dayId, String? text) async {
     final i = _days.indexWhere((d) => d.id == dayId);

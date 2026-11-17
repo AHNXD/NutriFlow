@@ -1,5 +1,6 @@
 import 'package:nutri_flow/core/models/helper_drink.dart';
 import 'package:nutri_flow/core/models/supplement.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HelperDrinkRepository {
@@ -10,7 +11,9 @@ class HelperDrinkRepository {
     final rows = await _client
         .from('helper_drinks')
         .select()
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .allRows();
     return [for (final r in rows) HelperDrink.fromMap(r)];
   }
 
@@ -45,7 +48,9 @@ class SupplementRepository {
     final rows = await _client
         .from('supplements')
         .select()
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .allRows();
     return [for (final r in rows) Supplement.fromMap(r)];
   }
 

@@ -52,16 +52,41 @@ class SecureSessionStorage extends LocalStorage {
   @override
   Future<String?> accessToken() => _read();
 
-  @override
-  Future<void> persistSession(String persistSessionString) =>
-      _store.write(key, persistSessionString);
+  // Supabase calls the two writes below from an unawaited auth-state
+  // listener, so a throw would only be an uncaught error. Neither failure
+  // can be shown to the user; each ends in signing in again.
 
+  /// A session that cannot be saved lasts until the app closes.
   @override
-  Future<void> removePersistedSession() => _store.delete(key);
+  Future<void> persistSession(String persistSessionString) async {
+    try {
+      await _store.write(key, persistSessionString);
+    } on Exception catch (e) {
+      debugLog('session not saved: ${e.runtimeType}');
+    }
+  }
 
+  /// A session that cannot be deleted is blanked instead, so the next
+  /// launch does not sign the user back in.
+  @override
+  Future<void> removePersistedSession() async {
+    try {
+      await _store.delete(key);
+    } on Exception catch (e) {
+      debugLog('session not deleted: ${e.runtimeType}');
+      try {
+        await _store.write(key, '');
+      } on Exception catch (e) {
+        debugLog('session not blanked: ${e.runtimeType}');
+      }
+    }
+  }
+
+  /// The saved session, or null (none, blanked, or unreadable).
   Future<String?> _read() async {
     try {
-      return await _store.read(key);
+      final value = await _store.read(key);
+      return (value == null || value.isEmpty) ? null : value;
     } on Exception catch (e) {
       // A keystore that cannot be read (e.g. restored onto a new device)
       // means signing in again, not a crash. The value is not logged.

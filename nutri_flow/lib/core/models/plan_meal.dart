@@ -59,9 +59,10 @@ class PlanMeal {
     'meal_type': mealType.value,
     'recipe_id': recipeId,
     'custom_name': customName,
-    'custom_ingredients': customIngredients != null
-        ? Ingredient.listToJson(customIngredients!)
-        : null,
+    'custom_ingredients': switch (customIngredients) {
+      null => null,
+      final list => Ingredient.listToJson(list),
+    },
     'custom_steps': customSteps,
     'custom_image_url': customImageUrl,
     'sort_order': sortOrder,

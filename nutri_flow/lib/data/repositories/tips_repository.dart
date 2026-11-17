@@ -1,4 +1,5 @@
 import 'package:nutri_flow/core/models/tip.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class TipsRepository {
@@ -9,7 +10,9 @@ class TipsRepository {
     final rows = await _client
         .from('tips')
         .select()
-        .order('category', ascending: true);
+        .order('category', ascending: true)
+        .order('id', ascending: true)
+        .allRows();
     return [for (final r in rows) Tip.fromMap(r)];
   }
 
@@ -39,7 +42,9 @@ class TipsRepository {
     final rows = await _client
         .from('motivational_messages')
         .select()
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .allRows();
     return [for (final r in rows) MotivationalMessage.fromMap(r)];
   }
 

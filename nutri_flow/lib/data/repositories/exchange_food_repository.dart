@@ -1,5 +1,6 @@
 import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Which foods a search covers.
@@ -23,7 +24,10 @@ class ExchangeFoodRepository {
     final uid = _client.auth.currentUser?.id;
     var q = _client.from('exchange_foods').select();
     if (uid != null) q = q.eq('owner_id', uid);
-    final rows = await q.order('name', ascending: true);
+    final rows = await q
+        .order('name', ascending: true)
+        .order('id', ascending: true)
+        .allRows();
     return [for (final r in rows) ExchangeFood.fromMap(r)];
   }
 
@@ -81,7 +85,10 @@ class ExchangeFoodRepository {
       params: {'food': foodId},
     );
     if (id is! String) {
-      throw StateError('save_food_to_my_bank returned no id');
+      // A failed call as callers already handle it, not an Error.
+      throw const PostgrestException(
+        message: 'save_food_to_my_bank returned no id',
+      );
     }
     return id;
   }

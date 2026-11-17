@@ -53,8 +53,12 @@ class _LibForm extends StatefulWidget {
 
 class _LibFormState extends State<_LibForm> {
   final _form = GlobalKey<FormState>();
+
+  /// A save or a delete is running; both actions wait for it, so an entry
+  /// being deleted cannot be saved again (or the other way round).
   bool _busy = false;
 
+  /// Validates and saves. Never throws: [runInk] says a failure.
   Future<void> _save() async {
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _busy = true);
@@ -70,7 +74,10 @@ class _LibFormState extends State<_LibForm> {
     if (ok) nav.pop();
   }
 
+  /// Asks, then deletes. Never throws: [runInk] says a failure.
   Future<void> _delete() async {
+    final delete = widget.delete;
+    if (delete == null) return;
     final nav = Navigator.of(context);
     final ok = await confirmInk(
       context,
@@ -79,15 +86,22 @@ class _LibFormState extends State<_LibForm> {
       confirmLabel: 'حذف',
     );
     if (!ok || !mounted) return;
+    setState(() => _busy = true);
     final done = await runInk(
       context,
-      widget.delete!,
+      delete,
       success: 'حُذف «${widget.deleteName}».',
       failure: 'تعذّر الحذف.',
     );
     // Dismissed while deleting: the route on top is no longer this sheet.
-    if (done && mounted) nav.pop();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (done) nav.pop();
   }
+
+  void _onSave() => unawaited(_save());
+
+  void _onDelete() => unawaited(_delete());
 
   @override
   Widget build(BuildContext context) {
@@ -101,13 +115,13 @@ class _LibFormState extends State<_LibForm> {
                 icon: InkIcons.trash,
                 tooltip: 'حذف «${widget.deleteName}»',
                 color: context.ink.dangerText,
-                onPressed: _busy ? null : _delete,
+                onPressed: _busy ? null : _onDelete,
               ),
         primary: InkButton(
           label: widget.saveLabel,
           expand: true,
           busy: _busy,
-          onPressed: _save,
+          onPressed: _onSave,
         ),
         children: widget.children,
       ),
@@ -210,13 +224,26 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
         ? await n.createRecipe(recipe)
         : await n.updateRecipe(recipe);
     _saved = saved;
-    if (_photo != null) {
-      final url = await n.uploadImage(recipeId: saved.id, bytes: _photo!);
+    if (_photo case final photo?) {
+      final url = await n.uploadImage(recipeId: saved.id, bytes: photo);
       saved = await n.updateRecipe(saved.copyWith(imageUrl: url));
       _photo = null;
       _imageUrl = url;
     }
   }
+
+  /// The picked photo, else the saved one. A saved photo that no longer
+  /// loads shows a plain tile (it can still be changed or removed) instead
+  /// of an error.
+  Widget? _preview(BuildContext context) => switch ((_photo, _imageUrl)) {
+    (final photo?, _) => Image.memory(photo, fit: BoxFit.cover),
+    (null, final url?) => Image.network(
+      url,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => ColoredBox(color: context.ink.sunken),
+    ),
+    (null, null) => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -255,15 +282,10 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
         _gap,
         Row(
           children: [
-            if (_photo != null || _imageUrl != null) ...[
+            if (_preview(context) case final preview?) ...[
               ClipRRect(
                 borderRadius: InkSpace.innerRadius,
-                child: SizedBox.square(
-                  dimension: 64,
-                  child: _photo != null
-                      ? Image.memory(_photo!, fit: BoxFit.cover)
-                      : Image.network(_imageUrl!, fit: BoxFit.cover),
-                ),
+                child: SizedBox.square(dimension: 64, child: preview),
               ),
               const SizedBox(width: InkSpace.s3),
             ],

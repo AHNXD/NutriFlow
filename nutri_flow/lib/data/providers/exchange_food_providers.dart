@@ -135,16 +135,15 @@ class PublicFoodsNotifier
       PublicFoods(current.items, current.total, loadingMore: true),
     );
     final q = ref.read(foodQueryProvider(arg));
-    final FoodPage next;
+    FoodPage? next;
     try {
       next = await _repository.search(query: q.text, by: q.by, page: _page + 1);
-    } on Object {
+    } finally {
       // Any failure, typed or not, must clear the spinner, or this list
       // could never load more again. The error itself goes to the caller.
-      if (generation == _generation) {
+      if (next == null && generation == _generation) {
         state = AsyncData(PublicFoods(current.items, current.total));
       }
-      rethrow;
     }
     if (generation != _generation) return;
     _page++;

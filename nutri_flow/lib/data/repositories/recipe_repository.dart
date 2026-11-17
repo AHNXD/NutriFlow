@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -25,7 +26,9 @@ class RecipeRepository {
     final rows = await _client
         .from('recipes')
         .select()
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .allRows();
     return [for (final r in rows) Recipe.fromMap(r)];
   }
 
@@ -48,14 +51,24 @@ class RecipeRepository {
     return Recipe.fromMap(row);
   }
 
+  /// Deletes the recipe, then its photo.
+  ///
+  /// The row goes first: when that fails the recipe keeps its photo. The
+  /// photo is removed best effort afterwards from where [uploadImage]
+  /// stores it (`<user id>/<recipe id>.jpg`) and from the path used before
+  /// per-account folders (`<recipe id>.jpg`); a photo left behind costs
+  /// storage, not data.
   Future<void> delete(String id) async {
-    // Best-effort image cleanup; do not block the row delete on it.
+    await _client.from('recipes').delete().eq('id', id);
+    final uid = _client.auth.currentUser?.id;
     try {
-      await _client.storage.from(_bucket).remove(['$id.jpg']);
+      await _client.storage.from(_bucket).remove([
+        if (uid != null) '$uid/$id.jpg',
+        '$id.jpg',
+      ]);
     } on Exception catch (e) {
       debugLog('recipe image cleanup failed for $id: $e');
     }
-    await _client.from('recipes').delete().eq('id', id);
   }
 
   /// Compresses (where supported) and uploads [bytes] as the image for
@@ -65,6 +78,13 @@ class RecipeRepository {
     required String recipeId,
     required Uint8List bytes,
   }) async {
+    // Under the account's own folder: storage lets each account write only
+    // there. Checked first: nothing is compressed for an upload that
+    // cannot go.
+    final uid = _client.auth.currentUser?.id;
+    // An Exception (callers catch those and say so), not an Error.
+    if (uid == null) throw const AuthException('not signed in');
+
     var toUpload = bytes;
     if (_compressionSupported) {
       try {
@@ -73,17 +93,13 @@ class RecipeRepository {
           minWidth: 1080,
           quality: 78,
         );
-      } on Object catch (e) {
-        // Any codec failure (an Exception from the plugin or an Error from
-        // an image it cannot read) falls back to the original bytes.
+      } on Exception catch (e) {
+        // A codec failure (the plugin's PlatformException, an image it
+        // cannot read) falls back to the original bytes.
         debugLog('image compression failed, uploading original: $e');
       }
     }
 
-    // Under the account's own folder: storage lets each account write only
-    // there.
-    final uid = _client.auth.currentUser?.id;
-    if (uid == null) throw StateError('not signed in');
     final path = '$uid/$recipeId.jpg';
     await _client.storage
         .from(_bucket)

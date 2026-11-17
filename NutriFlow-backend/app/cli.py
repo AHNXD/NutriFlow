@@ -44,7 +44,7 @@ async def create_admin() -> str:
         raise CliError("ADMIN_PASSWORD must be 12-72 bytes")
     existing = await db.select_one("accounts", {"email": f"eq.{email}", "select": "id,role"})
     if existing:
-        raise CliError(f"an account with this email already exists (role {existing['role']})")
+        raise CliError(f"an account with this email already exists (role {existing.get('role') or 'unknown'})")
     try:
         user = await gotrue.admin_create_user(email, password)
     except gotrue.AuthError as e:
@@ -91,7 +91,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"admin created: {uid}")
         else:
             counts = asyncio.run(assign_existing_data(args.dietitian_id))
-            print("assigned: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
+            if isinstance(counts, dict):
+                print("assigned: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
+            else:
+                print(f"assigned: {counts}")
     except CliError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

@@ -39,14 +39,17 @@ class NutriFlowApp extends ConsumerWidget {
           ? AnimationStyle.noAnimation
           : AnimationStyle(duration: motion.change, curve: motion.easeInOut),
       builder: (context, child) {
+        // Always a navigator here (the app has a home); the fallback only
+        // keeps a missing one from being a crash.
+        final page = child ?? const SizedBox.shrink();
         // Reduced motion: touch feedback is an instant highlight, not a
         // spreading ripple.
-        if (!MediaQuery.disableAnimationsOf(context)) return child!;
+        if (!MediaQuery.disableAnimationsOf(context)) return page;
         return Theme(
           data: Theme.of(
             context,
           ).copyWith(splashFactory: NoSplash.splashFactory),
-          child: child!,
+          child: page,
         );
       },
       locale: const Locale('ar'),
@@ -94,8 +97,10 @@ class _FirstRunGateState extends ConsumerState<_FirstRunGate> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(dietitianProfileProvider);
+    // Only once the profile has loaded: a failed load does not send the
+    // user to onboarding.
     final needsName =
-        profile.hasValue && (profile.value?.name?.trim().isEmpty ?? true);
+        profile.hasValue && (profile.valueOrNull?.name?.trim().isEmpty ?? true);
     if (needsName && !_skipped) {
       return OnboardingScreen(onDone: () => setState(() => _skipped = true));
     }

@@ -59,7 +59,10 @@ async def change_password(
         # Every other session (e.g. one opened with the temporary password)
         # ends; this one stays.
         await gotrue.logout_others(bearer_token(authorization) or "")
-    except gotrue.AuthError:
+    except gotrue.AuthError as e:
+        if e.status == 429:
+            # Supabase Auth's own sign-in limit, hit by the password checks.
+            raise api_error(429, "rate_limited", "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة") from None
         raise _unavailable() from None
     try:
         await db.update("accounts", {"id": f"eq.{account.id}"}, {"must_change_password": False})

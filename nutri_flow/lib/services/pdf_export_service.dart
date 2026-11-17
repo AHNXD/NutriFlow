@@ -20,15 +20,21 @@ class PdfServiceException implements Exception {
 }
 
 class PdfExportService {
-  /// [client] and [timeout] are for tests; the app uses the defaults.
-  PdfExportService({http.Client? client, this.timeout = defaultTimeout})
-    : _client = client;
+  /// [client], [baseUrl] and [timeout] are for tests; the app uses the
+  /// defaults (the `PDF_SERVICE_URL` it was built with).
+  PdfExportService({
+    http.Client? client,
+    String? baseUrl,
+    this.timeout = defaultTimeout,
+  }) : _client = client,
+       _baseUrl = baseUrl ?? Env.pdfServiceUrl;
 
   /// Long enough for the first PDF of the day on a cold server (about a
   /// minute), short enough that a dead connection does not spin forever.
   static const defaultTimeout = Duration(seconds: 120);
 
   final http.Client? _client;
+  final String _baseUrl;
   final Duration timeout;
 
   /// Calls the FastAPI PDF service (spec §6: `POST /generate-plan-pdf`) and
@@ -48,10 +54,10 @@ class PdfExportService {
     String planId, {
     String? accessToken,
   }) async {
-    if (!Env.isPdfServiceConfigured) {
+    if (!Env.isServiceUrlSecure(_baseUrl)) {
       throw PdfServiceNotConfiguredException();
     }
-    final uri = Uri.parse('${Env.pdfServiceUrl}/generate-plan-pdf');
+    final uri = Uri.parse('$_baseUrl/generate-plan-pdf');
     final post = _client?.post ?? http.post;
     final response = await post(
       uri,

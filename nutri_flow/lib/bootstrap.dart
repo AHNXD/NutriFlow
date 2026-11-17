@@ -6,6 +6,7 @@ import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/config/env.dart';
 import 'package:nutri_flow/features/auth/account_scope.dart';
 import 'package:nutri_flow/services/auth_service.dart';
+import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/supabase_client.dart';
 import 'package:nutri_flow/theme/appearance.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -32,7 +33,7 @@ Future<void> bootstrap() async {
   }
   // The saved light/dark choice is read before runApp, so the first frame
   // is already in the right theme.
-  final appearance = await AppearanceStore.open();
+  final appearance = await openAppearanceStore();
   final overrides = [appearanceStoreProvider.overrideWithValue(appearance)];
   const app = NutriFlowApp();
   // Each signed-in user gets a fresh provider container (AccountScope).
@@ -41,4 +42,18 @@ Future<void> bootstrap() async {
         ? ProviderScope(overrides: overrides, child: app)
         : AccountScope(auth: auth, overrides: overrides, child: app),
   );
+}
+
+/// The saved look, or none when the device store cannot be opened: the app
+/// then starts in the system look and the choice lasts for the session,
+/// instead of a blank screen before the first frame.
+Future<AppearanceStore?> openAppearanceStore({
+  Future<AppearanceStore> Function() open = AppearanceStore.open,
+}) async {
+  try {
+    return await open();
+  } on Exception catch (e) {
+    debugLog('appearance store unavailable: ${e.runtimeType}');
+    return null;
+  }
 }

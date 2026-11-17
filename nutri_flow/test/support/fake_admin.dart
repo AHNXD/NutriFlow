@@ -1,3 +1,4 @@
+import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 
@@ -186,10 +187,20 @@ class FakeAdminService implements AdminService {
   }
 
   @override
-  Future<List<SharedFood>> sharedFoods({String query = ''}) async => [
-    for (final f in foods)
-      if (query.isEmpty || f.name.contains(query)) f,
-  ];
+  Future<ListPage<SharedFood>> sharedFoods({
+    String query = '',
+    int page = 0,
+    int pageSize = 100,
+  }) async {
+    final matches = [
+      for (final f in foods)
+        if (query.isEmpty || f.name.contains(query)) f,
+    ];
+    return ListPage(
+      matches.skip(page * pageSize).take(pageSize).toList(),
+      matches.length,
+    );
+  }
 
   @override
   Future<void> setFoodHidden(String id, {required bool hidden}) async =>

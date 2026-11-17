@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/patient.dart';
-import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:nutri_flow/data/repositories/patient_repository.dart';
 
@@ -74,33 +73,29 @@ void main() {
     expect(entry.lastSeen, DateTime.parse('2026-01-02T00:00:00Z'));
   });
 
-  group('ExchangeFoodRepository', () {
-    test(
-      'a search row without a total or id does not crash the page',
-      () async {
-        final fake = fakeSupabase(
-          (_) => json([
-            {'id': 'f1', 'name': 'فول', 'total': null},
-            {'name': 'بلا معرّف'},
-          ]),
-        );
-        final page = await ExchangeFoodRepository(fake.client).search();
-        expect([for (final f in page.items) f.id], ['f1']);
-        expect(page.total, 0);
-      },
+  test('a count that is not a number reads as none, not a cast '
+      'error', () {
+    final entry = PatientListEntry.fromRow({
+      'patient': {'id': 'c', 'full_name': 'جود'},
+      'plan_count': '3',
+      'total_days': null,
+    })!;
+    expect((entry.planCount, entry.totalDays), (0, 0));
+  });
+
+  test('fetchAll loads every patient past the row cap, by name', () async {
+    final fake = fakeSupabase(
+      (r) => pagedRows(r, [
+        for (var i = 0; i < 1200; i++) {'id': 'p$i', 'full_name': 'م $i'},
+      ]),
     );
 
-    test('saving answers the copy id, or says it got none', () async {
-      var answer = json('copy-1');
-      final fake = fakeSupabase((_) => answer);
-      final repository = ExchangeFoodRepository(fake.client);
-      expect(await repository.saveToMyBank('f1'), 'copy-1');
+    final patients = await PatientRepository(fake.client).fetchAll();
 
-      answer = json(null);
-      await expectLater(
-        repository.saveToMyBank('f1'),
-        throwsA(isA<StateError>()),
-      );
-    });
+    expect(patients, hasLength(1200));
+    expect(
+      fake.requests.first.url.queryParameters['order'],
+      'full_name.asc.nullslast,id.asc.nullslast',
+    );
   });
 }

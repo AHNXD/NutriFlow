@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
@@ -97,11 +98,17 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
     }
   }
 
+  void _loadMore() => runOrSay(
+    ScaffoldMessenger.of(context),
+    ref.read(sharedFoodsProvider.notifier).loadMore,
+    during: 'load more shared foods',
+  );
   @override
   Widget build(BuildContext context) {
     final foods = ref.watch(sharedFoodsProvider);
     final query = ref.watch(sharedFoodQueryProvider);
-    final all = foods.valueOrNull ?? const <SharedFood>[];
+    final loaded = foods.valueOrNull;
+    final all = loaded?.items ?? const <SharedFood>[];
     final c = context.ink;
     return InkRootPage(
       title: 'الأطعمة العامة',
@@ -172,6 +179,15 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
                       ),
                   ],
                 ),
+                if (loaded != null && loaded.hasMore)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(top: InkSpace.s3),
+                    child: InkButton.secondary(
+                      label: 'عرض المزيد',
+                      busy: loaded.loadingMore,
+                      onPressed: _loadMore,
+                    ),
+                  ),
                 const SizedBox(height: InkSpace.navClearance),
               ],
             ),

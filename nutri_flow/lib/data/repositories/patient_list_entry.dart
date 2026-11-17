@@ -22,12 +22,15 @@ class PatientListEntry {
     final until = row['running_until'];
     return PatientListEntry(
       record: Patient.fromMap(patient),
-      planCount: (row['plan_count'] as num?)?.toInt() ?? 0,
-      totalDays: (row['total_days'] as num?)?.toInt() ?? 0,
+      planCount: _count(row['plan_count']),
+      totalDays: _count(row['total_days']),
       lastPlanAt: last is String ? DateTime.tryParse(last) : null,
       runningUntil: until is String ? DateTime.tryParse(until) : null,
     );
   }
+
+  /// A count column; 0 when absent or not a number (never a cast error).
+  static int _count(Object? value) => value is num ? value.toInt() : 0;
 
   final Patient record;
   final int planCount;

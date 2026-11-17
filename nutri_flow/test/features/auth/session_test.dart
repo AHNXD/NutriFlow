@@ -25,6 +25,7 @@ class MapStore implements SecureStore {
   final values = <String, String>{};
   bool broken = false;
   bool undeletable = false;
+  bool unwritable = false;
 
   // What flutter_secure_storage throws for a keystore it cannot open.
   static final _keystoreError = PlatformException(code: 'keystore');
@@ -36,7 +37,10 @@ class MapStore implements SecureStore {
   }
 
   @override
-  Future<void> write(String key, String value) async => values[key] = value;
+  Future<void> write(String key, String value) async {
+    if (unwritable) throw _keystoreError;
+    values[key] = value;
+  }
 
   @override
   Future<void> delete(String key) async {
@@ -192,6 +196,28 @@ void main() {
         expect(await storage.hasAccessToken(), isFalse);
       },
     );
+
+    // Supabase calls these from an unawaited auth-state listener: a throw
+    // would be an uncaught error, not something the app could show.
+    test('a session that cannot be saved means signing in next launch, '
+        'not an uncaught error', () async {
+      final store = MapStore()..unwritable = true;
+      final storage = SecureSessionStorage(store);
+      await storage.persistSession('{"refresh_token":"r"}');
+      expect(await storage.hasAccessToken(), isFalse);
+    });
+
+    test('sign-out that cannot delete the session still blanks it, so the '
+        'next launch is signed out', () async {
+      final store = MapStore()
+        ..values['nutriflow.session'] = '{"refresh_token":"r"}'
+        ..undeletable = true;
+      final storage = SecureSessionStorage(store);
+      await storage.removePersistedSession();
+      expect(await storage.hasAccessToken(), isFalse);
+      expect(await storage.accessToken(), isNull);
+      expect(store.values['nutriflow.session'], isNot(contains('refresh')));
+    });
   });
 
   testWidgets('signed out: only the sign-in screen is reachable', (
@@ -279,6 +305,30 @@ void main() {
       find.text('هذا الحساب موقوف. تواصل مع مسؤول النظام.'),
       findsOneWidget,
     );
+    expect(auth.signOuts, 1);
+  });
+
+  testWidgets('the sign-out reason reaches the next user container', (
+    tester,
+  ) async {
+    // In the app every user change makes a new provider container: the
+    // container that signs out must leave the reason for the next one.
+    final auth = FakeAuthService()
+      ..fetchFailure = AuthFailureCode.accountDisabled;
+    await tester.pumpWidget(
+      AccountScope(
+        auth: auth,
+        child: Consumer(
+          builder: (context, ref, _) =>
+              Text(switch (ref.watch(sessionProvider).valueOrNull) {
+                SignedOut(:final reason) => 'out: ${reason?.name}',
+                _ => 'other',
+              }, textDirection: TextDirection.ltr),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('out: accountDisabled'), findsOneWidget);
     expect(auth.signOuts, 1);
   });
 

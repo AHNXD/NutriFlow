@@ -53,11 +53,13 @@ class Patient {
   Map<String, dynamic> toInsertMap() => {
     'full_name': fullName.trim(),
     'sex': sex?.value,
-    'birth_date': birthDate == null
-        ? null
-        : '${birthDate!.year.toString().padLeft(4, '0')}-'
-              '${birthDate!.month.toString().padLeft(2, '0')}-'
-              '${birthDate!.day.toString().padLeft(2, '0')}',
+    'birth_date': switch (birthDate) {
+      null => null,
+      final b =>
+        '${b.year.toString().padLeft(4, '0')}-'
+            '${b.month.toString().padLeft(2, '0')}-'
+            '${b.day.toString().padLeft(2, '0')}',
+    },
     'height_cm': heightCm,
     'goal': goal?.value,
     'phone': phone,
