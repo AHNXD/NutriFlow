@@ -1,0 +1,96 @@
+# Release-prep progress
+
+Read this first after any interruption. Decisions and their reasons are in
+`docs/decisions.md`; layout and conventions in `docs/architecture.md`;
+the starting point in `docs/cleanup-baseline.md`.
+
+## Where things are
+
+- Repository: `/Users/ahn/Documents/App/NutriFlow` (one git repo holding
+  `nutri_flow/` = Flutter app, `NutriFlow-backend/` = FastAPI backend,
+  `supabase/` = schema + migrations).
+- Branch: `release-prep` (from tag `pre-cleanup`, commit `74065a7`).
+- Last commit: see the table at the bottom (updated after every step).
+- Never deploy, never touch a production database, never print or commit
+  secrets. `nutri_flow/env/prod.json` holds real config: do not read it.
+
+## How to verify
+
+```sh
+# Flutter (from nutri_flow/)
+flutter analyze          # must show 0 errors, 0 warnings
+flutter test             # all must pass
+
+# Backend tests (local throwaway Postgres; never a shared DB)
+docker start nutriflow-test-pg 2>/dev/null || \
+  docker run -d --name nutriflow-test-pg -e POSTGRES_PASSWORD=localtest \
+    -p 127.0.0.1:55432:5432 postgres:16-alpine
+python3 -m venv /tmp/nf-venv && /tmp/nf-venv/bin/pip install -r NutriFlow-backend/requirements-dev.txt
+cd NutriFlow-backend
+NUTRIFLOW_TEST_DATABASE_URL=postgresql://postgres:localtest@127.0.0.1:55432/postgres \
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -q
+/tmp/nf-venv/bin/ruff check app tests tools && /tmp/nf-venv/bin/ruff format --check app tests tools
+```
+
+## Steps
+
+| Step | Status | Commit(s) |
+|---|---|---|
+| 0 Safety net (tag, branch, baseline) | done | `74065a7` (pending work), `9062357` |
+| 1 Remove old UI | done | `830121a` |
+| 2 Organize project | done | `55fe83c` |
+| 3 Bugs and code quality | in progress (last sub-task running) | `3761dc7` … `6cf0c83` |
+| 4 Security audit | not started | |
+| 5 Logo and brand (fresh subagent) | not started | |
+| 6 Release readiness (fresh subagent) | not started | |
+| 7 Final verification (fresh subagent) | not started | |
+
+### Step 3 sub-tasks
+
+- [x] 3a Lint config: very_good_analysis pinned, silent-failure rules as errors (`3761dc7`)
+- [x] 3b-3f Async safety, error handling, flow bug hunts (login, admin creates dietitian, activate package, add food public/private, save public food, calculator, build plan, reorder snacks, export PDF, expired subscription, logout) — every finding reproduced by a test, then fixed (`2247e85`, `634c006`, `99a82e2`, `64d2985`, `9d88fad`)
+- [x] 3g Paginated patients and plans lists; language setting; l10n groundwork (`4813be7`)
+- [x] 3h-3i Every user-facing string localized, Arabic + English; policy test (`ca6ea99`, `6cf0c83`)
+- [ ] 3j Screen-state matrix test (loading/empty/error × light/dark × ar/en × small phone × large text) and overflow fixes — running
+- [ ] 3k Clean remaining analyzer infos; update this file; close Step 3
+
+Numbers at `6cf0c83`: Flutter 590 tests passing, analyzer 0 errors /
+0 warnings (14 infos); backend 280 tests passing, ruff clean.
+
+## Next
+
+1. Finish 3j/3k, commit, mark Step 3 done here.
+2. Step 4 security audit (in this context): security-and-hardening skill,
+   then an independent `agent-protocols:security-auditor` agent; fix what it
+   finds; write `docs/security-audit.md`. Secret scan of code + history is
+   already done (notes below).
+3. Write `docs/release-handoff.md`, then run Steps 5, 6, 7 each in its own
+   fresh general-purpose subagent, one after the other, checking commits,
+   analyzer and tests between them.
+4. After Step 7: final report at the top of this file, then stop.
+
+## Open issues / notes for later steps
+
+- Secret scan (done early, for Step 4): no service-role key, JWT, private
+  key or DB password was ever committed. `nutri_flow/env/prod.json` is
+  git-ignored and never committed. The Supabase project URL and the
+  publishable (anon) key were committed in `nutri_flow/README.md`
+  (history, commits `1e5d652`, `f8d5aa4`) and are now replaced by
+  placeholders in the working tree; history not rewritten (as instructed).
+  The publishable key is meant to ship in the app, so low risk; rotate if
+  the repository changes hands.
+- The Step 4 checklist still needs: rate limiting and token revocation review,
+  CORS (currently `*` with bearer-only auth), debug flags in production config,
+  dependency vulnerability audit (pip-audit installed in the test venv;
+  `flutter pub outdated`), upload limits, server-side subscription enforcement
+  re-check, app secure storage / no secrets in bundle / no patient data in logs.
+- Deferred product decisions: see `docs/decisions.md` (Step 3).
+- Old internal docs in `nutri_flow/docs/` (accounts-plan, backend-gaps,
+  design-review, product-review) predate the cleanup and mention old paths;
+  Step 6 should refresh or remove them when rewriting the READMEs.
+
+## Last commit
+
+| Repo | Branch | Last commit |
+|---|---|---|
+| NutriFlow (app + backend + supabase) | release-prep | `6cf0c83` |
