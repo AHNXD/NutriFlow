@@ -36,7 +36,8 @@ enum PdfExportFailureCode {
 }
 
 /// A failed export. Carries the code and the HTTP status only: the
-/// response body is server text and never reaches the user.
+/// response body is server text and never reaches the user. The widget
+/// layer words it (`PdfExportFailureMessage` in `lib/l10n/app_failures.dart`).
 class PdfExportFailure implements Exception {
   const PdfExportFailure(this.code, {this.statusCode});
 
@@ -52,24 +53,6 @@ class PdfExportFailure implements Exception {
     PdfExportFailureCode.forbidden ||
     PdfExportFailureCode.notSignedIn => false,
     _ => true,
-  };
-
-  /// What happened, in the user's words.
-  String get message => switch (code) {
-    PdfExportFailureCode.network =>
-      'تعذّر الوصول إلى خدمة الملفات. تحقق من الاتصال ثم أعد المحاولة.',
-    PdfExportFailureCode.timeout =>
-      'استغرقت خدمة الملفات وقتًا طويلًا في الرد. أعد المحاولة بعد قليل.',
-    PdfExportFailureCode.notFound =>
-      'هذه الخطة غير موجودة، أو لم تعد متاحة لهذا الحساب.',
-    PdfExportFailureCode.notSignedIn =>
-      'انتهت الجلسة. سجّل الدخول من جديد ثم أعد المحاولة.',
-    PdfExportFailureCode.forbidden =>
-      'لا يملك هذا الحساب صلاحية إنشاء ملف لهذه الخطة.',
-    PdfExportFailureCode.serviceUnavailable =>
-      'خدمة إنشاء الملفات غير متاحة الآن. أعد المحاولة بعد قليل.',
-    PdfExportFailureCode.unknown =>
-      'تعذّر إنشاء الملف. الخطة محفوظة ولم تتأثر.',
   };
 
   // Names the code in English words (network, timeout) on purpose: the

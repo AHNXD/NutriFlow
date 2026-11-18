@@ -8,6 +8,7 @@ import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -383,6 +384,7 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
   void _submit() => unawaited(_activate());
 
   Future<void> _activate() async {
+    final l10n = AppLocalizations.of(context);
     final id = _packageId;
     if (id == null || _busy) return;
     setState(() {
@@ -428,13 +430,14 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
       showAdminMessage(
         messenger,
         'فُعّل اشتراك ${widget.dietitian.fullName} حتى '
-        '${Format.dayMonthYear(s.endsAt)}.',
+        '${l10n.dayMonthYear(s.endsAt)}.',
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final d = widget.dietitian;
     final now = DateTime.now();
     // Extends from the current end only when there is one to extend: the
@@ -454,14 +457,14 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
     final from = currentEnd ?? now;
     final until = chosen == null
         ? null
-        : Format.dayMonthYear(from.add(Duration(days: chosen.durationDays)));
+        : l10n.dayMonthYear(from.add(Duration(days: chosen.durationDays)));
     return PopScope(
       canPop: !_busy,
       child: InkSheetScaffold(
         title: currentEnd != null ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
         subtitle: currentEnd != null
             ? 'يمتد من نهاية الاشتراك الحالي '
-                  '(${Format.dayMonthYear(currentEnd)})، فلا يضيع يوم.'
+                  '(${l10n.dayMonthYear(currentEnd)})، فلا يضيع يوم.'
             : 'يبدأ اليوم.',
         primary: InkButton(
           label: until == null ? 'اختر باقة' : 'تفعيل حتى $until',
@@ -499,7 +502,7 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
                       onTap: () => setState(() => _packageId = p.id),
                       semanticLabel: [
                         p.name,
-                        Format.days(p.durationDays),
+                        l10n.days(p.durationDays),
                         if (p.id == _packageId) 'مختارة',
                       ].join('، '),
                       child: ExcludeSemantics(
@@ -511,7 +514,7 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
                                 children: [
                                   Text(p.name, style: context.type.bodyStrong),
                                   Text(
-                                    '${Format.days(p.durationDays)} · '
+                                    '${l10n.days(p.durationDays)} · '
                                     '${Format.ltr(_price(p))}',
                                     style: context.type.caption,
                                   ),

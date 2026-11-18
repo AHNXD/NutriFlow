@@ -1,9 +1,14 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/nutrition/calc_step.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/l10n/app_calc_text.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 
 /// The exchange counts here are worked by hand from the published
 /// per-exchange values, following the solve order starch -> meat -> fat.
+final _text = AppCalcText(lookupAppLocalizations(const Locale('ar')));
+
 void main() {
   // 2000 kcal at 40% carb / 30% protein / 30% fat.
   const target = MacroGrams(carb: 200, protein: 150, fat: 2000 * 0.30 / 9);
@@ -49,6 +54,7 @@ void main() {
 
   group('solve order', () {
     final solution = ExchangeSolver.solve(
+      text: _text,
       target: target,
       milkExchanges: 2,
       vegetableExchanges: 3,
@@ -98,12 +104,14 @@ void main() {
   group('the fat level of milk and meat changes the solve', () {
     test('whole milk leaves less room for fat exchanges', () {
       final skim = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 3,
         vegetableExchanges: 3,
         fruitExchanges: 2,
       );
       final whole = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 3,
         vegetableExchanges: 3,
@@ -129,12 +137,14 @@ void main() {
 
     test('high-fat meat leaves less room for fat exchanges', () {
       final lean = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 2,
         vegetableExchanges: 3,
         fruitExchanges: 3,
       );
       final fatty = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 2,
         vegetableExchanges: 3,
@@ -153,6 +163,7 @@ void main() {
       // 20 milk exchanges alone are 240 g of carbohydrate against a 200 g
       // target, so there is no room for starch at all.
       final s = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 20,
         vegetableExchanges: 0,
@@ -167,6 +178,7 @@ void main() {
 
     test('a clamp never produces a negative count', () {
       final s = ExchangeSolver.solve(
+        text: _text,
         target: const MacroGrams(carb: 10, protein: 5, fat: 2),
         milkExchanges: 10,
         vegetableExchanges: 10,
@@ -181,6 +193,7 @@ void main() {
 
   group('custom portion unit', () {
     ExchangeSolution at(double grams) => ExchangeSolver.solve(
+      text: _text,
       target: target,
       milkExchanges: 2,
       vegetableExchanges: 3,
@@ -251,6 +264,7 @@ void main() {
 
   group('emitted steps', () {
     final solution = ExchangeSolver.solve(
+      text: _text,
       target: target,
       milkExchanges: 2,
       vegetableExchanges: 3,
@@ -275,6 +289,7 @@ void main() {
 
     test('a clamp is explained, not silently rounded away', () {
       final s = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 20,
         vegetableExchanges: 0,
@@ -298,6 +313,7 @@ void main() {
   group('rounding', () {
     test('a zero step keeps the exact solve', () {
       final s = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 2,
         vegetableExchanges: 3,
@@ -309,6 +325,7 @@ void main() {
 
     test('whole-exchange rounding is available', () {
       final s = ExchangeSolver.solve(
+        text: _text,
         target: target,
         milkExchanges: 2,
         vegetableExchanges: 3,
@@ -323,6 +340,7 @@ void main() {
     test('an unbounded target is reported, not thrown', () {
       // A huge number typed into the live kcal field parses to infinity.
       final s = ExchangeSolver.solve(
+        text: _text,
         target: const MacroGrams(
           carb: double.infinity,
           protein: double.infinity,

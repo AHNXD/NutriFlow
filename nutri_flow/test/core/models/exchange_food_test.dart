@@ -1,6 +1,11 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
 void main() {
   group('exchanges as stored', () {
@@ -48,11 +53,11 @@ void main() {
           ExchangeAllocation(group: ExchangeGroup.fat, count: 0.5),
         ],
       );
-      expect(food.summaryAr, '2 نشويات · 0.5 دهون');
+      expect(food.summary(_ar), '2 نشويات · 0.5 دهون');
     });
 
     test('a food without exchanges says so', () {
-      expect(const ExchangeFood(id: 'f1', name: 'ماء').summaryAr, 'بلا حصص');
+      expect(const ExchangeFood(id: 'f1', name: 'ماء').summary(_ar), 'بلا حصص');
     });
   });
 }

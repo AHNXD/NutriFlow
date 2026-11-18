@@ -15,6 +15,8 @@ import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -253,6 +255,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final e = widget.existing;
     return _LibForm(
@@ -281,7 +284,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
           children: [
             for (final m in MealType.values)
               InkChip(
-                label: m.labelAr,
+                label: m.label(l10n),
                 selected: _type == m,
                 onTap: () => setState(() => _type = m),
               ),
@@ -533,6 +536,7 @@ class _TipFormState extends ConsumerState<_TipForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final e = widget.existing;
     final n = ref.read(tipListProvider.notifier);
     return _LibForm(
@@ -560,7 +564,7 @@ class _TipFormState extends ConsumerState<_TipForm> {
         _gap,
         InkSegmented<TipCategory>(
           semanticLabel: 'التصنيف',
-          segments: [for (final c in TipCategory.values) (c, c.labelAr)],
+          segments: [for (final c in TipCategory.values) (c, c.label(l10n))],
           selected: _category,
           onChanged: (v) => setState(() => _category = v),
         ),
@@ -660,6 +664,7 @@ class _FoodListFormState extends ConsumerState<_FoodListForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final e = widget.existing;
     final t = context.type;
     final n = ref.read(foodListProvider.notifier);
@@ -686,7 +691,7 @@ class _FoodListFormState extends ConsumerState<_FoodListForm> {
       },
       children: [
         InkSegmented<FoodListType>(
-          segments: [for (final x in FoodListType.values) (x, x.labelAr)],
+          segments: [for (final x in FoodListType.values) (x, x.label(l10n))],
           selected: _type,
           onChanged: (v) => setState(() => _type = v),
         ),

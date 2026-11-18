@@ -10,6 +10,9 @@ import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -97,6 +100,7 @@ class _Profile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final record = patient.record;
@@ -112,9 +116,9 @@ class _Profile extends ConsumerWidget {
     final age = record.ageOn(DateTime.now());
     final details = [
       if (age != null) '$age سنة',
-      if (record.sex != null) record.sex!.labelAr,
+      if (record.sex != null) record.sex!.label(l10n),
       if (record.heightCm != null) '${Format.num(record.heightCm!)} سم',
-      if (record.goal != null) record.goal!.labelAr,
+      if (record.goal != null) record.goal!.label(l10n),
       if ((record.phone ?? '').isNotEmpty) Format.ltr(record.phone!),
     ];
 
@@ -173,9 +177,7 @@ class _Profile extends ConsumerWidget {
               InkSectionHeader(
                 'الخطط',
                 trailing: Text(
-                  patient.plans.isEmpty
-                      ? ''
-                      : Format.plans(patient.plans.length),
+                  patient.plans.isEmpty ? '' : l10n.plans(patient.plans.length),
                   style: t.captionStrong.copyWith(color: c.inkMuted),
                 ),
               ),
@@ -265,6 +267,7 @@ class _Measurements extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final weights = [
@@ -303,7 +306,7 @@ class _Measurements extends ConsumerWidget {
                     if (delta != null && weights.length > 1)
                       Text(
                         '$change كغ '
-                        'منذ ${Format.dayMonth(first!.measuredOn)}',
+                        'منذ ${l10n.dayMonth(first!.measuredOn)}',
                         style: t.captionStrong.copyWith(color: c.inkMuted),
                       ),
                   ],
@@ -331,7 +334,7 @@ class _Measurements extends ConsumerWidget {
           children: [
             for (final m in items.reversed.take(6))
               InkRow(
-                title: Format.dayMonth(m.measuredOn),
+                title: l10n.dayMonth(m.measuredOn),
                 subtitle: [
                   if (m.weightKg != null) '${Format.num(m.weightKg!)} كغ',
                   if (m.waistCm != null) 'الخصر ${Format.num(m.waistCm!)} سم',
@@ -340,7 +343,7 @@ class _Measurements extends ConsumerWidget {
                 ].join(' · '),
                 trailing: InkIconButton(
                   icon: InkIcons.trash,
-                  tooltip: 'حذف قياس ${Format.dayMonth(m.measuredOn)}',
+                  tooltip: 'حذف قياس ${l10n.dayMonth(m.measuredOn)}',
                   color: c.dangerText,
                   onPressed: () =>
                       launchInk(context, () => _remove(context, ref, m)),
@@ -423,6 +426,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     return InkSheetScaffold(
@@ -435,7 +439,7 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
       ),
       children: [
         InkButton.secondary(
-          label: '${Format.weekday(_on)} ${Format.dayMonth(_on)} ${_on.year}',
+          label: '${l10n.weekday(_on)} ${l10n.dayMonth(_on)} ${_on.year}',
           icon: InkIcons.calendar,
           expand: true,
           onPressed: () async {
@@ -675,6 +679,7 @@ class _NeedsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final kcal = plan.targetKcal!;
@@ -765,7 +770,7 @@ class _NeedsCard extends StatelessWidget {
                   ),
                 if (plan.createdAt != null)
                   Text(
-                    'من خطة ${Format.dayMonth(plan.createdAt!)}',
+                    'من خطة ${l10n.dayMonth(plan.createdAt!)}',
                     style: t.caption.copyWith(color: c.inkMuted),
                   ),
               ],
@@ -784,16 +789,17 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final timing = PlanTiming.of(plan);
     final createdAt = plan.createdAt;
-    final created = createdAt == null ? '' : Format.dayMonth(createdAt);
+    final created = createdAt == null ? '' : l10n.dayMonth(createdAt);
     final status = timing.isRunning
         ? 'يوم ${timing.dayIndex} من ${timing.total}'
         : timing.isFinished
         ? 'انتهت'
-        : Format.days(plan.durationDays);
+        : l10n.days(plan.durationDays);
     return SizedBox(
       width: 200,
       child: InkOpen(
@@ -833,7 +839,7 @@ class _PlanCard extends StatelessWidget {
                 ),
                 Text(
                   [
-                    Format.days(plan.durationDays),
+                    l10n.days(plan.durationDays),
                     if (plan.fastingHours != null) 'صيام ${plan.fastingHours}',
                   ].join(' · '),
                   style: t.caption.copyWith(
@@ -896,11 +902,12 @@ class _Notes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final plan = patient.latest;
     final planCreated = plan?.createdAt;
-    final planDate = planCreated == null ? null : Format.dayMonth(planCreated);
+    final planDate = planCreated == null ? null : l10n.dayMonth(planCreated);
     final notes = [
       if ((patient.record.notes ?? '').trim().isNotEmpty)
         ('عن المريض', patient.record.notes!.trim()),

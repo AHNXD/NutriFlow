@@ -8,6 +8,9 @@ import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -180,6 +183,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final query = ref.watch(patientPageQueryProvider);
     final filter = _Filter.of(query);
     final list = ref.watch(patientPageProvider);
@@ -203,7 +207,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
           onNotification: _onScroll,
           child: InkRootPage(
             title: 'المرضى',
-            eyebrow: everyone == null ? null : Format.patients(everyone),
+            eyebrow: everyone == null ? null : l10n.patients(everyone),
             onRefresh: _refresh,
             slivers: [
               SliverInkWidth(
@@ -390,6 +394,7 @@ class _PatientRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final name = patient.record.fullName;
@@ -400,13 +405,13 @@ class _PatientRow extends StatelessWidget {
       if (patient.planCount == 0)
         'لا خطط بعد'
       else
-        Format.plans(patient.planCount),
-      if (last != null) 'آخر خطة ${Format.dayMonth(last)}',
+        l10n.plans(patient.planCount),
+      if (last != null) 'آخر خطة ${l10n.dayMonth(last)}',
     ].join(' · ');
     final status = running
-        ? 'خطة جارية حتى ${Format.dayMonth(until)}'
+        ? 'خطة جارية حتى ${l10n.dayMonth(until)}'
         : 'لا خطة جارية';
-    final goal = patient.record.goal?.labelAr;
+    final goal = patient.record.goal?.label(l10n);
     return Semantics(
       button: true,
       label: '$name. ${goal == null ? '' : '$goal. '}$meta. $status',

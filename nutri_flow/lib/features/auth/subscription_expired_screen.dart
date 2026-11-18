@@ -6,6 +6,7 @@ import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/features/auth/auth_page.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -54,7 +55,7 @@ class _SubscriptionExpiredScreenState
       title: l10n.subscriptionExpiredTitle,
       lead: ended == null
           ? l10n.subscriptionExpiredLeadNever
-          : l10n.subscriptionExpiredLead(Format.dayMonthYear(ended)),
+          : l10n.subscriptionExpiredLead(l10n.dayMonthYear(ended)),
       form: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

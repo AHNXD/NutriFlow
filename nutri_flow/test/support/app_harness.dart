@@ -16,6 +16,8 @@ export 'fake_data.dart'
         FakeAdminService,
         FakeAuthService,
         FakeBehaviour,
+        fixtureDay,
+        fixtureToday,
         sampleAdmin,
         sampleDietitian,
         samplePlanId;

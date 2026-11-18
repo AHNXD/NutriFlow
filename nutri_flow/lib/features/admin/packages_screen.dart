@@ -8,6 +8,7 @@ import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -27,6 +28,7 @@ class PackagesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final packages = ref.watch(packagesProvider);
     final all = packages.valueOrNull ?? const <Package>[];
     return InkRootPage(
@@ -69,7 +71,7 @@ class PackagesScreen extends ConsumerWidget {
                       InkRow(
                         title: p.name,
                         subtitle: [
-                          Format.days(p.durationDays),
+                          l10n.days(p.durationDays),
                           Format.ltr(
                             '${Format.num(p.price, places: 2)} ${p.currency}',
                           ),

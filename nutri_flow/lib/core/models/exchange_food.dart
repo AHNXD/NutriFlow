@@ -1,5 +1,4 @@
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
-import 'package:nutri_flow/core/text/format.dart';
 
 /// One line of an [ExchangeFood]'s worth: this food counts as [count]
 /// exchanges of [group].
@@ -96,7 +95,7 @@ class ExchangeFood {
   final String id;
   final String name;
 
-  /// How the patient measures it — "٢ حبة", "كوب", "رغيف صغير". The
+  /// How the patient measures it — "2 pieces", "a cup", "a small loaf". The
   /// exchange system is a household-measure system; a bank entry without
   /// one is not usable at the table.
   final String? householdMeasure;
@@ -153,13 +152,6 @@ class ExchangeFood {
     }
     return MacroGrams(carb: carb, protein: protein, fat: fat);
   }
-
-  /// Short "٢ بروتين · ١ نشويات" summary for a list row.
-  String get summaryAr => allocations.isEmpty
-      ? 'بلا حصص'
-      : allocations
-            .map((a) => '${Format.num(a.count)} ${a.group.labelAr}')
-            .join(' · ');
 
   Map<String, dynamic> toInsertMap() => {
     'name': name,

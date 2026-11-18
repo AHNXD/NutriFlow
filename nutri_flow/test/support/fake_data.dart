@@ -66,6 +66,24 @@ final _unusedClient = SupabaseClient(
 );
 
 /// How the fakes behave for one rendering.
+
+/// The fixtures were written as of 12 November 2026. Their dates are
+/// anchored to the real today with the same offsets, so a plan written as
+/// "running" is running whatever day the suite runs (with fixed dates the
+/// suite started failing once those plans ended).
+final DateTime fixtureToday = () {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}();
+
+/// The fixture date written as [month]/[day] 2026, moved to the same
+/// distance from [fixtureToday] as it had from 12 November 2026.
+DateTime fixtureDay(int month, int day) => fixtureToday.subtract(
+  Duration(
+    days: DateTime(2026, 11, 12).difference(DateTime(2026, month, day)).inDays,
+  ),
+);
+
 class FakeBehaviour {
   const FakeBehaviour({
     this.latency = Duration.zero,
@@ -315,7 +333,7 @@ class FakePlanRepository extends PlanRepository {
         patientName: 'سارة أحمد',
         dietitianName: 'د. لينا مراد',
         fastingHours: 16,
-        createdAt: DateTime(2026, 11, 9),
+        createdAt: fixtureDay(11, 9),
         patientId: 'pt-sara',
         targetKcal: 1850,
         targetProteinG: 120,
@@ -327,7 +345,7 @@ class FakePlanRepository extends PlanRepository {
         patientName: 'محمد خالد',
         dietitianName: 'د. لينا مراد',
         durationDays: 14,
-        createdAt: DateTime(2026, 11, 4),
+        createdAt: fixtureDay(11, 4),
         patientId: 'pt-mohammed',
       ),
       Plan(
@@ -335,7 +353,7 @@ class FakePlanRepository extends PlanRepository {
         patientName: 'ليلى حسن',
         dietitianName: 'د. لينا مراد',
         fastingHours: 14,
-        createdAt: DateTime(2026, 11),
+        createdAt: fixtureDay(11, 1),
         patientId: 'pt-layla',
       ),
     ];
@@ -451,7 +469,7 @@ class FakePlanRepository extends PlanRepository {
       fastingHours: plan.fastingHours,
       fastingNotes: plan.fastingNotes,
       generalNotes: plan.generalNotes,
-      createdAt: DateTime(2026, 11, 12),
+      createdAt: fixtureToday,
       patientId: plan.patientId,
       targetKcal: plan.targetKcal,
       targetProteinG: plan.targetProteinG,
@@ -892,7 +910,7 @@ class FakeExchangeFoodRepository extends ExchangeFoodRepository {
       grams: food.grams,
       allocations: food.allocations,
       notes: food.notes,
-      createdAt: DateTime(2026, 11, 12),
+      createdAt: fixtureToday,
       visibility: food.visibility,
     );
     _items.insert(0, created);
@@ -1153,7 +1171,7 @@ class FakePatientRepository extends PatientRepository {
       PatientMeasurement(
         id: 'm-$i',
         patientId: 'pt-sara',
-        measuredOn: DateTime(2026, 10, 10 + i * 7),
+        measuredOn: fixtureDay(10, 10).add(Duration(days: i * 7)),
         weightKg: w,
         waistCm: 92 - i.toDouble(),
       ),

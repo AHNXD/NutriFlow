@@ -20,21 +20,12 @@ enum PdfShareFailureCode {
 }
 
 /// A failed share. Local to the device: nothing here is the server's.
+/// The widget layer words it (`PdfShareFailureMessage` in
+/// `lib/l10n/app_failures.dart`).
 class PdfShareFailure implements Exception {
   const PdfShareFailure(this.code);
 
   final PdfShareFailureCode code;
-
-  /// What happened, in the user's words.
-  String get message => switch (code) {
-    PdfShareFailureCode.unsupported =>
-      'مشاركة الملفات غير متاحة على هذا الجهاز.',
-    PdfShareFailureCode.storage =>
-      'تعذّر تجهيز نسخة من الملف على هذا الجهاز. '
-          'تحقق من المساحة المتاحة ثم أعد المحاولة.',
-    PdfShareFailureCode.unavailable =>
-      'تعذّر فتح نافذة المشاركة على هذا الجهاز. أعد المحاولة.',
-  };
 
   @override
   String toString() => 'PdfShareFailure(${code.name})';

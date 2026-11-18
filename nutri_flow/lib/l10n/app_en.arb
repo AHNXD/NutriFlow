@@ -328,6 +328,696 @@
   "@navFoods": {
     "description": "Tab."
   },
+  "coreMealTypeBreakfast": "Breakfast",
+  "@coreMealTypeBreakfast": {
+    "description": "Meal type."
+  },
+  "coreMealTypeLunch": "Lunch",
+  "@coreMealTypeLunch": {
+    "description": "Meal type."
+  },
+  "coreMealTypeDinner": "Dinner",
+  "@coreMealTypeDinner": {
+    "description": "Meal type."
+  },
+  "coreMealTypeSalad": "Salad",
+  "@coreMealTypeSalad": {
+    "description": "Meal type."
+  },
+  "coreMealTypeSnack": "Snack",
+  "@coreMealTypeSnack": {
+    "description": "Meal type."
+  },
+  "coreMealTypeDrink": "Drink",
+  "@coreMealTypeDrink": {
+    "description": "Meal type."
+  },
+  "coreMealNumbered": "{meal} {number}",
+  "@coreMealNumbered": {
+    "description": "An unnamed meal block numbered among several of its type, e.g. \"Snack 2\".",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coreTipCategoryGeneral": "General",
+  "@coreTipCategoryGeneral": {
+    "description": "Category of a patient tip."
+  },
+  "coreTipCategoryHunger": "Hunger",
+  "@coreTipCategoryHunger": {
+    "description": "Category of a patient tip."
+  },
+  "coreTipCategoryHydration": "Hydration",
+  "@coreTipCategoryHydration": {
+    "description": "Category of a patient tip."
+  },
+  "coreTipCategoryMotivation": "Motivation",
+  "@coreTipCategoryMotivation": {
+    "description": "Category of a patient tip."
+  },
+  "coreFoodListAllowed": "Allowed",
+  "@coreFoodListAllowed": {
+    "description": "Food list type: foods the patient may eat."
+  },
+  "coreFoodListForbidden": "Avoid",
+  "@coreFoodListForbidden": {
+    "description": "Food list type: foods the patient should avoid."
+  },
+  "coreSexMale": "Male",
+  "@coreSexMale": {
+    "description": "Sex."
+  },
+  "coreSexFemale": "Female",
+  "@coreSexFemale": {
+    "description": "Sex."
+  },
+  "corePatientGoalLose": "Lose weight",
+  "@corePatientGoalLose": {
+    "description": "A patient's goal, shown as their tag."
+  },
+  "corePatientGoalMaintain": "Maintain weight",
+  "@corePatientGoalMaintain": {
+    "description": "A patient's goal, shown as their tag."
+  },
+  "corePatientGoalGain": "Gain weight",
+  "@corePatientGoalGain": {
+    "description": "A patient's goal, shown as their tag."
+  },
+  "corePatientGoalOther": "Other goal",
+  "@corePatientGoalOther": {
+    "description": "A patient's goal, shown as their tag."
+  },
+  "coreActivitySedentary": "Sedentary",
+  "@coreActivitySedentary": {
+    "description": "Activity level (also names the matching child level)."
+  },
+  "coreActivitySedentaryDescription": "Desk job, little or no exercise",
+  "@coreActivitySedentaryDescription": {
+    "description": "What the activity level means."
+  },
+  "coreActivityLight": "Lightly active",
+  "@coreActivityLight": {
+    "description": "Activity level (also names the matching child level)."
+  },
+  "coreActivityLightDescription": "Light exercise 1–3 days a week",
+  "@coreActivityLightDescription": {
+    "description": "What the activity level means."
+  },
+  "coreActivityModerate": "Moderately active",
+  "@coreActivityModerate": {
+    "description": "Activity level (also names the matching child level)."
+  },
+  "coreActivityModerateDescription": "Moderate exercise 3–5 days a week",
+  "@coreActivityModerateDescription": {
+    "description": "What the activity level means."
+  },
+  "coreActivityVeryActive": "Very active",
+  "@coreActivityVeryActive": {
+    "description": "Activity level (also names the matching child level)."
+  },
+  "coreActivityVeryActiveDescription": "Hard exercise 6–7 days a week",
+  "@coreActivityVeryActiveDescription": {
+    "description": "What the activity level means."
+  },
+  "coreActivityExtraActive": "Extra active",
+  "@coreActivityExtraActive": {
+    "description": "Activity level (also names the matching child level)."
+  },
+  "coreActivityExtraActiveDescription": "Hard exercise every day, or physical work",
+  "@coreActivityExtraActiveDescription": {
+    "description": "What the activity level means."
+  },
+  "coreBmiUnderweight": "Underweight",
+  "@coreBmiUnderweight": {
+    "description": "WHO adult BMI band."
+  },
+  "coreBmiNormal": "Healthy weight",
+  "@coreBmiNormal": {
+    "description": "WHO adult BMI band."
+  },
+  "coreBmiOverweight": "Overweight",
+  "@coreBmiOverweight": {
+    "description": "WHO adult BMI band."
+  },
+  "coreBmiObese1": "Obesity, class I",
+  "@coreBmiObese1": {
+    "description": "WHO adult BMI band."
+  },
+  "coreBmiObese2": "Obesity, class II",
+  "@coreBmiObese2": {
+    "description": "WHO adult BMI band."
+  },
+  "coreBmiObese3": "Obesity, class III",
+  "@coreBmiObese3": {
+    "description": "WHO adult BMI band."
+  },
+  "coreCalorieGoalLoseFast": "Faster loss",
+  "@coreCalorieGoalLoseFast": {
+    "description": "Preset change to maintenance calories."
+  },
+  "coreCalorieGoalLoseSlow": "Gradual loss",
+  "@coreCalorieGoalLoseSlow": {
+    "description": "Preset change to maintenance calories."
+  },
+  "coreCalorieGoalMaintain": "Maintain",
+  "@coreCalorieGoalMaintain": {
+    "description": "Preset change to maintenance calories."
+  },
+  "coreCalorieGoalGainSlow": "Gradual gain",
+  "@coreCalorieGoalGainSlow": {
+    "description": "Preset change to maintenance calories."
+  },
+  "coreCalorieGoalGainFast": "Faster gain",
+  "@coreCalorieGoalGainFast": {
+    "description": "Preset change to maintenance calories."
+  },
+  "coreCalcMethodAmerican": "American",
+  "@coreCalcMethodAmerican": {
+    "description": "Calculation convention (Mifflin-St Jeor / IOM)."
+  },
+  "coreCalcMethodBritish": "British",
+  "@coreCalcMethodBritish": {
+    "description": "Calculation convention (Henry / SACN)."
+  },
+  "coreHenryBandUpTo3": "0–3 years",
+  "@coreHenryBandUpTo3": {
+    "description": "Age band of a Henry (Oxford) equation."
+  },
+  "coreHenryBandFrom3To10": "3–10 years",
+  "@coreHenryBandFrom3To10": {
+    "description": "Age band of a Henry (Oxford) equation."
+  },
+  "coreHenryBandFrom10To18": "10–18 years",
+  "@coreHenryBandFrom10To18": {
+    "description": "Age band of a Henry (Oxford) equation."
+  },
+  "coreHenryBandFrom18To30": "18–30 years",
+  "@coreHenryBandFrom18To30": {
+    "description": "Age band of a Henry (Oxford) equation."
+  },
+  "coreHenryBandFrom30To60": "30–60 years",
+  "@coreHenryBandFrom30To60": {
+    "description": "Age band of a Henry (Oxford) equation."
+  },
+  "coreHenryBandFrom60": "60+ years",
+  "@coreHenryBandFrom60": {
+    "description": "Age band of a Henry (Oxford) equation."
+  },
+  "coreMilkFatSkim": "skim",
+  "@coreMilkFatSkim": {
+    "description": "Fat level of a milk exchange."
+  },
+  "coreMilkFatLowFat": "low-fat",
+  "@coreMilkFatLowFat": {
+    "description": "Fat level of a milk exchange."
+  },
+  "coreMilkFatWhole": "whole",
+  "@coreMilkFatWhole": {
+    "description": "Fat level of a milk exchange."
+  },
+  "coreMeatFatVeryLean": "very lean",
+  "@coreMeatFatVeryLean": {
+    "description": "Fat level of a meat/protein exchange."
+  },
+  "coreMeatFatLean": "lean",
+  "@coreMeatFatLean": {
+    "description": "Fat level of a meat/protein exchange."
+  },
+  "coreMeatFatMediumFat": "medium-fat",
+  "@coreMeatFatMediumFat": {
+    "description": "Fat level of a meat/protein exchange."
+  },
+  "coreMeatFatHighFat": "high-fat",
+  "@coreMeatFatHighFat": {
+    "description": "Fat level of a meat/protein exchange."
+  },
+  "coreExchangeGroupMilk": "Milk",
+  "@coreExchangeGroupMilk": {
+    "description": "Exchange (portion) group."
+  },
+  "coreExchangeGroupVegetable": "Vegetables",
+  "@coreExchangeGroupVegetable": {
+    "description": "Exchange (portion) group."
+  },
+  "coreExchangeGroupFruit": "Fruit",
+  "@coreExchangeGroupFruit": {
+    "description": "Exchange (portion) group."
+  },
+  "coreExchangeGroupStarch": "Starch",
+  "@coreExchangeGroupStarch": {
+    "description": "Exchange (portion) group."
+  },
+  "coreExchangeGroupMeat": "Protein",
+  "@coreExchangeGroupMeat": {
+    "description": "Exchange (portion) group."
+  },
+  "coreExchangeGroupFat": "Fat",
+  "@coreExchangeGroupFat": {
+    "description": "Exchange (portion) group."
+  },
+  "coreExchangeAllocation": "{count} {group}",
+  "@coreExchangeAllocation": {
+    "description": "Exchanges of one group in a food, e.g. \"2 Protein\".",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "coreExchangeNone": "No exchanges",
+  "@coreExchangeNone": {
+    "description": "A food with no exchanges."
+  },
+  "corePdfThemeEmerald": "Emerald",
+  "@corePdfThemeEmerald": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeOcean": "Ocean",
+  "@corePdfThemeOcean": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeSunset": "Sunset",
+  "@corePdfThemeSunset": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeOrchid": "Orchid",
+  "@corePdfThemeOrchid": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeRose": "Rose",
+  "@corePdfThemeRose": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeGold": "Gold",
+  "@corePdfThemeGold": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeSand": "Sand",
+  "@corePdfThemeSand": {
+    "description": "PDF colour theme."
+  },
+  "corePdfThemeCharcoal": "Charcoal",
+  "@corePdfThemeCharcoal": {
+    "description": "PDF colour theme."
+  },
+  "corePageCount": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@corePageCount": {
+    "description": "Pages in a PDF.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "corePdfExportNetwork": "Could not reach the PDF service. Check the connection, then try again.",
+  "@corePdfExportNetwork": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportTimeout": "The PDF service took too long to answer. Try again in a moment.",
+  "@corePdfExportTimeout": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportNotFound": "This plan does not exist, or is no longer available to this account.",
+  "@corePdfExportNotFound": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportNotSignedIn": "Your session has ended. Sign in again, then try again.",
+  "@corePdfExportNotSignedIn": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportForbidden": "This account is not allowed to create a PDF for this plan.",
+  "@corePdfExportForbidden": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportServiceUnavailable": "The PDF service is not available right now. Try again in a moment.",
+  "@corePdfExportServiceUnavailable": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportUnknown": "Could not create the PDF. The plan is saved and unaffected.",
+  "@corePdfExportUnknown": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfShareUnsupported": "Sharing files is not available on this device.",
+  "@corePdfShareUnsupported": {
+    "description": "Why a plan PDF could not be shared."
+  },
+  "corePdfShareStorage": "Could not prepare a copy of the file on this device. Check the free space, then try again.",
+  "@corePdfShareStorage": {
+    "description": "Why a plan PDF could not be shared."
+  },
+  "corePdfShareUnavailable": "Could not open the share sheet on this device. Try again.",
+  "@corePdfShareUnavailable": {
+    "description": "Why a plan PDF could not be shared."
+  },
+  "coreCalcUnitExchange": "exchanges",
+  "@coreCalcUnitExchange": {
+    "description": "Calculator shown working: unit after an exchange count."
+  },
+  "coreCalcUnitMjPerDay": "MJ/day",
+  "@coreCalcUnitMjPerDay": {
+    "description": "Calculator shown working: megajoules a day."
+  },
+  "coreCalcUnitBmi": "kg/m²",
+  "@coreCalcUnitBmi": {
+    "description": "Calculator shown working: BMI unit."
+  },
+  "coreCalcPercent": "{value}%",
+  "@coreCalcPercent": {
+    "description": "Calculator shown working: a percentage inside an expression.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcBmiLabel": "Body mass index (BMI)",
+  "@coreCalcBmiLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcMifflinResting": "BMR — Mifflin-St Jeor",
+  "@coreCalcMifflinResting": {
+    "description": "Calculator shown working: name of the resting figure."
+  },
+  "coreCalcMifflinBasis": "Mifflin-St Jeor × {factor} ({activity})",
+  "@coreCalcMifflinBasis": {
+    "description": "Calculator shown working: how the total was reached.",
+    "placeholders": {
+      "factor": {
+        "type": "String"
+      },
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcBmrLabel": "Basal metabolic rate (BMR)",
+  "@coreCalcBmrLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcMifflinSexNote": "Sex term {term} kcal ({sex}) — the two forms differ by 166 kcal",
+  "@coreCalcMifflinSexNote": {
+    "description": "Calculator shown working: note; term is a signed number like \"+ 5\".",
+    "placeholders": {
+      "term": {
+        "type": "String"
+      },
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcTdeeLabel": "Maintenance calories (TDEE)",
+  "@coreCalcTdeeLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcActivityFactorNote": "Activity factor: {activity}",
+  "@coreCalcActivityFactorNote": {
+    "description": "Calculator shown working: note.",
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcUnder3Basis": "Under 3: no American equation — Henry used",
+  "@coreCalcUnder3Basis": {
+    "description": "Calculator shown working: how the total was reached."
+  },
+  "coreCalcEquationChoice": "Choice of equation",
+  "@coreCalcEquationChoice": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcUnder3Expression": "Age < 3 years",
+  "@coreCalcUnder3Expression": {
+    "description": "Calculator shown working: the condition that chose the equation."
+  },
+  "coreCalcUnder3Note": "Mifflin was fitted on ages 19–78, so a child under three is outside its range. Henry was fitted on 0–3.",
+  "@coreCalcUnder3Note": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcHenryResting": "BMR — Henry {band}",
+  "@coreCalcHenryResting": {
+    "description": "Calculator shown working: name of the resting figure.",
+    "placeholders": {
+      "band": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcHenryBasis": "Henry {band} × {factor}",
+  "@coreCalcHenryBasis": {
+    "description": "Calculator shown working: how the total was reached.",
+    "placeholders": {
+      "band": {
+        "type": "String"
+      },
+      "factor": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcHenryMjLabel": "BMR in megajoules",
+  "@coreCalcHenryMjLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcHenryHeightNote": "This equation takes height in metres, not centimetres",
+  "@coreCalcHenryHeightNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcHenrySource": "Henry 2005 — Table 15 · {band} · {sex}",
+  "@coreCalcHenrySource": {
+    "description": "Calculator shown working: source.",
+    "placeholders": {
+      "band": {
+        "type": "String"
+      },
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcToKcalLabel": "Conversion to kcal",
+  "@coreCalcToKcalLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcHenryKcalNote": "The coefficients are stored in megajoules, not kcal: the original paper's kcal column has a misprint (males 3–10). 1 kcal = 4.184 kJ by definition.",
+  "@coreCalcHenryKcalNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcMaintenanceLabel": "Maintenance calories",
+  "@coreCalcMaintenanceLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcEerBasis": "IOM EER — {activity} (PA ×{pa}) + growth energy",
+  "@coreCalcEerBasis": {
+    "description": "Calculator shown working: how the total was reached.",
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      },
+      "pa": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcEerAgeTermLabel": "Age term",
+  "@coreCalcEerAgeTermLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcEerSourceBoysYounger": "IOM DRI 2002/2005 — boys 3–8 years",
+  "@coreCalcEerSourceBoysYounger": {
+    "description": "Calculator shown working: source of the child equation."
+  },
+  "coreCalcEerSourceBoysOlder": "IOM DRI 2002/2005 — boys 9–18 years",
+  "@coreCalcEerSourceBoysOlder": {
+    "description": "Calculator shown working: source of the child equation."
+  },
+  "coreCalcEerSourceGirlsYounger": "IOM DRI 2002/2005 — girls 3–8 years",
+  "@coreCalcEerSourceGirlsYounger": {
+    "description": "Calculator shown working: source of the child equation."
+  },
+  "coreCalcEerSourceGirlsOlder": "IOM DRI 2002/2005 — girls 9–18 years",
+  "@coreCalcEerSourceGirlsOlder": {
+    "description": "Calculator shown working: source of the child equation."
+  },
+  "coreCalcEerBodyTermLabel": "Weight and height term",
+  "@coreCalcEerBodyTermLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcHeightInMetresNote": "Height in metres",
+  "@coreCalcHeightInMetresNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcEerPaLabel": "Times the activity coefficient (PA)",
+  "@coreCalcEerPaLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcEerPaNote": "PA multiplies this term only, not the whole equation — and it differs between boys and girls, so sex alone is not enough.",
+  "@coreCalcEerPaNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcGrowthLabel": "Growth energy",
+  "@coreCalcGrowthLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcGrowthNote": "+20 at ages 3–8 and +25 at ages 9–18",
+  "@coreCalcGrowthNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcEerTotalLabel": "Total energy (EER)",
+  "@coreCalcEerTotalLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcEerTotalNote": "EER is already a total — it includes activity and growth, so no further activity factor is applied.",
+  "@coreCalcEerTotalNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcAtwaterSource": "Atwater factors: protein and carbs 4 · fat 9 kcal/g",
+  "@coreCalcAtwaterSource": {
+    "description": "Calculator shown working: source."
+  },
+  "coreCalcStarchUnitLabel": "Starch portion unit",
+  "@coreCalcStarchUnitLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcStarchUnitNote": "One portion = carbs {carb} · protein {protein} · fat {fat} g. Protein and fat scale with the carbs, because a bigger portion is more of the same food.",
+  "@coreCalcStarchUnitNote": {
+    "description": "Calculator shown working: note.",
+    "placeholders": {
+      "carb": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcStarchUnitSource": "Derived from the published starch exchange (15 g carbs)",
+  "@coreCalcStarchUnitSource": {
+    "description": "Calculator shown working: source."
+  },
+  "coreCalcAnchorCarbLabel": "Carbs from the groups you set",
+  "@coreCalcAnchorCarbLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcAnchorCarbNote": "Milk · vegetables · fruit — the groups you set",
+  "@coreCalcAnchorCarbNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcCarbLeftLabel": "Carbs left for starch",
+  "@coreCalcCarbLeftLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcStarchCountLabel": "Starch exchanges",
+  "@coreCalcStarchCountLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcCarbGroupProteinLabel": "Protein from the carb groups",
+  "@coreCalcCarbGroupProteinLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcCarbGroupProteinNote": "Vegetables carry 2 g protein and starch 3 g per list exchange — leaving them out inflates the protein exchanges.",
+  "@coreCalcCarbGroupProteinNote": {
+    "description": "Calculator shown working: note."
+  },
+  "coreCalcProteinLeftLabel": "Protein left",
+  "@coreCalcProteinLeftLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcMeatCountLabel": "Protein exchanges",
+  "@coreCalcMeatCountLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcOtherFatLabel": "Fat from the groups above",
+  "@coreCalcOtherFatLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcOtherFatNote": "Milk: {milk} · protein: {meat} — changing either changes the fat exchanges left.",
+  "@coreCalcOtherFatNote": {
+    "description": "Calculator shown working: note; milk and meat are fat levels.",
+    "placeholders": {
+      "milk": {
+        "type": "String"
+      },
+      "meat": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcFatLeftLabel": "Fat left",
+  "@coreCalcFatLeftLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcFatCountLabel": "Fat exchanges",
+  "@coreCalcFatCountLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcAchievedLabel": "What these exchanges actually deliver",
+  "@coreCalcAchievedLabel": {
+    "description": "Calculator shown working: step label."
+  },
+  "coreCalcAchievedExpression": "Carbs {carb} · protein {protein} · fat {fat}",
+  "@coreCalcAchievedExpression": {
+    "description": "Calculator shown working: grams per macro.",
+    "placeholders": {
+      "carb": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcAchievedNote": "Difference from the target: carbs {carb} · protein {protein} · fat {fat} g. Rounding cannot hit the target exactly; this is the real difference.",
+  "@coreCalcAchievedNote": {
+    "description": "Calculator shown working: note; values are signed.",
+    "placeholders": {
+      "carb": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcClampedNote": "The result was negative ({value}), so it was held at zero — the groups above used up the target.",
+  "@coreCalcClampedNote": {
+    "description": "Calculator shown working: note.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "coreCalcRoundedNote": "The exact value {exact} was rounded to the nearest {step}",
+  "@coreCalcRoundedNote": {
+    "description": "Calculator shown working: note.",
+    "placeholders": {
+      "exact": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
   "countDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@countDays": {
     "description": "A count with its noun, agreeing in number.",

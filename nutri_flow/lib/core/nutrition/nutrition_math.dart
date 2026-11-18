@@ -5,13 +5,7 @@
 /// nothing in this file should be changed without a source.
 library;
 
-enum Sex {
-  male('ذكر'),
-  female('أنثى');
-
-  const Sex(this.labelAr);
-  final String labelAr;
-}
+enum Sex { male, female }
 
 /// Activity multipliers applied to BMR to get TDEE.
 ///
@@ -21,31 +15,19 @@ enum Sex {
 /// ordinary person who trains most days — by roughly 175 kcal on a
 /// 1000 kcal BMR.
 enum ActivityLevel {
-  sedentary(1.2, 'قليل الحركة', 'عمل مكتبي وبلا تمارين تقريبًا'),
-  light(1.375, 'خفيف الحركة', 'تمارين خفيفة ١–٣ أيام في الأسبوع'),
-  moderate(1.55, 'متوسط الحركة', 'تمارين متوسطة ٣–٥ أيام في الأسبوع'),
-  veryActive(1.725, 'عالي الحركة', 'تمارين شاقة ٦–٧ أيام في الأسبوع'),
-  extraActive(1.9, 'شديد الحركة', 'تمارين شاقة يوميًا أو عمل بدني شاق');
+  sedentary(1.2),
+  light(1.375),
+  moderate(1.55),
+  veryActive(1.725),
+  extraActive(1.9);
 
-  const ActivityLevel(this.factor, this.labelAr, this.descriptionAr);
+  const ActivityLevel(this.factor);
 
   final double factor;
-  final String labelAr;
-  final String descriptionAr;
 }
 
 /// WHO body-mass-index bands for adults.
-enum BmiBand {
-  underweight('نقص في الوزن'),
-  normal('وزن طبيعي'),
-  overweight('زيادة في الوزن'),
-  obese1('سمنة من الدرجة الأولى'),
-  obese2('سمنة من الدرجة الثانية'),
-  obese3('سمنة مفرطة');
-
-  const BmiBand(this.labelAr);
-  final String labelAr;
-}
+enum BmiBand { underweight, normal, overweight, obese1, obese2, obese3 }
 
 class NutritionMath {
   NutritionMath._();
@@ -122,17 +104,16 @@ class NutritionMath {
 /// 500 kcal/day is the standard clinical increment — it works out to about
 /// half a kilo a week, which is the rate guidelines describe as safe.
 enum CalorieGoal {
-  loseFast(-500, 'نزول أسرع'),
-  loseSlow(-250, 'نزول تدريجي'),
-  maintain(0, 'ثبات'),
-  gainSlow(250, 'زيادة تدريجية'),
-  gainFast(500, 'زيادة أسرع');
+  loseFast(-500),
+  loseSlow(-250),
+  maintain(0),
+  gainSlow(250),
+  gainFast(500);
 
-  const CalorieGoal(this.delta, this.labelAr);
+  const CalorieGoal(this.delta);
 
   /// kcal/day added to TDEE.
   final int delta;
-  final String labelAr;
 }
 
 /// One macro split and the grams it works out to at a given calorie target.

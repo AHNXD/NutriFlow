@@ -746,6 +746,846 @@ abstract class AppLocalizations {
   /// **'Foods'**
   String get navFoods;
 
+  /// Meal type.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakfast'**
+  String get coreMealTypeBreakfast;
+
+  /// Meal type.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get coreMealTypeLunch;
+
+  /// Meal type.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get coreMealTypeDinner;
+
+  /// Meal type.
+  ///
+  /// In en, this message translates to:
+  /// **'Salad'**
+  String get coreMealTypeSalad;
+
+  /// Meal type.
+  ///
+  /// In en, this message translates to:
+  /// **'Snack'**
+  String get coreMealTypeSnack;
+
+  /// Meal type.
+  ///
+  /// In en, this message translates to:
+  /// **'Drink'**
+  String get coreMealTypeDrink;
+
+  /// An unnamed meal block numbered among several of its type, e.g. "Snack 2".
+  ///
+  /// In en, this message translates to:
+  /// **'{meal} {number}'**
+  String coreMealNumbered(String meal, int number);
+
+  /// Category of a patient tip.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get coreTipCategoryGeneral;
+
+  /// Category of a patient tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hunger'**
+  String get coreTipCategoryHunger;
+
+  /// Category of a patient tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hydration'**
+  String get coreTipCategoryHydration;
+
+  /// Category of a patient tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Motivation'**
+  String get coreTipCategoryMotivation;
+
+  /// Food list type: foods the patient may eat.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get coreFoodListAllowed;
+
+  /// Food list type: foods the patient should avoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Avoid'**
+  String get coreFoodListForbidden;
+
+  /// Sex.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get coreSexMale;
+
+  /// Sex.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get coreSexFemale;
+
+  /// A patient's goal, shown as their tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Lose weight'**
+  String get corePatientGoalLose;
+
+  /// A patient's goal, shown as their tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintain weight'**
+  String get corePatientGoalMaintain;
+
+  /// A patient's goal, shown as their tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain weight'**
+  String get corePatientGoalGain;
+
+  /// A patient's goal, shown as their tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Other goal'**
+  String get corePatientGoalOther;
+
+  /// Activity level (also names the matching child level).
+  ///
+  /// In en, this message translates to:
+  /// **'Sedentary'**
+  String get coreActivitySedentary;
+
+  /// What the activity level means.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk job, little or no exercise'**
+  String get coreActivitySedentaryDescription;
+
+  /// Activity level (also names the matching child level).
+  ///
+  /// In en, this message translates to:
+  /// **'Lightly active'**
+  String get coreActivityLight;
+
+  /// What the activity level means.
+  ///
+  /// In en, this message translates to:
+  /// **'Light exercise 1–3 days a week'**
+  String get coreActivityLightDescription;
+
+  /// Activity level (also names the matching child level).
+  ///
+  /// In en, this message translates to:
+  /// **'Moderately active'**
+  String get coreActivityModerate;
+
+  /// What the activity level means.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate exercise 3–5 days a week'**
+  String get coreActivityModerateDescription;
+
+  /// Activity level (also names the matching child level).
+  ///
+  /// In en, this message translates to:
+  /// **'Very active'**
+  String get coreActivityVeryActive;
+
+  /// What the activity level means.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard exercise 6–7 days a week'**
+  String get coreActivityVeryActiveDescription;
+
+  /// Activity level (also names the matching child level).
+  ///
+  /// In en, this message translates to:
+  /// **'Extra active'**
+  String get coreActivityExtraActive;
+
+  /// What the activity level means.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard exercise every day, or physical work'**
+  String get coreActivityExtraActiveDescription;
+
+  /// WHO adult BMI band.
+  ///
+  /// In en, this message translates to:
+  /// **'Underweight'**
+  String get coreBmiUnderweight;
+
+  /// WHO adult BMI band.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy weight'**
+  String get coreBmiNormal;
+
+  /// WHO adult BMI band.
+  ///
+  /// In en, this message translates to:
+  /// **'Overweight'**
+  String get coreBmiOverweight;
+
+  /// WHO adult BMI band.
+  ///
+  /// In en, this message translates to:
+  /// **'Obesity, class I'**
+  String get coreBmiObese1;
+
+  /// WHO adult BMI band.
+  ///
+  /// In en, this message translates to:
+  /// **'Obesity, class II'**
+  String get coreBmiObese2;
+
+  /// WHO adult BMI band.
+  ///
+  /// In en, this message translates to:
+  /// **'Obesity, class III'**
+  String get coreBmiObese3;
+
+  /// Preset change to maintenance calories.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster loss'**
+  String get coreCalorieGoalLoseFast;
+
+  /// Preset change to maintenance calories.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradual loss'**
+  String get coreCalorieGoalLoseSlow;
+
+  /// Preset change to maintenance calories.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintain'**
+  String get coreCalorieGoalMaintain;
+
+  /// Preset change to maintenance calories.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradual gain'**
+  String get coreCalorieGoalGainSlow;
+
+  /// Preset change to maintenance calories.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster gain'**
+  String get coreCalorieGoalGainFast;
+
+  /// Calculation convention (Mifflin-St Jeor / IOM).
+  ///
+  /// In en, this message translates to:
+  /// **'American'**
+  String get coreCalcMethodAmerican;
+
+  /// Calculation convention (Henry / SACN).
+  ///
+  /// In en, this message translates to:
+  /// **'British'**
+  String get coreCalcMethodBritish;
+
+  /// Age band of a Henry (Oxford) equation.
+  ///
+  /// In en, this message translates to:
+  /// **'0–3 years'**
+  String get coreHenryBandUpTo3;
+
+  /// Age band of a Henry (Oxford) equation.
+  ///
+  /// In en, this message translates to:
+  /// **'3–10 years'**
+  String get coreHenryBandFrom3To10;
+
+  /// Age band of a Henry (Oxford) equation.
+  ///
+  /// In en, this message translates to:
+  /// **'10–18 years'**
+  String get coreHenryBandFrom10To18;
+
+  /// Age band of a Henry (Oxford) equation.
+  ///
+  /// In en, this message translates to:
+  /// **'18–30 years'**
+  String get coreHenryBandFrom18To30;
+
+  /// Age band of a Henry (Oxford) equation.
+  ///
+  /// In en, this message translates to:
+  /// **'30–60 years'**
+  String get coreHenryBandFrom30To60;
+
+  /// Age band of a Henry (Oxford) equation.
+  ///
+  /// In en, this message translates to:
+  /// **'60+ years'**
+  String get coreHenryBandFrom60;
+
+  /// Fat level of a milk exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'skim'**
+  String get coreMilkFatSkim;
+
+  /// Fat level of a milk exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'low-fat'**
+  String get coreMilkFatLowFat;
+
+  /// Fat level of a milk exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'whole'**
+  String get coreMilkFatWhole;
+
+  /// Fat level of a meat/protein exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'very lean'**
+  String get coreMeatFatVeryLean;
+
+  /// Fat level of a meat/protein exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'lean'**
+  String get coreMeatFatLean;
+
+  /// Fat level of a meat/protein exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'medium-fat'**
+  String get coreMeatFatMediumFat;
+
+  /// Fat level of a meat/protein exchange.
+  ///
+  /// In en, this message translates to:
+  /// **'high-fat'**
+  String get coreMeatFatHighFat;
+
+  /// Exchange (portion) group.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk'**
+  String get coreExchangeGroupMilk;
+
+  /// Exchange (portion) group.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetables'**
+  String get coreExchangeGroupVegetable;
+
+  /// Exchange (portion) group.
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit'**
+  String get coreExchangeGroupFruit;
+
+  /// Exchange (portion) group.
+  ///
+  /// In en, this message translates to:
+  /// **'Starch'**
+  String get coreExchangeGroupStarch;
+
+  /// Exchange (portion) group.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get coreExchangeGroupMeat;
+
+  /// Exchange (portion) group.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get coreExchangeGroupFat;
+
+  /// Exchanges of one group in a food, e.g. "2 Protein".
+  ///
+  /// In en, this message translates to:
+  /// **'{count} {group}'**
+  String coreExchangeAllocation(String count, String group);
+
+  /// A food with no exchanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No exchanges'**
+  String get coreExchangeNone;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Emerald'**
+  String get corePdfThemeEmerald;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get corePdfThemeOcean;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get corePdfThemeSunset;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Orchid'**
+  String get corePdfThemeOrchid;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get corePdfThemeRose;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get corePdfThemeGold;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Sand'**
+  String get corePdfThemeSand;
+
+  /// PDF colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Charcoal'**
+  String get corePdfThemeCharcoal;
+
+  /// Pages in a PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String corePageCount(int count);
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the PDF service. Check the connection, then try again.'**
+  String get corePdfExportNetwork;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF service took too long to answer. Try again in a moment.'**
+  String get corePdfExportTimeout;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan does not exist, or is no longer available to this account.'**
+  String get corePdfExportNotFound;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Sign in again, then try again.'**
+  String get corePdfExportNotSignedIn;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not allowed to create a PDF for this plan.'**
+  String get corePdfExportForbidden;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF service is not available right now. Try again in a moment.'**
+  String get corePdfExportServiceUnavailable;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the PDF. The plan is saved and unaffected.'**
+  String get corePdfExportUnknown;
+
+  /// Why a plan PDF could not be shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing files is not available on this device.'**
+  String get corePdfShareUnsupported;
+
+  /// Why a plan PDF could not be shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare a copy of the file on this device. Check the free space, then try again.'**
+  String get corePdfShareStorage;
+
+  /// Why a plan PDF could not be shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the share sheet on this device. Try again.'**
+  String get corePdfShareUnavailable;
+
+  /// Calculator shown working: unit after an exchange count.
+  ///
+  /// In en, this message translates to:
+  /// **'exchanges'**
+  String get coreCalcUnitExchange;
+
+  /// Calculator shown working: megajoules a day.
+  ///
+  /// In en, this message translates to:
+  /// **'MJ/day'**
+  String get coreCalcUnitMjPerDay;
+
+  /// Calculator shown working: BMI unit.
+  ///
+  /// In en, this message translates to:
+  /// **'kg/m²'**
+  String get coreCalcUnitBmi;
+
+  /// Calculator shown working: a percentage inside an expression.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String coreCalcPercent(String value);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Body mass index (BMI)'**
+  String get coreCalcBmiLabel;
+
+  /// Calculator shown working: name of the resting figure.
+  ///
+  /// In en, this message translates to:
+  /// **'BMR — Mifflin-St Jeor'**
+  String get coreCalcMifflinResting;
+
+  /// Calculator shown working: how the total was reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Mifflin-St Jeor × {factor} ({activity})'**
+  String coreCalcMifflinBasis(String factor, String activity);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Basal metabolic rate (BMR)'**
+  String get coreCalcBmrLabel;
+
+  /// Calculator shown working: note; term is a signed number like "+ 5".
+  ///
+  /// In en, this message translates to:
+  /// **'Sex term {term} kcal ({sex}) — the two forms differ by 166 kcal'**
+  String coreCalcMifflinSexNote(String term, String sex);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance calories (TDEE)'**
+  String get coreCalcTdeeLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity factor: {activity}'**
+  String coreCalcActivityFactorNote(String activity);
+
+  /// Calculator shown working: how the total was reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 3: no American equation — Henry used'**
+  String get coreCalcUnder3Basis;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Choice of equation'**
+  String get coreCalcEquationChoice;
+
+  /// Calculator shown working: the condition that chose the equation.
+  ///
+  /// In en, this message translates to:
+  /// **'Age < 3 years'**
+  String get coreCalcUnder3Expression;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'Mifflin was fitted on ages 19–78, so a child under three is outside its range. Henry was fitted on 0–3.'**
+  String get coreCalcUnder3Note;
+
+  /// Calculator shown working: name of the resting figure.
+  ///
+  /// In en, this message translates to:
+  /// **'BMR — Henry {band}'**
+  String coreCalcHenryResting(String band);
+
+  /// Calculator shown working: how the total was reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Henry {band} × {factor}'**
+  String coreCalcHenryBasis(String band, String factor);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'BMR in megajoules'**
+  String get coreCalcHenryMjLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'This equation takes height in metres, not centimetres'**
+  String get coreCalcHenryHeightNote;
+
+  /// Calculator shown working: source.
+  ///
+  /// In en, this message translates to:
+  /// **'Henry 2005 — Table 15 · {band} · {sex}'**
+  String coreCalcHenrySource(String band, String sex);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion to kcal'**
+  String get coreCalcToKcalLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'The coefficients are stored in megajoules, not kcal: the original paper\'s kcal column has a misprint (males 3–10). 1 kcal = 4.184 kJ by definition.'**
+  String get coreCalcHenryKcalNote;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance calories'**
+  String get coreCalcMaintenanceLabel;
+
+  /// Calculator shown working: how the total was reached.
+  ///
+  /// In en, this message translates to:
+  /// **'IOM EER — {activity} (PA ×{pa}) + growth energy'**
+  String coreCalcEerBasis(String activity, String pa);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Age term'**
+  String get coreCalcEerAgeTermLabel;
+
+  /// Calculator shown working: source of the child equation.
+  ///
+  /// In en, this message translates to:
+  /// **'IOM DRI 2002/2005 — boys 3–8 years'**
+  String get coreCalcEerSourceBoysYounger;
+
+  /// Calculator shown working: source of the child equation.
+  ///
+  /// In en, this message translates to:
+  /// **'IOM DRI 2002/2005 — boys 9–18 years'**
+  String get coreCalcEerSourceBoysOlder;
+
+  /// Calculator shown working: source of the child equation.
+  ///
+  /// In en, this message translates to:
+  /// **'IOM DRI 2002/2005 — girls 3–8 years'**
+  String get coreCalcEerSourceGirlsYounger;
+
+  /// Calculator shown working: source of the child equation.
+  ///
+  /// In en, this message translates to:
+  /// **'IOM DRI 2002/2005 — girls 9–18 years'**
+  String get coreCalcEerSourceGirlsOlder;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight and height term'**
+  String get coreCalcEerBodyTermLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'Height in metres'**
+  String get coreCalcHeightInMetresNote;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Times the activity coefficient (PA)'**
+  String get coreCalcEerPaLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'PA multiplies this term only, not the whole equation — and it differs between boys and girls, so sex alone is not enough.'**
+  String get coreCalcEerPaNote;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth energy'**
+  String get coreCalcGrowthLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'+20 at ages 3–8 and +25 at ages 9–18'**
+  String get coreCalcGrowthNote;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Total energy (EER)'**
+  String get coreCalcEerTotalLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'EER is already a total — it includes activity and growth, so no further activity factor is applied.'**
+  String get coreCalcEerTotalNote;
+
+  /// Calculator shown working: source.
+  ///
+  /// In en, this message translates to:
+  /// **'Atwater factors: protein and carbs 4 · fat 9 kcal/g'**
+  String get coreCalcAtwaterSource;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Starch portion unit'**
+  String get coreCalcStarchUnitLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'One portion = carbs {carb} · protein {protein} · fat {fat} g. Protein and fat scale with the carbs, because a bigger portion is more of the same food.'**
+  String coreCalcStarchUnitNote(String carb, String protein, String fat);
+
+  /// Calculator shown working: source.
+  ///
+  /// In en, this message translates to:
+  /// **'Derived from the published starch exchange (15 g carbs)'**
+  String get coreCalcStarchUnitSource;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs from the groups you set'**
+  String get coreCalcAnchorCarbLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk · vegetables · fruit — the groups you set'**
+  String get coreCalcAnchorCarbNote;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs left for starch'**
+  String get coreCalcCarbLeftLabel;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Starch exchanges'**
+  String get coreCalcStarchCountLabel;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein from the carb groups'**
+  String get coreCalcCarbGroupProteinLabel;
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetables carry 2 g protein and starch 3 g per list exchange — leaving them out inflates the protein exchanges.'**
+  String get coreCalcCarbGroupProteinNote;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein left'**
+  String get coreCalcProteinLeftLabel;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein exchanges'**
+  String get coreCalcMeatCountLabel;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat from the groups above'**
+  String get coreCalcOtherFatLabel;
+
+  /// Calculator shown working: note; milk and meat are fat levels.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk: {milk} · protein: {meat} — changing either changes the fat exchanges left.'**
+  String coreCalcOtherFatNote(String milk, String meat);
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat left'**
+  String get coreCalcFatLeftLabel;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat exchanges'**
+  String get coreCalcFatCountLabel;
+
+  /// Calculator shown working: step label.
+  ///
+  /// In en, this message translates to:
+  /// **'What these exchanges actually deliver'**
+  String get coreCalcAchievedLabel;
+
+  /// Calculator shown working: grams per macro.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs {carb} · protein {protein} · fat {fat}'**
+  String coreCalcAchievedExpression(String carb, String protein, String fat);
+
+  /// Calculator shown working: note; values are signed.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference from the target: carbs {carb} · protein {protein} · fat {fat} g. Rounding cannot hit the target exactly; this is the real difference.'**
+  String coreCalcAchievedNote(String carb, String protein, String fat);
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'The result was negative ({value}), so it was held at zero — the groups above used up the target.'**
+  String coreCalcClampedNote(String value);
+
+  /// Calculator shown working: note.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact value {exact} was rounded to the nearest {step}'**
+  String coreCalcRoundedNote(String exact, String step);
+
   /// A count with its noun, agreeing in number.
   ///
   /// In en, this message translates to:

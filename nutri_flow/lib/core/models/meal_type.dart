@@ -2,17 +2,16 @@
 /// Recipes additionally allow `drink`, which plan meals do not (drinks live
 /// in `helper_drinks` / `plan_drinks` instead — see schema.sql).
 enum MealType {
-  breakfast('breakfast', 'فطور'),
-  lunch('lunch', 'غداء'),
-  dinner('dinner', 'عشاء'),
-  salad('salad', 'سلطة'),
-  snack('snack', 'سناك'),
-  drink('drink', 'مشروب');
+  breakfast('breakfast'),
+  lunch('lunch'),
+  dinner('dinner'),
+  salad('salad'),
+  snack('snack'),
+  drink('drink');
 
-  const MealType(this.value, this.labelAr);
+  const MealType(this.value);
 
   final String value;
-  final String labelAr;
 
   static MealType fromValue(String value) => MealType.values.firstWhere(
     (e) => e.value == value,

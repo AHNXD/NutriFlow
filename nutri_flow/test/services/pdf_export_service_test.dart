@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nutri_flow/l10n/app_failures.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,6 +21,8 @@ PdfExportService _service(
   baseUrl: _base,
   timeout: timeout,
 );
+
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
 void main() {
   test('a build without a secure service URL is reported as unavailable', () {
@@ -143,8 +148,8 @@ void main() {
               .having((f) => f.statusCode, 'statusCode', response.statusCode)
               .having((f) => '$f', 'text', isNot(contains('Traceback')))
               .having((f) => '$f', 'text', isNot(contains('نص')))
-              .having((f) => f.message, 'message', isNotEmpty)
-              .having((f) => f.message, 'message', isNot(contains('نص'))),
+              .having((f) => f.message(_ar), 'message', isNotEmpty)
+              .having((f) => f.message(_ar), 'message', isNot(contains('نص'))),
         );
       });
     }
@@ -212,7 +217,7 @@ void main() {
   test('every failure has its own Arabic sentence', () {
     final messages = {
       for (final code in PdfExportFailureCode.values)
-        PdfExportFailure(code).message,
+        PdfExportFailure(code).message(_ar),
     };
     expect(messages, hasLength(PdfExportFailureCode.values.length));
     for (final m in messages) {

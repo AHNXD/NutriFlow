@@ -68,12 +68,11 @@ class Patient {
 }
 
 enum PatientSex {
-  male('male', 'ذكر'),
-  female('female', 'أنثى');
+  male('male'),
+  female('female');
 
-  const PatientSex(this.value, this.labelAr);
+  const PatientSex(this.value);
   final String value;
-  final String labelAr;
 
   static PatientSex? parse(String? v) =>
       values.where((s) => s.value == v).firstOrNull;
@@ -81,14 +80,13 @@ enum PatientSex {
 
 /// The patient's aim, shown as their tag in lists.
 enum PatientGoal {
-  lose('lose', 'نزول الوزن'),
-  maintain('maintain', 'ثبات الوزن'),
-  gain('gain', 'زيادة الوزن'),
-  other('other', 'هدف آخر');
+  lose('lose'),
+  maintain('maintain'),
+  gain('gain'),
+  other('other');
 
-  const PatientGoal(this.value, this.labelAr);
+  const PatientGoal(this.value);
   final String value;
-  final String labelAr;
 
   static PatientGoal? parse(String? v) =>
       values.where((g) => g.value == v).firstOrNull;

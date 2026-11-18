@@ -10,6 +10,8 @@ import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -235,11 +237,12 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final editing = widget.existing != null;
     return InkSheetScaffold(
-      title: editing ? 'تعديل الوجبة' : 'إضافة ${_slot.labelAr}',
+      title: editing ? 'تعديل الوجبة' : 'إضافة ${_slot.label(l10n)}',
       subtitle: 'اليوم ${widget.dayNumber}',
       trailing: editing
           ? InkIconButton(
@@ -273,7 +276,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         InkSegmented<MealType>(
           semanticLabel: 'الفترة',
           segments: [
-            for (final type in MealType.planMealTypes) (type, type.labelAr),
+            for (final type in MealType.planMealTypes) (type, type.label(l10n)),
           ],
           selected: _slot,
           onChanged: (v) => setState(() => _slot = v),
@@ -466,6 +469,7 @@ class _RecipeListState extends State<_RecipeList> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final recipes = widget.recipes;
@@ -517,7 +521,7 @@ class _RecipeListState extends State<_RecipeList> {
                     0,
                   ),
                   child: Text(
-                    i < own ? 'وصفات ${slot.labelAr}' : 'وصفات أخرى',
+                    i < own ? 'وصفات ${slot.label(l10n)}' : 'وصفات أخرى',
                     style: t.captionStrong.copyWith(color: c.inkMuted),
                   ),
                 ),
@@ -544,7 +548,7 @@ class _RecipeListState extends State<_RecipeList> {
                               ),
                               Text(
                                 [
-                                  r.mealType.labelAr,
+                                  r.mealType.label(l10n),
                                   if (r.ingredients.isNotEmpty)
                                     ingredientSummary(r.ingredients, max: 3),
                                 ].join(' · '),

@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
@@ -13,6 +16,9 @@ import '../support/app_harness.dart';
 import '../support/screenshot.dart' show decodeImages;
 
 /// The remaining screens across the review matrix (all right to left).
+/// Expected dates follow the fixtures, which follow today.
+final _ar = lookupAppLocalizations(const Locale('ar'));
+
 void main() {
   setUpAll(loadInkFonts);
 
@@ -243,7 +249,10 @@ void main() {
       );
       await settleInk(tester);
       // Targets come from the plan's columns (1850), not from note text.
-      expect(find.text('من خطة 9 نوفمبر'), findsOneWidget);
+      expect(
+        find.text('من خطة ${_ar.dayMonth(fixtureDay(11, 9))}'),
+        findsOneWidget,
+      );
       expect(find.textContaining('1.5'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('إضافة قياس'),

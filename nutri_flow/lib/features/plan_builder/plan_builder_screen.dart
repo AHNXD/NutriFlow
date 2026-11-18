@@ -17,6 +17,8 @@ import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -129,6 +131,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     DayMeal block, {
     String? beforeId,
   }) async {
+    final l10n = AppLocalizations.of(context);
     final slot = block.mealType;
     final blockId = _realId(block);
     final target = [
@@ -155,7 +158,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     });
     commitHaptic();
     _announce(
-      'نُقلت إلى ${dayMealLabels(_blocks(day))[block.id] ?? slot.labelAr}',
+      'نُقلت إلى '
+      '${dayMealLabels(_blocks(day), l10n)[block.id] ?? slot.label(l10n)}',
     );
     try {
       for (final m in changed) {
@@ -210,13 +214,14 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   /// Moves [block] to [index] in the day's order.
   Future<void> _moveBlock(PlanDay day, DayMeal block, int index) async {
+    final l10n = AppLocalizations.of(context);
     final ids = [
       for (final b in _blocks(day))
         if (b.id != block.id) b.id,
     ];
     ids.insert(index.clamp(0, ids.length), block.id);
     if (ids.join() == _blocks(day).map((b) => b.id).join()) return;
-    final label = dayMealLabels(_blocks(day))[block.id];
+    final label = dayMealLabels(_blocks(day), l10n)[block.id];
     commitHaptic();
     _announce('نُقل $label إلى الموضع ${index + 1}');
     try {
@@ -272,6 +277,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 
   Future<void> _deleteBlock(PlanDay day, DayMeal block, String label) async {
+    final l10n = AppLocalizations.of(context);
     final count =
         _blockMeals(day, block).length +
         day.foods
@@ -281,7 +287,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       final ok = await confirmInk(
         context,
         title: 'حذف «$label»؟',
-        body: 'يُحذف مع ${Format.items(count)} فيه من هذا اليوم.',
+        body: 'يُحذف مع ${l10n.items(count)} فيه من هذا اليوم.',
         confirmLabel: 'حذف $label',
       );
       if (!ok || !mounted) return;
@@ -296,9 +302,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   /// The menu equivalent of dragging a block, plus rename and delete.
   void _blockMenu(PlanDay day, DayMeal block, String label) {
+    final l10n = AppLocalizations.of(context);
     final blocks = _blocks(day);
     final index = blocks.indexWhere((b) => b.id == block.id);
-    final names = dayMealLabels(blocks);
+    final names = dayMealLabels(blocks, l10n);
     launchInk(
       context,
       () => showInkSheet<void>(
@@ -355,13 +362,14 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 
   Future<void> _applyOrder(PlanDetailState state, PlanDay day) async {
+    final l10n = AppLocalizations.of(context);
     final ok = await confirmInk(
       context,
       title: 'تطبيق ترتيب اليوم ${day.dayNumber} على كل الأيام؟',
       body:
           'تأخذ الأيام الأخرى ترتيب وجباته وأسماء سناكاته. لا يُحذف شيء: '
           'ما ينقص يوم يُضاف فارغًا، وما يزيد يبقى في آخره.',
-      confirmLabel: 'تطبيق على ${Format.days(state.days.length - 1)}',
+      confirmLabel: 'تطبيق على ${l10n.days(state.days.length - 1)}',
     );
     if (!ok || !mounted) return;
     await runInk(
@@ -471,6 +479,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 
   Widget _loaded(BuildContext context, PlanDetailState state) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final plan = state.plan;
@@ -492,7 +501,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final dayIndex = _day.clamp(0, state.days.length - 1);
     final day = state.days[dayIndex];
     final blocks = _blocks(day);
-    final labels = dayMealLabels(blocks);
+    final labels = dayMealLabels(blocks, l10n);
     final planEmpty = state.days.every((d) => d.isEmpty);
     final recipes = ref.watch(recipeListProvider);
     final names = {
@@ -502,10 +511,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         .where((d) => filledSlots(d) == MealType.planMealTypes.length)
         .length;
     final facts = [
-      Format.days(plan.durationDays),
+      l10n.days(plan.durationDays),
       'مكتمل $complete من ${state.days.length}',
       if (plan.fastingHours != null) 'صيام ${plan.fastingHours} ساعة',
-      if (plan.createdAt != null) 'أُنشئت ${Format.dayMonth(plan.createdAt!)}',
+      if (plan.createdAt != null) 'أُنشئت ${l10n.dayMonth(plan.createdAt!)}',
     ].join(' · ');
     final emptyDays = state.days.where((d) => d.isEmpty).toList();
     // Taps cannot await: every action below goes through launchInk, which
@@ -771,8 +780,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   /// The menu equivalent of every drag, plus edit and delete.
   void _mealMenu(PlanDay day, PlanMeal meal, Map<String, Recipe> recipes) {
+    final l10n = AppLocalizations.of(context);
     final blocks = _blocks(day);
-    final labels = dayMealLabels(blocks);
+    final labels = dayMealLabels(blocks, l10n);
     final home = blocks.firstWhere(
       (b) => _inBlock(day, meal.dayMealId, meal.mealType, b),
       orElse: () => blocks.first,
@@ -922,6 +932,7 @@ class _ExtrasStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final plan = state.plan;
     // Loaded early, so the drinks sheet opens with its list ready.
     ref.watch(helperDrinkListProvider);
@@ -943,7 +954,7 @@ class _ExtrasStrip extends ConsumerWidget {
         'المسموح والممنوع',
         state.foodListIds.isEmpty
             ? 'لا شيء'
-            : Format.items(state.foodListIds.length),
+            : l10n.items(state.foodListIds.length),
         () => showFoodListsSheet(context, planId: plan.id),
       ),
       (
@@ -1360,10 +1371,11 @@ class _SlotBlockState extends State<_SlotBlock> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final filled = widget.meals.isNotEmpty || widget.foods.isNotEmpty;
-    final name = widget.label ?? widget.slot.labelAr;
+    final name = widget.label ?? widget.slot.label(l10n);
     return DragTarget<PlanMeal>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (d) => widget.onDrop(d.data, null),
@@ -1698,6 +1710,7 @@ class _TotalsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     const slots = MealType.planMealTypes;
@@ -1721,7 +1734,7 @@ class _TotalsBar extends StatelessWidget {
               container: true,
               label:
                   'اليوم ${day.dayNumber}: $filled من ${slots.length} فترات، '
-                  '${Format.meals(meals.length)}',
+                  '${l10n.meals(meals.length)}',
               child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

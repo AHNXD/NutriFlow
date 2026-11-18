@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/l10n/app_failures.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/pdf_share_service.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -20,6 +23,8 @@ List<String> _pdfsUnder(Directory dir) => [
   for (final e in dir.listSync(recursive: true))
     if (e is File && e.path.endsWith('.pdf')) e.path,
 ];
+
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
 void main() {
   test('the web build shares the bytes from memory, writes nothing', () async {
@@ -140,7 +145,7 @@ void main() {
   test('every failure has its own Arabic sentence', () {
     final messages = {
       for (final code in PdfShareFailureCode.values)
-        PdfShareFailure(code).message,
+        PdfShareFailure(code).message(_ar),
     };
     expect(messages, hasLength(PdfShareFailureCode.values.length));
     expect(messages.where((m) => m.contains('الخادم')), isEmpty);

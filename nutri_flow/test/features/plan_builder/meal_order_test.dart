@@ -7,9 +7,13 @@ import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_data.dart' show FakePlanRepository, fakeOverrides;
+
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
 ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
@@ -27,7 +31,7 @@ List<String> order(WidgetTester tester) {
   final day = containerOf(
     tester,
   ).read(planDetailProvider(samplePlanId)).requireValue.days.first;
-  final labels = dayMealLabels(day.orderedBlocks);
+  final labels = dayMealLabels(day.orderedBlocks, _ar);
   return [for (final b in day.orderedBlocks) labels[b.id]!];
 }
 
@@ -42,7 +46,7 @@ void main() {
       b('2', MealType.breakfast, 1),
       b('3', MealType.snack, 2, 'سناك العصر'),
       b('4', MealType.snack, 3),
-    ]);
+    ], _ar);
     expect(labels.values, ['سناك 1', 'فطور', 'سناك العصر', 'سناك 3']);
   });
 

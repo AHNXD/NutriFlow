@@ -5,11 +5,13 @@ import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -517,6 +519,7 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
@@ -553,7 +556,7 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
         InkSegmented<FoodListType>(
           segments: [
             for (final type in FoodListType.values)
-              (type, '${type.labelAr} (${chosenOf(type)})'),
+              (type, '${type.label(l10n)} (${chosenOf(type)})'),
           ],
           selected: _type,
           onChanged: (v) => setState(() => _type = v),
@@ -669,6 +672,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final tips = ref.watch(tipListProvider);
@@ -744,7 +748,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tip.category.labelAr,
+                            tip.category.label(l10n),
                             style: t.captionStrong.copyWith(
                               color: _tip == tip.text
                                   ? c.onSelected.withValues(alpha: 0.75)
@@ -822,6 +826,7 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     // The newest page: copying starts from a recent plan, and the whole
@@ -855,8 +860,8 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
                 InkRow(
                   title: p.patientName,
                   subtitle: [
-                    Format.days(p.durationDays),
-                    if (p.createdAt != null) Format.dayMonth(p.createdAt!),
+                    l10n.days(p.durationDays),
+                    if (p.createdAt != null) l10n.dayMonth(p.createdAt!),
                   ].join(' · '),
                   onTap: _busyId == null
                       ? () => launchInk(context, () => _copy(p))

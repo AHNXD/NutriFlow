@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/theme/appearance.dart';
@@ -433,7 +433,7 @@ class _SubscriptionCard extends ConsumerWidget {
               if (status.endsAt != null)
                 Text(
                   l10n.subscriptionActiveUntil(
-                    Format.dayMonthYear(status.endsAt!),
+                    l10n.dayMonthYear(status.endsAt!),
                   ),
                   style: t.body.copyWith(
                     color: status.endingSoon ? c.inkMuted : c.onBrandMuted,
@@ -494,8 +494,8 @@ class _HistoryRow extends StatelessWidget {
       ),
       title: s.packageName ?? '—',
       subtitle: l10n.subscriptionPeriod(
-        Format.dayMonthYear(s.startsAt),
-        Format.dayMonthYear(s.endsAt),
+        l10n.dayMonthYear(s.startsAt),
+        l10n.dayMonthYear(s.endsAt),
       ),
     );
   }

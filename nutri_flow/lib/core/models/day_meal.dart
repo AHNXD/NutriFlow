@@ -47,10 +47,14 @@ class DayMeal {
   );
 }
 
-/// What each block is called on screen and in the PDF: its own name, or
-/// its type — numbered when the day has several unnamed of that type
-/// ("سناك 2").
-Map<String, String> dayMealLabels(List<DayMeal> blocks) {
+/// How a block is named on screen and in the PDF, as data: its own
+/// `title`, or its type with an `ordinal` when the day holds several
+/// blocks of that type ("Snack 2"). The l10n layer turns it into text
+/// (`dayMealLabels` in `lib/l10n/app_labels.dart`).
+typedef DayMealName = ({MealType type, String? title, int? ordinal});
+
+/// The [DayMealName] of each block, by block id.
+Map<String, DayMealName> dayMealNames(List<DayMeal> blocks) {
   final totals = <MealType, int>{};
   for (final b in blocks) {
     totals[b.mealType] = (totals[b.mealType] ?? 0) + 1;
@@ -60,10 +64,11 @@ Map<String, String> dayMealLabels(List<DayMeal> blocks) {
     for (final b in blocks)
       b.id: () {
         final n = seen[b.mealType] = (seen[b.mealType] ?? 0) + 1;
-        if (b.title case final title?) return title;
-        return (totals[b.mealType] ?? 0) > 1
-            ? '${b.mealType.labelAr} $n'
-            : b.mealType.labelAr;
+        return (
+          type: b.mealType,
+          title: b.title,
+          ordinal: (totals[b.mealType] ?? 0) > 1 ? n : null,
+        );
       }(),
   };
 }

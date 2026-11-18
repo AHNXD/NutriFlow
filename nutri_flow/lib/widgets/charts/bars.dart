@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 
 /// A macro and its fixed colour. The same three colours appear in every
@@ -158,16 +159,17 @@ class WeekBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final max = counts.fold<int>(1, (a, b) => b > a ? b : a);
     final total = counts.fold<int>(0, (a, b) => a + b);
     final perDay = [
       for (var i = 0; i < days.length; i++)
-        '${Format.weekday(days[i])} ${counts[i]}',
+        '${l10n.weekday(days[i])} ${counts[i]}',
     ].join('، ');
     return Semantics(
-      label: 'آخر سبعة أيام: ${Format.plans(total)}. $perDay',
+      label: 'آخر سبعة أيام: ${l10n.plans(total)}. $perDay',
       container: true,
       child: ExcludeSemantics(
         child: Row(
@@ -206,7 +208,7 @@ class WeekBars extends StatelessWidget {
                     ),
                     const SizedBox(height: InkSpace.s2),
                     Text(
-                      Format.weekdayInitial(days[i]),
+                      l10n.weekdayInitial(days[i]),
                       style:
                           (i == days.length - 1 ? t.captionStrong : t.caption)
                               .copyWith(

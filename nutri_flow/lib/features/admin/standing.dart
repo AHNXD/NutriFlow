@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
-import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 
 extension StandingText on DietitianSummary {
   /// Where this dietitian stands, in words (never colour alone).
-  String get standingLine => switch (standing) {
-    Standing.active => 'فعّال · ${Format.days(daysLeft)}',
-    Standing.expiring => 'ينتهي خلال ${Format.days(daysLeft)}',
+  String standingLine(AppLocalizations l10n) => switch (standing) {
+    Standing.active => 'فعّال · ${l10n.days(daysLeft)}',
+    Standing.expiring => 'ينتهي خلال ${l10n.days(daysLeft)}',
     Standing.expired =>
-      endsAt == null ? 'منتهٍ' : 'انتهى ${Format.dayMonthYear(endsAt!)}',
+      endsAt == null ? 'منتهٍ' : 'انتهى ${l10n.dayMonthYear(endsAt!)}',
     Standing.none => 'بلا اشتراك',
     Standing.disabled => 'موقوف',
   };
@@ -48,7 +49,7 @@ class StandingBadge extends StatelessWidget {
             const SizedBox(width: InkSpace.s1),
             Flexible(
               child: Text(
-                dietitian.standingLine,
+                dietitian.standingLine(AppLocalizations.of(context)),
                 style: t.captionStrong.copyWith(color: fg),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

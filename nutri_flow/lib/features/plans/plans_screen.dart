@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -176,6 +177,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final search = ref.watch(planPageQueryProvider);
     final plans = ref.watch(planPageProvider);
     // A failed refresh keeps the loaded list (the error carries it), so the
@@ -201,7 +203,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
       child: InkRootPage(
         title: 'الخطط',
         eyebrow: loaded != null && search.isEmpty
-            ? Format.plans(loaded.total)
+            ? l10n.plans(loaded.total)
             : null,
         onRefresh: _refresh,
         slivers: [
@@ -436,13 +438,14 @@ class _PlanRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final timing = PlanTiming.of(plan);
     final meta = [
-      Format.days(plan.durationDays),
+      l10n.days(plan.durationDays),
       if (plan.fastingHours != null) 'صيام ${plan.fastingHours} ساعة',
-      if (plan.createdAt != null) Format.dayMonth(plan.createdAt!),
+      if (plan.createdAt != null) l10n.dayMonth(plan.createdAt!),
     ].join(' · ');
     return InkOpen(
       closed: (context, open) => Semantics(

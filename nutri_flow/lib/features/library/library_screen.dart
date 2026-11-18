@@ -14,6 +14,8 @@ import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
 import 'package:nutri_flow/features/library/library_forms.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -73,6 +75,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   (AsyncValue<List<_Item>>, List<(String, String)>, VoidCallback, VoidCallback)
   _source() {
+    final l10n = AppLocalizations.of(context);
     final k = widget.kind;
     switch (k) {
       case LibraryKind.recipes:
@@ -84,7 +87,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 _Item(
                   title: r.name,
                   subtitle: [
-                    r.mealType.labelAr,
+                    r.mealType.label(l10n),
                     if (r.ingredients.isNotEmpty)
                       ingredientSummary(r.ingredients, max: 3),
                   ].join(' · '),
@@ -95,7 +98,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
             ],
           ),
-          [for (final t in MealType.values) (t.value, t.labelAr)],
+          [for (final t in MealType.values) (t.value, t.label(l10n))],
           () => unawaited(showRecipeForm(context)),
           () => ref.invalidate(recipeListProvider),
         );
@@ -152,15 +155,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               for (final Tip tip in list)
                 _Item(
                   title: tip.text,
-                  subtitle: tip.category.labelAr,
-                  search: '${tip.text} ${tip.category.labelAr}',
+                  subtitle: tip.category.label(l10n),
+                  search: '${tip.text} ${tip.category.label(l10n)}',
                   bucket: tip.category.value,
                   quote: true,
                   edit: () => unawaited(showTipForm(context, existing: tip)),
                 ),
             ],
           ),
-          [for (final c in TipCategory.values) (c.value, c.labelAr)],
+          [for (final c in TipCategory.values) (c.value, c.label(l10n))],
           () => unawaited(showTipForm(context)),
           () => ref.invalidate(tipListProvider),
         );
@@ -209,6 +212,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final k = widget.kind;
     final t = context.type;
     final c = context.ink;
@@ -250,7 +254,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       if (k == LibraryKind.foodLists) ...[
                         InkSegmented<FoodListType>(
                           segments: [
-                            for (final x in FoodListType.values) (x, x.labelAr),
+                            for (final x in FoodListType.values)
+                              (x, x.label(l10n)),
                           ],
                           selected: _listType,
                           onChanged: (v) => setState(() => _listType = v),
@@ -321,7 +326,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         ),
                         _ when items.isEmpty => InkEmpty(
                           line: k == LibraryKind.foodLists
-                              ? 'قائمة ${_listType.labelAr} فارغة.'
+                              ? 'قائمة ${_listType.label(l10n)} فارغة.'
                               : 'لا ${k.title} بعد.',
                         ),
                         _ when shown.isEmpty => InkEmpty(
@@ -357,7 +362,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                   child: InkButton(
                     label: k == LibraryKind.foodLists
-                        ? 'إضافة إلى ${_listType.labelAr}'
+                        ? 'إضافة إلى ${_listType.label(l10n)}'
                         : 'إضافة ${k.noun}',
                     icon: InkIcons.plus,
                     expand: true,

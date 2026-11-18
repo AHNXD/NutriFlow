@@ -1,11 +1,18 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/nutrition/calc_step.dart';
 import 'package:nutri_flow/core/nutrition/energy_calculator.dart';
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
+import 'package:nutri_flow/l10n/app_calc_text.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 
 /// Worked by hand from Henry 2005 Table 15 and the IOM 2002/2005 child
 /// equations, not copied from the implementation, so the test fails if a
 /// coefficient is ever "tidied up".
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
+final _text = AppCalcText(_ar);
+
 void main() {
   group('Henry (Oxford) BMR', () {
     test('male 30-60: 0.0476(80) + 2.26(1.75) - 0.574 = 7.189 MJ', () {
@@ -132,6 +139,7 @@ void main() {
       required int age,
       Sex sex = Sex.female,
     }) => EnergyCalculator.estimate(
+      text: _text,
       method: method,
       sex: sex,
       weightKg: 60,
@@ -178,14 +186,14 @@ void main() {
       final e = run(method: CalcMethod.american, age: 2);
       expect(e.isPediatric, isTrue);
       expect(e.restingKcal, isNotNull);
-      expect(e.basisAr, contains('Henry'));
+      expect(e.basis, contains('Henry'));
     });
 
     test('British uses Henry at every age, with no switch at 18', () {
       for (final age in [8, 17, 18, 19, 40]) {
         final e = run(method: CalcMethod.british, age: age);
         expect(e.restingKcal, isNotNull, reason: 'age $age');
-        expect(e.basisAr, contains('Henry'), reason: 'age $age');
+        expect(e.basis, contains('Henry'), reason: 'age $age');
         final eq = HenryEquation.forAge(sex: Sex.female, ageYears: age);
         expect(
           e.restingKcal,
@@ -207,6 +215,7 @@ void main() {
       required int age,
       Sex sex = Sex.female,
     }) => EnergyCalculator.estimate(
+      text: _text,
       method: method,
       sex: sex,
       weightKg: 60,
@@ -279,7 +288,11 @@ void main() {
     });
 
     test('BMI carries its own working', () {
-      final step = EnergyCalculator.bmiStep(weightKg: 80, heightCm: 180);
+      final step = EnergyCalculator.bmiStep(
+        text: _text,
+        weightKg: 80,
+        heightCm: 180,
+      );
       expect(step.expression, contains('1.8'));
       expect(step.result, '24.7');
       expect(step.unit, 'كغ/م²');
@@ -302,7 +315,7 @@ void main() {
     test('each child PA level maps to the adult level of the same name '
         'and back', () {
       for (final a in ChildActivity.values) {
-        expect(a.adultLevel.labelAr, a.labelAr);
+        expect(a.adultLevel.label(_ar), a.label(_ar));
         expect(ChildActivity.forAdultLevel(a.adultLevel), a);
       }
       expect(

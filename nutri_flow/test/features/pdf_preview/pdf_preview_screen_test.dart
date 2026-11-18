@@ -2,11 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
+import 'package:nutri_flow/l10n/app_failures.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 
@@ -128,6 +131,8 @@ InkButton _shareButton(WidgetTester tester) => tester.widget<InkButton>(
   ),
 );
 
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
+
 void main() {
   setUpAll(loadInkFonts);
 
@@ -203,7 +208,9 @@ void main() {
     await settleInk(tester);
 
     expect(
-      find.text(const PdfExportFailure(PdfExportFailureCode.notFound).message),
+      find.text(
+        const PdfExportFailure(PdfExportFailureCode.notFound).message(_ar),
+      ),
       findsOneWidget,
     );
     expect(find.text('إعادة المحاولة'), findsNothing);
@@ -234,7 +241,9 @@ void main() {
 
     expect(
       find.text(
-        const PdfExportFailure(PdfExportFailureCode.serviceUnavailable).message,
+        const PdfExportFailure(
+          PdfExportFailureCode.serviceUnavailable,
+        ).message(_ar),
       ),
       findsOneWidget,
     );

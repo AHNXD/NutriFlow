@@ -1,13 +1,12 @@
 enum TipCategory {
-  general('general', 'عام'),
-  hunger('hunger', 'الجوع'),
-  hydration('hydration', 'الترطيب'),
-  motivation('motivation', 'تحفيز');
+  general('general'),
+  hunger('hunger'),
+  hydration('hydration'),
+  motivation('motivation');
 
-  const TipCategory(this.value, this.labelAr);
+  const TipCategory(this.value);
 
   final String value;
-  final String labelAr;
 
   static TipCategory fromValue(String? value) => TipCategory.values.firstWhere(
     (e) => e.value == value,

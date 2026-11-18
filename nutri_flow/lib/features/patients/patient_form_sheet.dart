@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/patient.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -98,6 +100,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final birth = _birth;
@@ -106,7 +109,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
         : Patient(id: '', fullName: '', birthDate: birth).ageOn(DateTime.now());
     final birthLabel = birth == null
         ? 'تاريخ الميلاد'
-        : '${Format.dayMonth(birth)} ${birth.year}'
+        : '${l10n.dayMonth(birth)} ${birth.year}'
               '${age == null ? '' : ' · $age سنة'}';
     return Form(
       key: _form,
@@ -136,7 +139,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
             semanticLabel: 'الجنس',
             segments: [
               (null, 'غير محدد'),
-              for (final s in PatientSex.values) (s, s.labelAr),
+              for (final s in PatientSex.values) (s, s.label(l10n)),
             ],
             selected: _sex,
             onChanged: (v) => setState(() => _sex = v),
@@ -150,7 +153,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
             children: [
               for (final g in PatientGoal.values)
                 InkChip(
-                  label: g.labelAr,
+                  label: g.label(l10n),
                   selected: _goal == g,
                   onTap: () => setState(() => _goal = _goal == g ? null : g),
                 ),

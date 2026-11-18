@@ -1,4 +1,4 @@
-/// The exchange (حصص) layer that sits between a macro split in grams and a
+/// The exchange (portion) layer that sits between a macro split in grams and a
 /// day's meals.
 ///
 /// Grams are what the equations produce, but not what a patient eats or a
@@ -22,6 +22,7 @@
 library;
 
 import 'package:nutri_flow/core/nutrition/calc_step.dart';
+import 'package:nutri_flow/core/nutrition/calc_text.dart';
 import 'package:nutri_flow/core/nutrition/energy_calculator.dart'
     show CalcMethod;
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
@@ -29,13 +30,12 @@ import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 /// Fat level of a milk exchange. Carbohydrate and protein are identical
 /// across the three; only fat and energy move.
 enum MilkFat {
-  skim('خالي الدسم', 0, 90),
-  lowFat('قليل الدسم', 5, 120),
-  whole('كامل الدسم', 8, 150);
+  skim(0, 90),
+  lowFat(5, 120),
+  whole(8, 150);
 
-  const MilkFat(this.labelAr, this.fatGrams, this.kcal);
+  const MilkFat(this.fatGrams, this.kcal);
 
-  final String labelAr;
   final double fatGrams;
   final double kcal;
 
@@ -50,14 +50,13 @@ enum MilkFat {
 /// Fat level of a meat/protein exchange. All four carry 7 g protein and no
 /// carbohydrate; the lists differ only in fat.
 enum MeatFat {
-  veryLean('قليل الدهن جدًا', 1, 35),
-  lean('قليل الدهن', 3, 55),
-  mediumFat('متوسط الدهن', 5, 75),
-  highFat('عالي الدهن', 8, 100);
+  veryLean(1, 35),
+  lean(3, 55),
+  mediumFat(5, 75),
+  highFat(8, 100);
 
-  const MeatFat(this.labelAr, this.fatGrams, this.kcal);
+  const MeatFat(this.fatGrams, this.kcal);
 
-  final String labelAr;
   final double fatGrams;
   final double kcal;
 
@@ -95,20 +94,19 @@ class ExchangeValue {
 /// so meat cannot be known before starch, and fat cannot be known before
 /// either.
 enum ExchangeGroup {
-  milk('milk', 'حليب', isAnchor: true),
-  vegetable('vegetable', 'خضار', isAnchor: true),
-  fruit('fruit', 'فواكه', isAnchor: true),
-  starch('starch', 'نشويات', isAnchor: false),
-  meat('meat', 'بروتين', isAnchor: false),
-  fat('fat', 'دهون', isAnchor: false);
+  milk('milk', isAnchor: true),
+  vegetable('vegetable', isAnchor: true),
+  fruit('fruit', isAnchor: true),
+  starch('starch', isAnchor: false),
+  meat('meat', isAnchor: false),
+  fat('fat', isAnchor: false);
 
-  const ExchangeGroup(this.value, this.labelAr, {required this.isAnchor});
+  const ExchangeGroup(this.value, {required this.isAnchor});
 
   /// Stored form, for the `exchange_foods.exchanges` jsonb. Kept separate
-  /// from [labelAr] so renaming a label can never orphan saved rows.
+  /// from the display label so renaming a label can never orphan saved
+  /// rows.
   final String value;
-
-  final String labelAr;
 
   /// True when the dietitian sets the count directly rather than the
   /// solver deriving it.
@@ -193,6 +191,7 @@ class MacroGrams {
 
   /// Grams for a calorie target under [split], with the working shown.
   static (MacroGrams, List<CalcStep>) fromSplit({
+    required CalcText text,
     required double kcal,
     required MacroSplit split,
   }) {
@@ -206,29 +205,34 @@ class MacroGrams {
         CalcStep(
           label: label,
           expression:
-              '${CalcStep.n(kcal)} × ${CalcStep.n(percent)}٪ ÷ '
+              '${CalcStep.n(kcal)} × ${text.percent(CalcStep.n(percent))} ÷ '
               '${CalcStep.n(perGram)}',
           result: CalcStep.n(out, places: 1),
-          unit: 'غ',
-          source: 'معاملات Atwater: بروتين وكارب ٤ · دهون ٩ سعرة/غ',
+          unit: text.unitGrams,
+          source: text.atwaterSource,
         );
 
     return (
       grams,
       [
         step(
-          'كربوهيدرات',
+          text.carbsLabel,
           split.carbPercent,
           NutritionMath.carbKcalPerGram,
           grams.carb,
         ),
         step(
-          'بروتين',
+          text.proteinLabel,
           split.proteinPercent,
           NutritionMath.proteinKcalPerGram,
           grams.protein,
         ),
-        step('دهون', split.fatPercent, NutritionMath.fatKcalPerGram, grams.fat),
+        step(
+          text.fatLabel,
+          split.fatPercent,
+          NutritionMath.fatKcalPerGram,
+          grams.fat,
+        ),
       ],
     );
   }
@@ -343,6 +347,7 @@ class ExchangeSolver {
   /// fruit is a count the dietitian typed — rescaling it would restate
   /// their input without them restating it.
   static ExchangeSolution solve({
+    required CalcText text,
     required MacroGrams target,
     required double milkExchanges,
     required double vegetableExchanges,
@@ -362,18 +367,17 @@ class ExchangeSolver {
       final portionFactor = carbPortionGrams / starchListCarbGrams;
       steps.add(
         CalcStep(
-          label: 'وحدة حصة النشويات',
+          label: text.starchUnitLabel,
           expression:
               '${CalcStep.n(carbPortionGrams)} ÷ '
               '${CalcStep.n(starchListCarbGrams)}',
           result: '×${CalcStep.n(portionFactor, places: 3)}',
-          note:
-              'حصة واحدة = كارب ${CalcStep.n(starch.carbGrams, places: 1)} · '
-              'بروتين ${CalcStep.n(starch.proteinGrams, places: 1)} · '
-              'دهون ${CalcStep.n(starch.fatGrams, places: 1)} غ. '
-              'البروتين والدهن يتضاعفان مع الكارب لأن الحصة الأكبر هي '
-              'كمية أكبر من نفس الطعام.',
-          source: 'مشتقة من حصة النشويات المنشورة (١٥غ كارب)',
+          note: text.starchUnitNote(
+            carb: CalcStep.n(starch.carbGrams, places: 1),
+            protein: CalcStep.n(starch.proteinGrams, places: 1),
+            fat: CalcStep.n(starch.fatGrams, places: 1),
+          ),
+          source: text.starchUnitSource,
         ),
       );
     }
@@ -386,15 +390,15 @@ class ExchangeSolver {
 
     steps.add(
       CalcStep(
-        label: 'كارب المجموعات المحددة',
+        label: text.anchorCarbLabel,
         expression:
             '${CalcStep.n(milkExchanges)}×${CalcStep.n(milk.carbGrams)} + '
             '${CalcStep.n(vegetableExchanges)}×'
             '${CalcStep.n(kVegetable.carbGrams)} + '
             '${CalcStep.n(fruitExchanges)}×${CalcStep.n(kFruit.carbGrams)}',
         result: CalcStep.n(anchorCarb, places: 1),
-        unit: 'غ',
-        note: 'حليب · خضار · فواكه — وهي ما تحدده أنت',
+        unit: text.unitGrams,
+        note: text.anchorCarbNote,
       ),
     );
 
@@ -407,7 +411,8 @@ class ExchangeSolver {
     );
     steps.add(
       _remainderStep(
-        label: 'الكارب المتبقي للنشويات',
+        text: text,
+        label: text.carbLeftLabel,
         target: target.carb,
         supplied: anchorCarb,
         left: carbLeft,
@@ -419,7 +424,8 @@ class ExchangeSolver {
     final starchCount = _round(starchExact, step);
     steps.add(
       _divideStep(
-        label: 'حصص النشويات',
+        text: text,
+        label: text.starchCountLabel,
         numerator: carbLeft,
         denominator: starch.carbGrams,
         exact: starchExact,
@@ -437,7 +443,7 @@ class ExchangeSolver {
 
     steps.add(
       CalcStep(
-        label: 'البروتين من مجموعات الكارب',
+        label: text.carbGroupProteinLabel,
         expression:
             '${CalcStep.n(milkExchanges)}×${CalcStep.n(milk.proteinGrams)} + '
             '${CalcStep.n(vegetableExchanges)}×'
@@ -445,10 +451,8 @@ class ExchangeSolver {
             '${CalcStep.n(starchCount)}×'
             '${CalcStep.n(starch.proteinGrams, places: 1)}',
         result: CalcStep.n(carbGroupProtein, places: 1),
-        unit: 'غ',
-        note:
-            'الخضار فيها ٢غ بروتين والنشويات ٣غ لكل حصة قائمة — إسقاطهما '
-            'ينفخ حصص البروتين.',
+        unit: text.unitGrams,
+        note: text.carbGroupProteinNote,
       ),
     );
 
@@ -460,7 +464,8 @@ class ExchangeSolver {
     );
     steps.add(
       _remainderStep(
-        label: 'البروتين المتبقي',
+        text: text,
+        label: text.proteinLeftLabel,
         target: target.protein,
         supplied: carbGroupProtein,
         left: proteinLeft,
@@ -472,7 +477,8 @@ class ExchangeSolver {
     final meatCount = _round(meatExact, step);
     steps.add(
       _divideStep(
-        label: 'حصص البروتين',
+        text: text,
+        label: text.meatCountLabel,
         numerator: proteinLeft,
         denominator: meat.proteinGrams,
         exact: meatExact,
@@ -489,17 +495,15 @@ class ExchangeSolver {
 
     steps.add(
       CalcStep(
-        label: 'الدهون من المجموعات السابقة',
+        label: text.otherFatLabel,
         expression:
             '${CalcStep.n(milkExchanges)}×${CalcStep.n(milk.fatGrams)} + '
             '${CalcStep.n(starchCount)}×'
             '${CalcStep.n(starch.fatGrams, places: 1)} + '
             '${CalcStep.n(meatCount)}×${CalcStep.n(meat.fatGrams)}',
         result: CalcStep.n(otherFat, places: 1),
-        unit: 'غ',
-        note:
-            'حليب ${milkFat.labelAr} · بروتين ${meatFat.labelAr} — '
-            'تغيير أي منهما يغيّر حصص الدهون المتبقية.',
+        unit: text.unitGrams,
+        note: text.otherFatNote(milkFat, meatFat),
       ),
     );
 
@@ -511,7 +515,8 @@ class ExchangeSolver {
     );
     steps.add(
       _remainderStep(
-        label: 'الدهون المتبقية',
+        text: text,
+        label: text.fatLeftLabel,
         target: target.fat,
         supplied: otherFat,
         left: fatLeft,
@@ -523,7 +528,8 @@ class ExchangeSolver {
     final fatCount = _round(fatExact, step);
     steps.add(
       _divideStep(
-        label: 'حصص الدهون',
+        text: text,
+        label: text.fatCountLabel,
         numerator: fatLeft,
         denominator: kFat.fatGrams,
         exact: fatExact,
@@ -546,18 +552,19 @@ class ExchangeSolver {
 
     steps.add(
       CalcStep(
-        label: 'ما تحققه هذه الحصص فعليًا',
-        expression:
-            'كارب ${CalcStep.n(achieved.carb, places: 1)} · '
-            'بروتين ${CalcStep.n(achieved.protein, places: 1)} · '
-            'دهون ${CalcStep.n(achieved.fat, places: 1)}',
+        label: text.achievedLabel,
+        expression: text.achievedExpression(
+          carb: CalcStep.n(achieved.carb, places: 1),
+          protein: CalcStep.n(achieved.protein, places: 1),
+          fat: CalcStep.n(achieved.fat, places: 1),
+        ),
         result: CalcStep.n(achieved.kcal),
-        unit: 'سعرة',
-        note:
-            'الفرق عن الهدف: كارب ${CalcStep.signed(delta.carb, places: 1)} · '
-            'بروتين ${CalcStep.signed(delta.protein, places: 1)} · '
-            'دهون ${CalcStep.signed(delta.fat, places: 1)} غ. '
-            'التقريب لا يصيب الهدف بالضبط، وهذا هو الفرق الحقيقي.',
+        unit: text.unitKcal,
+        note: text.achievedNote(
+          carb: CalcStep.signed(delta.carb, places: 1),
+          protein: CalcStep.signed(delta.protein, places: 1),
+          fat: CalcStep.signed(delta.fat, places: 1),
+        ),
       ),
     );
 
@@ -592,6 +599,7 @@ class ExchangeSolver {
   }
 
   static CalcStep _remainderStep({
+    required CalcText text,
     required String label,
     required double target,
     required double supplied,
@@ -602,14 +610,14 @@ class ExchangeSolver {
     expression:
         '${CalcStep.n(target, places: 1)} − ${CalcStep.n(supplied, places: 1)}',
     result: CalcStep.n(left, places: 1),
-    unit: 'غ',
+    unit: text.unitGrams,
     note: clamped
-        ? 'الناتج كان سالبًا (${CalcStep.n(target - supplied, places: 1)}) '
-              'فثُبّت على صفر — المجموعات السابقة استهلكت الهدف.'
+        ? text.clampedNote(CalcStep.n(target - supplied, places: 1))
         : null,
   );
 
   static CalcStep _divideStep({
+    required CalcText text,
     required String label,
     required double numerator,
     required double denominator,
@@ -622,11 +630,10 @@ class ExchangeSolver {
         '${CalcStep.n(numerator, places: 1)} ÷ '
         '${CalcStep.n(denominator, places: 1)}',
     result: CalcStep.n(rounded),
-    unit: 'حصة',
+    unit: text.unitExchange,
     note: step <= 0
         ? null
-        : 'القيمة الدقيقة ${CalcStep.n(exact)} '
-              'قُرّبت إلى أقرب ${CalcStep.n(step)}',
+        : text.roundedNote(exact: CalcStep.n(exact), step: CalcStep.n(step)),
   );
 
   static double _round(double value, double step) {

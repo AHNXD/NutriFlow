@@ -375,6 +375,495 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navFoods => 'الأطعمة';
 
   @override
+  String get coreMealTypeBreakfast => 'فطور';
+
+  @override
+  String get coreMealTypeLunch => 'غداء';
+
+  @override
+  String get coreMealTypeDinner => 'عشاء';
+
+  @override
+  String get coreMealTypeSalad => 'سلطة';
+
+  @override
+  String get coreMealTypeSnack => 'سناك';
+
+  @override
+  String get coreMealTypeDrink => 'مشروب';
+
+  @override
+  String coreMealNumbered(String meal, int number) {
+    return '$meal $number';
+  }
+
+  @override
+  String get coreTipCategoryGeneral => 'عام';
+
+  @override
+  String get coreTipCategoryHunger => 'الجوع';
+
+  @override
+  String get coreTipCategoryHydration => 'الترطيب';
+
+  @override
+  String get coreTipCategoryMotivation => 'تحفيز';
+
+  @override
+  String get coreFoodListAllowed => 'مسموح';
+
+  @override
+  String get coreFoodListForbidden => 'ممنوع';
+
+  @override
+  String get coreSexMale => 'ذكر';
+
+  @override
+  String get coreSexFemale => 'أنثى';
+
+  @override
+  String get corePatientGoalLose => 'نزول الوزن';
+
+  @override
+  String get corePatientGoalMaintain => 'ثبات الوزن';
+
+  @override
+  String get corePatientGoalGain => 'زيادة الوزن';
+
+  @override
+  String get corePatientGoalOther => 'هدف آخر';
+
+  @override
+  String get coreActivitySedentary => 'قليل الحركة';
+
+  @override
+  String get coreActivitySedentaryDescription =>
+      'عمل مكتبي وبلا تمارين تقريبًا';
+
+  @override
+  String get coreActivityLight => 'خفيف الحركة';
+
+  @override
+  String get coreActivityLightDescription => 'تمارين خفيفة ١–٣ أيام في الأسبوع';
+
+  @override
+  String get coreActivityModerate => 'متوسط الحركة';
+
+  @override
+  String get coreActivityModerateDescription =>
+      'تمارين متوسطة ٣–٥ أيام في الأسبوع';
+
+  @override
+  String get coreActivityVeryActive => 'عالي الحركة';
+
+  @override
+  String get coreActivityVeryActiveDescription =>
+      'تمارين شاقة ٦–٧ أيام في الأسبوع';
+
+  @override
+  String get coreActivityExtraActive => 'شديد الحركة';
+
+  @override
+  String get coreActivityExtraActiveDescription =>
+      'تمارين شاقة يوميًا أو عمل بدني شاق';
+
+  @override
+  String get coreBmiUnderweight => 'نقص في الوزن';
+
+  @override
+  String get coreBmiNormal => 'وزن طبيعي';
+
+  @override
+  String get coreBmiOverweight => 'زيادة في الوزن';
+
+  @override
+  String get coreBmiObese1 => 'سمنة من الدرجة الأولى';
+
+  @override
+  String get coreBmiObese2 => 'سمنة من الدرجة الثانية';
+
+  @override
+  String get coreBmiObese3 => 'سمنة مفرطة';
+
+  @override
+  String get coreCalorieGoalLoseFast => 'نزول أسرع';
+
+  @override
+  String get coreCalorieGoalLoseSlow => 'نزول تدريجي';
+
+  @override
+  String get coreCalorieGoalMaintain => 'ثبات';
+
+  @override
+  String get coreCalorieGoalGainSlow => 'زيادة تدريجية';
+
+  @override
+  String get coreCalorieGoalGainFast => 'زيادة أسرع';
+
+  @override
+  String get coreCalcMethodAmerican => 'أمريكية';
+
+  @override
+  String get coreCalcMethodBritish => 'بريطانية';
+
+  @override
+  String get coreHenryBandUpTo3 => '٠–٣ سنوات';
+
+  @override
+  String get coreHenryBandFrom3To10 => '٣–١٠ سنوات';
+
+  @override
+  String get coreHenryBandFrom10To18 => '١٠–١٨ سنة';
+
+  @override
+  String get coreHenryBandFrom18To30 => '١٨–٣٠ سنة';
+
+  @override
+  String get coreHenryBandFrom30To60 => '٣٠–٦٠ سنة';
+
+  @override
+  String get coreHenryBandFrom60 => '٦٠+ سنة';
+
+  @override
+  String get coreMilkFatSkim => 'خالي الدسم';
+
+  @override
+  String get coreMilkFatLowFat => 'قليل الدسم';
+
+  @override
+  String get coreMilkFatWhole => 'كامل الدسم';
+
+  @override
+  String get coreMeatFatVeryLean => 'قليل الدهن جدًا';
+
+  @override
+  String get coreMeatFatLean => 'قليل الدهن';
+
+  @override
+  String get coreMeatFatMediumFat => 'متوسط الدهن';
+
+  @override
+  String get coreMeatFatHighFat => 'عالي الدهن';
+
+  @override
+  String get coreExchangeGroupMilk => 'حليب';
+
+  @override
+  String get coreExchangeGroupVegetable => 'خضار';
+
+  @override
+  String get coreExchangeGroupFruit => 'فواكه';
+
+  @override
+  String get coreExchangeGroupStarch => 'نشويات';
+
+  @override
+  String get coreExchangeGroupMeat => 'بروتين';
+
+  @override
+  String get coreExchangeGroupFat => 'دهون';
+
+  @override
+  String coreExchangeAllocation(String count, String group) {
+    return '$count $group';
+  }
+
+  @override
+  String get coreExchangeNone => 'بلا حصص';
+
+  @override
+  String get corePdfThemeEmerald => 'زمردي';
+
+  @override
+  String get corePdfThemeOcean => 'محيطي';
+
+  @override
+  String get corePdfThemeSunset => 'غروب';
+
+  @override
+  String get corePdfThemeOrchid => 'بنفسجي';
+
+  @override
+  String get corePdfThemeRose => 'وردي';
+
+  @override
+  String get corePdfThemeGold => 'ذهبي';
+
+  @override
+  String get corePdfThemeSand => 'رملي';
+
+  @override
+  String get corePdfThemeCharcoal => 'فحمي';
+
+  @override
+  String corePageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      many: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+      zero: '0 صفحة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get corePdfExportNetwork =>
+      'تعذّر الوصول إلى خدمة الملفات. تحقق من الاتصال ثم أعد المحاولة.';
+
+  @override
+  String get corePdfExportTimeout =>
+      'استغرقت خدمة الملفات وقتًا طويلًا في الرد. أعد المحاولة بعد قليل.';
+
+  @override
+  String get corePdfExportNotFound =>
+      'هذه الخطة غير موجودة، أو لم تعد متاحة لهذا الحساب.';
+
+  @override
+  String get corePdfExportNotSignedIn =>
+      'انتهت الجلسة. سجّل الدخول من جديد ثم أعد المحاولة.';
+
+  @override
+  String get corePdfExportForbidden =>
+      'لا يملك هذا الحساب صلاحية إنشاء ملف لهذه الخطة.';
+
+  @override
+  String get corePdfExportServiceUnavailable =>
+      'خدمة إنشاء الملفات غير متاحة الآن. أعد المحاولة بعد قليل.';
+
+  @override
+  String get corePdfExportUnknown =>
+      'تعذّر إنشاء الملف. الخطة محفوظة ولم تتأثر.';
+
+  @override
+  String get corePdfShareUnsupported =>
+      'مشاركة الملفات غير متاحة على هذا الجهاز.';
+
+  @override
+  String get corePdfShareStorage =>
+      'تعذّر تجهيز نسخة من الملف على هذا الجهاز. تحقق من المساحة المتاحة ثم أعد المحاولة.';
+
+  @override
+  String get corePdfShareUnavailable =>
+      'تعذّر فتح نافذة المشاركة على هذا الجهاز. أعد المحاولة.';
+
+  @override
+  String get coreCalcUnitExchange => 'حصة';
+
+  @override
+  String get coreCalcUnitMjPerDay => 'ميغاجول/يوم';
+
+  @override
+  String get coreCalcUnitBmi => 'كغ/م²';
+
+  @override
+  String coreCalcPercent(String value) {
+    return '$value٪';
+  }
+
+  @override
+  String get coreCalcBmiLabel => 'مؤشر كتلة الجسم (BMI)';
+
+  @override
+  String get coreCalcMifflinResting => 'BMR — Mifflin-St Jeor';
+
+  @override
+  String coreCalcMifflinBasis(String factor, String activity) {
+    return 'Mifflin-St Jeor × $factor ($activity)';
+  }
+
+  @override
+  String get coreCalcBmrLabel => 'الأيض الأساسي (BMR)';
+
+  @override
+  String coreCalcMifflinSexNote(String term, String sex) {
+    return 'حدّ الجنس $term سعرة ($sex) — الفرق بين الصيغتين ١٦٦ سعرة';
+  }
+
+  @override
+  String get coreCalcTdeeLabel => 'سعرات الثبات (TDEE)';
+
+  @override
+  String coreCalcActivityFactorNote(String activity) {
+    return 'عامل النشاط: $activity';
+  }
+
+  @override
+  String get coreCalcUnder3Basis =>
+      'تحت ٣ سنوات: لا معادلة أمريكية — استُخدمت Henry';
+
+  @override
+  String get coreCalcEquationChoice => 'اختيار المعادلة';
+
+  @override
+  String get coreCalcUnder3Expression => 'العمر < ٣ سنوات';
+
+  @override
+  String get coreCalcUnder3Note =>
+      'معادلة Mifflin مبنية على أعمار ١٩–٧٨ سنة، فمدّها إلى طفل دون الثالثة خارج نطاقها. Henry مبنية على ٠–٣.';
+
+  @override
+  String coreCalcHenryResting(String band) {
+    return 'BMR — Henry $band';
+  }
+
+  @override
+  String coreCalcHenryBasis(String band, String factor) {
+    return 'Henry $band × $factor';
+  }
+
+  @override
+  String get coreCalcHenryMjLabel => 'الأيض الأساسي بالميغاجول';
+
+  @override
+  String get coreCalcHenryHeightNote =>
+      'الطول بالأمتار لا بالسنتيمترات في هذه المعادلة';
+
+  @override
+  String coreCalcHenrySource(String band, String sex) {
+    return 'Henry 2005 — جدول ١٥ · $band · $sex';
+  }
+
+  @override
+  String get coreCalcToKcalLabel => 'تحويل إلى سعرات';
+
+  @override
+  String get coreCalcHenryKcalNote =>
+      'المعاملات مخزّنة بالميغاجول لا بالسعرات: عمود السعرات في الورقة الأصلية فيه خطأ مطبعي (ذكور ٣–١٠). ١ سعرة = ٤.١٨٤ كيلوجول بالتعريف.';
+
+  @override
+  String get coreCalcMaintenanceLabel => 'سعرات الثبات';
+
+  @override
+  String coreCalcEerBasis(String activity, String pa) {
+    return 'IOM EER — $activity (PA ×$pa) + طاقة النمو';
+  }
+
+  @override
+  String get coreCalcEerAgeTermLabel => 'حدّ العمر';
+
+  @override
+  String get coreCalcEerSourceBoysYounger =>
+      'IOM DRI 2002/2005 — أولاد ٣–٨ سنة';
+
+  @override
+  String get coreCalcEerSourceBoysOlder => 'IOM DRI 2002/2005 — أولاد ٩–١٨ سنة';
+
+  @override
+  String get coreCalcEerSourceGirlsYounger =>
+      'IOM DRI 2002/2005 — بنات ٣–٨ سنة';
+
+  @override
+  String get coreCalcEerSourceGirlsOlder => 'IOM DRI 2002/2005 — بنات ٩–١٨ سنة';
+
+  @override
+  String get coreCalcEerBodyTermLabel => 'حدّ الوزن والطول';
+
+  @override
+  String get coreCalcHeightInMetresNote => 'الطول بالأمتار';
+
+  @override
+  String get coreCalcEerPaLabel => 'ضرب معامل النشاط (PA)';
+
+  @override
+  String get coreCalcEerPaNote =>
+      'PA يضرب هذا الحدّ فقط، لا المعادلة كلها — ويختلف بين الأولاد والبنات، فالجنس وحده لا يكفي.';
+
+  @override
+  String get coreCalcGrowthLabel => 'طاقة النمو';
+
+  @override
+  String get coreCalcGrowthNote => '+٢٠ للأعمار ٣–٨ و +٢٥ للأعمار ٩–١٨';
+
+  @override
+  String get coreCalcEerTotalLabel => 'الطاقة الكلية (EER)';
+
+  @override
+  String get coreCalcEerTotalNote =>
+      'EER طاقة كلية أصلًا — تشمل النشاط والنمو، فلا يُضرب عليها عامل نشاط آخر.';
+
+  @override
+  String get coreCalcAtwaterSource =>
+      'معاملات Atwater: بروتين وكارب ٤ · دهون ٩ سعرة/غ';
+
+  @override
+  String get coreCalcStarchUnitLabel => 'وحدة حصة النشويات';
+
+  @override
+  String coreCalcStarchUnitNote(String carb, String protein, String fat) {
+    return 'حصة واحدة = كارب $carb · بروتين $protein · دهون $fat غ. البروتين والدهن يتضاعفان مع الكارب لأن الحصة الأكبر هي كمية أكبر من نفس الطعام.';
+  }
+
+  @override
+  String get coreCalcStarchUnitSource =>
+      'مشتقة من حصة النشويات المنشورة (١٥غ كارب)';
+
+  @override
+  String get coreCalcAnchorCarbLabel => 'كارب المجموعات المحددة';
+
+  @override
+  String get coreCalcAnchorCarbNote => 'حليب · خضار · فواكه — وهي ما تحدده أنت';
+
+  @override
+  String get coreCalcCarbLeftLabel => 'الكارب المتبقي للنشويات';
+
+  @override
+  String get coreCalcStarchCountLabel => 'حصص النشويات';
+
+  @override
+  String get coreCalcCarbGroupProteinLabel => 'البروتين من مجموعات الكارب';
+
+  @override
+  String get coreCalcCarbGroupProteinNote =>
+      'الخضار فيها ٢غ بروتين والنشويات ٣غ لكل حصة قائمة — إسقاطهما ينفخ حصص البروتين.';
+
+  @override
+  String get coreCalcProteinLeftLabel => 'البروتين المتبقي';
+
+  @override
+  String get coreCalcMeatCountLabel => 'حصص البروتين';
+
+  @override
+  String get coreCalcOtherFatLabel => 'الدهون من المجموعات السابقة';
+
+  @override
+  String coreCalcOtherFatNote(String milk, String meat) {
+    return 'حليب $milk · بروتين $meat — تغيير أي منهما يغيّر حصص الدهون المتبقية.';
+  }
+
+  @override
+  String get coreCalcFatLeftLabel => 'الدهون المتبقية';
+
+  @override
+  String get coreCalcFatCountLabel => 'حصص الدهون';
+
+  @override
+  String get coreCalcAchievedLabel => 'ما تحققه هذه الحصص فعليًا';
+
+  @override
+  String coreCalcAchievedExpression(String carb, String protein, String fat) {
+    return 'كارب $carb · بروتين $protein · دهون $fat';
+  }
+
+  @override
+  String coreCalcAchievedNote(String carb, String protein, String fat) {
+    return 'الفرق عن الهدف: كارب $carb · بروتين $protein · دهون $fat غ. التقريب لا يصيب الهدف بالضبط، وهذا هو الفرق الحقيقي.';
+  }
+
+  @override
+  String coreCalcClampedNote(String value) {
+    return 'الناتج كان سالبًا ($value) فثُبّت على صفر — المجموعات السابقة استهلكت الهدف.';
+  }
+
+  @override
+  String coreCalcRoundedNote(String exact, String step) {
+    return 'القيمة الدقيقة $exact قُرّبت إلى أقرب $step';
+  }
+
+  @override
   String countDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

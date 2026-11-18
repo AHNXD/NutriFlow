@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/plan.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_layout.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
+import 'package:nutri_flow/l10n/app_failures.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/services/pdf_share_service.dart';
@@ -69,6 +71,7 @@ class PdfPreviewScreen extends ConsumerWidget {
     PdfPreviewData data,
     String? name,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final object = context.findRenderObject();
     final box = object is RenderBox ? object : null;
@@ -90,7 +93,7 @@ class PdfPreviewScreen extends ConsumerWidget {
       );
     } on PdfShareFailure catch (e) {
       debugLog('pdf preview: share failed: $e');
-      fail(e.message);
+      fail(e.message(l10n));
     } on Exception catch (e) {
       debugLog('pdf preview: share failed: ${e.runtimeType}');
       fail('أعد المحاولة.');
@@ -103,6 +106,7 @@ class PdfPreviewScreen extends ConsumerWidget {
     final detail = ref.watch(planDetailProvider(planId));
     final plan = detail.valueOrNull?.plan;
     void retry() => ref.invalidate(pdfPreviewProvider(planId));
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     // A failed rebuild still carries the pages it replaced; they no longer
@@ -177,13 +181,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                       if (data != null)
                         Text(
                           [
-                            Format.count(
-                              data.pages.length,
-                              one: 'صفحة واحدة',
-                              two: 'صفحتان',
-                              few: 'صفحات',
-                              many: 'صفحة',
-                            ),
+                            l10n.corePageCount(data.pages.length),
                             ?design,
                           ].join(' · '),
                           style: t.caption.copyWith(color: c.inkMuted),
@@ -211,7 +209,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                               Semantics(
                                 liveRegion: true,
                                 child: InkEmpty(
-                                  line: error.message,
+                                  line: error.message(l10n),
                                   actionLabel: error.canRetry
                                       ? 'إعادة المحاولة'
                                       : null,
@@ -411,6 +409,7 @@ class _StyleSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final plan = ref.watch(planDetailProvider(planId)).valueOrNull?.plan;
@@ -492,7 +491,7 @@ class _StyleSheet extends ConsumerWidget {
                 Semantics(
                   button: true,
                   selected: p.id == plan.theme,
-                  label: p.labelAr,
+                  label: p.label(l10n),
                   excludeSemantics: true,
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -523,7 +522,7 @@ class _StyleSheet extends ConsumerWidget {
                         ),
                         const SizedBox(height: InkSpace.s1),
                         Text(
-                          p.labelAr,
+                          p.label(l10n),
                           style: (p.id == plan.theme
                               ? t.captionStrong
                               : t.caption),
@@ -538,7 +537,7 @@ class _StyleSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
               child: Text(
-                'اللون الحالي: ${PdfThemes.byId(plan.theme).labelAr}',
+                'اللون الحالي: ${PdfThemes.byId(plan.theme).label(l10n)}',
                 style: t.caption.copyWith(color: c.inkMuted),
               ),
             ),

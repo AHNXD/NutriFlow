@@ -8,6 +8,9 @@ import 'package:nutri_flow/core/nutrition/energy_calculator.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 import 'package:nutri_flow/core/text/format.dart';
+import 'package:nutri_flow/l10n/app_calc_text.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -151,7 +154,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   _Result? _compute() {
     if (!_hasBody) return null;
+    final text = AppCalcText(AppLocalizations.of(context));
     EnergyEstimate run(CalcMethod m) => EnergyCalculator.estimate(
+      text: text,
       method: m,
       sex: _sex,
       weightKg: _weight!,
@@ -164,11 +169,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final other = run(_method.other);
     final target = _customTarget ?? (estimate.totalKcal + _goal.delta);
     final macro = _split.isValid && target > 0
-        ? MacroGrams.fromSplit(kcal: target, split: _split)
+        ? MacroGrams.fromSplit(text: text, kcal: target, split: _split)
         : null;
     final exchanges = macro == null
         ? null
         : ExchangeSolver.solve(
+            text: text,
             target: macro.$1,
             milkExchanges: _milk ?? 0,
             vegetableExchanges: _vegetable ?? 0,
@@ -183,7 +189,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       target: target,
       macro: macro,
       exchanges: exchanges,
-      bmiStep: EnergyCalculator.bmiStep(weightKg: _weight!, heightCm: _height!),
+      bmiStep: EnergyCalculator.bmiStep(
+        text: text,
+        weightKg: _weight!,
+        heightCm: _height!,
+      ),
       bmi: NutritionMath.bmi(weightKg: _weight!, heightCm: _height!),
     );
   }
@@ -266,7 +276,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           start: InkSpace.s1,
                         ),
                         child: Text(
-                          '${_method.sourceAr} · '
+                          '${_method.source} · '
                           'حصة الكارب ${_portionGrams.round()} غ',
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
@@ -351,6 +361,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   Widget _bodyInputs(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final steppers = [
       InkStepper(
         label: 'العمر',
@@ -384,7 +395,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       children: [
         InkSegmented<Sex>(
           semanticLabel: 'الجنس',
-          segments: [for (final s in Sex.values) (s, s.labelAr)],
+          segments: [for (final s in Sex.values) (s, s.label(l10n))],
           selected: _sex,
           onChanged: (s) => setState(() => _sex = s),
         ),
@@ -430,6 +441,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   Widget _activityInputs(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     if (_usesChildActivity) {
       return Column(
@@ -441,7 +453,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             semanticLabel: 'مستوى نشاط الطفل',
             steps: [
               for (final (i, a) in ChildActivity.values.indexed)
-                (a, '${i + 1}', a.labelAr),
+                (a, '${i + 1}', a.label(l10n)),
             ],
             selected: _childActivity,
             onChanged: (a) => setState(() => _childActivity = a),
@@ -458,17 +470,18 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           semanticLabel: 'مستوى النشاط',
           steps: [
             for (final a in ActivityLevel.values)
-              (a, '×${a.factor}', a.labelAr),
+              (a, '×${a.factor}', a.label(l10n)),
           ],
           selected: _activity,
           onChanged: (a) => setState(() => _activity = a),
-          caption: Format.latin(_activity.descriptionAr),
+          caption: Format.latin(_activity.description(l10n)),
         ),
       ],
     );
   }
 
   Widget _goalInputs(BuildContext context, _Result? r) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final maintenance = r?.estimate.totalKcal;
@@ -490,7 +503,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 g.delta == 0
                     ? '0'
                     : '${g.delta > 0 ? '+' : '−'}${g.delta.abs()}',
-                g.labelAr,
+                g.label(l10n),
               ),
           ],
           selected: _customTarget == null ? _goal : null,
@@ -536,6 +549,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   Widget _exchangeInputs(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final anchors = [
@@ -596,7 +610,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           children: [
             for (final m in MilkFat.values)
               InkChip(
-                label: m.labelAr,
+                label: m.label(l10n),
                 selected: _milkFat == m,
                 onTap: () => setState(() => _milkFat = m),
               ),
@@ -611,7 +625,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           children: [
             for (final m in MeatFat.values)
               InkChip(
-                label: m.labelAr,
+                label: m.label(l10n),
                 selected: _meatFat == m,
                 onTap: () => setState(() => _meatFat = m),
               ),
@@ -653,6 +667,7 @@ class _ResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final r = result;
@@ -674,7 +689,7 @@ class _ResultTile extends StatelessWidget {
             ('الثبات', '${r.estimate.totalKcal.round()}'),
             if (r.estimate.restingKcal != null)
               (
-                r.estimate.restingLabelAr ?? 'الأيض الأساسي',
+                r.estimate.restingLabel ?? 'الأيض الأساسي',
                 '${r.estimate.restingKcal!.round()}',
               ),
             ('BMI', _isAdultBmi(r) ? r.bmiStep.result : '${r.bmiStep.result}*'),
@@ -747,7 +762,7 @@ class _ResultTile extends StatelessWidget {
             const SizedBox(height: InkSpace.s3),
             Text(
               _isAdultBmi(r)
-                  ? NutritionMath.bmiBand(r.bmi).labelAr
+                  ? NutritionMath.bmiBand(r.bmi).label(l10n)
                   : '* للأطفال يُقرأ BMI بمنحنيات النمو، لا بفئات البالغين',
               textAlign: TextAlign.center,
               style: t.captionStrong.copyWith(color: c.onBrand),
@@ -929,6 +944,7 @@ class _ExchangeResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
+    final l10n = AppLocalizations.of(context);
     final d = solution.delta;
     bool over(ExchangeGroup g) => solution.overshot.contains(g);
     String signed(double v) =>
@@ -949,7 +965,7 @@ class _ExchangeResult extends StatelessWidget {
                     width: w,
                     child: Semantics(
                       label:
-                          '${g.labelAr}: '
+                          '${g.label(l10n)}: '
                           '${Format.num(solution.countOf(g))} حصة، '
                           '${g.isAnchor ? 'محدَّد' : 'محسوب'}'
                           '${over(g) ? '، تجاوز الهدف' : ''}',
@@ -977,7 +993,7 @@ class _ExchangeResult extends StatelessWidget {
                                     : c.ink,
                               ),
                             ),
-                            Text(g.labelAr, style: t.caption),
+                            Text(g.label(l10n), style: t.caption),
                             Text(
                               g.isAnchor ? 'محدَّد' : 'محسوب',
                               style: t.caption.copyWith(color: c.inkMuted),
@@ -1011,7 +1027,7 @@ class _ExchangeResult extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
             child: Text(
               'الحصص المحددة استهلكت الهدف قبل '
-              '${solution.overshot.map((g) => g.labelAr).join(' و')}. '
+              '${solution.overshot.map((g) => g.label(l10n)).join(' و')}. '
               'قلّل الحليب أو الخضار أو الفواكه، أو ارفع السعرات.',
               style: t.captionStrong.copyWith(color: c.dangerText),
             ),
@@ -1029,6 +1045,7 @@ class _Compare extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final delta = other.totalKcal - chosen.totalKcal;
@@ -1036,8 +1053,8 @@ class _Compare extends StatelessWidget {
       children: [
         for (final (e, on) in [(chosen, true), (other, false)])
           InkRow(
-            title: e.method.labelAr,
-            subtitle: Format.latin(e.basisAr),
+            title: e.method.label(l10n),
+            subtitle: Format.latin(e.basis),
             titleStyle: on ? t.bodyStrong : t.body,
             trailing: Text(
               '${e.totalKcal.round()}',

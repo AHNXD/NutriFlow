@@ -1,11 +1,10 @@
 enum FoodListType {
-  allowed('allowed', 'مسموح'),
-  forbidden('forbidden', 'ممنوع');
+  allowed('allowed'),
+  forbidden('forbidden');
 
-  const FoodListType(this.value, this.labelAr);
+  const FoodListType(this.value);
 
   final String value;
-  final String labelAr;
 
   static FoodListType fromValue(String value) => FoodListType.values.firstWhere(
     (e) => e.value == value,

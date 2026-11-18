@@ -6,10 +6,11 @@ import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:nutri_flow/core/text/fold.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
@@ -176,6 +177,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final saved = ref.watch(dietitianProfileProvider).valueOrNull?.name;
@@ -330,7 +332,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             children: [
               for (final d in const [7, 14, 21, 30])
                 InkChip(
-                  label: Format.days(d),
+                  label: l10n.days(d),
                   selected: !_otherDays && _days?.round() == d,
                   onTap: () => setState(() {
                     _otherDays = false;

@@ -7,6 +7,7 @@
 library;
 
 import 'package:nutri_flow/core/nutrition/calc_step.dart';
+import 'package:nutri_flow/core/nutrition/calc_text.dart';
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 
 /// Which published convention the numbers follow.
@@ -16,17 +17,17 @@ import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 /// one counted portion stands for. [carbPortionGrams] carries the second.
 enum CalcMethod {
   /// Mifflin-St Jeor for adults, IOM/DRI EER for ages 3–18.
-  american('أمريكية', 'Mifflin-St Jeor · IOM EER', 15),
+  american('Mifflin-St Jeor · IOM EER', 15),
 
   /// Henry (Oxford) at every age — the equations SACN adopted for the UK
   /// in its 2011 energy report, and which the BDA manual describes as the
   /// most rigorously tested of the common BMR equations.
-  british('بريطانية', 'Henry (Oxford) · SACN', 10);
+  british('Henry (Oxford) · SACN', 10);
 
-  const CalcMethod(this.labelAr, this.sourceAr, this.carbPortionGrams);
+  const CalcMethod(this.source, this.carbPortionGrams);
 
-  final String labelAr;
-  final String sourceAr;
+  /// The equations' names, as published (the same in every language).
+  final String source;
 
   /// Grams of carbohydrate in one counted portion. 15 g is the US exchange
   /// / "carb choice"; the UK counts in 10 g portions (CP), the unit DAFNE
@@ -39,6 +40,24 @@ enum CalcMethod {
 
   CalcMethod get other =>
       this == CalcMethod.american ? CalcMethod.british : CalcMethod.american;
+}
+
+/// The age bands the Henry equations were fitted on, open at the top.
+enum HenryAgeBand {
+  upTo3(0, 3),
+  from3To10(3, 10),
+  from10To18(10, 18),
+  from18To30(18, 30),
+  from30To60(30, 60),
+  from60(60, null);
+
+  const HenryAgeBand(this.fromYears, this.toYears);
+
+  /// First year of age in the band.
+  final int fromYears;
+
+  /// Exclusive upper bound; null for the open-ended last band.
+  final int? toYears;
 }
 
 /// Oxford (Henry) BMR equations — Henry CJK, *Basal metabolic rate studies
@@ -58,7 +77,7 @@ class HenryEquation {
     required this.weightCoefficient,
     required this.heightCoefficient,
     required this.constant,
-    required this.bandAr,
+    required this.band,
   });
 
   /// Coefficient on weight in kg, giving MJ/day.
@@ -71,8 +90,8 @@ class HenryEquation {
   /// a sign error.
   final double constant;
 
-  /// The age band this equation was fitted on, for display.
-  final String bandAr;
+  /// The age band this equation was fitted on.
+  final HenryAgeBand band;
 
   /// 1 kcal = 4.184 kJ exactly (the thermochemical calorie), so one
   /// megajoule is 1000 / 4.184 kcal.
@@ -108,7 +127,7 @@ class HenryEquation {
         weightCoefficient: 0.118,
         heightCoefficient: 3.59,
         constant: -1.55,
-        bandAr: '٠–٣ سنوات',
+        band: HenryAgeBand.upTo3,
       ),
     ),
     MapEntry(
@@ -117,7 +136,7 @@ class HenryEquation {
         weightCoefficient: 0.0632,
         heightCoefficient: 1.31,
         constant: 1.28,
-        bandAr: '٣–١٠ سنوات',
+        band: HenryAgeBand.from3To10,
       ),
     ),
     MapEntry(
@@ -126,7 +145,7 @@ class HenryEquation {
         weightCoefficient: 0.0651,
         heightCoefficient: 1.11,
         constant: 1.25,
-        bandAr: '١٠–١٨ سنة',
+        band: HenryAgeBand.from10To18,
       ),
     ),
     MapEntry(
@@ -135,7 +154,7 @@ class HenryEquation {
         weightCoefficient: 0.0600,
         heightCoefficient: 1.31,
         constant: 0.473,
-        bandAr: '١٨–٣٠ سنة',
+        band: HenryAgeBand.from18To30,
       ),
     ),
     MapEntry(
@@ -144,7 +163,7 @@ class HenryEquation {
         weightCoefficient: 0.0476,
         heightCoefficient: 2.26,
         constant: -0.574,
-        bandAr: '٣٠–٦٠ سنة',
+        band: HenryAgeBand.from30To60,
       ),
     ),
     MapEntry(
@@ -153,7 +172,7 @@ class HenryEquation {
         weightCoefficient: 0.0478,
         heightCoefficient: 2.26,
         constant: -1.07,
-        bandAr: '٦٠+ سنة',
+        band: HenryAgeBand.from60,
       ),
     ),
   ];
@@ -165,7 +184,7 @@ class HenryEquation {
         weightCoefficient: 0.127,
         heightCoefficient: 2.94,
         constant: -1.20,
-        bandAr: '٠–٣ سنوات',
+        band: HenryAgeBand.upTo3,
       ),
     ),
     MapEntry(
@@ -174,7 +193,7 @@ class HenryEquation {
         weightCoefficient: 0.0666,
         heightCoefficient: 0.878,
         constant: 1.46,
-        bandAr: '٣–١٠ سنوات',
+        band: HenryAgeBand.from3To10,
       ),
     ),
     MapEntry(
@@ -183,7 +202,7 @@ class HenryEquation {
         weightCoefficient: 0.0393,
         heightCoefficient: 1.04,
         constant: 1.93,
-        bandAr: '١٠–١٨ سنة',
+        band: HenryAgeBand.from10To18,
       ),
     ),
     MapEntry(
@@ -192,7 +211,7 @@ class HenryEquation {
         weightCoefficient: 0.0433,
         heightCoefficient: 2.57,
         constant: -1.18,
-        bandAr: '١٨–٣٠ سنة',
+        band: HenryAgeBand.from18To30,
       ),
     ),
     MapEntry(
@@ -201,7 +220,7 @@ class HenryEquation {
         weightCoefficient: 0.0342,
         heightCoefficient: 2.10,
         constant: -0.0486,
-        bandAr: '٣٠–٦٠ سنة',
+        band: HenryAgeBand.from30To60,
       ),
     ),
     MapEntry(
@@ -210,7 +229,7 @@ class HenryEquation {
         weightCoefficient: 0.0356,
         heightCoefficient: 1.76,
         constant: 0.0448,
-        bandAr: '٦٠+ سنة',
+        band: HenryAgeBand.from60,
       ),
     ),
   ];
@@ -226,14 +245,13 @@ class HenryEquation {
 /// Carbohydrate, Fibre, Fat, Fatty Acids, Cholesterol, Protein and Amino
 /// Acids* (2002/2005), prediction equations for children 3–18 y.
 enum ChildActivity {
-  sedentary('قليل الحركة', 1, 1),
-  lowActive('خفيف الحركة', 1.13, 1.16),
-  active('متوسط الحركة', 1.26, 1.31),
-  veryActive('عالي الحركة', 1.42, 1.56);
+  sedentary(1, 1),
+  lowActive(1.13, 1.16),
+  active(1.26, 1.31),
+  veryActive(1.42, 1.56);
 
-  const ChildActivity(this.labelAr, this._boys, this._girls);
+  const ChildActivity(this._boys, this._girls);
 
-  final String labelAr;
   final double _boys;
   final double _girls;
 
@@ -251,8 +269,8 @@ enum ChildActivity {
   };
 
   /// The child level with the same name as [level]; the adult scale's top
-  /// step ("شديد الحركة") has no child step of its own and maps to the
-  /// highest one.
+  /// step ([ActivityLevel.extraActive]) has no child step of its own and
+  /// maps to the highest one.
   static ChildActivity forAdultLevel(ActivityLevel level) => switch (level) {
     ActivityLevel.sedentary => ChildActivity.sedentary,
     ActivityLevel.light => ChildActivity.lowActive,
@@ -316,10 +334,10 @@ class EnergyEstimate {
   const EnergyEstimate({
     required this.method,
     required this.totalKcal,
-    required this.basisAr,
+    required this.basis,
     this.restingKcal,
     this.isPediatric = false,
-    this.restingLabelAr,
+    this.restingLabel,
     this.steps = const [],
   });
 
@@ -335,10 +353,10 @@ class EnergyEstimate {
   final double? restingKcal;
 
   /// What [restingKcal] should be called — "BMR" for Henry and Mifflin.
-  final String? restingLabelAr;
+  final String? restingLabel;
 
   /// Short description of how [totalKcal] was reached, for the results UI.
-  final String basisAr;
+  final String basis;
 
   /// True when a child equation (or a child age band) produced this.
   final bool isPediatric;
@@ -348,6 +366,9 @@ class EnergyEstimate {
 }
 
 /// Chooses the right equation for a patient under a given convention.
+///
+/// The words of every step come from the [CalcText] the caller passes;
+/// the numbers and expressions are computed here.
 class EnergyCalculator {
   EnergyCalculator._();
 
@@ -357,23 +378,25 @@ class EnergyCalculator {
   /// BMI with its working, so the results panel can show it beside the
   /// energy steps.
   static CalcStep bmiStep({
+    required CalcText text,
     required double weightKg,
     required double heightCm,
   }) {
     final metres = heightCm / 100;
     return CalcStep(
-      label: 'مؤشر كتلة الجسم (BMI)',
+      label: text.bmiLabel,
       expression: '${CalcStep.n(weightKg)} ÷ (${CalcStep.n(metres)})²',
       result: CalcStep.n(
         NutritionMath.bmi(weightKg: weightKg, heightCm: heightCm),
         places: 1,
       ),
-      unit: 'كغ/م²',
+      unit: text.unitBmi,
       source: 'WHO/CDC',
     );
   }
 
   static EnergyEstimate estimate({
+    required CalcText text,
     required CalcMethod method,
     required Sex sex,
     required double weightKg,
@@ -388,6 +411,7 @@ class EnergyCalculator {
     // is the main reason SACN adopted it — no switch at 18.
     if (method == CalcMethod.british) {
       return _henry(
+        text: text,
         sex: sex,
         weightKg: weightKg,
         heightCm: heightCm,
@@ -399,6 +423,7 @@ class EnergyCalculator {
 
     if (pediatric && IomEer.covers(ageYears)) {
       return _eer(
+        text: text,
         sex: sex,
         weightKg: weightKg,
         heightCm: heightCm,
@@ -412,6 +437,7 @@ class EnergyCalculator {
     // a toddler, fall back to Henry, which is fitted on 0–3.
     if (pediatric && ageYears < IomEer.minAgeYears) {
       final henry = _henry(
+        text: text,
         sex: sex,
         weightKg: weightKg,
         heightCm: heightCm,
@@ -423,17 +449,15 @@ class EnergyCalculator {
         method: method,
         totalKcal: henry.totalKcal,
         restingKcal: henry.restingKcal,
-        restingLabelAr: henry.restingLabelAr,
-        basisAr: 'تحت ٣ سنوات: لا معادلة أمريكية — استُخدمت Henry',
+        restingLabel: henry.restingLabel,
+        basis: text.under3Basis,
         isPediatric: true,
         steps: [
-          const CalcStep(
-            label: 'اختيار المعادلة',
-            expression: 'العمر < ٣ سنوات',
+          CalcStep(
+            label: text.equationChoiceLabel,
+            expression: text.under3Expression,
             result: 'Henry',
-            note:
-                'معادلة Mifflin مبنية على أعمار ١٩–٧٨ سنة، فمدّها إلى طفل '
-                'دون الثالثة خارج نطاقها. Henry مبنية على ٠–٣.',
+            note: text.under3Note,
           ),
           ...henry.steps,
         ],
@@ -454,35 +478,34 @@ class EnergyCalculator {
     return EnergyEstimate(
       method: method,
       restingKcal: bmr,
-      restingLabelAr: 'BMR — Mifflin-St Jeor',
+      restingLabel: text.mifflinRestingLabel,
       totalKcal: tdee,
-      basisAr: 'Mifflin-St Jeor × ${activity.factor} (${activity.labelAr})',
+      basis: text.mifflinBasis('${activity.factor}', activity),
       isPediatric: pediatric,
       steps: [
         CalcStep(
-          label: 'الأيض الأساسي (BMR)',
+          label: text.bmrLabel,
           expression:
               '10×${CalcStep.n(weightKg)} + 6.25×${CalcStep.n(heightCm)} '
               '− 5×$ageYears ${CalcStep.signed(sexTerm)}',
           result: CalcStep.n(bmr),
-          unit: 'سعرة',
-          note:
-              'حدّ الجنس ${CalcStep.signed(sexTerm)} سعرة '
-              '(${sex.labelAr}) — الفرق بين الصيغتين ١٦٦ سعرة',
+          unit: text.unitKcal,
+          note: text.mifflinSexNote(CalcStep.signed(sexTerm), sex),
           source: 'Mifflin-St Jeor 1990',
         ),
         CalcStep(
-          label: 'سعرات الثبات (TDEE)',
+          label: text.tdeeLabel,
           expression: '${CalcStep.n(bmr)} × ${activity.factor}',
           result: CalcStep.n(tdee),
-          unit: 'سعرة',
-          note: 'عامل النشاط: ${activity.labelAr}',
+          unit: text.unitKcal,
+          note: text.activityFactorNote(activity),
         ),
       ],
     );
   }
 
   static EnergyEstimate _henry({
+    required CalcText text,
     required Sex sex,
     required double weightKg,
     required double heightCm,
@@ -499,13 +522,13 @@ class EnergyCalculator {
     return EnergyEstimate(
       method: CalcMethod.british,
       restingKcal: bmr,
-      restingLabelAr: 'BMR — Henry ${equation.bandAr}',
+      restingLabel: text.henryRestingLabel(equation.band),
       totalKcal: total,
-      basisAr: 'Henry ${equation.bandAr} × ${activity.factor}',
+      basis: text.henryBasis(equation.band, '${activity.factor}'),
       isPediatric: pediatric,
       steps: [
         CalcStep(
-          label: 'الأيض الأساسي بالميغاجول',
+          label: text.henryMegajoulesLabel,
           expression:
               '${CalcStep.n(equation.weightCoefficient, places: 4)}'
               '×${CalcStep.n(weightKg)} + '
@@ -513,34 +536,32 @@ class EnergyCalculator {
               '×${CalcStep.n(metres)} '
               '${CalcStep.signed(equation.constant, places: 4)}',
           result: CalcStep.n(mj, places: 3),
-          unit: 'ميغاجول/يوم',
-          note: 'الطول بالأمتار لا بالسنتيمترات في هذه المعادلة',
-          source: 'Henry 2005 — جدول ١٥ · ${equation.bandAr} · ${sex.labelAr}',
+          unit: text.unitMegajoulesPerDay,
+          note: text.henryHeightNote,
+          source: text.henrySource(equation.band, sex),
         ),
         CalcStep(
-          label: 'تحويل إلى سعرات',
+          label: text.toKcalLabel,
           expression:
               '${CalcStep.n(mj, places: 3)} × '
               '${CalcStep.n(HenryEquation.kcalPerMegajoule)}',
           result: CalcStep.n(bmr),
-          unit: 'سعرة',
-          note:
-              'المعاملات مخزّنة بالميغاجول لا بالسعرات: عمود السعرات في '
-              'الورقة الأصلية فيه خطأ مطبعي (ذكور ٣–١٠). '
-              '١ سعرة = ٤.١٨٤ كيلوجول بالتعريف.',
+          unit: text.unitKcal,
+          note: text.henryKcalNote,
         ),
         CalcStep(
-          label: 'سعرات الثبات',
+          label: text.maintenanceLabel,
           expression: '${CalcStep.n(bmr)} × ${activity.factor}',
           result: CalcStep.n(total),
-          unit: 'سعرة',
-          note: 'عامل النشاط: ${activity.labelAr}',
+          unit: text.unitKcal,
+          note: text.activityFactorNote(activity),
         ),
       ],
     );
   }
 
   static EnergyEstimate _eer({
+    required CalcText text,
     required Sex sex,
     required double weightKg,
     required double heightCm,
@@ -571,53 +592,47 @@ class EnergyCalculator {
     return EnergyEstimate(
       method: CalcMethod.american,
       totalKcal: total,
-      basisAr: 'IOM EER — ${activity.labelAr} (PA ×$pa) + طاقة النمو',
+      basis: text.eerBasis(activity, '$pa'),
       isPediatric: true,
       steps: [
         CalcStep(
-          label: 'حدّ العمر',
+          label: text.eerAgeTermLabel,
           expression: male ? '88.5 − 61.9×$ageYears' : '135.3 − 30.8×$ageYears',
           result: CalcStep.n(ageTerm),
-          unit: 'سعرة',
-          source:
-              'IOM DRI 2002/2005 — ${male ? 'أولاد' : 'بنات'} '
-              '${ageYears <= 8 ? '٣–٨' : '٩–١٨'} سنة',
+          unit: text.unitKcal,
+          source: text.eerSource(boys: male, youngerBand: ageYears <= 8),
         ),
         CalcStep(
-          label: 'حدّ الوزن والطول',
+          label: text.eerBodyTermLabel,
           expression: male
               ? '26.7×${CalcStep.n(weightKg)} + 903×${CalcStep.n(metres)}'
               : '10.0×${CalcStep.n(weightKg)} + 934×${CalcStep.n(metres)}',
           result: CalcStep.n(bodyTerm),
-          unit: 'سعرة',
-          note: 'الطول بالأمتار',
+          unit: text.unitKcal,
+          note: text.heightInMetresNote,
         ),
         CalcStep(
-          label: 'ضرب معامل النشاط (PA)',
+          label: text.eerPaLabel,
           expression: '$pa × ${CalcStep.n(bodyTerm)}',
           result: CalcStep.n(activeTerm),
-          unit: 'سعرة',
-          note:
-              'PA يضرب هذا الحدّ فقط، لا المعادلة كلها — ويختلف بين '
-              'الأولاد والبنات، فالجنس وحده لا يكفي.',
+          unit: text.unitKcal,
+          note: text.eerPaNote,
         ),
         CalcStep(
-          label: 'طاقة النمو',
+          label: text.growthLabel,
           expression: CalcStep.signed(growth),
           result: CalcStep.n(growth),
-          unit: 'سعرة',
-          note: '+٢٠ للأعمار ٣–٨ و +٢٥ للأعمار ٩–١٨',
+          unit: text.unitKcal,
+          note: text.growthNote,
         ),
         CalcStep(
-          label: 'الطاقة الكلية (EER)',
+          label: text.eerTotalLabel,
           expression:
               '${CalcStep.n(ageTerm)} + ${CalcStep.n(activeTerm)} '
               '+ ${CalcStep.n(growth)}',
           result: CalcStep.n(total),
-          unit: 'سعرة',
-          note:
-              'EER طاقة كلية أصلًا — تشمل النشاط والنمو، فلا يُضرب عليها '
-              'عامل نشاط آخر.',
+          unit: text.unitKcal,
+          note: text.eerTotalNote,
         ),
       ],
     );

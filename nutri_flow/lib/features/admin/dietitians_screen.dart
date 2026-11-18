@@ -8,6 +8,8 @@ import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
 import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
 import 'package:nutri_flow/features/admin/standing.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -424,14 +426,16 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
   void _activate() => unawaited(_activateAndSay());
 
   Future<void> _activateAndSay() async {
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final s = await showActivateSheet(context, _current);
     if (s == null) return;
-    showAdminMessage(messenger, 'فُعّل حتى ${Format.dayMonthYear(s.endsAt)}.');
+    showAdminMessage(messenger, 'فُعّل حتى ${l10n.dayMonthYear(s.endsAt)}.');
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final d =
         ref.watch(dietitianProvider(_key)).valueOrNull ?? widget.dietitian;
     final t = context.type;
@@ -530,8 +534,8 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                     if (s.upcomingAt(now)) 'قادم',
                   ].join(' · '),
                   subtitle:
-                      '${Format.dayMonthYear(s.startsAt)} – '
-                      '${Format.dayMonthYear(s.endsAt)}',
+                      '${l10n.dayMonthYear(s.startsAt)} – '
+                      '${l10n.dayMonthYear(s.endsAt)}',
                   trailing: switch (s.price) {
                     null => null,
                     final price => Text(

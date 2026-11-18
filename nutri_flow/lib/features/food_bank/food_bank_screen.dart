@@ -12,6 +12,9 @@ import 'package:nutri_flow/data/providers/food_list_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
 import 'package:nutri_flow/data/providers/tips_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -132,6 +135,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final query = ref.watch(foodQueryProvider(_place));
     final mineAsync = ref.watch(exchangeFoodListProvider);
     final publicAsync = _tab == FoodTab.public
@@ -167,7 +171,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
     return InkRootPage(
       title: 'بنك الأطعمة',
       eyebrow: foods.hasValue
-          ? Format.items(
+          ? l10n.items(
               _tab == FoodTab.public
                   ? publicAsync!.requireValue.total
                   : all.length,
@@ -250,7 +254,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                     ),
                     for (final g in ExchangeGroup.values)
                       InkChip(
-                        label: g.labelAr,
+                        label: g.label(l10n),
                         leadingDot: groupColor(g, c),
                         selected: _group == g,
                         count: counted

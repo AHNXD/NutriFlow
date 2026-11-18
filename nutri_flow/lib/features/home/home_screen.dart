@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_timing.dart';
-import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/data/repositories/patient_list_entry.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:nutri_flow/routing/routes.dart';
@@ -33,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final today = now ?? DateTime.now();
     // Nothing on this screen reaches back further than the longest plan:
     // it reads that window of plans, not all of them.
@@ -48,7 +50,7 @@ class HomeScreen extends ConsumerWidget {
     final name = profile?.name?.trim();
 
     return InkRootPage(
-      eyebrow: '${Format.weekday(today)} ${Format.dayMonth(today)}',
+      eyebrow: '${l10n.weekday(today)} ${l10n.dayMonth(today)}',
       title: 'نظرة اليوم',
       max: InkSpace.maxWide,
       // What was loaded stays while this runs; a failure is said above it.
@@ -260,11 +262,12 @@ class _HeroTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final greet = name == null || name!.isEmpty
-        ? Format.greeting(now)
-        : '${Format.greeting(now)}، $name';
+        ? l10n.greeting(now)
+        : '${l10n.greeting(now)}، $name';
     return InkTile(
       tone: InkTileTone.hero,
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -332,7 +335,7 @@ class _HeroTile extends StatelessWidget {
                 Text(
                   createdToday == 0
                       ? 'لم تُنشأ خطط جديدة اليوم'
-                      : 'أنشأت اليوم ${Format.plans(createdToday)}',
+                      : 'أنشأت اليوم ${l10n.plans(createdToday)}',
                   style: t.caption.copyWith(color: c.onBrandMuted),
                 ),
             ],
@@ -462,6 +465,7 @@ class _RecentPatientsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final page = patients.valueOrNull;
@@ -479,7 +483,7 @@ class _RecentPatientsTile extends StatelessWidget {
       onTap: () => AppShellScope.maybeOf(context)?.select(AppTab.patients),
       semanticLabel: list == null
           ? '${state ?? 'المرضى'}. فتح المرضى'
-          : '${Format.patients(count)}. فتح المرضى',
+          : '${l10n.patients(count)}. فتح المرضى',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,6 +528,7 @@ class _WeekTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final total = counts.fold<int>(0, (a, b) => a + b);
@@ -536,7 +541,7 @@ class _WeekTile extends StatelessWidget {
             children: [
               Expanded(child: Text('آخر 7 أيام', style: t.section)),
               Text(
-                Format.plans(total),
+                l10n.plans(total),
                 style: t.captionStrong.copyWith(color: c.inkMuted),
               ),
             ],

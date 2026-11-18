@@ -17,7 +17,7 @@ class CalcStep {
     this.source,
   });
 
-  /// What is being worked out — "الأيض الأساسي".
+  /// What is being worked out — "Basal metabolic rate (BMR)".
   final String label;
 
   /// The arithmetic with the patient's own numbers substituted in, e.g.

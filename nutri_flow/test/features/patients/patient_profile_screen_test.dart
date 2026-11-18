@@ -1,3 +1,5 @@
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,8 @@ import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 
 import '../../support/app_harness.dart';
+
+final _ar = lookupAppLocalizations(const Locale('ar'));
 
 void main() {
   setUpAll(loadInkFonts);
@@ -26,7 +30,9 @@ void main() {
     ];
     expect(weights(), [84.0, 83.2, 82.5, 81.9, 81.0]);
 
-    final bin = find.byTooltip('حذف قياس 7 نوفمبر');
+    final bin = find.byTooltip(
+      'حذف قياس ${_ar.dayMonth(fixtureDay(10, 10).add(const Duration(days: 28)))}',
+    );
     await tester.scrollUntilVisible(
       bin,
       300,

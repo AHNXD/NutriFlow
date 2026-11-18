@@ -9,6 +9,8 @@ import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/exchange_food_providers.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/l10n/app_labels.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
@@ -238,6 +240,7 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     // The saved state follows the list it came from.
@@ -373,7 +376,7 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
                   ),
                   const SizedBox(width: InkSpace.s1),
                   Text(
-                    '${Format.num(a.count)} ${a.group.labelAr}',
+                    '${Format.num(a.count)} ${a.group.label(l10n)}',
                     style: t.body,
                   ),
                 ],
@@ -502,6 +505,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final preview = _value().macros();
@@ -574,7 +578,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
                     SizedBox(
                       width: w,
                       child: InkStepper(
-                        label: g.labelAr,
+                        label: g.label(l10n),
                         unit: 'حصة',
                         value: _counts[g],
                         step: 0.5,
