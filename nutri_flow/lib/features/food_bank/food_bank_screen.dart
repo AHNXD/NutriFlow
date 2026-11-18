@@ -120,12 +120,13 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
   }
 
   Future<void> _loadMore() async {
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       await ref.read(publicFoodsProvider(_place).notifier).loadMore();
     } on Exception catch (e, s) {
       debugLog('food bank: load more failed: $e\n$s');
-      _tell(messenger, 'تعذّر تحميل المزيد. ${describeError(e)}');
+      _tell(messenger, l10n.foodBankLoadMoreFailed(describeError(e)));
     }
   }
 
@@ -169,7 +170,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
     final scale = MediaQuery.textScalerOf(context).scale(1);
 
     return InkRootPage(
-      title: 'بنك الأطعمة',
+      title: l10n.foodBankTitle,
       eyebrow: foods.hasValue
           ? l10n.items(
               _tab == FoodTab.public
@@ -196,10 +197,10 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   InkSegmented<FoodTab>(
-                    semanticLabel: 'أي الأطعمة',
-                    segments: const [
-                      (FoodTab.public, 'عام'),
-                      (FoodTab.mine, 'بنكي'),
+                    semanticLabel: l10n.foodBankTabsSemantics,
+                    segments: [
+                      (FoodTab.public, l10n.labelPublic),
+                      (FoodTab.mine, l10n.foodBankMine),
                     ],
                     selected: _tab,
                     onChanged: (t) => setState(() => _tab = t),
@@ -209,17 +210,17 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                     controller: _search,
                     hint:
                         _tab == FoodTab.public && query.by == FoodSearchBy.owner
-                        ? 'ابحث باسم الأخصائي'
-                        : 'ابحث باسم الصنف',
+                        ? l10n.foodBankSearchByOwner
+                        : l10n.foodBankSearchByFood,
                     onChanged: _onSearch,
                   ),
                   if (_tab == FoodTab.public) ...[
                     const SizedBox(height: InkSpace.s2),
                     InkSegmented<FoodSearchBy>(
-                      semanticLabel: 'البحث في',
-                      segments: const [
-                        (FoodSearchBy.food, 'اسم الصنف'),
-                        (FoodSearchBy.owner, 'اسم الأخصائي'),
+                      semanticLabel: l10n.foodBankSearchIn,
+                      segments: [
+                        (FoodSearchBy.food, l10n.foodNameLabel),
+                        (FoodSearchBy.owner, l10n.labelDietitianName),
                       ],
                       selected: query.by,
                       onChanged: (by) =>
@@ -247,7 +248,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                 child: InkChipRow(
                   children: [
                     InkChip(
-                      label: 'الكل',
+                      label: l10n.labelAll,
                       selected: _group == null,
                       count: counted ? all.length : null,
                       onTap: () => _setGroup(null),
@@ -278,7 +279,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
           sliver: switch (foods) {
             AsyncError(:final error) when !foods.hasValue => SliverToBoxAdapter(
               child: InkErrorInline(
-                title: 'تعذّر تحميل الأصناف',
+                title: l10n.foodBankLoadFailed,
                 error: error,
                 onRetry: () => _tab == FoodTab.public
                     ? ref.invalidate(publicFoodsProvider(_place))
@@ -303,27 +304,27 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
                     query.text.isNotEmpty =>
               SliverToBoxAdapter(
                 child: InkEmpty(
-                  line: 'لا نتائج لـ «${query.text}».',
-                  actionLabel: 'مسح البحث',
+                  line: l10n.foodBankNoResults(query.text),
+                  actionLabel: l10n.actionClearSearch,
                   actionIcon: InkIcons.close,
                   onAction: () => setState(_clearSearch),
                 ),
               ),
             _ when all.isEmpty && _tab == FoodTab.public && _group == null =>
-              const SliverToBoxAdapter(
-                child: InkEmpty(line: 'لم يشارك أحد أصنافًا بعد.'),
+              SliverToBoxAdapter(
+                child: InkEmpty(line: l10n.foodBankNothingShared),
               ),
             _ when all.isEmpty && _tab == FoodTab.mine => SliverToBoxAdapter(
               child: InkEmpty(
-                line: 'بنكك فارغ. أضف صنفًا، أو احفظ أصنافًا من «عام».',
-                actionLabel: 'أضف أول صنف',
+                line: l10n.foodBankEmpty,
+                actionLabel: l10n.foodBankAddFirst,
                 onAction: () => unawaited(openNewFood(context)),
               ),
             ),
             _ when shown.isEmpty => SliverToBoxAdapter(
               child: InkEmpty(
-                line: 'لا أصناف هنا.',
-                actionLabel: 'عرض الكل',
+                line: l10n.foodBankNothingHere,
+                actionLabel: l10n.actionShowAll,
                 actionIcon: InkIcons.close,
                 onAction: () {
                   setState(_clearSearch);
@@ -358,7 +359,7 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
                 child: InkButton.secondary(
-                  label: 'عرض المزيد',
+                  label: l10n.actionShowMore,
                   busy: publicAsync!.requireValue.loadingMore,
                   onPressed: () => unawaited(_loadMore()),
                 ),
@@ -407,28 +408,29 @@ class _FoodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final g = food.macros();
     final measure =
         food.householdMeasure ??
         switch (food.grams) {
-          final grams? => '${Format.num(grams)} غ',
+          final grams? => l10n.foodGramsAmount(Format.num(grams)),
           null => '',
         };
     final owner = food.isMine ? null : food.ownerName;
     return Semantics(
       button: true,
       label: [
-        [
-          '${food.name}. ${g.kcal.round()} سعرة للحصة',
+        l10n.joinList([
+          l10n.foodBankCardSemantics(food.name, g.kcal.round()),
           if (measure.isNotEmpty) measure,
-        ].join('، '),
-        if (owner != null) 'من $owner',
+        ]),
+        if (owner != null) l10n.foodOwnedBy(owner),
         // Hidden: the owner still sees it, nobody else does.
         if (food.isMine && food.visibility == FoodVisibility.public)
-          if (food.hidden) 'مخفي من المسؤول' else 'عام',
-        if (food.isSaved) 'محفوظ في بنكك',
+          if (food.hidden) l10n.foodBankHiddenByAdmin else l10n.labelPublic,
+        if (food.isSaved) l10n.foodBankSavedInYourBank,
       ].join('. '),
       excludeSemantics: true,
       child: Material(
@@ -461,7 +463,9 @@ class _FoodCard extends StatelessWidget {
                           const SizedBox(width: InkSpace.s1),
                           Flexible(
                             child: Text(
-                              measure.isEmpty ? 'سعرة/حصة' : 'سعرة/$measure',
+                              measure.isEmpty
+                                  ? l10n.foodBankKcalPerPortion
+                                  : l10n.foodBankKcalPer(measure),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.caption.copyWith(color: c.inkMuted),
@@ -487,7 +491,9 @@ class _FoodCard extends StatelessWidget {
                             const SizedBox(width: InkSpace.s1),
                             Flexible(
                               child: Text(
-                                food.hidden ? 'مخفي من المسؤول' : 'عام',
+                                food.hidden
+                                    ? l10n.foodBankHiddenByAdmin
+                                    : l10n.labelPublic,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: t.caption.copyWith(color: c.inkMuted),
@@ -530,6 +536,7 @@ class _LibraryStrip extends ConsumerWidget {
       (LibraryKind.messages, n(ref.watch(motivationalMessageListProvider))),
       (LibraryKind.foodLists, n(ref.watch(foodListProvider))),
     ];
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     return SingleChildScrollView(
@@ -548,13 +555,16 @@ class _LibraryStrip extends ConsumerWidget {
                 InkSpace.s4,
                 InkSpace.s3,
               ),
-              semanticLabel: '${kind.title}${count == null ? '' : '، $count'}',
+              semanticLabel: count == null
+                  ? kind.label(l10n)
+                  : l10n.foodBankLibrarySemantics(kind.label(l10n), count),
               child: ExcludeSemantics(
                 child: Row(
                   children: [
                     InkIcon(kind.icon, size: InkSpace.iconSmall),
                     const SizedBox(width: InkSpace.s2),
-                    Text(kind.title, style: t.captionStrong),
+                    Text(kind.label(l10n), style: t.captionStrong),
+
                     if (count != null) ...[
                       const SizedBox(width: InkSpace.s2),
                       Text(

@@ -39,7 +39,7 @@ class AdminOverviewScreen extends ConsumerWidget {
             child: switch (overview) {
               AsyncError(:final error) when !overview.hasValue =>
                 InkErrorInline(
-                  title: 'تعذّر تحميل النظرة العامة',
+                  title: l10n.adminOverviewLoadFailed,
                   error: error,
                   onRetry: () => ref.invalidate(adminOverviewProvider),
                 ),
@@ -65,15 +65,21 @@ class _Figures extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final tiles = [
-      (o.active, 'اشتراك فعّال', InkTileTone.brand, Standing.active),
+      (o.active, l10n.adminFigureActive, InkTileTone.brand, Standing.active),
       (
         o.expiring,
-        'ينتهي خلال 7 أيام',
+        l10n.adminFigureExpiring,
         InkTileTone.selected,
         Standing.expiring,
       ),
-      (o.expired, 'منتهٍ', InkTileTone.sunken, Standing.expired),
+      (
+        o.expired,
+        l10n.adminStandingExpired,
+        InkTileTone.sunken,
+        Standing.expired,
+      ),
     ];
     return LayoutBuilder(
       builder: (context, box) {
@@ -98,16 +104,16 @@ class _Figures extends ConsumerWidget {
                   ),
               ],
             ),
-            const InkSectionHeader('بقية الحسابات'),
+            InkSectionHeader(l10n.adminOtherAccounts),
             InkGroup(
               children: [
                 InkRow(
-                  title: 'بلا اشتراك بعد',
+                  title: l10n.adminNoSubscriptionYet,
                   trailing: Text('${o.never}', style: context.type.number),
                   onTap: () => showDietitians(context, ref, Standing.none),
                 ),
                 InkRow(
-                  title: 'موقوفة',
+                  title: l10n.adminDisabledAccounts,
                   trailing: Text('${o.disabled}', style: context.type.number),
                   onTap: () => showDietitians(context, ref, Standing.disabled),
                 ),
@@ -146,7 +152,9 @@ class _Figure extends StatelessWidget {
     return InkTile(
       tone: tone,
       onTap: onTap,
-      semanticLabel: '$label: $value',
+      semanticLabel: AppLocalizations.of(
+        context,
+      ).adminFigureSemantics(label, value),
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

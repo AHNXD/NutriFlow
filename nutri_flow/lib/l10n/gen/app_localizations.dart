@@ -470,6 +470,1046 @@ abstract class AppLocalizations {
   /// **'Exported PDFs stay in Arabic.'**
   String get languageHint;
 
+  /// Admin call failed: the email is taken.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered to another account.'**
+  String get adminErrorEmailTaken;
+
+  /// Admin call failed: package in use.
+  ///
+  /// In en, this message translates to:
+  /// **'This package has been used in subscriptions, so it cannot be deleted. Deactivate it instead.'**
+  String get adminErrorPackageInUse;
+
+  /// Admin call failed: package was deactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'This package is no longer active. Choose another one.'**
+  String get adminErrorPackageInactive;
+
+  /// Admin call failed: account not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Account not found.'**
+  String get adminErrorNotFound;
+
+  /// Admin call failed: invalid request.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected some of the data. Check the fields, then try again.'**
+  String get adminErrorInvalidRequest;
+
+  /// Admin call failed: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts in a short time. Wait a minute, then try again.'**
+  String get adminErrorRateLimited;
+
+  /// Admin call failed: not an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an administrator can do this.'**
+  String get adminErrorForbidden;
+
+  /// Admin call failed: timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer. Try again.'**
+  String get adminErrorTimeout;
+
+  /// Admin call failed for an unknown reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server. Saved data was not affected.'**
+  String get adminErrorUnknown;
+
+  /// Snackbar: an action worked but the list reload failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh the list; pull it down to refresh.'**
+  String get adminListReloadFailed;
+
+  /// Snackbar: {done} is the success sentence of an action; the list reload after it failed.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} Could not refresh the list; pull it down to refresh.'**
+  String adminDoneListStale(String done);
+
+  /// Admin tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get adminTabOverview;
+
+  /// Admin tab / page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietitians'**
+  String get adminTabDietitians;
+
+  /// Admin tab / page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get adminTabPackages;
+
+  /// Admin tab / page title: foods every dietitian can see.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared foods'**
+  String get adminTabSharedFoods;
+
+  /// Dietitian's standing: subscription running, days left.
+  ///
+  /// In en, this message translates to:
+  /// **'Active · {days, plural, =1{1 day} other{{days} days}} left'**
+  String adminStandingActive(int days);
+
+  /// Dietitian's standing: subscription ending soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends in {days, plural, =1{1 day} other{{days} days}}'**
+  String adminStandingExpiring(int days);
+
+  /// Dietitian's standing / filter: subscription ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get adminStandingExpired;
+
+  /// Dietitian's standing: subscription ended on a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired {date}'**
+  String adminStandingExpiredOn(String date);
+
+  /// Dietitian's standing / filter: never subscribed.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription'**
+  String get adminStandingNone;
+
+  /// Dietitian's standing / filter: account disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get adminStandingDisabled;
+
+  /// Filter chip: running subscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get adminFilterActive;
+
+  /// Filter chip: subscriptions ending soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending soon'**
+  String get adminFilterExpiring;
+
+  /// Button: create a dietitian account.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get adminNewShort;
+
+  /// Search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or email'**
+  String get adminDietitianSearchHint;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the dietitians'**
+  String get adminDietitiansLoadFailed;
+
+  /// Empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'No dietitians yet.'**
+  String get adminDietitiansEmpty;
+
+  /// Empty-list action.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the first account'**
+  String get adminDietitiansCreateFirst;
+
+  /// Empty filtered list.
+  ///
+  /// In en, this message translates to:
+  /// **'No one in this group.'**
+  String get adminDietitiansEmptyFilter;
+
+  /// Empty search result.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”.'**
+  String adminNoResults(String query);
+
+  /// Empty detail pane.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a dietitian to see their account and subscriptions.'**
+  String get adminPickDietitian;
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the password?'**
+  String get adminResetPasswordTitle;
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s current password stops working at once. They sign in with a new temporary password, shown to you only once.'**
+  String adminResetPasswordBody(String name);
+
+  /// Confirm dialog button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get adminResetPasswordConfirm;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get adminResetPasswordAction;
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable {name}\'s account?'**
+  String adminDisableTitle(String name);
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'They are signed out on every device and cannot sign in until you re-enable the account. Their data and subscription stay as they are.'**
+  String get adminDisableBody;
+
+  /// Button / confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable account'**
+  String get adminDisableAction;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Account disabled.'**
+  String get adminDisabled;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Account re-enabled.'**
+  String get adminEnabled;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enable'**
+  String get adminEnableAction;
+
+  /// Snackbar after activating a subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Active until {date}.'**
+  String adminActivatedUntil(String date);
+
+  /// Note in the dietitian detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Has not changed the temporary password yet.'**
+  String get adminMustChangePassword;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get adminRenew;
+
+  /// Button / sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate a subscription'**
+  String get adminActivate;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription history'**
+  String get adminHistorySection;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the history'**
+  String get adminHistoryLoadFailed;
+
+  /// Empty history.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscriptions yet.'**
+  String get adminHistoryEmpty;
+
+  /// Subscription period in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get adminPeriodRunning;
+
+  /// Subscription period not started yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get adminPeriodUpcoming;
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'New dietitian'**
+  String get adminNewDietitianTitle;
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'They get their email and a temporary password from you, and change it at first sign-in.'**
+  String get adminNewDietitianLead;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get adminCreateAccount;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get adminFullName;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number.'**
+  String get adminPhoneInvalid;
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary password'**
+  String get adminTempPasswordTitle;
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown only once. Copy it and give it to {name}; they will be asked to change it at first sign-in.'**
+  String adminTempPasswordLead(String name);
+
+  /// Button closing the temporary-password sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Done, I\'ve handed it over'**
+  String get adminTempPasswordDone;
+
+  /// Button after copying the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get adminCopied;
+
+  /// Button after the clipboard refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy; copy it by hand'**
+  String get adminCopyFailed;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get adminCopy;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s subscription is active until {date}.'**
+  String adminSubscriptionActivated(String name, String date);
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew subscription'**
+  String get adminRenewTitle;
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extends from the end of the current subscription ({date}), so no day is lost.'**
+  String adminRenewLead(String date);
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts today.'**
+  String get adminActivateLead;
+
+  /// Disabled button until a package is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a package'**
+  String get adminChoosePackage;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate until {date}'**
+  String adminActivateUntil(String date);
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the packages'**
+  String get adminPackagesLoadFailed;
+
+  /// Empty package picker.
+  ///
+  /// In en, this message translates to:
+  /// **'No active packages. Create one under “Packages” first.'**
+  String get adminNoActivePackages;
+
+  /// Screen-reader state of the chosen package.
+  ///
+  /// In en, this message translates to:
+  /// **'selected'**
+  String get adminSelected;
+
+  /// Button / sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'New package'**
+  String get adminNewPackage;
+
+  /// Empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'No packages yet.'**
+  String get adminPackagesEmpty;
+
+  /// Empty-list action.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the first package'**
+  String get adminPackagesCreateFirst;
+
+  /// Package unlocks every feature.
+  ///
+  /// In en, this message translates to:
+  /// **'All features'**
+  String get adminPackageAllFeatures;
+
+  /// Package is deactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get adminPackageInactive;
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String adminDeletePackageTitle(String name);
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'The package is deleted for good. If it was used in a subscription it will not be deleted; deactivate it instead.'**
+  String get adminDeletePackageBody;
+
+  /// Confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete package'**
+  String get adminDeletePackage;
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit package'**
+  String get adminEditPackage;
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every package unlocks all of the app\'s features.'**
+  String get adminPackageLead;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create package'**
+  String get adminCreatePackage;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get adminPackageDuration;
+
+  /// Suffix after the duration field.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get adminPackageDays;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get adminPackagePrice;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is too high (it must be under 100000000).'**
+  String get adminPackagePriceTooHigh;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get adminPackageCurrency;
+
+  /// Switch: the package is offered.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get adminPackageActive;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive packages are not offered when activating a subscription, and stay in the history of whoever bought them.'**
+  String get adminPackageActiveHint;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the overview'**
+  String get adminOverviewLoadFailed;
+
+  /// Overview figure label.
+  ///
+  /// In en, this message translates to:
+  /// **'Active subscriptions'**
+  String get adminFigureActive;
+
+  /// Overview figure label.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending within 7 days'**
+  String get adminFigureExpiring;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Other accounts'**
+  String get adminOtherAccounts;
+
+  /// Overview row.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription yet'**
+  String get adminNoSubscriptionYet;
+
+  /// Overview row: disabled accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get adminDisabledAccounts;
+
+  /// Screen-reader label of an overview figure.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String adminFigureSemantics(String label, int value);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is visible again.'**
+  String adminFoodShown(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is hidden.'**
+  String adminFoodHidden(String name);
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” for good?'**
+  String adminDeleteFoodTitle(String name);
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from {owner}\'s food bank and from shared search. Plans that used it keep their own copy.'**
+  String adminDeleteFoodBody(String owner);
+
+  /// Confirm dialog body when the owner is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from its owner\'s food bank and from shared search. Plans that used it keep their own copy.'**
+  String get adminDeleteFoodBodyNoOwner;
+
+  /// Confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete food'**
+  String get adminDeleteFood;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” deleted.'**
+  String adminFoodDeleted(String name);
+
+  /// Search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by food name'**
+  String get adminFoodSearchHint;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the foods'**
+  String get adminFoodsLoadFailed;
+
+  /// Empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared foods yet.'**
+  String get adminFoodsEmpty;
+
+  /// Tag on a hidden food.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get adminFoodHiddenTag;
+
+  /// Tooltip: un-hide a food.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get adminShowFood;
+
+  /// Tooltip: hide a food.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get adminHideFood;
+
+  /// Snackbar when tel: cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the phone app. Number: {phone}'**
+  String authCallFailed(String phone);
+
+  /// Snackbar when mailto: cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the email app. Address: {email}'**
+  String authEmailFailed(String email);
+
+  /// Calculator screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick calculation'**
+  String get calculatorTitle;
+
+  /// Under the title when opened from a patient.
+  ///
+  /// In en, this message translates to:
+  /// **'For {name}'**
+  String calculatorForPatient(String name);
+
+  /// Semantics label of the method switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation method'**
+  String get calculatorMethodLabel;
+
+  /// Method segment.
+  ///
+  /// In en, this message translates to:
+  /// **'American reference · IOM'**
+  String get calculatorMethodAmerican;
+
+  /// Method segment.
+  ///
+  /// In en, this message translates to:
+  /// **'British reference · SACN'**
+  String get calculatorMethodBritish;
+
+  /// Under the method switch: the method's citation and its starch exchange size.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} · carb exchange {grams} g'**
+  String calculatorMethodCaption(String source, int grams);
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Macros'**
+  String get calculatorMacrosHeader;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily exchanges'**
+  String get calculatorExchangesHeader;
+
+  /// Exchanges section before body inputs exist.
+  ///
+  /// In en, this message translates to:
+  /// **'The exchanges appear once age, height and weight are entered.'**
+  String get calculatorExchangesNeedBody;
+
+  /// Exchanges section when the target is zero.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a calorie target above zero.'**
+  String get calculatorExchangesNeedTarget;
+
+  /// Exchanges section when the macro split is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the macro split so it adds up to 100%.'**
+  String get calculatorExchangesNeedSplit;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Both methods compared'**
+  String get calculatorCompareHeader;
+
+  /// Button that reveals every calculation step.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the working'**
+  String get calculatorShowWorking;
+
+  /// Button that hides the calculation steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the working'**
+  String get calculatorHideWorking;
+
+  /// Why the targets cannot be used in a plan.
+  ///
+  /// In en, this message translates to:
+  /// **'The calorie target must be between {min} and {max} to be saved in a plan.'**
+  String calculatorKcalOutOfRange(int min, int max);
+
+  /// Why the targets cannot be used in a plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Each macro must be at most {max} g a day to be saved in a plan.'**
+  String calculatorMacroTooHigh(int max);
+
+  /// Unit after the age stepper.
+  ///
+  /// In en, this message translates to:
+  /// **'years'**
+  String get calculatorYearsUnit;
+
+  /// Note under the body inputs for a child, British method.
+  ///
+  /// In en, this message translates to:
+  /// **'Child: the Henry equation for the matching age band.'**
+  String get calculatorChildBritish;
+
+  /// Note under the body inputs for a child aged 3–18, American method.
+  ///
+  /// In en, this message translates to:
+  /// **'Child: the IOM EER equation, which gives total energy directly (activity and growth included).'**
+  String get calculatorChildIom;
+
+  /// Note under the body inputs for a child under three, American method.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 3: there is no American equation using weight and height, so Henry is used.'**
+  String get calculatorChildUnder3;
+
+  /// Label above the child activity scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity level (PA coefficient)'**
+  String get calculatorActivityChildTitle;
+
+  /// Semantics label of the child activity scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Child\'s activity level'**
+  String get calculatorActivityChildSemantic;
+
+  /// Label above the adult activity scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity level'**
+  String get calculatorActivityTitle;
+
+  /// Button that switches the goal to a typed calorie target.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a custom number'**
+  String get calculatorCustomTargetEnter;
+
+  /// The same button once a custom target is in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom number'**
+  String get calculatorCustomTarget;
+
+  /// Stepper label for the typed calorie target.
+  ///
+  /// In en, this message translates to:
+  /// **'Calorie target'**
+  String get calculatorTargetKcal;
+
+  /// Below the goal: the daily deficit and the expected weekly weight change.
+  ///
+  /// In en, this message translates to:
+  /// **'Deficit of {kcal} kcal a day ≈ {kg} kg a week (estimate)'**
+  String calculatorDeficitLine(int kcal, String kg);
+
+  /// Below the goal: the daily surplus and the expected weekly weight change.
+  ///
+  /// In en, this message translates to:
+  /// **'Surplus of {kcal} kcal a day ≈ {kg} kg a week (estimate)'**
+  String calculatorSurplusLine(int kcal, String kg);
+
+  /// Stepper label: milk exchanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk'**
+  String get calculatorAnchorMilk;
+
+  /// Stepper label: vegetable exchanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetables'**
+  String get calculatorAnchorVegetable;
+
+  /// Stepper label: fruit exchanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit'**
+  String get calculatorAnchorFruit;
+
+  /// Hint above the exchange inputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Set milk, vegetables and fruit; starch, protein and fat are worked out from what is left.'**
+  String get calculatorAnchorsHint;
+
+  /// Label above the milk fat chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk type'**
+  String get calculatorMilkType;
+
+  /// Label above the meat fat chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein type'**
+  String get calculatorProteinType;
+
+  /// Label above the starch exchange size chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Carb grams per starch exchange'**
+  String get calculatorStarchPortionTitle;
+
+  /// Chip: the method's own starch exchange size.
+  ///
+  /// In en, this message translates to:
+  /// **'By method ({grams} g)'**
+  String calculatorPortionByMethod(int grams);
+
+  /// A gram amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g'**
+  String calculatorGrams(int grams);
+
+  /// Label under the maintenance calories figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get calculatorFigureMaintenance;
+
+  /// Label under the resting energy figure when the equation has no name for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Basal metabolism'**
+  String get calculatorFigureResting;
+
+  /// Semantics label of the result ring before any input.
+  ///
+  /// In en, this message translates to:
+  /// **'No result yet. Enter age, height and weight'**
+  String get calculatorRingEmptySemantic;
+
+  /// Semantics label of the result ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Calorie target {kcal} kcal a day. Protein {protein}%, carbs {carb}%, fat {fat}%'**
+  String calculatorRingSemantic(
+    int kcal,
+    String protein,
+    String carb,
+    String fat,
+  );
+
+  /// Inside the result ring before any input.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter age, height and weight'**
+  String get calculatorEnterBody;
+
+  /// Under the BMI figure for a child.
+  ///
+  /// In en, this message translates to:
+  /// **'* For children, BMI is read on growth charts, not adult bands'**
+  String get calculatorChildBmiNote;
+
+  /// Tooltip of the minus button of a macro percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {macro}'**
+  String calculatorDecrease(String macro);
+
+  /// Tooltip of the plus button of a macro percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {macro}'**
+  String calculatorIncrease(String macro);
+
+  /// The macro percentages add up.
+  ///
+  /// In en, this message translates to:
+  /// **'Total 100%'**
+  String get calculatorSplitTotalOk;
+
+  /// The macro percentages do not add up.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {total}% — must be 100%'**
+  String calculatorSplitTotalBad(String total);
+
+  /// Under an exchange count the dietitian set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get calculatorExchangeSet;
+
+  /// Under an exchange count the calculator worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out'**
+  String get calculatorExchangeComputed;
+
+  /// Semantics label of an exchange tile; state is Set or Worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'{group}: {count} exchanges, {state}'**
+  String calculatorExchangeTileSemantic(
+    String group,
+    String count,
+    String state,
+  );
+
+  /// Semantics label of an exchange tile that overshoots the target.
+  ///
+  /// In en, this message translates to:
+  /// **'{group}: {count} exchanges, {state}, over the target'**
+  String calculatorExchangeTileSemanticOver(
+    String group,
+    String count,
+    String state,
+  );
+
+  /// Under the exchange tiles: grams achieved and the signed difference from the target.
+  ///
+  /// In en, this message translates to:
+  /// **'What they actually deliver: carbs {carb} g ({carbDelta}) · protein {protein} g ({proteinDelta}) · fat {fat} g ({fatDelta}). Rounding to half exchanges cannot hit the target exactly.'**
+  String calculatorAchievedLine(
+    int carb,
+    String carbDelta,
+    int protein,
+    String proteinDelta,
+    int fat,
+    String fatDelta,
+  );
+
+  /// Under the exchange tiles: carbs in starch exchanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs = {portions} exchanges ({grams} g each)'**
+  String calculatorCarbPortions(String portions, String grams);
+
+  /// Joins the last items of a short list of exchange groups.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get calculatorAndSeparator;
+
+  /// Warning when the anchor groups leave nothing for the computed groups.
+  ///
+  /// In en, this message translates to:
+  /// **'The set exchanges used up the target before {groups}. Lower milk, vegetables or fruit, or raise the calories.'**
+  String calculatorOvershot(String groups);
+
+  /// Under the method comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'The two methods are close ({kcal} kcal apart).'**
+  String calculatorMethodsClose(int kcal);
+
+  /// Under the method comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'The two methods are {kcal} kcal apart — use the one you usually work with.'**
+  String calculatorMethodsApart(int kcal);
+
+  /// Citation under a calculation step.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String calculatorSource(String source);
+
+  /// Compact macro amount in the bottom bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{macro} {grams}g'**
+  String calculatorMacroGramsCompact(String macro, int grams);
+
+  /// Primary button: start a plan with these targets.
+  ///
+  /// In en, this message translates to:
+  /// **'Use in a plan'**
+  String get calculatorUseInPlan;
+
   /// Kilocalories unit, after a number.
   ///
   /// In en, this message translates to:
@@ -1586,6 +2626,384 @@ abstract class AppLocalizations {
   /// **'The exact value {exact} was rounded to the nearest {step}'**
   String coreCalcRoundedNote(String exact, String step);
 
+  /// Short macro name under a food's carb grams.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get foodMacroCarbsShort;
+
+  /// Screen-reader label of a food's three macro dots; values are formatted numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein {protein} g, carbs {carb} g, fat {fat} g'**
+  String foodMacroDotsSemantics(String protein, String carb, String fat);
+
+  /// Button / tooltip: copy a public food into my bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to my bank'**
+  String get foodSaveToMyBank;
+
+  /// Button / tooltip state: the public food is already in my bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to my bank'**
+  String get foodSavedInMyBank;
+
+  /// Snackbar after saving a public food.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was saved to your bank.'**
+  String foodSavedToYourBank(String name);
+
+  /// Snackbar: the public food was withdrawn before it could be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. “{name}” is no longer available: its owner stopped sharing it, or an admin hid it.'**
+  String foodNoLongerShared(String name);
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String foodDeleteTitle(String name);
+
+  /// Confirm dialog body for deleting a food.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from the food bank. This can\'t be undone.'**
+  String get foodDeleteBody;
+
+  /// Confirm button for deleting a food.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete food'**
+  String get foodDeleteConfirm;
+
+  /// Snackbar after deleting a food.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was deleted.'**
+  String foodDeleted(String name);
+
+  /// Tooltip of the delete button on a food.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String foodDeleteNamed(String name);
+
+  /// A weight in grams; grams is a formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g'**
+  String foodGramsAmount(String grams);
+
+  /// Calories of a food.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal'**
+  String foodKcalAmount(int kcal);
+
+  /// The dietitian who shared a public food.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String foodOwnedBy(String name);
+
+  /// Food sheet subtitle: my public food that an admin hid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden by an admin: no one else sees it until they restore it.'**
+  String get foodHiddenByAdminLong;
+
+  /// Food sheet subtitle: my public food.
+  ///
+  /// In en, this message translates to:
+  /// **'Public: every dietitian sees it, under your name'**
+  String get foodPublicLong;
+
+  /// Food sheet subtitle: my private food.
+  ///
+  /// In en, this message translates to:
+  /// **'Private: only in your bank'**
+  String get foodPrivateLong;
+
+  /// Food sheet subtitle: household measure and weight of one portion.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion: {measure}'**
+  String foodPortionMeasure(String measure);
+
+  /// Button / form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit food'**
+  String get foodEdit;
+
+  /// After the big calorie number, when the slider is at one portion.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal in 1 portion'**
+  String get foodKcalInOnePortion;
+
+  /// After the big calorie number; portions is a formatted number such as 1.5.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal in {portions} portions'**
+  String foodKcalInPortions(String portions);
+
+  /// Label of the portions slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of portions'**
+  String get foodPortionCount;
+
+  /// Screen-reader value of the portions slider at one.
+  ///
+  /// In en, this message translates to:
+  /// **'1 portion'**
+  String get foodOnePortion;
+
+  /// Screen-reader value of the portions slider; portions is a formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'{portions} portions'**
+  String foodPortionsValue(String portions);
+
+  /// Heading above a food's exchange groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanges in one portion'**
+  String get foodExchangesPerPortion;
+
+  /// Snackbar after adding a food.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was added.'**
+  String foodAdded(String name);
+
+  /// Snackbar after editing a food.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was saved.'**
+  String foodSaved(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the food.'**
+  String get foodSaveFailed;
+
+  /// Food form subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For the food bank, with its household measure and exchanges.'**
+  String get foodFormSubtitle;
+
+  /// Food form primary button (new).
+  ///
+  /// In en, this message translates to:
+  /// **'Add food'**
+  String get foodAddAction;
+
+  /// Food form primary button (edit).
+  ///
+  /// In en, this message translates to:
+  /// **'Save food'**
+  String get foodSaveAction;
+
+  /// Field label / search option.
+  ///
+  /// In en, this message translates to:
+  /// **'Food name'**
+  String get foodNameLabel;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Pita bread'**
+  String get foodNameHint;
+
+  /// Field label: cups, pieces, spoons…
+  ///
+  /// In en, this message translates to:
+  /// **'Household measure'**
+  String get foodMeasureLabel;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2 pieces'**
+  String get foodMeasureHint;
+
+  /// Validator message.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight above zero.'**
+  String get foodWeightInvalid;
+
+  /// Food form section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'How many exchanges is it?'**
+  String get foodExchangesQuestion;
+
+  /// Food form error.
+  ///
+  /// In en, this message translates to:
+  /// **'Set at least one exchange.'**
+  String get foodExchangeRequired;
+
+  /// Food form section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see it?'**
+  String get foodWhoSees;
+
+  /// Screen-reader label of the visibility switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see the food'**
+  String get foodWhoSeesSemantics;
+
+  /// Visibility note on a copied food.
+  ///
+  /// In en, this message translates to:
+  /// **'A saved copy of a public food: it stays in your bank and is not shared again.'**
+  String get foodCopyNote;
+
+  /// Visibility note on a hidden public food.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin hid it from Public: no one else sees it until they restore it.'**
+  String get foodHiddenNote;
+
+  /// Visibility note on a public food.
+  ///
+  /// In en, this message translates to:
+  /// **'Every dietitian sees it in the Public search, under your name, and can save a copy. Only you can edit it.'**
+  String get foodPublicNote;
+
+  /// Visibility note on a private food.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in your bank. You can share it later.'**
+  String get foodPrivateNote;
+
+  /// Food bank screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Food bank'**
+  String get foodBankTitle;
+
+  /// Snackbar; reason is the error description.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more. {reason}'**
+  String foodBankLoadMoreFailed(String reason);
+
+  /// Screen-reader label of the Public / My bank switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Which foods'**
+  String get foodBankTabsSemantics;
+
+  /// Tab: my own foods.
+  ///
+  /// In en, this message translates to:
+  /// **'My bank'**
+  String get foodBankMine;
+
+  /// Search hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by dietitian\'s name'**
+  String get foodBankSearchByOwner;
+
+  /// Search hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by food name'**
+  String get foodBankSearchByFood;
+
+  /// Screen-reader label of the search-by switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in'**
+  String get foodBankSearchIn;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the foods'**
+  String get foodBankLoadFailed;
+
+  /// Empty state of a search.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”.'**
+  String foodBankNoResults(String query);
+
+  /// Empty Public tab.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has shared any foods yet.'**
+  String get foodBankNothingShared;
+
+  /// Empty My bank tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bank is empty. Add a food, or save foods from Public.'**
+  String get foodBankEmpty;
+
+  /// Empty-state action.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first food'**
+  String get foodBankAddFirst;
+
+  /// Empty state under a filter.
+  ///
+  /// In en, this message translates to:
+  /// **'No foods here.'**
+  String get foodBankNothingHere;
+
+  /// Screen-reader label of a food card.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}. {kcal} kcal per portion'**
+  String foodBankCardSemantics(String name, int kcal);
+
+  /// Badge on my public food that an admin hid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden by an admin'**
+  String get foodBankHiddenByAdmin;
+
+  /// Screen-reader note on a public food already saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in your bank'**
+  String get foodBankSavedInYourBank;
+
+  /// After a food's calories on its card.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal/portion'**
+  String get foodBankKcalPerPortion;
+
+  /// After a food's calories on its card; measure is its household measure.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal/{measure}'**
+  String foodBankKcalPer(String measure);
+
+  /// Screen-reader label of a library shortcut with its item count.
+  ///
+  /// In en, this message translates to:
+  /// **'{library}, {count}'**
+  String foodBankLibrarySemantics(String library, int count);
+
   /// A count with its noun, agreeing in number.
   ///
   /// In en, this message translates to:
@@ -1645,6 +3063,3330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Good evening'**
   String get greetingEvening;
+
+  /// Title of the home dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Today at a glance'**
+  String get homeTitle;
+
+  /// Today's date above the home title: weekday, then day and month.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {date}'**
+  String homeEyebrowDate(String weekday, String date);
+
+  /// Tooltip of the settings button on home.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get homeSettings;
+
+  /// Error above the stale dashboard after a failed refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh the plans'**
+  String get homeRefreshPlansFailed;
+
+  /// Error when the dashboard could not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the plans'**
+  String get homeLoadPlansFailed;
+
+  /// Greeting with the dietitian's name, e.g. 'Good morning, Sara'.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}, {name}'**
+  String homeGreetingNamed(String greeting, String name);
+
+  /// Words beside the big number of plans running today (the number is shown separately).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{plan running today} other{plans running today}}'**
+  String homeRunningTodayLabel(int count);
+
+  /// Screen-reader label of the big number of plans running today.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 plan running today} other{{count} plans running today}}'**
+  String homeRunningTodaySemantics(int count);
+
+  /// Hero tile when no plan was ever made.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet.'**
+  String get homeNoPlansYet;
+
+  /// Button in the hero tile when there are no plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first plan'**
+  String get homeCreateFirstPlan;
+
+  /// Hero tile line.
+  ///
+  /// In en, this message translates to:
+  /// **'No new plans created today'**
+  String get homeNoPlansCreatedToday;
+
+  /// Hero tile line: plans created today (at least one).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You created 1 plan today} other{You created {count} plans today}}'**
+  String homeCreatedToday(int count);
+
+  /// Tile heading: plans running now.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get homeInProgress;
+
+  /// Screen-reader label of the in-progress heading, which opens the plans tab.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress: {count}. All plans'**
+  String homeInProgressSemantics(int count);
+
+  /// In-progress tile when nothing is running.
+  ///
+  /// In en, this message translates to:
+  /// **'No running plans'**
+  String get homeNoRunningPlans;
+
+  /// Where a running plan is: day N of its length.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {total}'**
+  String homePlanDayOf(int day, int total);
+
+  /// Screen-reader label of a running plan row; day is 'Day N of M'.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s plan, {day}. Open'**
+  String homeRunningPlanSemantics(String name, String day);
+
+  /// Patients tile when loading failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load patients'**
+  String get homeLoadPatientsFailed;
+
+  /// Patients tile when there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients yet'**
+  String get homeNoPatientsYet;
+
+  /// Screen-reader label of the patients tile; summary is the count or the tile's state.
+  ///
+  /// In en, this message translates to:
+  /// **'{summary}. Open patients'**
+  String homePatientsTileSemantics(String summary);
+
+  /// The most recently seen patient.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest: {name}'**
+  String homeLatestPatient(String name);
+
+  /// Heading of the week chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get homeLastSevenDays;
+
+  /// Home tile that opens the calculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator'**
+  String get homeCalculator;
+
+  /// Line under the calculator tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories, macros and exchanges for anyone, no plan needed'**
+  String get homeCalculatorLine;
+
+  /// Screen-reader label of the calculator tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator: calories, macros and exchanges for anyone'**
+  String get homeCalculatorSemantics;
+
+  /// Library eyebrow: item count, then what the library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} · {line}'**
+  String libraryEyebrow(int count, String line);
+
+  /// Search hint of a library. kind is the LibraryKind name.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, recipes{Search recipes} drinks{Search drinks} supplements{Search supplements} tips{Search tips} messages{Search messages} other{Search the food lists}}'**
+  String librarySearchHint(String kind);
+
+  /// Error title of a library. kind is the LibraryKind name.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, recipes{Could not load the recipes} drinks{Could not load the drinks} supplements{Could not load the supplements} tips{Could not load the tips} messages{Could not load the messages} other{Could not load the food lists}}'**
+  String libraryLoadFailed(String kind);
+
+  /// Empty library. kind is the LibraryKind name.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, recipes{No recipes yet.} drinks{No drinks yet.} supplements{No supplements yet.} tips{No tips yet.} messages{No messages yet.} other{No items yet.}}'**
+  String libraryEmpty(String kind);
+
+  /// Library add button. kind is the LibraryKind name.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, recipes{Add a recipe} drinks{Add a drink} supplements{Add a supplement} tips{Add a tip} messages{Add a message} other{Add an item}}'**
+  String libraryAddItem(String kind);
+
+  /// Empty allowed / avoid list. list is allowed or forbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{list, select, allowed{The allowed list is empty.} other{The avoid list is empty.}}'**
+  String libraryFoodListEmpty(String list);
+
+  /// Add button of the allowed / avoid list. list is allowed or forbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{list, select, allowed{Add to the allowed list} other{Add to the avoid list}}'**
+  String libraryAddToList(String list);
+
+  /// Library search found nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No results.'**
+  String get libraryNoResults;
+
+  /// A tip or message shown in quotation marks.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}”'**
+  String libraryQuoted(String text);
+
+  /// Snackbar after saving a library entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get librarySaved;
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String libraryDeleteTitle(String name);
+
+  /// Snackbar after deleting a library entry.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was deleted.'**
+  String libraryDeleted(String name);
+
+  /// Tooltip of the delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”'**
+  String libraryDeleteNamed(String name);
+
+  /// Confirm body for deleting a library entry.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from the library.'**
+  String get libraryDeleteNote;
+
+  /// Confirm body: deleting also removes it from plans.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from the library and from every plan that chose it.'**
+  String get libraryRemovedFromPlansNote;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'New recipe'**
+  String get libraryRecipeNew;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit recipe'**
+  String get libraryRecipeEdit;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recipe'**
+  String get libraryRecipeAdd;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save recipe'**
+  String get libraryRecipeSave;
+
+  /// Confirm body for deleting a recipe.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from the library. Plans that used it keep a copy.'**
+  String get libraryRecipeDeleteNote;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe name'**
+  String get libraryRecipeName;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Oats with milk and banana'**
+  String get libraryRecipeNameHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal type'**
+  String get libraryMealType;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get libraryPhotoChange;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get libraryPhotoAdd;
+
+  /// Snackbar when picking a photo fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the photo. Check that the app may access your photos.'**
+  String get libraryPhotoFailed;
+
+  /// Section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients'**
+  String get libraryIngredients;
+
+  /// Section heading: preparation steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get libraryMethod;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe tip'**
+  String get libraryRecipeTip;
+
+  /// Field helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown under the meal in the plan\'s PDF.'**
+  String get libraryRecipeTipHelper;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get libraryTags;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. High protein, vegetarian'**
+  String get libraryTagsHint;
+
+  /// Field helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate them with commas. Recipe search uses them.'**
+  String get libraryTagsHelper;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'New drink'**
+  String get libraryDrinkNew;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit drink'**
+  String get libraryDrinkEdit;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add drink'**
+  String get libraryDrinkAdd;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save drink'**
+  String get libraryDrinkSave;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Drink name'**
+  String get libraryDrinkName;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Water with lemon and mint'**
+  String get libraryDrinkNameHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing'**
+  String get libraryTiming;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Once a day, an hour after lunch'**
+  String get libraryTimingHint;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'New supplement'**
+  String get librarySupplementNew;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit supplement'**
+  String get librarySupplementEdit;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add supplement'**
+  String get librarySupplementAdd;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save supplement'**
+  String get librarySupplementSave;
+
+  /// Confirm body for deleting a supplement.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from the library. Plans that included it keep its dose and timing, without its name.'**
+  String get librarySupplementDeleteNote;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplement name'**
+  String get librarySupplementName;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Vitamin D'**
+  String get librarySupplementNameHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Default dose'**
+  String get libraryDefaultDose;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 1000 IU'**
+  String get libraryDefaultDoseHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Default timing'**
+  String get libraryDefaultTiming;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. After breakfast'**
+  String get libraryDefaultTimingHint;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'New tip'**
+  String get libraryTipNew;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tip'**
+  String get libraryTipEdit;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tip'**
+  String get libraryTipAdd;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save tip'**
+  String get libraryTipSave;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip text'**
+  String get libraryTipText;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Enough sleep helps keep appetite in check.'**
+  String get libraryTipTextHint;
+
+  /// Field label / switch label.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get libraryCategory;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get libraryMessageNew;
+
+  /// Form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get libraryMessageEdit;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add message'**
+  String get libraryMessageAdd;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save message'**
+  String get libraryMessageSave;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Message text'**
+  String get libraryMessageText;
+
+  /// Field helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed as the day\'s heading in the plan\'s PDF.'**
+  String get libraryMessageTextHelper;
+
+  /// Allowed / avoid form title.
+  ///
+  /// In en, this message translates to:
+  /// **'New item'**
+  String get libraryListItemNew;
+
+  /// Allowed / avoid form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get libraryListItemEdit;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get libraryListItemAdd;
+
+  /// Form button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save item'**
+  String get libraryListItemSave;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get libraryListItemName;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Brown bread'**
+  String get libraryListItemNameHint;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Starches'**
+  String get libraryCategoryHint;
+
+  /// Caption above category chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories in use'**
+  String get libraryUsedCategories;
+
+  /// First-run title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic first.'**
+  String get onboardingTitle;
+
+  /// First-run lead.
+  ///
+  /// In en, this message translates to:
+  /// **'The name and logo are printed on the cover of every plan. You can change them later in Settings.'**
+  String get onboardingLead;
+
+  /// Button: skip for now.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get onboardingLater;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingContinue;
+
+  /// Setup screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup is not finished.'**
+  String get onboardingSetupTitle;
+
+  /// Setup screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is not connected to the database yet.'**
+  String get onboardingSetupNoDatabase;
+
+  /// Setup screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact whoever installed the app to finish the setup.'**
+  String get onboardingSetupContact;
+
+  /// Expandable section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Details for the developer'**
+  String get onboardingSetupDetails;
+
+  /// Before the build flags.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the app with:'**
+  String get onboardingSetupRunWith;
+
+  /// Filter chip: patients with a plan running now.
+  ///
+  /// In en, this message translates to:
+  /// **'Running plan'**
+  String get patientsFilterRunning;
+
+  /// Snackbar when the next page of patients failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more.'**
+  String get patientsLoadMoreFailed;
+
+  /// Hint of the patients search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by patient name'**
+  String get patientsSearchHint;
+
+  /// Error above the stale list after a failed refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh patients'**
+  String get patientsRefreshFailed;
+
+  /// Error when the patients list could not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load patients'**
+  String get patientsLoadFailed;
+
+  /// Empty patients list.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients yet.'**
+  String get patientsEmpty;
+
+  /// Action on the empty patients list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first patient'**
+  String get patientsAddFirst;
+
+  /// Empty list for a filter chip; filter is the chip's label.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients in “{filter}”.'**
+  String patientsNoneInFilter(String filter);
+
+  /// Empty search result.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”.'**
+  String patientsNoResults(String query);
+
+  /// Patient row: no plan made for them.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet'**
+  String get patientsNoPlansYet;
+
+  /// Patient row: date of their latest plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Last plan {date}'**
+  String patientsLastPlan(String date);
+
+  /// Patient row status.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan running until {date}'**
+  String patientsRunningUntil(String date);
+
+  /// Patient row status.
+  ///
+  /// In en, this message translates to:
+  /// **'No running plan'**
+  String get patientsNoRunningPlan;
+
+  /// Screen-reader label of the letter scrubber along the list edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter index'**
+  String get patientsScrubber;
+
+  /// Screen-reader label of one scrubber letter.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to {letter}'**
+  String patientsScrubberJump(String letter);
+
+  /// Snackbar after adding a patient.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was added.'**
+  String patientsAdded(String name);
+
+  /// Snackbar after editing a patient.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s record was saved.'**
+  String patientsRecordSaved(String name);
+
+  /// Snackbar when saving a patient failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the patient.'**
+  String get patientsSaveFailed;
+
+  /// Button that picks the date of birth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get patientsBirthDate;
+
+  /// The picked date of birth and the age it gives.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {age, plural, =1{1 year old} other{{age} years old}}'**
+  String patientsBirthDateWithAge(String date, int age);
+
+  /// Title of the edit-patient sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient record'**
+  String get patientsRecordTitle;
+
+  /// Primary button of the new-patient sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add patient'**
+  String get patientsAddPatient;
+
+  /// Primary button of the edit-patient sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save record'**
+  String get patientsSaveRecord;
+
+  /// Hint of the patient name field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sarah Ahmed'**
+  String get patientsNameHint;
+
+  /// Validator message.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is longer than 120 characters.'**
+  String get patientsNameTooLong;
+
+  /// Sex segment: not given.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get patientsSexUnspecified;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date of birth'**
+  String get patientsClearBirthDate;
+
+  /// Unit line of the height stepper.
+  ///
+  /// In en, this message translates to:
+  /// **'cm · optional'**
+  String get patientsHeightUnit;
+
+  /// Validator message for the phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'The number is longer than allowed.'**
+  String get patientsPhoneTooLong;
+
+  /// Note at the end of the new-patient sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'You can create their plan from the record once it is saved.'**
+  String get patientsPlanAfterSave;
+
+  /// Error on the patient profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the patient'**
+  String get patientsLoadOneFailed;
+
+  /// Profile of a deleted patient.
+  ///
+  /// In en, this message translates to:
+  /// **'This patient no longer exists.'**
+  String get patientsGone;
+
+  /// Patient's age in the profile details line.
+  ///
+  /// In en, this message translates to:
+  /// **'{age, plural, =1{1 year old} other{{age} years old}}'**
+  String patientsAgeYears(int age);
+
+  /// Patient's height; height is an already formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'{height} cm'**
+  String patientsHeightCm(String height);
+
+  /// Button when the profile has no details.
+  ///
+  /// In en, this message translates to:
+  /// **'Add age, height and goal'**
+  String get patientsAddDetails;
+
+  /// Profile section: energy and macro needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs'**
+  String get patientsNeeds;
+
+  /// Opens the calculator for this patient.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate'**
+  String get patientsCalculate;
+
+  /// Opens the calculator again for this patient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalculate'**
+  String get patientsRecalculate;
+
+  /// Needs section before any calculation.
+  ///
+  /// In en, this message translates to:
+  /// **'Their needs have not been calculated yet. Calculate them, then use them in a plan to see them here.'**
+  String get patientsNeedsEmpty;
+
+  /// Profile section.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get patientsMeasurements;
+
+  /// Button beside the Measurements heading (kept short so the heading does not wrap): adds a measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get patientsAddMeasurement;
+
+  /// Empty measurements section.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements yet. Record the weight at each visit to see how it changes here.'**
+  String get patientsMeasurementsEmpty;
+
+  /// Error in the measurements section.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load measurements'**
+  String get patientsMeasurementsLoadFailed;
+
+  /// Profile section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get patientsNotes;
+
+  /// Weight change since the first measurement; change is a signed, formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} kg since {date}'**
+  String patientsWeightChangeSince(String change, String date);
+
+  /// Screen-reader label of the weight chart (two or more measurements).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Weight from {from} to {to} kg over {count} measurements}}'**
+  String patientsWeightTrend(String from, String to, int count);
+
+  /// A weight; value is a formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kg'**
+  String patientsWeightKg(String value);
+
+  /// A waist measurement; value is a formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist {value} cm'**
+  String patientsWaistCm(String value);
+
+  /// A body-fat measurement; value is a formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat {value}%'**
+  String patientsBodyFatPct(String value);
+
+  /// Tooltip of a measurement's delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the {date} measurement'**
+  String patientsDeleteMeasurement(String date);
+
+  /// Snackbar with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement deleted.'**
+  String get patientsMeasurementDeleted;
+
+  /// Snackbar after saving a measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement recorded.'**
+  String get patientsMeasurementSaved;
+
+  /// Snackbar when saving a measurement failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the measurement.'**
+  String get patientsMeasurementSaveFailed;
+
+  /// Title of the measurement sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New measurement'**
+  String get patientsNewMeasurement;
+
+  /// Primary button of the measurement sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save measurement'**
+  String get patientsSaveMeasurement;
+
+  /// Date button of the measurement sheet: weekday, then day, month and year.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} {date}'**
+  String patientsMeasuredOn(String weekday, String date);
+
+  /// Stepper label.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get patientsWaist;
+
+  /// Stepper label.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get patientsBodyFat;
+
+  /// Percent unit after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'%'**
+  String get patientsPercentUnit;
+
+  /// Error when saving a measurement with no value.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the weight, the waist or the body fat.'**
+  String get patientsMeasurementEmpty;
+
+  /// Under the number of plans in the profile header (the number is shown separately).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{plan made} other{plans made}}'**
+  String patientsStatPlans(int count);
+
+  /// Under the number of planned days in the profile header.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day planned} other{days planned}}'**
+  String patientsStatPlannedDays(int count);
+
+  /// Under 'N/M', the running plan's day, in the profile header.
+  ///
+  /// In en, this message translates to:
+  /// **'Current day'**
+  String get patientsStatCurrentDay;
+
+  /// Under a number of days in the profile header.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day since the last plan} other{days since the last plan}}'**
+  String patientsStatDaysSinceLastPlan(int count);
+
+  /// Tooltip in the profile header.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit patient record'**
+  String get patientsEditRecord;
+
+  /// Screen-reader label of the needs ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs {kcal} kcal a day'**
+  String patientsNeedsSemantics(int kcal);
+
+  /// Short macronutrient name in the needs card.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get patientsMacroCarbs;
+
+  /// Grams of a macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} g'**
+  String patientsGrams(int value);
+
+  /// Needs card without macros.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories only; the macros were not saved.'**
+  String get patientsKcalOnly;
+
+  /// Where the needs or notes come from: the plan made on date.
+  ///
+  /// In en, this message translates to:
+  /// **'From the {date} plan'**
+  String patientsFromPlan(String date);
+
+  /// Where the notes come from, when the plan has no date.
+  ///
+  /// In en, this message translates to:
+  /// **'From the plan'**
+  String get patientsFromPlanUndated;
+
+  /// Where a running plan is: day N of its length.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of {total}'**
+  String patientsPlanDayOf(int day, int total);
+
+  /// Status of a plan that ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get patientsPlanFinished;
+
+  /// Screen-reader label of a plan card.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan of {date}, {status}. Open'**
+  String patientsPlanCardSemantics(String date, String status);
+
+  /// Screen-reader label of a plan card without a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan, {status}. Open'**
+  String patientsPlanCardSemanticsUndated(String status);
+
+  /// Plan card heading when it has no date.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get patientsPlan;
+
+  /// Plan card: the fasting window in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting {hours} h'**
+  String patientsFastingHours(int hours);
+
+  /// Screen-reader label of the new-plan card.
+  ///
+  /// In en, this message translates to:
+  /// **'New plan for {name}'**
+  String patientsNewPlanFor(String name);
+
+  /// Notes group: the patient record's notes.
+  ///
+  /// In en, this message translates to:
+  /// **'About the patient'**
+  String get patientsAboutPatient;
+
+  /// Notes group: the plan's fasting notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting'**
+  String get patientsFastingNotes;
+
+  /// Empty notes section.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet.'**
+  String get patientsNoNotes;
+
+  /// Snackbar after a failed share; reason is a full sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the file. {reason}'**
+  String pdfShareFailed(String reason);
+
+  /// Message sent with the shared PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal plan'**
+  String get pdfShareText;
+
+  /// Message sent with the shared PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal plan — {name}'**
+  String pdfShareTextNamed(String name);
+
+  /// Reason after an unexpected share failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again.'**
+  String get pdfTryAgain;
+
+  /// Semantics label of the progress indicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating the preview'**
+  String get pdfUpdating;
+
+  /// Above the patient's name on the PDF preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan PDF'**
+  String get pdfEyebrow;
+
+  /// Inline error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the plan\'s details'**
+  String get pdfPlanLoadFailed;
+
+  /// Empty state when the PDF service is not configured.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating PDFs is not available in this version. The plan is saved, and can be previewed once the service is on.'**
+  String get pdfNotConfigured;
+
+  /// Inline error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the file'**
+  String get pdfPrepareFailed;
+
+  /// Button that opens the design sheet / section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get pdfDesign;
+
+  /// Share button label while the PDF is built.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get pdfPreparing;
+
+  /// Primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the file'**
+  String get pdfShare;
+
+  /// Semantics label of a page image.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String pdfPageSemantic(int page, int count);
+
+  /// First build in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the file…'**
+  String get pdfPreparingFile;
+
+  /// Under the first-build message.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually a few seconds, and up to a minute for the day\'s first file.'**
+  String get pdfPreparingHint;
+
+  /// Snackbar after a failed design change.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the design.'**
+  String get pdfDesignSaveFailed;
+
+  /// Design sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF design'**
+  String get pdfStyleTitle;
+
+  /// Closes the design sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get pdfDone;
+
+  /// Semantics: the current design.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get pdfSelected;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get pdfColours;
+
+  /// Instead of the palette for the Fresh Ink design.
+  ///
+  /// In en, this message translates to:
+  /// **'The Fresh Ink design has its own fixed colours: dark green and the macro colours.'**
+  String get pdfFreshInkFixedColours;
+
+  /// A plan's palette that is no longer offered.
+  ///
+  /// In en, this message translates to:
+  /// **'Current colour: {name}'**
+  String pdfCurrentColour(String name);
+
+  /// Switch title.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo as a watermark'**
+  String get pdfWatermark;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown faintly behind the page content; it stays on the cover either way.'**
+  String get pdfWatermarkSubtitle;
+
+  /// PDF design name.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh Ink'**
+  String get pdfLayoutFreshInk;
+
+  /// PDF design description.
+  ///
+  /// In en, this message translates to:
+  /// **'The app\'s own look: dark green cover, bold numbers and the macro colours'**
+  String get pdfLayoutFreshInkDescription;
+
+  /// PDF design name.
+  ///
+  /// In en, this message translates to:
+  /// **'Aurora'**
+  String get pdfLayoutAurora;
+
+  /// PDF design description.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft colour gradients and rounded cards — modern and bright'**
+  String get pdfLayoutAuroraDescription;
+
+  /// PDF design name.
+  ///
+  /// In en, this message translates to:
+  /// **'Magazine'**
+  String get pdfLayoutEditorial;
+
+  /// PDF design description.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold type and thin rules, magazine style'**
+  String get pdfLayoutEditorialDescription;
+
+  /// PDF design name.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal'**
+  String get pdfLayoutMinimal;
+
+  /// PDF design description.
+  ///
+  /// In en, this message translates to:
+  /// **'Generous white space and quiet detail — ideal for printing'**
+  String get pdfLayoutMinimalDescription;
+
+  /// PDF design name.
+  ///
+  /// In en, this message translates to:
+  /// **'Bloom'**
+  String get pdfLayoutBloom;
+
+  /// PDF design description.
+  ///
+  /// In en, this message translates to:
+  /// **'Pastel colours and warm round shapes with a wellness feel'**
+  String get pdfLayoutBloomDescription;
+
+  /// PDF design name.
+  ///
+  /// In en, this message translates to:
+  /// **'Noir'**
+  String get pdfLayoutNoir;
+
+  /// PDF design description.
+  ///
+  /// In en, this message translates to:
+  /// **'A luxurious dark cover with colour accents and an elegant frame'**
+  String get pdfLayoutNoirDescription;
+
+  /// Snackbar when the next page of public foods fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more.'**
+  String get planBuilderLoadMoreFailed;
+
+  /// Snackbar after a bank food is added to a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {food} to {meal}.'**
+  String planBuilderFoodAdded(String food, String meal);
+
+  /// Snackbar when adding a food fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add.'**
+  String get planBuilderAddFailed;
+
+  /// Title of the food picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'A food for {meal}'**
+  String planBuilderFoodPickerTitle(String meal);
+
+  /// Screen-reader label of the Public / My bank switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Which foods'**
+  String get planBuilderWhichFoods;
+
+  /// Segment: the dietitian's own food bank.
+  ///
+  /// In en, this message translates to:
+  /// **'My bank'**
+  String get planBuilderMyBank;
+
+  /// Search hint when searching public foods by owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by dietitian\'s name'**
+  String get planBuilderSearchByDietitian;
+
+  /// Search hint when searching foods by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by food name'**
+  String get planBuilderSearchByFood;
+
+  /// Screen-reader label of the search-by switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in'**
+  String get planBuilderSearchIn;
+
+  /// Segment: search public foods by food name.
+  ///
+  /// In en, this message translates to:
+  /// **'Food name'**
+  String get planBuilderFoodName;
+
+  /// Error title in the food picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the foods'**
+  String get planBuilderFoodsLoadFailed;
+
+  /// Empty search result.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”.'**
+  String planBuilderNoResults(String query);
+
+  /// Empty public food bank.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has shared any foods yet.'**
+  String get planBuilderNoPublicFoods;
+
+  /// Empty own food bank in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bank is empty. Search “Public” and save what you need.'**
+  String get planBuilderMyBankEmpty;
+
+  /// Calories of a food.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal'**
+  String planBuilderKcalValue(int kcal);
+
+  /// A food's household measure.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion: {measure}'**
+  String planBuilderPortionMeasure(String measure);
+
+  /// Who shared a public food.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String planBuilderFromOwner(String name);
+
+  /// Button that adds the chosen food to a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {meal}'**
+  String planBuilderAddTo(String meal);
+
+  /// Stepper label: how many portions.
+  ///
+  /// In en, this message translates to:
+  /// **'Portions'**
+  String get planBuilderPortionsLabel;
+
+  /// Stepper unit after the number of portions.
+  ///
+  /// In en, this message translates to:
+  /// **'portions'**
+  String get planBuilderPortionUnit;
+
+  /// Note under the portions stepper.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan keeps a copy of the food with its current values, so the plan does not change if the food is edited later.'**
+  String get planBuilderSnapshotNote;
+
+  /// Error when the photo library cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your photos. Check that the app may access them.'**
+  String get planBuilderPhotoPickFailed;
+
+  /// Error when saving a bank meal with no recipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a recipe from the list, or switch to “Manual”.'**
+  String get planBuilderPickRecipeError;
+
+  /// Error when a manual meal has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the meal\'s name.'**
+  String get planBuilderMealNameRequired;
+
+  /// Snackbar when saving a meal fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the meal.'**
+  String get planBuilderMealSaveFailed;
+
+  /// Snackbar after the open meal is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal deleted.'**
+  String get planBuilderMealDeleted;
+
+  /// Title and menu row: edit a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit meal'**
+  String get planBuilderEditMeal;
+
+  /// Title / tooltip: add a dish to a meal, e.g. Add Breakfast.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {meal}'**
+  String planBuilderAddMealOf(String meal);
+
+  /// A plan day, e.g. as a sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String planBuilderDayN(int day);
+
+  /// Button / menu row: delete a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete meal'**
+  String get planBuilderDeleteMeal;
+
+  /// Primary button when editing a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save meal'**
+  String get planBuilderSaveMeal;
+
+  /// Primary button when adding a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add meal'**
+  String get planBuilderAddMeal;
+
+  /// Screen-reader label of the recipe bank / manual switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal source'**
+  String get planBuilderMealSource;
+
+  /// Segment: pick a recipe from the bank.
+  ///
+  /// In en, this message translates to:
+  /// **'From the recipe bank'**
+  String get planBuilderFromRecipeBank;
+
+  /// Segment / tag: a meal written by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get planBuilderManual;
+
+  /// Label of the meal-time (breakfast, lunch…) picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal time'**
+  String get planBuilderMealTime;
+
+  /// Search hint in the meal sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search recipes by name or tag'**
+  String get planBuilderRecipeSearchHint;
+
+  /// Error title in the meal sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the recipes'**
+  String get planBuilderRecipesLoadFailed;
+
+  /// Switch: adjust a bank recipe's quantities.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust the quantities for this patient'**
+  String get planBuilderAdjustQuantities;
+
+  /// Hint under the adjust-quantities switch.
+  ///
+  /// In en, this message translates to:
+  /// **'The original recipe stays in the bank as it is.'**
+  String get planBuilderAdjustQuantitiesHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal name'**
+  String get planBuilderMealName;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Oats with milk and banana'**
+  String get planBuilderMealNameHint;
+
+  /// Label above the photo picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal photo (optional)'**
+  String get planBuilderMealPhoto;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get planBuilderChangePhoto;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get planBuilderChoosePhoto;
+
+  /// Switch in the manual meal form.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy to the recipe bank'**
+  String get planBuilderSaveCopyToBank;
+
+  /// Hint under the save-copy switch.
+  ///
+  /// In en, this message translates to:
+  /// **'To use it in other plans. Editing it later does not change this plan.'**
+  String get planBuilderSaveCopyHint;
+
+  /// Section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients'**
+  String get planBuilderIngredients;
+
+  /// Section title: preparation steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get planBuilderMethod;
+
+  /// Empty recipe bank in the meal sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe bank is empty. Write the meal under “Manual” and save a copy of it to the bank.'**
+  String get planBuilderRecipeBankEmpty;
+
+  /// Empty recipe search.
+  ///
+  /// In en, this message translates to:
+  /// **'No recipes match “{query}”.'**
+  String planBuilderNoRecipesMatch(String query);
+
+  /// Group header: recipes of the meal's own type.
+  ///
+  /// In en, this message translates to:
+  /// **'{meal} recipes'**
+  String planBuilderRecipesOf(String meal);
+
+  /// Group header: recipes of other types.
+  ///
+  /// In en, this message translates to:
+  /// **'Other recipes'**
+  String get planBuilderOtherRecipes;
+
+  /// Button under a cut recipe list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more ({count} left)'**
+  String planBuilderShowMoreLeft(int count);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the message.'**
+  String get planBuilderMessageSaveFailed;
+
+  /// Title of the day message sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} message'**
+  String planBuilderDayMessageTitle(int day);
+
+  /// Subtitle of the day message sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed as this day\'s heading in the plan PDF.'**
+  String get planBuilderDayMessageSubtitle;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save message'**
+  String get planBuilderSaveMessage;
+
+  /// Field label: the message text.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get planBuilderMessageText;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message, or choose one from the bank below'**
+  String get planBuilderDayMessageHint;
+
+  /// Label above the message bank.
+  ///
+  /// In en, this message translates to:
+  /// **'From the message bank'**
+  String get planBuilderFromMessageBank;
+
+  /// Empty message bank.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages in the bank yet.'**
+  String get planBuilderNoMessages;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the messages'**
+  String get planBuilderMessagesLoadFailed;
+
+  /// Title of the drinks sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper drinks'**
+  String get planBuilderHelperDrinks;
+
+  /// Subtitle of the drinks sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown with their timing on the drinks page of the plan PDF.'**
+  String get planBuilderHelperDrinksSubtitle;
+
+  /// Save button with the number chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Save ({count})'**
+  String planBuilderSaveCount(int count);
+
+  /// Empty drinks bank.
+  ///
+  /// In en, this message translates to:
+  /// **'No drinks in the bank yet. Add them in the drinks library.'**
+  String get planBuilderNoDrinks;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the drinks'**
+  String get planBuilderDrinksLoadFailed;
+
+  /// Name shown for a supplement no longer in the bank.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplement'**
+  String get planBuilderSupplementFallback;
+
+  /// Sheet title and extras tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplements'**
+  String get planBuilderSupplements;
+
+  /// Subtitle of the supplements sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in the plan PDF with the dose and timing written here.'**
+  String get planBuilderSupplementsSubtitle;
+
+  /// Button and sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supplement'**
+  String get planBuilderAddSupplementTitle;
+
+  /// Empty supplements list.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplements in this plan.'**
+  String get planBuilderNoSupplements;
+
+  /// Tooltip of a remove button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String planBuilderRemoveNamed(String name);
+
+  /// Snackbar after a supplement is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {name}.'**
+  String planBuilderRemovedNamed(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove.'**
+  String get planBuilderRemoveFailed;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the supplement.'**
+  String get planBuilderSupplementSaveFailed;
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit supplement'**
+  String get planBuilderEditSupplement;
+
+  /// Primary button of a new supplement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add supplement'**
+  String get planBuilderAddSupplement;
+
+  /// Primary button when editing a supplement.
+  ///
+  /// In en, this message translates to:
+  /// **'Save supplement'**
+  String get planBuilderSaveSupplement;
+
+  /// Label above the supplement chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplement'**
+  String get planBuilderSupplementLabel;
+
+  /// Marker after a required field's label.
+  ///
+  /// In en, this message translates to:
+  /// **'required'**
+  String get planBuilderRequired;
+
+  /// Empty supplement bank.
+  ///
+  /// In en, this message translates to:
+  /// **'The supplement bank is empty. Add supplements in the library first.'**
+  String get planBuilderSupplementBankEmpty;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the supplements'**
+  String get planBuilderSupplementsLoadFailed;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a supplement from the bank.'**
+  String get planBuilderPickSupplement;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose'**
+  String get planBuilderDose;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 1000 IU'**
+  String get planBuilderDoseHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing'**
+  String get planBuilderTiming;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. after breakfast'**
+  String get planBuilderTimingHint;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved the allowed and avoid lists.'**
+  String get planBuilderFoodListsSaved;
+
+  /// Sheet title and extras tile: allowed and forbidden foods.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed and avoid'**
+  String get planBuilderFoodLists;
+
+  /// A segment with the number chosen in it.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({count})'**
+  String planBuilderLabelCount(String label, int count);
+
+  /// Hint when no allowed item is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is chosen, so the allowed page will not appear in the PDF.'**
+  String get planBuilderNothingChosenAllowed;
+
+  /// Hint when no forbidden item is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is chosen, so the avoid page will not appear in the PDF.'**
+  String get planBuilderNothingChosenForbidden;
+
+  /// How many items of the open list are ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'{chosen} of {total} chosen.'**
+  String planBuilderChosenOf(int chosen, int total);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get planBuilderSelectAll;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get planBuilderClearSelection;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the lists'**
+  String get planBuilderListsLoadFailed;
+
+  /// Empty allowed-items library.
+  ///
+  /// In en, this message translates to:
+  /// **'No allowed items in the library yet.'**
+  String get planBuilderNoAllowedItems;
+
+  /// Empty forbidden-items library.
+  ///
+  /// In en, this message translates to:
+  /// **'No items to avoid in the library yet.'**
+  String get planBuilderNoForbiddenItems;
+
+  /// Sheet title and extras tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing message'**
+  String get planBuilderClosingMessage;
+
+  /// Subtitle of the closing sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the last page of the plan PDF.'**
+  String get planBuilderClosingSubtitle;
+
+  /// Closing message: the default one.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get planBuilderClosingStandard;
+
+  /// Closing message: chosen from the tips.
+  ///
+  /// In en, this message translates to:
+  /// **'From tips'**
+  String get planBuilderClosingFromTips;
+
+  /// Closing message: written by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get planBuilderClosingCustom;
+
+  /// Note under the default closing message, which is shown as printed.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed in Arabic, as the rest of the PDF.'**
+  String get planBuilderClosingDefaultNote;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing message text'**
+  String get planBuilderClosingText;
+
+  /// Empty tips bank.
+  ///
+  /// In en, this message translates to:
+  /// **'No tips in the bank yet.'**
+  String get planBuilderNoTips;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the tips'**
+  String get planBuilderTipsLoadFailed;
+
+  /// Snackbar after copying a template.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the days of {name}\'s plan.'**
+  String planBuilderTemplateCopied(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy.'**
+  String get planBuilderCopyFailed;
+
+  /// Title / button.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get planBuilderStartFromTemplate;
+
+  /// Subtitle of the template sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Each day\'s meals and message are copied from an earlier plan to the matching day here. Edit the copy freely; the original plan does not change.'**
+  String get planBuilderTemplateSubtitle;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the plans'**
+  String get planBuilderPlansLoadFailed;
+
+  /// Empty template list.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier plans to copy from.'**
+  String get planBuilderNoTemplatePlans;
+
+  /// Trailing action on a template plan row.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get planBuilderCopy;
+
+  /// Screen-reader announcement after a dish is moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {meal}'**
+  String planBuilderMovedTo(String meal);
+
+  /// Snackbar; reason is the error description.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move the meal. {reason}'**
+  String planBuilderMoveFailed(String reason);
+
+  /// Screen-reader announcement after a meal block is moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {meal} to position {position}'**
+  String planBuilderBlockMoved(String meal, int position);
+
+  /// Snackbar; reason is the error description.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the order. {reason}'**
+  String planBuilderOrderSaveFailed(String reason);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Snack added.'**
+  String get planBuilderSnackAdded;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add the snack.'**
+  String get planBuilderSnackAddFailed;
+
+  /// Snackbar after clearing a snack's name.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is back to “Snack”.'**
+  String get planBuilderRenameReset;
+
+  /// Snackbar after naming a snack.
+  ///
+  /// In en, this message translates to:
+  /// **'Named “{name}”.'**
+  String planBuilderRenamed(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rename.'**
+  String get planBuilderRenameFailed;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{meal}”?'**
+  String planBuilderDeleteBlockTitle(String meal);
+
+  /// Confirm body: deleting a meal block with its dishes.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from this day with the {count, plural, =1{1 item} other{{count} items}} in it.'**
+  String planBuilderDeleteBlockBody(int count);
+
+  /// Button / menu row.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String planBuilderDeleteNamed(String name);
+
+  /// Snackbar (masculine noun in Arabic: a snack, a food).
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {name}.'**
+  String planBuilderDeletedNamed(String name);
+
+  /// Snackbar after a dish is deleted (feminine in Arabic).
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {name}.'**
+  String planBuilderMealDeletedNamed(String name);
+
+  /// Subtitle of a dish's menu: its meal and day.
+  ///
+  /// In en, this message translates to:
+  /// **'{meal} · Day {day}'**
+  String planBuilderMealOfDay(String meal, int day);
+
+  /// Label above the meal blocks a dish can move to.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get planBuilderMoveTo;
+
+  /// Menu row: move a dish before another dish.
+  ///
+  /// In en, this message translates to:
+  /// **'Serve it before {name}'**
+  String planBuilderServeBefore(String name);
+
+  /// Menu row: move a dish after another dish.
+  ///
+  /// In en, this message translates to:
+  /// **'Serve it after {name}'**
+  String planBuilderServeAfter(String name);
+
+  /// Menu row: move a block before another.
+  ///
+  /// In en, this message translates to:
+  /// **'Before {meal}'**
+  String planBuilderBefore(String meal);
+
+  /// Menu row: move a block after another.
+  ///
+  /// In en, this message translates to:
+  /// **'After {meal}'**
+  String planBuilderAfter(String meal);
+
+  /// Menu row and sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the snack'**
+  String get planBuilderRenameSnack;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply day {day}\'s order to every day?'**
+  String planBuilderApplyOrderTitle(int day);
+
+  /// Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'The other days take its meal order and snack names. Nothing is deleted: a meal a day lacks is added empty, and extra ones stay at its end.'**
+  String get planBuilderApplyOrderBody;
+
+  /// Confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to {count, plural, =1{1 day} other{{count} days}}'**
+  String planBuilderApplyTo(int count);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied the order to every day.'**
+  String get planBuilderOrderApplied;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not apply.'**
+  String get planBuilderApplyFailed;
+
+  /// Confirm title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}\'s plan?'**
+  String planBuilderDeletePlanTitle(String name);
+
+  /// Confirm body.
+  ///
+  /// In en, this message translates to:
+  /// **'Its days, meals and supplements are deleted with it. This cannot be undone.'**
+  String get planBuilderDeletePlanBody;
+
+  /// Menu row and confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete plan'**
+  String get planBuilderDeletePlan;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {name}\'s plan.'**
+  String planBuilderPlanDeleted(String name);
+
+  /// Menu row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the days of an earlier plan'**
+  String get planBuilderStartFromTemplateHint;
+
+  /// Menu row.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and share the PDF'**
+  String get planBuilderPreviewPdf;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the plan'**
+  String get planBuilderOpenFailed;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan has no days. Days are created with the plan.'**
+  String get planBuilderNoDays;
+
+  /// Plan facts: complete days.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} complete'**
+  String planBuilderCompleteOf(int done, int total);
+
+  /// Plan facts: fasting hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting {hours} h'**
+  String planBuilderFasting(int hours);
+
+  /// Plan facts: creation date.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {date}'**
+  String planBuilderCreatedOn(String date);
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan options'**
+  String get planBuilderPlanOptions;
+
+  /// Small label above the patient's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get planBuilderPlanEyebrow;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy day {day} to the empty days ({count})'**
+  String planBuilderCopyToEmptyDays(int day, int count);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied day {day} to the empty days.'**
+  String planBuilderCopiedToEmptyDays(int day);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied day {day}\'s meals.'**
+  String planBuilderDayMealsCopied(int day);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply this order to every day'**
+  String get planBuilderApplyOrderAction;
+
+  /// Name of a meal with no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal'**
+  String get planBuilderMealFallback;
+
+  /// Name of a meal whose recipe is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe deleted from the bank'**
+  String get planBuilderRecipeDeleted;
+
+  /// Extras tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks'**
+  String get planBuilderDrinks;
+
+  /// Extras tile value: nothing chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get planBuilderNone;
+
+  /// Extras tile value.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chosen'**
+  String planBuilderChosenCount(int count);
+
+  /// Screen-reader label of a day chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}, {filled} of {total} meal times filled'**
+  String planBuilderDayChipSemantics(int day, int filled, int total);
+
+  /// Screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} message: none chosen. Add a message'**
+  String planBuilderDayMessageEmptySemantics(int day);
+
+  /// Screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} message: {message}. Edit'**
+  String planBuilderDayMessageSemantics(int day, String message);
+
+  /// Button text when a day has no message.
+  ///
+  /// In en, this message translates to:
+  /// **'A message for day {day}'**
+  String planBuilderDayMessageAdd(int day);
+
+  /// Eyebrow of the start card.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty plan'**
+  String get planBuilderEmptyPlan;
+
+  /// Start card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template, then adjust'**
+  String get planBuilderEmptyPlanTitle;
+
+  /// Start card body.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier plan\'s days are copied into this plan as they are.'**
+  String get planBuilderEmptyPlanBody;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Or add the first meal'**
+  String get planBuilderOrAddFirstMeal;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat day {day}\'s meals'**
+  String planBuilderRepeatDay(int day);
+
+  /// Tooltip of a more button.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {name}'**
+  String planBuilderOptionsFor(String name);
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a food from the food bank to {meal}'**
+  String planBuilderAddFoodTo(String meal);
+
+  /// Shown while dragging over a target.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop here'**
+  String get planBuilderDropHere;
+
+  /// Empty meal block.
+  ///
+  /// In en, this message translates to:
+  /// **'No meal yet'**
+  String get planBuilderNoMealYet;
+
+  /// Tag on a dish whose quantities were adjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted quantities'**
+  String get planBuilderAdjusted;
+
+  /// Tooltip / screen-reader label of a grip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move {name}'**
+  String planBuilderDragToMove(String name);
+
+  /// Screen-reader hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to edit'**
+  String get planBuilderTapToEdit;
+
+  /// Screen-reader custom action.
+  ///
+  /// In en, this message translates to:
+  /// **'Move or delete'**
+  String get planBuilderMoveOrDelete;
+
+  /// Screen-reader label of the totals bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}: {filled} of {total} meal times filled, {count, plural, =0{no meals} =1{1 meal} other{{count} meals}}'**
+  String planBuilderTotalsSemantics(int day, int filled, int total, int count);
+
+  /// Day chip and totals bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String planBuilderDayChip(int day);
+
+  /// Portions of a bank food; portions is a formatted number.
+  ///
+  /// In en, this message translates to:
+  /// **'{portions} portions'**
+  String planBuilderPortions(String portions);
+
+  /// Button between meal blocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Snack here'**
+  String get planBuilderSnackHere;
+
+  /// Rename sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The name shows in the plan and its PDF. Leave it empty to go back to “Snack”.'**
+  String get planBuilderRenameSubtitle;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Morning snack'**
+  String get planBuilderRenameHint;
+
+  /// Snackbar after loading the next page failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more.'**
+  String get plansLoadMoreFailed;
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}\'s plan?'**
+  String plansDeleteTitle(String name);
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Its days, meals and supplements are deleted with it. This cannot be undone.'**
+  String get plansDeleteBody;
+
+  /// Destructive button / menu row.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete plan'**
+  String get plansDeletePlan;
+
+  /// Snackbar after a delete.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s plan was deleted.'**
+  String plansDeleted(String name);
+
+  /// Menu row.
+  ///
+  /// In en, this message translates to:
+  /// **'Open plan'**
+  String get plansOpenPlan;
+
+  /// Menu row.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and share the PDF'**
+  String get plansPreviewPdf;
+
+  /// Search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by patient name'**
+  String get plansSearchHint;
+
+  /// Inline error above a list that failed to refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh the plans'**
+  String get plansRefreshFailed;
+
+  /// Inline error when the list failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the plans'**
+  String get plansLoadFailed;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet.'**
+  String get plansEmpty;
+
+  /// Empty state action.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the first plan'**
+  String get plansCreateFirst;
+
+  /// Empty search result.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”.'**
+  String plansNoResults(String query);
+
+  /// Section header: plans in progress today.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get plansRunningNow;
+
+  /// Section header: plans not in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Not running'**
+  String get plansNotRunning;
+
+  /// Semantics label of a running plan card.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s plan, day {day} of {total}. Open'**
+  String plansRunningSemantic(String name, int day, int total);
+
+  /// Before the large day number on a running plan card: Day 3 of 7.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get plansDayWord;
+
+  /// After the large day number on a running plan card: Day 3 of 7.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String plansOfTotal(int total);
+
+  /// A plan's fasting window.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}-hour fast'**
+  String plansFastingHours(int hours);
+
+  /// Tooltip of the PDF button on a plan card.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF of {name}\'s plan'**
+  String plansPdfTooltip(String name);
+
+  /// Tooltip of the menu button on a plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {name}\'s plan'**
+  String plansOptionsTooltip(String name);
+
+  /// A plan whose last day has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get plansFinished;
+
+  /// Snackbar after a failed create.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the plan.'**
+  String get plansCreateFailed;
+
+  /// New plan sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The days start empty; then you build them meal by meal.'**
+  String get plansNewSubtitle;
+
+  /// New plan sheet primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create plan'**
+  String get plansCreate;
+
+  /// Above the targets carried over from the calculator.
+  ///
+  /// In en, this message translates to:
+  /// **'From the quick calculation · saved in the plan and printed in its PDF'**
+  String get plansFromCalculator;
+
+  /// Daily calorie target.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal a day'**
+  String plansKcalPerDay(int kcal);
+
+  /// Daily macro targets.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein {protein} g · carbs {carb} g · fat {fat} g'**
+  String plansMacroLine(int protein, int carb, int fat);
+
+  /// Label above the patient chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is the plan for?'**
+  String get plansWhoFor;
+
+  /// Search field hint in the new plan sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a patient'**
+  String get plansSearchPatient;
+
+  /// Hint while no patient is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a patient or add a new name.'**
+  String get plansPickPatient;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient\'s name'**
+  String get plansPatientName;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sara Ahmed'**
+  String get plansPatientNameHint;
+
+  /// Label above the length chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan length'**
+  String get plansDuration;
+
+  /// Chip that reveals a day count stepper.
+  ///
+  /// In en, this message translates to:
+  /// **'Other length'**
+  String get plansOtherDuration;
+
+  /// Stepper label.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of days'**
+  String get plansDayCount;
+
+  /// Unit and range under the day count stepper.
+  ///
+  /// In en, this message translates to:
+  /// **'days · 1 to 31'**
+  String get plansDayCountUnit;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan must last at least one day.'**
+  String get plansDurationMin;
+
+  /// Switch title.
+  ///
+  /// In en, this message translates to:
+  /// **'Intermittent fasting'**
+  String get plansFasting;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The hours and their notes appear in the plan PDF.'**
+  String get plansFastingSubtitle;
+
+  /// Stepper label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting hours'**
+  String get plansFastingHoursLabel;
+
+  /// Unit after the fasting hours stepper.
+  ///
+  /// In en, this message translates to:
+  /// **'hours'**
+  String get plansHoursUnit;
+
+  /// Validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting must last at least one hour.'**
+  String get plansFastingHoursMin;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting notes'**
+  String get plansFastingNotes;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. eat from 12 noon to 8 pm'**
+  String get plansFastingNotesHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'General notes'**
+  String get plansGeneralNotes;
+
+  /// Field helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the notes page of the plan PDF.'**
+  String get plansGeneralNotesHelper;
+
+  /// Field helper for the dietitian's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the PDF cover. Saved as the default in Settings.'**
+  String get plansDietitianHelper;
+
+  /// Before the dietitian's name (shown in bold).
+  ///
+  /// In en, this message translates to:
+  /// **'Dietitian: '**
+  String get plansDietitianPrefix;
+
+  /// Button that makes the dietitian's name editable.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get plansChange;
+
+  /// Tooltip on the + button in the bottom navigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get routingCreate;
+
+  /// Screen-reader label of the + button in the bottom navigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Create: a patient, a plan, a quick calculation or a food'**
+  String get routingCreateSemantics;
+
+  /// Title of the + sheet: four ways to start something.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get routingCreateSheetTitle;
+
+  /// Line under 'New patient' in the + sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Their record, measurements and plans'**
+  String get routingCreatePatientLine;
+
+  /// Line under 'New plan' in the + sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'For a current or new patient'**
+  String get routingCreatePlanLine;
+
+  /// + sheet entry that opens the calculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick calculation'**
+  String get routingCreateQuickCalc;
+
+  /// Line under 'Quick calculation' in the + sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories, macros and exchanges'**
+  String get routingCreateQuickCalcLine;
+
+  /// Line under 'New food' in the + sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Into the food bank'**
+  String get routingCreateFoodLine;
+
+  /// Screen-reader label of one + sheet entry: its title, then its line.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}. {line}'**
+  String routingCreateEntrySemantics(String title, String line);
+
+  /// Library name.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes'**
+  String get routingLibraryRecipes;
+
+  /// One item of the recipes library (lower case).
+  ///
+  /// In en, this message translates to:
+  /// **'recipe'**
+  String get routingLibraryRecipe;
+
+  /// What the recipes library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals the plan\'s days are picked from'**
+  String get routingLibraryRecipesLine;
+
+  /// Library name.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks'**
+  String get routingLibraryDrinks;
+
+  /// One item of the drinks library (lower case).
+  ///
+  /// In en, this message translates to:
+  /// **'drink'**
+  String get routingLibraryDrink;
+
+  /// What the drinks library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper drinks and when to have them'**
+  String get routingLibraryDrinksLine;
+
+  /// Library name.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplements'**
+  String get routingLibrarySupplements;
+
+  /// One item of the supplements library (lower case).
+  ///
+  /// In en, this message translates to:
+  /// **'supplement'**
+  String get routingLibrarySupplement;
+
+  /// What the supplements library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'With their doses and default timing'**
+  String get routingLibrarySupplementsLine;
+
+  /// Library name.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips'**
+  String get routingLibraryTips;
+
+  /// One item of the tips library (lower case).
+  ///
+  /// In en, this message translates to:
+  /// **'tip'**
+  String get routingLibraryTip;
+
+  /// What the tips library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'The closing message at the end of a plan'**
+  String get routingLibraryTipsLine;
+
+  /// Library name: the motivational messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get routingLibraryMessages;
+
+  /// One item of the messages library (lower case).
+  ///
+  /// In en, this message translates to:
+  /// **'message'**
+  String get routingLibraryMessage;
+
+  /// What the messages library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'The heading of each day in a plan'**
+  String get routingLibraryMessagesLine;
+
+  /// Library name: the allowed / avoid food lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed and avoid'**
+  String get routingLibraryFoodLists;
+
+  /// One item of the allowed / avoid lists (lower case).
+  ///
+  /// In en, this message translates to:
+  /// **'item'**
+  String get routingLibraryFoodListItem;
+
+  /// What the allowed / avoid library is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Food lists for each plan'**
+  String get routingLibraryFoodListsLine;
+
+  /// Page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic'**
+  String get settingsClinicSection;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferencesSection;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Light vibration on save'**
+  String get settingsHaptics;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when saving, adding, deleting and sharing. It turns back on when the app is reopened.'**
+  String get settingsHapticsHint;
+
+  /// Section header.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAboutSection;
+
+  /// Row: open the licences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences'**
+  String get settingsLicenses;
+
+  /// Row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts, icons and libraries'**
+  String get settingsLicensesHint;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get settingsSaveChanges;
+
+  /// Disabled save button.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes'**
+  String get settingsNoChanges;
+
+  /// Screen-reader label of the theme preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview: {mode}'**
+  String settingsAppearancePreview(String mode);
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get settingsUnsavedTitle;
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes to the clinic profile. Signing out discards them.'**
+  String get settingsUnsavedBody;
+
+  /// Confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out without saving'**
+  String get settingsSignOutWithoutSaving;
+
+  /// Why sign-out is disabled for now.
+  ///
+  /// In en, this message translates to:
+  /// **'Once the clinic profile has saved'**
+  String get settingsSignOutAfterSave;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out.'**
+  String get settingsSignOutFailed;
+
+  /// Error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the subscription history'**
+  String get settingsHistoryLoadFailed;
+
+  /// Marker after a required field's label.
+  ///
+  /// In en, this message translates to:
+  /// **'required'**
+  String get widgetsFieldRequired;
+
+  /// Screen-reader label of a number stepper: its label, value and unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {value} {unit}'**
+  String widgetsStepperValue(String label, String value, String unit);
+
+  /// Hint in an empty compact number field.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get widgetsStepperHint;
+
+  /// Tooltip on a stepper's minus button.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {label}'**
+  String widgetsStepperDecrease(String label);
+
+  /// Tooltip on a stepper's plus button.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {label}'**
+  String widgetsStepperIncrease(String label);
+
+  /// Short carbohydrate label in charts and chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get widgetsMacroCarbs;
+
+  /// One day in the screen-reader summary of the week chart.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {count}'**
+  String widgetsWeekdayCount(String day, int count);
+
+  /// Screen-reader summary of the week chart. {plans} is a counted phrase ('3 plans'); {days} lists each day with its count.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seven days: {plans}. {days}'**
+  String widgetsWeekBarsSummary(String plans, String days);
+
+  /// Snackbar when an action fails and the caller gave no message.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete that.'**
+  String get widgetsActionFailed;
+
+  /// Snackbar: what failed, then why.
+  ///
+  /// In en, this message translates to:
+  /// **'{failure} {reason}'**
+  String widgetsFailureWithReason(String failure, String reason);
+
+  /// Error: the PDF service is not configured in this build.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is not connected to the file service.'**
+  String get widgetsErrorPdfNotConfigured;
+
+  /// Error: the server refused because the subscription ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription has ended. Your data is kept; renew it with the administrator.'**
+  String get widgetsErrorSubscriptionExpired;
+
+  /// Error: the account is disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is suspended. Contact the administrator.'**
+  String get widgetsErrorAccountDisabled;
+
+  /// Error: a password change is required before anything else.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your temporary password first.'**
+  String get widgetsErrorPasswordChangeRequired;
+
+  /// Error: the signed-in user has no app account.
+  ///
+  /// In en, this message translates to:
+  /// **'This user has no account in the app.'**
+  String get widgetsErrorNoAccount;
+
+  /// Error: a request timed out.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer.'**
+  String get widgetsErrorTimeout;
+
+  /// Error: any other failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server. Saved data is not affected.'**
+  String get widgetsErrorServer;
+
+  /// Error: a public food was made private, deleted or hidden since the list loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This food is no longer shared: its owner stopped sharing it or an administrator hid it.'**
+  String get widgetsErrorFoodNoLongerShared;
+
+  /// Snackbar when the photo library cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open your photos. Check the app\'s photo access, then try again.'**
+  String get widgetsProfilePhotosFailed;
+
+  /// Validator on the clinic email field.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email.'**
+  String get widgetsProfileEmailInvalid;
+
+  /// Snackbar after saving the clinic profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic profile saved.'**
+  String get widgetsProfileSaved;
+
+  /// Error title when the clinic profile fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the clinic profile'**
+  String get widgetsProfileLoadFailed;
+
+  /// Screen-reader label of the logo preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic logo'**
+  String get widgetsProfileLogo;
+
+  /// Screen-reader label when there is no logo.
+  ///
+  /// In en, this message translates to:
+  /// **'No logo'**
+  String get widgetsProfileNoLogo;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Change logo'**
+  String get widgetsProfileChangeLogo;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add logo'**
+  String get widgetsProfileAddLogo;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Dietitian or clinic name'**
+  String get widgetsProfileNameLabel;
+
+  /// Example in the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dr Lina Murad — Nutrition Clinic'**
+  String get widgetsProfileNameHint;
+
+  /// Helper under the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on every plan\'s cover and in its page footers.'**
+  String get widgetsProfileNameHelper;
+
+  /// Heading above the contact fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact (printed in the PDF footer)'**
+  String get widgetsProfileContactSection;
+
+  /// Validator on the phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'The number is too long.'**
+  String get widgetsProfilePhoneTooLong;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get widgetsProfileAddress;
+
+  /// Validator on the address field.
+  ///
+  /// In en, this message translates to:
+  /// **'The address is too long.'**
+  String get widgetsProfileAddressTooLong;
+
+  /// Name used for an unnamed ingredient in the preparation sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredient'**
+  String get widgetsIngredientFallback;
+
+  /// Link under an ingredient that opens its preparation.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Preparation for this ingredient'**
+  String get widgetsSubRecipeAdd;
+
+  /// Link under an ingredient that has a preparation.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation: {ingredients, plural, =1{1 ingredient} other{{ingredients} ingredients}} · {steps, plural, =1{1 step} other{{steps} steps}} — edit'**
+  String widgetsSubRecipeSummary(int ingredients, int steps);
+
+  /// Hint in an ingredient line.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredient {number}'**
+  String widgetsIngredientHint(int number);
+
+  /// Hint in the amount field of an ingredient line.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get widgetsAmountHint;
+
+  /// Hint in the unit field of an ingredient line.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get widgetsUnitHint;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete ingredient {number}'**
+  String widgetsIngredientDelete(int number);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ingredient'**
+  String get widgetsIngredientAdd;
+
+  /// Hint in a preparation step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}'**
+  String widgetsStepHint(int number);
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete step {number}'**
+  String widgetsStepDelete(int number);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add step'**
+  String get widgetsStepAdd;
+
+  /// Title of an ingredient's preparation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparation: {name}'**
+  String widgetsSubRecipeTitle(String name);
+
+  /// Subtitle of the preparation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown under the ingredient in the plan\'s PDF.'**
+  String get widgetsSubRecipeSubtitle;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preparation'**
+  String get widgetsSubRecipeSave;
+
+  /// Section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients'**
+  String get widgetsIngredients;
+
+  /// Section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get widgetsSteps;
 }
 
 class _AppLocalizationsDelegate

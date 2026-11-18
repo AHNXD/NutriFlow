@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/ink_l10n.dart';
 
 /// Opens a Fresh Ink sheet: springs up (instant under reduced motion),
 /// drag handle, radius 28. Forms and pickers all open this way.
@@ -167,7 +168,7 @@ Future<bool> confirmInk(
         onPressed: () => Navigator.of(context).pop(true),
       ),
       secondary: InkButton.secondary(
-        label: 'إلغاء',
+        label: inkL10n(context).actionCancel,
         onPressed: () => Navigator.of(context).pop(false),
       ),
       children: [

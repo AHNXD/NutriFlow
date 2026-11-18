@@ -92,7 +92,11 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   void _loadMore({bool auto = false}) {
     if (auto && _autoLoadFailed) return;
     _autoLoadFailed = false;
-    launchInk(context, _nextPage, failure: 'تعذّر تحميل المزيد.');
+    launchInk(
+      context,
+      _nextPage,
+      failure: AppLocalizations.of(context).plansLoadMoreFailed,
+    );
   }
 
   Future<void> _nextPage() async {
@@ -117,63 +121,66 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
   }
 
   Future<void> _delete(Plan plan) async {
+    final l10n = AppLocalizations.of(context);
     final ok = await confirmInk(
       context,
-      title: 'حذف خطة ${plan.patientName}؟',
-      body: 'تُحذف أيامها ووجباتها ومكملاتها معها. لا يمكن التراجع عن هذا.',
-      confirmLabel: 'حذف الخطة',
+      title: l10n.plansDeleteTitle(plan.patientName),
+      body: l10n.plansDeleteBody,
+      confirmLabel: l10n.plansDeletePlan,
     );
     if (!ok || !mounted) return;
     await runInk(
       context,
       () => ref.read(planWriterProvider).delete(plan.id),
-      success: 'حُذفت خطة ${plan.patientName}.',
-      failure: 'تعذّر الحذف.',
+      success: l10n.plansDeleted(plan.patientName),
+      failure: l10n.failedDelete,
     );
   }
 
   void _menu(Plan plan) => unawaited(
-    showInkSheet<void>(
-      context,
-      builder: (sheet) => InkSheetScaffold(
-        title: plan.patientName,
-        children: [
-          InkGroup(
-            children: [
-              InkRow(
-                leading: const InkIcon(InkIcons.plans),
-                title: 'فتح الخطة',
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  unawaited(openPlan(context, plan.id));
-                },
-              ),
-              InkRow(
-                leading: const InkIcon(InkIcons.file),
-                title: 'معاينة PDF ومشاركته',
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  unawaited(openPdf(context, plan.id));
-                },
-              ),
-              InkRow(
-                leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
-                title: 'حذف الخطة',
-                titleStyle: context.type.bodyStrong.copyWith(
-                  color: context.ink.dangerText,
-                ),
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  // runInk reports a failed delete; nothing here throws.
-                  unawaited(_delete(plan));
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
+    showInkSheet<void>(context, builder: (sheet) => _menuSheet(sheet, plan)),
   );
+
+  Widget _menuSheet(BuildContext sheet, Plan plan) {
+    final l10n = AppLocalizations.of(sheet);
+    return InkSheetScaffold(
+      title: plan.patientName,
+      children: [
+        InkGroup(
+          children: [
+            InkRow(
+              leading: const InkIcon(InkIcons.plans),
+              title: l10n.plansOpenPlan,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                unawaited(openPlan(context, plan.id));
+              },
+            ),
+            InkRow(
+              leading: const InkIcon(InkIcons.file),
+              title: l10n.plansPreviewPdf,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                unawaited(openPdf(context, plan.id));
+              },
+            ),
+            InkRow(
+              leading: InkIcon(InkIcons.trash, color: context.ink.dangerText),
+              title: l10n.plansDeletePlan,
+              titleStyle: context.type.bodyStrong.copyWith(
+                color: context.ink.dangerText,
+              ),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                // runInk reports a failed delete; nothing here throws.
+                unawaited(_delete(plan));
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +208,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
     return NotificationListener<ScrollUpdateNotification>(
       onNotification: _onScroll,
       child: InkRootPage(
-        title: 'الخطط',
+        title: l10n.navPlans,
         eyebrow: loaded != null && search.isEmpty
             ? l10n.plans(loaded.total)
             : null,
@@ -211,7 +218,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
             sliver: SliverToBoxAdapter(
               child: InkSearchField(
                 controller: _search,
-                hint: 'ابحث باسم المريض',
+                hint: l10n.plansSearchHint,
                 onChanged: _onSearch,
               ),
             ),
@@ -222,7 +229,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(top: InkSpace.s4),
                   child: InkErrorInline(
-                    title: 'تعذّر تحديث الخطط',
+                    title: l10n.plansRefreshFailed,
                     error: refreshError,
                     onRetry: () => ref.invalidate(planPageProvider),
                   ),
@@ -236,7 +243,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(top: InkSpace.s5),
                     child: InkErrorInline(
-                      title: 'تعذّر تحميل الخطط',
+                      title: l10n.plansLoadFailed,
                       error: error,
                       onRetry: () => ref.invalidate(planPageProvider),
                     ),
@@ -260,16 +267,16 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 ),
               _ when hits.isEmpty && search.isEmpty => SliverToBoxAdapter(
                 child: InkEmpty(
-                  line: 'لا خطط بعد.',
-                  actionLabel: 'أنشئ أول خطة',
+                  line: l10n.plansEmpty,
+                  actionLabel: l10n.plansCreateFirst,
                   onAction: () =>
                       unawaited(openNewPlan(context, newPatient: true)),
                 ),
               ),
               _ when hits.isEmpty => SliverToBoxAdapter(
                 child: InkEmpty(
-                  line: 'لا نتائج لـ «$search».',
-                  actionLabel: 'مسح البحث',
+                  line: l10n.plansNoResults(search),
+                  actionLabel: l10n.actionClearSearch,
                   actionIcon: InkIcons.close,
                   onAction: _clearSearch,
                 ),
@@ -278,7 +285,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 children: [
                   if (running.isNotEmpty) ...[
                     InkSectionHeader(
-                      'جارية الآن',
+                      l10n.plansRunningNow,
                       top: InkSpace.s6,
                       trailing: Text(
                         '${running.length}',
@@ -291,7 +298,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                     ],
                   ],
                   if (rest.isNotEmpty) ...[
-                    const InkSectionHeader('غير جارية', top: InkSpace.s6),
+                    InkSectionHeader(l10n.plansNotRunning, top: InkSpace.s6),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: c.surface,
@@ -319,7 +326,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                         top: InkSpace.s4,
                       ),
                       child: InkButton.secondary(
-                        label: 'عرض المزيد',
+                        label: l10n.actionShowMore,
                         busy: loaded.loadingMore,
                         onPressed: _loadMore,
                       ),
@@ -342,6 +349,7 @@ class _RunningCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final timing = PlanTiming.of(plan);
@@ -360,9 +368,11 @@ class _RunningCard extends StatelessWidget {
           children: [
             Expanded(
               child: Semantics(
-                label:
-                    'خطة ${plan.patientName}، '
-                    'يوم ${timing.dayIndex} من ${timing.total}. فتح',
+                label: l10n.plansRunningSemantic(
+                  plan.patientName,
+                  timing.dayIndex ?? 0,
+                  timing.total,
+                ),
                 excludeSemantics: true,
                 button: true,
                 child: Column(
@@ -375,21 +385,21 @@ class _RunningCard extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          'يوم',
+                          l10n.plansDayWord,
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
                         const SizedBox(width: InkSpace.s1),
                         Text('${timing.dayIndex}', style: t.title),
                         const SizedBox(width: InkSpace.s1),
                         Text(
-                          'من ${timing.total}',
+                          l10n.plansOfTotal(timing.total),
                           style: t.caption.copyWith(color: c.inkMuted),
                         ),
                         if (plan.fastingHours != null) ...[
                           const SizedBox(width: InkSpace.s3),
                           Flexible(
                             child: Text(
-                              '· صيام ${plan.fastingHours} ساعة',
+                              '· ${l10n.plansFastingHours(plan.fastingHours!)}',
                               style: t.caption.copyWith(color: c.inkMuted),
                             ),
                           ),
@@ -411,13 +421,13 @@ class _RunningCard extends StatelessWidget {
               children: [
                 InkIconButton(
                   icon: InkIcons.file,
-                  tooltip: 'PDF خطة ${plan.patientName}',
+                  tooltip: l10n.plansPdfTooltip(plan.patientName),
                   filled: true,
                   onPressed: () => unawaited(openPdf(context, plan.id)),
                 ),
                 InkIconButton(
                   icon: InkIcons.more,
-                  tooltip: 'خيارات خطة ${plan.patientName}',
+                  tooltip: l10n.plansOptionsTooltip(plan.patientName),
                   onPressed: onMenu,
                 ),
               ],
@@ -444,14 +454,15 @@ class _PlanRow extends StatelessWidget {
     final timing = PlanTiming.of(plan);
     final meta = [
       l10n.days(plan.durationDays),
-      if (plan.fastingHours != null) 'صيام ${plan.fastingHours} ساعة',
+      if (plan.fastingHours case final hours?) l10n.plansFastingHours(hours),
       if (plan.createdAt != null) l10n.dayMonth(plan.createdAt!),
     ].join(' · ');
     return InkOpen(
       closed: (context, open) => Semantics(
         button: true,
         label:
-            '${plan.patientName}. $meta. ${timing.isFinished ? 'انتهت' : ''}',
+            '${plan.patientName}. $meta. '
+            '${timing.isFinished ? l10n.plansFinished : ''}',
         child: InkWell(
           onTap: open,
           child: Padding(
@@ -477,7 +488,7 @@ class _PlanRow extends StatelessWidget {
                         ),
                         if (timing.isFinished)
                           Text(
-                            'انتهت',
+                            l10n.plansFinished,
                             style: t.captionStrong.copyWith(color: c.inkMuted),
                           ),
                       ],
@@ -486,7 +497,7 @@ class _PlanRow extends StatelessWidget {
                 ),
                 InkIconButton(
                   icon: InkIcons.more,
-                  tooltip: 'خيارات خطة ${plan.patientName}',
+                  tooltip: l10n.plansOptionsTooltip(plan.patientName),
                   onPressed: onMenu,
                 ),
               ],

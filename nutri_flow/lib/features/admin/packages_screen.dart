@@ -32,11 +32,11 @@ class PackagesScreen extends ConsumerWidget {
     final packages = ref.watch(packagesProvider);
     final all = packages.valueOrNull ?? const <Package>[];
     return InkRootPage(
-      title: 'الباقات',
+      title: l10n.adminTabPackages,
       onRefresh: () => ref.refresh(packagesProvider.future),
       actions: [
         InkButton(
-          label: 'باقة جديدة',
+          label: l10n.adminNewPackage,
           icon: InkIcons.plus,
           compact: true,
           onPressed: () => showPackageSheet(context),
@@ -48,7 +48,7 @@ class PackagesScreen extends ConsumerWidget {
             AsyncError(:final error) when !packages.hasValue =>
               SliverToBoxAdapter(
                 child: InkErrorInline(
-                  title: 'تعذّر تحميل الباقات',
+                  title: l10n.adminPackagesLoadFailed,
                   error: error,
                   onRetry: () => ref.invalidate(packagesProvider),
                 ),
@@ -58,8 +58,8 @@ class PackagesScreen extends ConsumerWidget {
             ),
             _ when all.isEmpty => SliverToBoxAdapter(
               child: InkEmpty(
-                line: 'لا باقات بعد.',
-                actionLabel: 'أنشئ أول باقة',
+                line: l10n.adminPackagesEmpty,
+                actionLabel: l10n.adminPackagesCreateFirst,
                 onAction: () => showPackageSheet(context),
               ),
             ),
@@ -75,8 +75,8 @@ class PackagesScreen extends ConsumerWidget {
                           Format.ltr(
                             '${Format.num(p.price, places: 2)} ${p.currency}',
                           ),
-                          if (p.unlocksEverything) 'كل المزايا',
-                          if (!p.active) 'موقوفة',
+                          if (p.unlocksEverything) l10n.adminPackageAllFeatures,
+                          if (!p.active) l10n.adminPackageInactive,
                         ].join(' · '),
                         titleStyle: p.active
                             ? null
@@ -144,12 +144,13 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
       _error = null;
     });
     final nav = Navigator.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       await action(ref.read(packagesProvider.notifier));
       nav.pop();
     } on Exception catch (e, s) {
       debugLog('admin: package save failed: $e\n$s');
-      if (mounted) setState(() => _error = adminFailureText(e));
+      if (mounted) setState(() => _error = adminFailureText(e, l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -180,13 +181,12 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
 
   Future<void> _delete() async {
     final p = widget.package!;
+    final l10n = AppLocalizations.of(context);
     final ok = await confirmInk(
       context,
-      title: 'حذف «${p.name}»؟',
-      body:
-          'تُحذف الباقة نهائيًا. إن كانت استُخدمت في اشتراك فلن تُحذف؛ '
-          'أوقفها بدلًا من ذلك.',
-      confirmLabel: 'حذف الباقة',
+      title: l10n.adminDeletePackageTitle(p.name),
+      body: l10n.adminDeletePackageBody,
+      confirmLabel: l10n.adminDeletePackage,
     );
     if (ok && mounted) await _do((n) => n.delete(p.id!));
   }
@@ -196,17 +196,17 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
     final l10n = AppLocalizations.of(context);
     final editing = widget.package != null;
     return InkSheetScaffold(
-      title: editing ? 'تعديل الباقة' : 'باقة جديدة',
-      subtitle: 'كل باقة تفتح كل مزايا التطبيق.',
+      title: editing ? l10n.adminEditPackage : l10n.adminNewPackage,
+      subtitle: l10n.adminPackageLead,
       primary: InkButton(
-        label: editing ? 'حفظ' : 'إنشاء الباقة',
+        label: editing ? l10n.actionSave : l10n.adminCreatePackage,
         expand: true,
         busy: _busy,
         onPressed: _save,
       ),
       secondary: editing
           ? InkButton.ghost(
-              label: 'حذف',
+              label: l10n.actionDelete,
               icon: InkIcons.trash,
               onPressed: _busy ? null : _delete,
             )
@@ -222,7 +222,7 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                 const SizedBox(height: InkSpace.s4),
               ],
               InkField(
-                label: 'الاسم',
+                label: l10n.labelName,
                 controller: _name,
                 required: true,
                 autofocus: !editing,
@@ -232,16 +232,18 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
               ),
               const SizedBox(height: InkSpace.s4),
               InkField(
-                label: 'المدة',
+                label: l10n.adminPackageDuration,
                 controller: _days,
                 required: true,
-                suffix: 'يومًا',
+                suffix: l10n.adminPackageDays,
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,
                 // Arabic-Indic and Persian digits too: asciiDigits reads
                 // them when the value is parsed.
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]')),
+                  FilteringTextInputFormatter.allow(
+                    RegExp('[0-9\u0660-\u0669\u06F0-\u06F9]'),
+                  ),
                 ],
                 validator: (v) {
                   final n = int.tryParse(asciiDigits(v.trim()));
@@ -257,7 +259,7 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                   Expanded(
                     flex: 2,
                     child: InkField(
-                      label: 'السعر',
+                      label: l10n.adminPackagePrice,
                       controller: _price,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -272,7 +274,7 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                         }
                         // packages.price is numeric(10, 2).
                         return n >= 100000000
-                            ? 'السعر أكبر من المسموح (أقل من 100000000).'
+                            ? l10n.adminPackagePriceTooHigh
                             : null;
                       },
                     ),
@@ -280,7 +282,7 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                   const SizedBox(width: InkSpace.s3),
                   Expanded(
                     child: InkField(
-                      label: 'العملة',
+                      label: l10n.adminPackageCurrency,
                       controller: _currency,
                       textCapitalization: TextCapitalization.characters,
                       textDirection: TextDirection.ltr,
@@ -297,9 +299,12 @@ class _PackageFormState extends ConsumerState<_PackageForm> {
                 contentPadding: EdgeInsetsDirectional.zero,
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
-                title: Text('فعّالة', style: context.type.bodyStrong),
+                title: Text(
+                  l10n.adminPackageActive,
+                  style: context.type.bodyStrong,
+                ),
                 subtitle: Text(
-                  'الموقوفة لا تظهر عند تفعيل اشتراك، وتبقى في سجل من اشتراها.',
+                  l10n.adminPackageActiveHint,
                   style: context.type.caption.copyWith(
                     color: context.ink.inkMuted,
                   ),

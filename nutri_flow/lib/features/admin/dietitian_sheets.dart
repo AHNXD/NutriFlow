@@ -80,6 +80,7 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
     // follows must not depend on it.
     final nav = Navigator.of(context);
     final route = ModalRoute.of(context);
+    final l10n = AppLocalizations.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final NewAccount created;
     try {
@@ -95,7 +96,7 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = adminFailureText(e);
+          _error = adminFailureText(e, l10n);
         });
       }
       return;
@@ -123,12 +124,12 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
     return PopScope(
       canPop: !_busy,
       child: InkSheetScaffold(
-        title: 'أخصائي جديد',
-        subtitle: 'يصله بريده وكلمة مرور مؤقتة منك، ويغيّرها عند أول دخول.',
+        title: l10n.adminNewDietitianTitle,
+        subtitle: l10n.adminNewDietitianLead,
         primary: ListenableBuilder(
           listenable: Listenable.merge([_name, _email]),
           builder: (context, _) => InkButton(
-            label: 'إنشاء الحساب',
+            label: l10n.adminCreateAccount,
             expand: true,
             busy: _busy,
             onPressed:
@@ -148,7 +149,7 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                   const SizedBox(height: InkSpace.s4),
                 ],
                 InkField(
-                  label: 'الاسم الكامل',
+                  label: l10n.adminFullName,
                   controller: _name,
                   required: true,
                   autofocus: true,
@@ -160,7 +161,7 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                 ),
                 const SizedBox(height: InkSpace.s4),
                 InkField(
-                  label: 'البريد الإلكتروني',
+                  label: l10n.emailLabel,
                   controller: _email,
                   required: true,
                   keyboardType: TextInputType.emailAddress,
@@ -175,7 +176,7 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                 ),
                 const SizedBox(height: InkSpace.s4),
                 InkField(
-                  label: 'الهاتف',
+                  label: l10n.labelPhone,
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.done,
@@ -184,7 +185,7 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                   validator: (v) => switch (v.trim()) {
                     '' => null,
                     final p when p.length > 40 => l10n.fieldTooLong,
-                    final p when !_isPhoneNumber(p) => 'اكتب رقم هاتف صحيحًا.',
+                    final p when !_isPhoneNumber(p) => l10n.adminPhoneInvalid,
                     _ => null,
                   },
                   onSubmitted: (_) => _submit(),
@@ -305,16 +306,15 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     return PopScope(
       // The back button must not lose the only copy by accident.
       canPop: false,
       child: InkSheetScaffold(
-        title: 'كلمة المرور المؤقتة',
-        subtitle:
-            'تظهر مرة واحدة فقط. انسخها وسلّمها إلى ${widget.name}؛ '
-            'سيُطلب منه تغييرها عند أول دخول.',
+        title: l10n.adminTempPasswordTitle,
+        subtitle: l10n.adminTempPasswordLead(widget.name),
         primary: InkButton(
-          label: 'تم، سلّمتها',
+          label: l10n.adminTempPasswordDone,
           expand: true,
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -342,9 +342,9 @@ class _TemporaryPasswordState extends State<_TemporaryPassword> {
             liveRegion: true,
             child: InkButton.secondary(
               label: switch (_copied) {
-                true => 'نُسخت',
-                false => 'تعذّر النسخ، انسخها يدويًا',
-                null => 'نسخ',
+                true => l10n.adminCopied,
+                false => l10n.adminCopyFailed,
+                null => l10n.adminCopy,
               },
               icon: _copied ?? false ? InkIcons.check : InkIcons.copy,
               onPressed: _onCopy,
@@ -411,7 +411,7 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = adminFailureText(e);
+          _error = adminFailureText(e, l10n);
         });
       }
       return;
@@ -429,8 +429,10 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
       // Swiped away meanwhile: nobody awaits the sheet's answer any more.
       showAdminMessage(
         messenger,
-        'فُعّل اشتراك ${widget.dietitian.fullName} حتى '
-        '${l10n.dayMonthYear(s.endsAt)}.',
+        l10n.adminSubscriptionActivated(
+          widget.dietitian.fullName,
+          l10n.dayMonthYear(s.endsAt),
+        ),
       );
     }
   }
@@ -461,13 +463,14 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
     return PopScope(
       canPop: !_busy,
       child: InkSheetScaffold(
-        title: currentEnd != null ? 'تجديد الاشتراك' : 'تفعيل اشتراك',
+        title: currentEnd != null ? l10n.adminRenewTitle : l10n.adminActivate,
         subtitle: currentEnd != null
-            ? 'يمتد من نهاية الاشتراك الحالي '
-                  '(${l10n.dayMonthYear(currentEnd)})، فلا يضيع يوم.'
-            : 'يبدأ اليوم.',
+            ? l10n.adminRenewLead(l10n.dayMonthYear(currentEnd))
+            : l10n.adminActivateLead,
         primary: InkButton(
-          label: until == null ? 'اختر باقة' : 'تفعيل حتى $until',
+          label: until == null
+              ? l10n.adminChoosePackage
+              : l10n.adminActivateUntil(until),
           expand: true,
           busy: _busy,
           onPressed: chosen == null ? null : _submit,
@@ -479,14 +482,12 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
           ],
           switch (packages) {
             AsyncError(:final error) when !packages.hasValue => InkErrorInline(
-              title: 'تعذّر تحميل الباقات',
+              title: l10n.adminPackagesLoadFailed,
               error: error,
               onRetry: () => ref.invalidate(packagesProvider),
             ),
             _ when !packages.hasValue => const Skeleton(height: 120),
-            _ when active.isEmpty => const InkEmpty(
-              line: 'لا باقات فعّالة. أنشئ باقة من «الباقات» أولًا.',
-            ),
+            _ when active.isEmpty => InkEmpty(line: l10n.adminNoActivePackages),
             _ => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -500,11 +501,11 @@ class _ActivateSheetState extends ConsumerState<_ActivateSheet> {
                           ? InkTileTone.selected
                           : InkTileTone.sunken,
                       onTap: () => setState(() => _packageId = p.id),
-                      semanticLabel: [
+                      semanticLabel: l10n.joinList([
                         p.name,
                         l10n.days(p.durationDays),
-                        if (p.id == _packageId) 'مختارة',
-                      ].join('، '),
+                        if (p.id == _packageId) l10n.adminSelected,
+                      ]),
                       child: ExcludeSemantics(
                         child: Row(
                           children: [

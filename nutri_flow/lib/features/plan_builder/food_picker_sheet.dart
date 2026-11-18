@@ -105,7 +105,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
   void _onLoadMore() => launchInk(
     context,
     ref.read(publicFoodsProvider(_place).notifier).loadMore,
-    failure: 'تعذّر تحميل المزيد.',
+    failure: AppLocalizations.of(context).planBuilderLoadMoreFailed,
   );
 
   Future<void> _add() async {
@@ -113,6 +113,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
     if (food == null || _busy) return;
     setState(() => _busy = true);
     final nav = Navigator.of(context);
+    final l10n = AppLocalizations.of(context);
     final ok = await runInk(
       context,
       () => ref
@@ -127,8 +128,8 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
               dayMealId: widget.dayMealId,
             ),
           ),
-      success: 'أُضيف ${food.name} إلى ${widget.label}.',
-      failure: 'تعذّرت الإضافة.',
+      success: l10n.planBuilderFoodAdded(food.name, widget.label),
+      failure: l10n.planBuilderAddFailed,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -137,6 +138,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final chosen = _chosen;
     if (chosen != null) return _portionsStep(context, chosen);
     final query = ref.watch(foodQueryProvider(_place));
@@ -156,11 +158,14 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
               if (Fold.matches(f.name, _search.text)) f,
           ];
     return InkSheetScaffold(
-      title: 'صنف إلى ${widget.label}',
+      title: l10n.planBuilderFoodPickerTitle(widget.label),
       children: [
         InkSegmented<FoodTab>(
-          semanticLabel: 'أي الأطعمة',
-          segments: const [(FoodTab.public, 'عام'), (FoodTab.mine, 'بنكي')],
+          semanticLabel: l10n.planBuilderWhichFoods,
+          segments: [
+            (FoodTab.public, l10n.labelPublic),
+            (FoodTab.mine, l10n.planBuilderMyBank),
+          ],
           selected: _tab,
           onChanged: (t) => setState(() => _tab = t),
         ),
@@ -169,17 +174,17 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
           controller: _search,
           inSheet: true,
           hint: _tab == FoodTab.public && query.by == FoodSearchBy.owner
-              ? 'ابحث باسم الأخصائي'
-              : 'ابحث باسم الصنف',
+              ? l10n.planBuilderSearchByDietitian
+              : l10n.planBuilderSearchByFood,
           onChanged: _onSearch,
         ),
         if (_tab == FoodTab.public) ...[
           const SizedBox(height: InkSpace.s2),
           InkSegmented<FoodSearchBy>(
-            semanticLabel: 'البحث في',
-            segments: const [
-              (FoodSearchBy.food, 'اسم الصنف'),
-              (FoodSearchBy.owner, 'اسم الأخصائي'),
+            semanticLabel: l10n.planBuilderSearchIn,
+            segments: [
+              (FoodSearchBy.food, l10n.planBuilderFoodName),
+              (FoodSearchBy.owner, l10n.labelDietitianName),
             ],
             selected: query.by,
             onChanged: (by) =>
@@ -192,7 +197,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         const SizedBox(height: InkSpace.s4),
         switch (async) {
           AsyncError(:final error) when !async.hasValue => InkErrorInline(
-            title: 'تعذّر تحميل الأصناف',
+            title: l10n.planBuilderFoodsLoadFailed,
             error: error,
             onRetry: () => _tab == FoodTab.public
                 ? ref.invalidate(publicFoodsProvider(_place))
@@ -203,10 +208,10 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
           ),
           _ when shown.isEmpty => InkEmpty(
             line: _search.text.trim().isNotEmpty
-                ? 'لا نتائج لـ «${_search.text.trim()}».'
+                ? l10n.planBuilderNoResults(_search.text.trim())
                 : _tab == FoodTab.public
-                ? 'لم يشارك أحد أصنافًا بعد.'
-                : 'بنكك فارغ. ابحث في «عام» واحفظ ما تحتاج.',
+                ? l10n.planBuilderNoPublicFoods
+                : l10n.planBuilderMyBankEmpty,
           ),
           _ => InkGroup(
             children: [
@@ -214,7 +219,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
                 InkRow(
                   title: f.name,
                   subtitle: [
-                    '${f.macros().kcal.round()} سعرة',
+                    l10n.planBuilderKcalValue(f.macros().kcal.round()),
                     if ((f.householdMeasure ?? '').isNotEmpty)
                       f.householdMeasure!,
                     if (!f.isMine && f.ownerName != null) f.ownerName!,
@@ -239,7 +244,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         if (page != null && page.hasMore && async.hasValue) ...[
           const SizedBox(height: InkSpace.s4),
           InkButton.secondary(
-            label: 'عرض المزيد',
+            label: l10n.actionShowMore,
             busy: page.loadingMore,
             onPressed: _onLoadMore,
           ),
@@ -249,6 +254,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
   }
 
   Widget _portionsStep(BuildContext context, ExchangeFood f) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final g = f.macros();
@@ -256,23 +262,24 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
       title: f.name,
       subtitle: [
         if ((f.householdMeasure ?? '').isNotEmpty)
-          'الحصة: ${f.householdMeasure}',
-        if (!f.isMine && f.ownerName != null) 'من ${f.ownerName}',
+          l10n.planBuilderPortionMeasure(f.householdMeasure!),
+        if (!f.isMine && f.ownerName != null)
+          l10n.planBuilderFromOwner(f.ownerName!),
       ].join(' · '),
       secondary: InkButton.secondary(
-        label: 'رجوع',
+        label: l10n.actionBack,
         onPressed: () => setState(() => _chosen = null),
       ),
       primary: InkButton(
-        label: 'أضف إلى ${widget.label}',
+        label: l10n.planBuilderAddTo(widget.label),
         expand: true,
         busy: _busy,
         onPressed: () => launchInk(context, _add),
       ),
       children: [
         InkStepper(
-          label: 'عدد الحصص',
-          unit: 'حصة',
+          label: l10n.planBuilderPortionsLabel,
+          unit: l10n.planBuilderPortionUnit,
           value: _portions,
           step: 0.5,
           min: 0.5,
@@ -283,7 +290,10 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         const SizedBox(height: InkSpace.s4),
         Row(
           children: [
-            Text('${(g.kcal * _portions).round()} سعرة', style: t.number),
+            Text(
+              l10n.planBuilderKcalValue((g.kcal * _portions).round()),
+              style: t.number,
+            ),
             const SizedBox(width: InkSpace.s3),
             Expanded(
               child: MacroDots(
@@ -298,8 +308,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
         ),
         const SizedBox(height: InkSpace.s3),
         Text(
-          'تُحفظ في الخطة نسخة من الصنف بقيمه الحالية، '
-          'فلا تتغير الخطة إن عُدّل الصنف لاحقًا.',
+          l10n.planBuilderSnapshotNote,
           style: t.caption.copyWith(color: c.inkMuted),
         ),
       ],

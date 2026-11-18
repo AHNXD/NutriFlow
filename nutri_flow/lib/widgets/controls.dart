@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nutri_flow/core/text/ascii_digits.dart';
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/ink_l10n.dart';
 
 /// Label above a filled field. Required fields say so in words.
 class InkField extends StatelessWidget {
@@ -85,7 +85,7 @@ class InkField extends StatelessWidget {
               children: [
                 if (required)
                   TextSpan(
-                    text: '  مطلوب',
+                    text: '  ${inkL10n(context).widgetsFieldRequired}',
                     style: t.caption.copyWith(color: c.inkMuted),
                   ),
               ],
@@ -115,7 +115,7 @@ class InkField extends StatelessWidget {
           validator: (v) {
             final value = v ?? '';
             if (required && value.trim().isEmpty) {
-              return AppLocalizations.of(context).fieldRequiredNamed(label);
+              return inkL10n(context).fieldRequiredNamed(label);
             }
             return validator?.call(value);
           },
@@ -180,7 +180,7 @@ class InkSearchField extends StatelessWidget {
           builder: (context, _) => controller.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
-                  tooltip: 'مسح البحث',
+                  tooltip: inkL10n(context).actionClearSearch,
                   onPressed: () {
                     controller.clear();
                     onChanged('');
@@ -499,9 +499,16 @@ class _InkStepperState extends State<InkStepper> {
     final c = context.ink;
     final t = context.type;
     final figure = widget.compact ? t.number : t.title;
+    final l10n = inkL10n(context);
+    final decrease = l10n.widgetsStepperDecrease(widget.label);
+    final increase = l10n.widgetsStepperIncrease(widget.label);
     return Semantics(
       container: true,
-      label: '${widget.label}، ${_fmt(widget.value)} ${widget.unit}',
+      label: l10n.widgetsStepperValue(
+        widget.label,
+        _fmt(widget.value),
+        widget.unit,
+      ),
       child: InkTileLike(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -532,7 +539,7 @@ class _InkStepperState extends State<InkStepper> {
                   isDense: true,
                   filled: true,
                   fillColor: c.sunken,
-                  hintText: 'اكتب',
+                  hintText: l10n.widgetsStepperHint,
                   hintStyle: figure.copyWith(color: c.inkMuted),
                   contentPadding: const EdgeInsetsDirectional.symmetric(
                     vertical: InkSpace.s2,
@@ -548,14 +555,14 @@ class _InkStepperState extends State<InkStepper> {
                 children: [
                   _StepButton(
                     icon: InkIcons.minus,
-                    tooltip: 'إنقاص ${widget.label}',
+                    tooltip: decrease,
                     onTap: (widget.value ?? widget.min) > widget.min
                         ? () => _nudge(-1)
                         : null,
                   ),
                   _StepButton(
                     icon: InkIcons.plus,
-                    tooltip: 'زيادة ${widget.label}',
+                    tooltip: increase,
                     onTap: (widget.value ?? widget.min) < widget.max
                         ? () => _nudge(1)
                         : null,
@@ -567,7 +574,7 @@ class _InkStepperState extends State<InkStepper> {
                 children: [
                   _StepButton(
                     icon: InkIcons.minus,
-                    tooltip: 'إنقاص ${widget.label}',
+                    tooltip: decrease,
                     onTap: (widget.value ?? widget.min) > widget.min
                         ? () => _nudge(-1)
                         : null,
@@ -605,7 +612,7 @@ class _InkStepperState extends State<InkStepper> {
                   ),
                   _StepButton(
                     icon: InkIcons.plus,
-                    tooltip: 'زيادة ${widget.label}',
+                    tooltip: increase,
                     onTap: (widget.value ?? widget.min) < widget.max
                         ? () => _nudge(1)
                         : null,

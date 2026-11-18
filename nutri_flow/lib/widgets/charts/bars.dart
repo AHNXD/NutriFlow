@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/ink_l10n.dart';
 
 /// A macro and its fixed colour. The same three colours appear in every
 /// chart, chip and the PDF.
 enum Macro {
-  protein('بروتين'),
-  carbs('كارب'),
-  fat('دهون');
+  protein,
+  carbs,
+  fat;
 
-  const Macro(this.label);
-  final String label;
+  /// The short name shown in charts and chips.
+  String label(AppLocalizations l10n) => switch (this) {
+    Macro.protein => l10n.macroProtein,
+    Macro.carbs => l10n.widgetsMacroCarbs,
+    Macro.fat => l10n.macroFat,
+  };
 
   Color fill(InkColors c) => switch (this) {
     Macro.protein => c.protein,
@@ -159,17 +164,17 @@ class WeekBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = inkL10n(context);
     final t = context.type;
     final c = context.ink;
     final max = counts.fold<int>(1, (a, b) => b > a ? b : a);
     final total = counts.fold<int>(0, (a, b) => a + b);
-    final perDay = [
+    final perDay = l10n.joinList([
       for (var i = 0; i < days.length; i++)
-        '${l10n.weekday(days[i])} ${counts[i]}',
-    ].join('، ');
+        l10n.widgetsWeekdayCount(l10n.weekday(days[i]), counts[i]),
+    ]);
     return Semantics(
-      label: 'آخر سبعة أيام: ${l10n.plans(total)}. $perDay',
+      label: l10n.widgetsWeekBarsSummary(l10n.plans(total), perDay),
       container: true,
       child: ExcludeSemantics(
         child: Row(

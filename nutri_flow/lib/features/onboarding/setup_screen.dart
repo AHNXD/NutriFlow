@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
@@ -13,6 +14,7 @@ class SetupScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -25,16 +27,13 @@ class SetupScreen extends StatelessWidget {
                 const SizedBox(height: InkSpace.s3),
                 Semantics(
                   header: true,
-                  child: Text('الإعداد لم يكتمل.', style: t.hero),
+                  child: Text(l10n.onboardingSetupTitle, style: t.hero),
                 ),
                 const SizedBox(height: InkSpace.s4),
-                Text(
-                  'هذه النسخة لم تُربط بقاعدة البيانات بعد.',
-                  style: t.section,
-                ),
+                Text(l10n.onboardingSetupNoDatabase, style: t.section),
                 const SizedBox(height: InkSpace.s2),
                 Text(
-                  'تواصل مع من ثبّت التطبيق لإكمال الإعداد.',
+                  l10n.onboardingSetupContact,
                   style: t.body.copyWith(color: c.inkMuted),
                 ),
                 const SizedBox(height: InkSpace.s8),
@@ -48,7 +47,10 @@ class SetupScreen extends StatelessWidget {
                     child: Material(
                       type: MaterialType.transparency,
                       child: ExpansionTile(
-                        title: Text('تفاصيل للمطوّر', style: t.bodyStrong),
+                        title: Text(
+                          l10n.onboardingSetupDetails,
+                          style: t.bodyStrong,
+                        ),
                         childrenPadding: const EdgeInsetsDirectional.fromSTEB(
                           InkSpace.s4,
                           0,
@@ -58,7 +60,7 @@ class SetupScreen extends StatelessWidget {
                         expandedCrossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'شغّل التطبيق مع:',
+                            l10n.onboardingSetupRunWith,
                             style: t.caption.copyWith(color: c.inkMuted),
                           ),
                           const SizedBox(height: InkSpace.s2),

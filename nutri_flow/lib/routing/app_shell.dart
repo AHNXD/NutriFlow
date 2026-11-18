@@ -5,6 +5,7 @@ import 'package:nutri_flow/features/food_bank/food_bank_screen.dart';
 import 'package:nutri_flow/features/home/home_screen.dart';
 import 'package:nutri_flow/features/patients/patients_screen.dart';
 import 'package:nutri_flow/features/plans/plans_screen.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
@@ -15,14 +16,21 @@ import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
 enum AppTab {
-  home('الرئيسية', InkIcons.home),
-  patients('المرضى', InkIcons.patients),
-  food('الأطعمة', InkIcons.apple),
-  plans('الخطط', InkIcons.plans);
+  home(InkIcons.home),
+  patients(InkIcons.patients),
+  food(InkIcons.apple),
+  plans(InkIcons.plans);
 
-  const AppTab(this.label, this.icon);
-  final String label;
+  const AppTab(this.icon);
   final InkIcons icon;
+
+  /// The tab's name in the navigation bar.
+  String label(AppLocalizations l10n) => switch (this) {
+    home => l10n.navHome,
+    patients => l10n.navPatients,
+    food => l10n.navFoods,
+    plans => l10n.navPlans,
+  };
 }
 
 /// Lets a root screen switch tabs (Home's tiles jump to Patients, Plans).
@@ -170,11 +178,12 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
+    final label = tab.label(AppLocalizations.of(context));
     final color = active ? c.onInverse : c.onInverseMuted;
     return Semantics(
       button: true,
       selected: active,
-      label: tab.label,
+      label: label,
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
@@ -192,7 +201,7 @@ class _NavItem extends StatelessWidget {
                 InkIcon(tab.icon, color: color),
                 const SizedBox(height: 3),
                 Text(
-                  tab.label,
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textScaler: MediaQuery.textScalerOf(
@@ -235,13 +244,14 @@ class _CreateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: InkSpace.s1),
       child: Tooltip(
-        message: 'إنشاء',
+        message: l10n.routingCreate,
         child: Semantics(
           button: true,
-          label: 'إنشاء: مريض، خطة، حساب سريع، أو صنف',
+          label: l10n.routingCreateSemantics,
           excludeSemantics: true,
           child: Material(
             color: c.accent,
@@ -268,38 +278,39 @@ Future<void> showCreateSheet(BuildContext context) {
   return showInkSheet<void>(
     context,
     builder: (sheet) {
+      final l10n = AppLocalizations.of(sheet);
       void go(Future<void> Function(BuildContext) action) {
         Navigator.of(sheet).pop();
         unawaited(_open(context, action));
       }
 
       return InkSheetScaffold(
-        title: 'ابدأ',
+        title: l10n.routingCreateSheetTitle,
         children: [
           _CreateGrid(
             entries: [
               (
                 InkIcons.userPlus,
-                'مريض جديد',
-                'ملفه وقياساته وخططه',
+                l10n.actionNewPatient,
+                l10n.routingCreatePatientLine,
                 () => go(openNewPatient),
               ),
               (
                 InkIcons.plans,
-                'خطة جديدة',
-                'لمريض حالي أو جديد',
+                l10n.actionNewPlan,
+                l10n.routingCreatePlanLine,
                 () => go(openNewPlan),
               ),
               (
                 InkIcons.calculator,
-                'حساب سريع',
-                'السعرات والماكروز والحصص',
+                l10n.routingCreateQuickCalc,
+                l10n.routingCreateQuickCalcLine,
                 () => go(openCalculator),
               ),
               (
                 InkIcons.apple,
-                'صنف جديد',
-                'إلى بنك الأطعمة',
+                l10n.actionNewFood,
+                l10n.routingCreateFoodLine,
                 () => go(openNewFood),
               ),
             ],
@@ -332,6 +343,7 @@ class _CreateGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
+    final l10n = AppLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, box) {
         final cols = box.maxWidth >= 340 && !largeText(context) ? 2 : 1;
@@ -349,7 +361,7 @@ class _CreateGrid extends StatelessWidget {
                   tone: i < 2 ? InkTileTone.brand : InkTileTone.sunken,
                   onTap: onTap,
                   padding: const EdgeInsetsDirectional.all(InkSpace.s3),
-                  semanticLabel: '$title. $line',
+                  semanticLabel: l10n.routingCreateEntrySemantics(title, line),
                   child: ExcludeSemantics(
                     child: Row(
                       children: [

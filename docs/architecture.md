@@ -66,6 +66,26 @@ in `test/support/`.
   role. App-level types use `App` (`AppShell`, `AppEntrance`).
 - Imports are always `package:nutri_flow/...`, never relative.
 
+## Localization
+
+Arabic (default) and English, chosen in Settings and saved on the device;
+layout direction follows the language. Exported PDFs stay Arabic.
+
+- Every user-facing string is a key in `lib/l10n/app_en.arb` (template, with
+  descriptions) and `lib/l10n/app_ar.arb`. `test/policy/l10n_policy_test.dart`
+  fails the build on a hard-coded Arabic literal in `lib/`, a key missing in
+  either language, an empty message, or placeholders that differ.
+- Counted nouns use ICU plurals (Arabic has zero/one/two/few/many/other).
+  Numbers print as Latin digits in both languages (the design's rule).
+- Dates and counts: the `AppFormat` extension (`lib/l10n/app_format.dart`).
+  Enum labels: `lib/l10n/app_labels.dart`. Typed failures to text:
+  `lib/l10n/app_failures.dart`. Calculator wording: `core/` emits its working
+  through the `CalcText` interface, implemented by `lib/l10n/app_calc_text.dart`,
+  so `core/` stays pure Dart.
+- Providers, repositories and services return typed values, never display
+  text; widgets map them to messages. Server error codes are mapped in the
+  app; a server's own `message` is never shown.
+
 ## Generated files (do not edit by hand)
 
 | File | Generator |

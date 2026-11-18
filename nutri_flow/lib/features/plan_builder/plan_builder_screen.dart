@@ -158,8 +158,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     });
     commitHaptic();
     _announce(
-      'نُقلت إلى '
-      '${dayMealLabels(_blocks(day), l10n)[block.id] ?? slot.label(l10n)}',
+      l10n.planBuilderMovedTo(
+        dayMealLabels(_blocks(day), l10n)[block.id] ?? slot.label(l10n),
+      ),
     );
     try {
       for (final m in changed) {
@@ -169,7 +170,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       debugLog('plan builder: move meal failed: $e\n$s');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذّر نقل الوجبة. ${describeError(e)}')),
+          SnackBar(content: Text(l10n.planBuilderMoveFailed(describeError(e)))),
         );
       }
     } finally {
@@ -223,14 +224,21 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     if (ids.join() == _blocks(day).map((b) => b.id).join()) return;
     final label = dayMealLabels(_blocks(day), l10n)[block.id];
     commitHaptic();
-    _announce('نُقل $label إلى الموضع ${index + 1}');
+    _announce(
+      l10n.planBuilderBlockMoved(
+        label ?? block.mealType.label(l10n),
+        index + 1,
+      ),
+    );
     try {
       await _notifier.reorderBlocks(day.id, ids);
     } on Exception catch (e, s) {
       debugLog('plan builder: reorder blocks failed: $e\n$s');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذّر حفظ الترتيب. ${describeError(e)}')),
+          SnackBar(
+            content: Text(l10n.planBuilderOrderSaveFailed(describeError(e))),
+          ),
         );
       }
     }
@@ -239,12 +247,13 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   Future<void> _addSnack(PlanDay day, int index) async {
     if (_addingSnack) return;
     setState(() => _addingSnack = true);
+    final l10n = AppLocalizations.of(context);
     try {
       await runInk(
         context,
         () => _notifier.addSnack(day.id, index),
-        success: 'أُضيف سناك.',
-        failure: 'تعذّرت إضافة السناك.',
+        success: l10n.planBuilderSnackAdded,
+        failure: l10n.planBuilderSnackAddFailed,
       );
     } finally {
       if (mounted) setState(() => _addingSnack = false);
@@ -259,7 +268,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     if (_copying) return;
     setState(() => _copying = true);
     try {
-      await runInk(context, action, success: success, failure: 'تعذّر النسخ.');
+      await runInk(
+        context,
+        action,
+        success: success,
+        failure: AppLocalizations.of(context).planBuilderCopyFailed,
+      );
     } finally {
       if (mounted) setState(() => _copying = false);
     }
@@ -268,11 +282,14 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   Future<void> _renameBlock(PlanDay day, DayMeal block, String label) async {
     final name = await showRenameSheet(context, current: block.title ?? label);
     if (name == null || !mounted) return;
+    final l10n = AppLocalizations.of(context);
     await runInk(
       context,
       () => _notifier.renameBlock(day.id, block.id, name),
-      success: name.trim().isEmpty ? 'عاد الاسم إلى «سناك».' : 'سُمّي «$name».',
-      failure: 'تعذّرت التسمية.',
+      success: name.trim().isEmpty
+          ? l10n.planBuilderRenameReset
+          : l10n.planBuilderRenamed(name),
+      failure: l10n.planBuilderRenameFailed,
     );
   }
 
@@ -286,17 +303,17 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     if (count > 0) {
       final ok = await confirmInk(
         context,
-        title: 'حذف «$label»؟',
-        body: 'يُحذف مع ${l10n.items(count)} فيه من هذا اليوم.',
-        confirmLabel: 'حذف $label',
+        title: l10n.planBuilderDeleteBlockTitle(label),
+        body: l10n.planBuilderDeleteBlockBody(count),
+        confirmLabel: l10n.planBuilderDeleteNamed(label),
       );
       if (!ok || !mounted) return;
     }
     await runInk(
       context,
       () => _notifier.deleteBlock(day.id, block.id),
-      success: 'حُذف $label.',
-      failure: 'تعذّر الحذف.',
+      success: l10n.planBuilderDeletedNamed(label),
+      failure: l10n.failedDelete,
     );
   }
 
@@ -318,26 +335,30 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
           return InkSheetScaffold(
             title: label,
-            subtitle: 'اليوم ${day.dayNumber}',
+            subtitle: l10n.planBuilderDayN(day.dayNumber),
             children: [
               InkGroup(
                 children: [
                   if (index > 0)
                     InkRow(
                       leading: const InkIcon(InkIcons.chevronDown),
-                      title: 'قبل ${names[blocks[index - 1].id]}',
+                      title: l10n.planBuilderBefore(
+                        names[blocks[index - 1].id] ?? '',
+                      ),
                       onTap: () => act(() => _moveBlock(day, block, index - 1)),
                     ),
                   if (index < blocks.length - 1)
                     InkRow(
                       leading: const InkIcon(InkIcons.chevronDown),
-                      title: 'بعد ${names[blocks[index + 1].id]}',
+                      title: l10n.planBuilderAfter(
+                        names[blocks[index + 1].id] ?? '',
+                      ),
                       onTap: () => act(() => _moveBlock(day, block, index + 1)),
                     ),
                   if (block.isSnack)
                     InkRow(
                       leading: const InkIcon(InkIcons.edit),
-                      title: 'تسمية السناك',
+                      title: l10n.planBuilderRenameSnack,
                       onTap: () => act(() => _renameBlock(day, block, label)),
                     ),
                   if (block.isSnack)
@@ -346,7 +367,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                         InkIcons.trash,
                         color: context.ink.dangerText,
                       ),
-                      title: 'حذف $label',
+                      title: l10n.planBuilderDeleteNamed(label),
                       titleStyle: context.type.bodyStrong.copyWith(
                         color: context.ink.dangerText,
                       ),
@@ -365,34 +386,33 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final l10n = AppLocalizations.of(context);
     final ok = await confirmInk(
       context,
-      title: 'تطبيق ترتيب اليوم ${day.dayNumber} على كل الأيام؟',
-      body:
-          'تأخذ الأيام الأخرى ترتيب وجباته وأسماء سناكاته. لا يُحذف شيء: '
-          'ما ينقص يوم يُضاف فارغًا، وما يزيد يبقى في آخره.',
-      confirmLabel: 'تطبيق على ${l10n.days(state.days.length - 1)}',
+      title: l10n.planBuilderApplyOrderTitle(day.dayNumber),
+      body: l10n.planBuilderApplyOrderBody,
+      confirmLabel: l10n.planBuilderApplyTo(state.days.length - 1),
     );
     if (!ok || !mounted) return;
     await runInk(
       context,
       () => _notifier.applyOrderToAllDays(day.id),
-      success: 'طُبّق الترتيب على كل الأيام.',
-      failure: 'تعذّر التطبيق.',
+      success: l10n.planBuilderOrderApplied,
+      failure: l10n.planBuilderApplyFailed,
     );
   }
 
   Future<void> _deletePlan(PlanDetailState state) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await confirmInk(
       context,
-      title: 'حذف خطة ${state.plan.patientName}؟',
-      body: 'تُحذف أيامها ووجباتها ومكملاتها معها. لا يمكن التراجع عن هذا.',
-      confirmLabel: 'حذف الخطة',
+      title: l10n.planBuilderDeletePlanTitle(state.plan.patientName),
+      body: l10n.planBuilderDeletePlanBody,
+      confirmLabel: l10n.planBuilderDeletePlan,
     );
     if (!confirmed || !mounted) return;
     final ok = await runInk(
       context,
       () => ref.read(planWriterProvider).delete(state.plan.id),
-      success: 'حُذفت خطة ${state.plan.patientName}.',
-      failure: 'تعذّر الحذف.',
+      success: l10n.planBuilderPlanDeleted(state.plan.patientName),
+      failure: l10n.failedDelete,
     );
     // Left (or already closed) during the request: a pop now would close
     // the page under the builder instead.
@@ -401,6 +421,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 
   void _more(PlanDetailState state) {
+    final l10n = AppLocalizations.of(context);
     final empty = state.days.every((d) => d.isEmpty);
     void act(BuildContext sheet, Future<void> Function() f) {
       Navigator.of(sheet).pop();
@@ -419,8 +440,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 if (empty)
                   InkRow(
                     leading: const InkIcon(InkIcons.copy),
-                    title: 'ابدأ من قالب',
-                    subtitle: 'انسخ أيام خطة سابقة',
+                    title: l10n.planBuilderStartFromTemplate,
+                    subtitle: l10n.planBuilderStartFromTemplateHint,
                     onTap: () => act(
                       sheet,
                       () => showTemplateSheet(context, target: state),
@@ -428,7 +449,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   ),
                 InkRow(
                   leading: const InkIcon(InkIcons.file),
-                  title: 'معاينة PDF ومشاركته',
+                  title: l10n.planBuilderPreviewPdf,
                   onTap: () =>
                       act(sheet, () => openPdf(context, state.plan.id)),
                 ),
@@ -437,7 +458,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     InkIcons.trash,
                     color: context.ink.dangerText,
                   ),
-                  title: 'حذف الخطة',
+                  title: l10n.planBuilderDeletePlan,
                   titleStyle: context.type.bodyStrong.copyWith(
                     color: context.ink.dangerText,
                   ),
@@ -464,7 +485,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               const InkTopBar(),
               InkWidth(
                 child: InkErrorInline(
-                  title: 'تعذّر فتح الخطة',
+                  title: AppLocalizations.of(context).planBuilderOpenFailed,
                   error: error,
                   onRetry: () =>
                       ref.invalidate(planDetailProvider(widget.planId)),
@@ -484,16 +505,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final c = context.ink;
     final plan = state.plan;
     if (state.days.isEmpty) {
-      return const SafeArea(
+      return SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InkTopBar(),
-            InkWidth(
-              child: InkEmpty(
-                line: 'لا أيام في هذه الخطة. تُنشأ الأيام مع الخطة.',
-              ),
-            ),
+            const InkTopBar(),
+            InkWidth(child: InkEmpty(line: l10n.planBuilderNoDays)),
           ],
         ),
       );
@@ -512,9 +529,11 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         .length;
     final facts = [
       l10n.days(plan.durationDays),
-      'مكتمل $complete من ${state.days.length}',
-      if (plan.fastingHours != null) 'صيام ${plan.fastingHours} ساعة',
-      if (plan.createdAt != null) 'أُنشئت ${l10n.dayMonth(plan.createdAt!)}',
+      l10n.planBuilderCompleteOf(complete, state.days.length),
+      if (plan.fastingHours != null)
+        l10n.planBuilderFasting(plan.fastingHours!),
+      if (plan.createdAt != null)
+        l10n.planBuilderCreatedOn(l10n.dayMonth(plan.createdAt!)),
     ].join(' · ');
     final emptyDays = state.days.where((d) => d.isEmpty).toList();
     // Taps cannot await: every action below goes through launchInk, which
@@ -532,7 +551,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                   actions: [
                     InkIconButton(
                       icon: InkIcons.more,
-                      tooltip: 'خيارات الخطة',
+                      tooltip: l10n.planBuilderPlanOptions,
                       filled: true,
                       onPressed: () => _more(state),
                     ),
@@ -551,7 +570,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'خطة',
+                        l10n.planBuilderPlanEyebrow,
                         style: t.captionStrong.copyWith(color: c.inkMuted),
                       ),
                       Semantics(
@@ -588,9 +607,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: InkButton(
-                        label:
-                            'انسخ اليوم ${day.dayNumber} إلى الأيام الفارغة '
-                            '(${emptyDays.length})',
+                        label: l10n.planBuilderCopyToEmptyDays(
+                          day.dayNumber,
+                          emptyDays.length,
+                        ),
                         icon: InkIcons.copy,
                         kind: InkButtonKind.ghost,
                         compact: true,
@@ -602,9 +622,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                                 await copyDay(_notifier, from: day, to: d);
                               }
                             },
-                            success:
-                                'نُسخ اليوم ${day.dayNumber} '
-                                'إلى الأيام الفارغة.',
+                            success: l10n.planBuilderCopiedToEmptyDays(
+                              day.dayNumber,
+                            ),
                           ),
                         ),
                       ),
@@ -635,9 +655,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                             from: state.days[dayIndex - 1],
                             to: day,
                           ),
-                          success:
-                              'نُسخت وجبات اليوم '
-                              '${state.days[dayIndex - 1].dayNumber}.',
+                          success: l10n.planBuilderDayMealsCopied(
+                            state.days[dayIndex - 1].dayNumber,
+                          ),
                         ),
                       ),
                     ),
@@ -645,7 +665,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: InkButton.ghost(
-                        label: 'طبّق هذا الترتيب على كل الأيام',
+                        label: l10n.planBuilderApplyOrderAction,
                         icon: InkIcons.copy,
                         compact: true,
                         onPressed: () => go(() => _applyOrder(state, day)),
@@ -769,11 +789,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   Future<void> _removeFood(MealFoodItem f) async {
     // Taken now: Undo may be tapped after this screen is gone.
     final notifier = _notifier;
+    final l10n = AppLocalizations.of(context);
     await runInk(
       context,
       () => notifier.removeFood(f.planDayId, f.id),
-      success: 'حُذف ${f.name}.',
-      failure: 'تعذّر الحذف.',
+      success: l10n.planBuilderDeletedNamed(f.name),
+      failure: l10n.failedDelete,
       onUndo: () => notifier.addFood(f.copyWith(id: '')),
     );
   }
@@ -789,7 +810,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     );
     final siblings = _blockMeals(day, home);
     final index = siblings.indexWhere((m) => m.id == meal.id);
-    final name = mealName(meal, recipes);
+    final name = mealName(meal, recipes, l10n);
     launchInk(
       context,
       () => showInkSheet<void>(
@@ -802,9 +823,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
           return InkSheetScaffold(
             title: name,
-            subtitle: '${labels[home.id]} · اليوم ${day.dayNumber}',
+            subtitle: l10n.planBuilderMealOfDay(
+              labels[home.id] ?? home.mealType.label(l10n),
+              day.dayNumber,
+            ),
             children: [
-              Text('نقل إلى', style: context.type.captionStrong),
+              Text(l10n.planBuilderMoveTo, style: context.type.captionStrong),
               const SizedBox(height: InkSpace.s2),
               Wrap(
                 spacing: InkSpace.s2,
@@ -824,9 +848,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                 children: [
                   if (index > 0)
                     InkRow(
-                      title:
-                          'تقديمها قبل '
-                          '${mealName(siblings[index - 1], recipes)}',
+                      title: l10n.planBuilderServeBefore(
+                        mealName(siblings[index - 1], recipes, l10n),
+                      ),
                       onTap: () => act(
                         () => _move(
                           day,
@@ -838,9 +862,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     ),
                   if (index >= 0 && index < siblings.length - 1)
                     InkRow(
-                      title:
-                          'تأخيرها بعد '
-                          '${mealName(siblings[index + 1], recipes)}',
+                      title: l10n.planBuilderServeAfter(
+                        mealName(siblings[index + 1], recipes, l10n),
+                      ),
                       onTap: () => act(
                         () => _move(
                           day,
@@ -854,7 +878,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     ),
                   InkRow(
                     leading: const InkIcon(InkIcons.edit),
-                    title: 'تعديل الوجبة',
+                    title: l10n.planBuilderEditMeal,
                     onTap: () => act(
                       () => showMealSheet(
                         context,
@@ -872,7 +896,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       InkIcons.trash,
                       color: context.ink.dangerText,
                     ),
-                    title: 'حذف الوجبة',
+                    title: l10n.planBuilderDeleteMeal,
                     titleStyle: context.type.bodyStrong.copyWith(
                       color: context.ink.dangerText,
                     ),
@@ -883,8 +907,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       return runInk(
                         context,
                         () => notifier.deleteMeal(day.id, meal.id),
-                        success: 'حُذفت $name.',
-                        failure: 'تعذّر الحذف.',
+                        success: l10n.planBuilderMealDeletedNamed(name),
+                        failure: l10n.failedDelete,
                         onUndo: () => notifier.saveMeal(
                           PlanMeal(
                             id: 'new-${meal.id}',
@@ -916,13 +940,15 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 /// why there is none.
 String mealName(
   PlanMeal m,
-  Map<String, Recipe> recipes, {
+  Map<String, Recipe> recipes,
+  AppLocalizations l10n, {
   bool loading = false,
 }) {
   final custom = m.customName?.trim();
   if (custom != null && custom.isNotEmpty) return custom;
-  if (m.recipeId == null) return 'وجبة';
-  return recipes[m.recipeId]?.name ?? (loading ? '…' : 'وصفة حُذفت من البنك');
+  if (m.recipeId == null) return l10n.planBuilderMealFallback;
+  return recipes[m.recipeId]?.name ??
+      (loading ? '…' : l10n.planBuilderRecipeDeleted);
 }
 
 class _ExtrasStrip extends ConsumerWidget {
@@ -939,28 +965,34 @@ class _ExtrasStrip extends ConsumerWidget {
     final entries = <(InkIcons, String, String, Future<void> Function())>[
       (
         InkIcons.drink,
-        'المشروبات',
-        state.drinkIds.isEmpty ? 'لا شيء' : '${state.drinkIds.length} مختارة',
+        l10n.planBuilderDrinks,
+        state.drinkIds.isEmpty
+            ? l10n.planBuilderNone
+            : l10n.planBuilderChosenCount(state.drinkIds.length),
         () => showDrinksSheet(context, planId: plan.id),
       ),
       (
         InkIcons.pill,
-        'المكملات',
-        state.supplements.isEmpty ? 'لا شيء' : '${state.supplements.length}',
+        l10n.planBuilderSupplements,
+        state.supplements.isEmpty
+            ? l10n.planBuilderNone
+            : '${state.supplements.length}',
         () => showSupplementsSheet(context, planId: plan.id),
       ),
       (
         InkIcons.listChecks,
-        'المسموح والممنوع',
+        l10n.planBuilderFoodLists,
         state.foodListIds.isEmpty
-            ? 'لا شيء'
+            ? l10n.planBuilderNone
             : l10n.items(state.foodListIds.length),
         () => showFoodListsSheet(context, planId: plan.id),
       ),
       (
         InkIcons.quote,
-        'رسالة الختام',
-        plan.closingMessage == null ? 'الافتراضية' : 'مخصصة',
+        l10n.planBuilderClosingMessage,
+        plan.closingMessage == null
+            ? l10n.planBuilderClosingStandard
+            : l10n.planBuilderClosingCustom,
         () => showClosingSheet(context, plan: plan),
       ),
     ];
@@ -1096,6 +1128,7 @@ class _DayChipsState extends State<_DayChips> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     return ListView.separated(
@@ -1115,7 +1148,7 @@ class _DayChipsState extends State<_DayChips> {
           key: _keys.putIfAbsent(i, GlobalKey.new),
           button: true,
           selected: on,
-          label: 'اليوم ${day.dayNumber}، $filled من $total فترات',
+          label: l10n.planBuilderDayChipSemantics(day.dayNumber, filled, total),
           excludeSemantics: true,
           child: Material(
             color: on ? c.selected : c.surface,
@@ -1135,7 +1168,7 @@ class _DayChipsState extends State<_DayChips> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'يوم ${day.dayNumber}',
+                      l10n.planBuilderDayChip(day.dayNumber),
                       style: (on ? t.captionStrong : t.caption).copyWith(
                         color: on ? c.onSelected : c.ink,
                       ),
@@ -1179,14 +1212,15 @@ class _DayMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final msg = day.motivationalText?.trim() ?? '';
     return Semantics(
       button: true,
       label: msg.isEmpty
-          ? 'رسالة اليوم ${day.dayNumber}: لم تُختر. إضافة رسالة'
-          : 'رسالة اليوم ${day.dayNumber}: $msg. تعديل',
+          ? l10n.planBuilderDayMessageEmptySemantics(day.dayNumber)
+          : l10n.planBuilderDayMessageSemantics(day.dayNumber, msg),
       excludeSemantics: true,
       child: Material(
         color: c.surface,
@@ -1215,7 +1249,9 @@ class _DayMessage extends StatelessWidget {
                 const SizedBox(width: InkSpace.s3),
                 Expanded(
                   child: Text(
-                    msg.isEmpty ? 'رسالة لليوم ${day.dayNumber}' : msg,
+                    msg.isEmpty
+                        ? l10n.planBuilderDayMessageAdd(day.dayNumber)
+                        : msg,
                     style: msg.isEmpty ? t.captionStrong : t.body,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -1245,6 +1281,7 @@ class _StartOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     return Padding(
@@ -1255,17 +1292,17 @@ class _StartOptions extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'خطة فارغة',
+              l10n.planBuilderEmptyPlan,
               style: t.captionStrong.copyWith(color: c.onBrandMuted),
             ),
             const SizedBox(height: InkSpace.s1),
             Text(
-              'ابدأ من قالب، وعدّل ما يلزم',
+              l10n.planBuilderEmptyPlanTitle,
               style: t.section.copyWith(color: c.onBrand),
             ),
             const SizedBox(height: InkSpace.s1),
             Text(
-              'تُنسخ أيام خطة سابقة كما هي إلى هذه الخطة.',
+              l10n.planBuilderEmptyPlanBody,
               style: t.caption.copyWith(color: c.onBrandMuted),
             ),
             const SizedBox(height: InkSpace.s4),
@@ -1274,13 +1311,13 @@ class _StartOptions extends StatelessWidget {
               runSpacing: InkSpace.s2,
               children: [
                 InkButton(
-                  label: 'ابدأ من قالب',
+                  label: l10n.planBuilderStartFromTemplate,
                   icon: InkIcons.copy,
                   kind: InkButtonKind.accent,
                   onPressed: onTemplate,
                 ),
                 InkButton.secondary(
-                  label: 'أو أضف أول وجبة',
+                  label: l10n.planBuilderOrAddFirstMeal,
                   icon: InkIcons.plus,
                   onPressed: onFirstMeal,
                 ),
@@ -1311,7 +1348,9 @@ class _RepeatDay extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s4),
       child: InkButton.secondary(
-        label: 'كرّر وجبات اليوم ${from.dayNumber}',
+        label: AppLocalizations.of(
+          context,
+        ).planBuilderRepeatDay(from.dayNumber),
         icon: InkIcons.copy,
         expand: true,
         busy: busy,
@@ -1448,24 +1487,24 @@ class _SlotBlockState extends State<_SlotBlock> {
                             if (widget.onBlockMenu != null)
                               InkIconButton(
                                 icon: InkIcons.more,
-                                tooltip: 'خيارات $name',
+                                tooltip: l10n.planBuilderOptionsFor(name),
                                 onPressed: widget.onBlockMenu,
                               ),
                             if (widget.onAddFood != null) ...[
                               InkIconButton(
                                 icon: InkIcons.apple,
-                                tooltip: 'صنف من بنك الأطعمة إلى $name',
+                                tooltip: l10n.planBuilderAddFoodTo(name),
                                 onPressed: widget.onAddFood,
                               ),
                               const SizedBox(width: InkSpace.s1),
                             ],
                             Semantics(
-                              label: 'إضافة $name',
+                              label: l10n.planBuilderAddMealOf(name),
                               excludeSemantics: true,
                               child: Tooltip(
-                                message: 'إضافة $name',
+                                message: l10n.planBuilderAddMealOf(name),
                                 child: InkButton.secondary(
-                                  label: 'إضافة',
+                                  label: l10n.actionAdd,
                                   icon: InkIcons.plus,
                                   compact: true,
                                   onPressed: widget.onAdd,
@@ -1487,7 +1526,9 @@ class _SlotBlockState extends State<_SlotBlock> {
                               InkSpace.s4,
                             ),
                             child: Text(
-                              hovering ? 'أفلت هنا' : 'لا وجبة بعد',
+                              hovering
+                                  ? l10n.planBuilderDropHere
+                                  : l10n.planBuilderNoMealYet,
                               style: t.body.copyWith(color: c.inkMuted),
                             ),
                           ),
@@ -1500,6 +1541,7 @@ class _SlotBlockState extends State<_SlotBlock> {
                             name: mealName(
                               m,
                               widget.recipes,
+                              l10n,
                               loading: widget.recipesLoading,
                             ),
                             recipe: widget.recipes[m.recipeId],
@@ -1549,14 +1591,15 @@ class _MealRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final ingredients =
         meal.customIngredients ?? recipe?.ingredients ?? const [];
     final adjusted = meal.recipeId != null && meal.customIngredients != null;
     final detail = [
-      if (adjusted) 'كميات معدّلة',
-      if (meal.recipeId == null) 'يدوي',
+      if (adjusted) l10n.planBuilderAdjusted,
+      if (meal.recipeId == null) l10n.planBuilderManual,
       if (ingredients.isNotEmpty) ingredientSummary(ingredients),
     ].join(' · ');
 
@@ -1581,7 +1624,7 @@ class _MealRow extends StatelessWidget {
                   ),
                 ),
                 child: Tooltip(
-                  message: 'اسحب لنقل $name',
+                  message: l10n.planBuilderDragToMove(name),
                   child: SizedBox.square(
                     dimension: InkSpace.hit,
                     child: Center(
@@ -1607,7 +1650,7 @@ class _MealRow extends StatelessWidget {
               ),
               InkIconButton(
                 icon: InkIcons.more,
-                tooltip: 'خيارات $name',
+                tooltip: l10n.planBuilderOptionsFor(name),
                 onPressed: onMenu,
               ),
             ],
@@ -1636,9 +1679,10 @@ class _MealRow extends StatelessWidget {
           ),
           Semantics(
             label: '$name. $detail',
-            hint: 'اضغط للتعديل',
+            hint: l10n.planBuilderTapToEdit,
             customSemanticsActions: {
-              const CustomSemanticsAction(label: 'نقل أو حذف'): onMenu,
+              CustomSemanticsAction(label: l10n.planBuilderMoveOrDelete):
+                  onMenu,
             },
             child: LongPressDraggable<PlanMeal>(
               data: meal,
@@ -1732,9 +1776,12 @@ class _TotalsBar extends StatelessWidget {
           Expanded(
             child: Semantics(
               container: true,
-              label:
-                  'اليوم ${day.dayNumber}: $filled من ${slots.length} فترات، '
-                  '${l10n.meals(meals.length)}',
+              label: l10n.planBuilderTotalsSemantics(
+                day.dayNumber,
+                filled,
+                slots.length,
+                meals.length,
+              ),
               child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1767,7 +1814,7 @@ class _TotalsBar extends StatelessWidget {
                         const SizedBox(width: InkSpace.s2),
                         Flexible(
                           child: Text(
-                            'يوم ${day.dayNumber}',
+                            l10n.planBuilderDayChip(day.dayNumber),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: t.captionStrong.copyWith(color: c.onInverse),
@@ -1879,11 +1926,12 @@ class FoodItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final portions = Format.num(item.portions);
     final measure = (item.householdMeasure ?? '').isEmpty
-        ? '$portions حصة'
+        ? l10n.planBuilderPortions(portions)
         : '$portions × ${item.householdMeasure}';
     return InkRow(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -1901,13 +1949,13 @@ class FoodItemRow extends StatelessWidget {
       titleStyle: t.body,
       subtitle: [
         measure,
-        if (item.kcal != null) '${item.kcal!.round()} سعرة',
+        if (item.kcal != null) l10n.planBuilderKcalValue(item.kcal!.round()),
       ].join(' · '),
       trailing: onRemove == null
           ? null
           : InkIconButton(
               icon: InkIcons.close,
-              tooltip: 'إزالة ${item.name}',
+              tooltip: l10n.planBuilderRemoveNamed(item.name),
               onPressed: onRemove,
             ),
     );
@@ -1930,7 +1978,7 @@ class _BlockHandle extends StatelessWidget {
       child: InkIcon(InkIcons.grip, color: c.inkMuted),
     );
     return Semantics(
-      label: 'اسحب لنقل $label',
+      label: AppLocalizations.of(context).planBuilderDragToMove(label),
       child: LongPressDraggable<DayMeal>(
         data: block,
         feedback: Material(
@@ -1966,6 +2014,7 @@ class _InsertSnack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     return DragTarget<DayMeal>(
       onAcceptWithDetails: (d) => onDropBlock(d.data),
@@ -1984,14 +2033,14 @@ class _InsertSnack extends StatelessWidget {
                 ? Padding(
                     padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                     child: Text(
-                      'أفلت هنا',
+                      l10n.planBuilderDropHere,
                       style: context.type.captionStrong.copyWith(
                         color: c.onSelected,
                       ),
                     ),
                   )
                 : InkButton.ghost(
-                    label: 'سناك هنا',
+                    label: l10n.planBuilderSnackHere,
                     icon: InkIcons.plus,
                     compact: true,
                     onPressed: onAdd,
@@ -2003,7 +2052,7 @@ class _InsertSnack extends StatelessWidget {
   }
 }
 
-/// Names a snack ("سناك الصباح"). Empty puts back the plain name.
+/// Names a snack ("Morning snack"). Empty puts back the plain name.
 Future<String?> showRenameSheet(
   BuildContext context, {
   required String current,
@@ -2039,17 +2088,21 @@ class _RenameSheetState extends State<_RenameSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return InkSheetScaffold(
-      title: 'تسمية السناك',
-      subtitle: 'يظهر الاسم في الخطة وملف PDF. اتركه فارغًا ليعود «سناك».',
-      primary: InkButton(label: 'حفظ', expand: true, onPressed: _save),
+      title: l10n.planBuilderRenameSnack,
+      subtitle: l10n.planBuilderRenameSubtitle,
+      primary: InkButton(
+        label: l10n.actionSave,
+        expand: true,
+        onPressed: _save,
+      ),
       children: [
         Form(
           key: _form,
           child: InkField(
-            label: 'الاسم',
+            label: l10n.labelName,
             controller: _name,
             autofocus: true,
-            hint: 'مثال: سناك الصباح',
+            hint: l10n.planBuilderRenameHint,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
             validator: (v) => v.trim().length > 60 ? l10n.fieldTooLong : null,

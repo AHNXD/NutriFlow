@@ -75,14 +75,15 @@ class MacroDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     return Semantics(
-      label: [
-        'بروتين ${Format.num(grams.protein)} غ',
-        'كارب ${Format.num(grams.carb)} غ',
-        'دهون ${Format.num(grams.fat)} غ',
-      ].join('، '),
+      label: l10n.foodMacroDotsSemantics(
+        Format.num(grams.protein),
+        Format.num(grams.carb),
+        Format.num(grams.fat),
+      ),
       excludeSemantics: true,
       child: Wrap(
         spacing: InkSpace.s3,
@@ -124,10 +125,11 @@ class SaveFoodButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     return InkIconButton(
       icon: saved ? InkIcons.bookmarkCheck : InkIcons.bookmark,
-      tooltip: saved ? 'محفوظ في بنكي' : 'حفظ في بنكي',
+      tooltip: saved ? l10n.foodSavedInMyBank : l10n.foodSaveToMyBank,
       color: saved ? c.brand : c.ink,
       onPressed: saved ? null : onSave,
     );
@@ -145,6 +147,7 @@ Future<bool> saveFoodToMyBank(
   String place,
   ExchangeFood food,
 ) async {
+  final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   var withdrawn = false;
   final ok = await runInk(
@@ -157,23 +160,25 @@ Future<bool> saveFoodToMyBank(
         rethrow;
       }
     },
-    success: 'حُفظ «${food.name}» في بنكك.',
-    failure: 'تعذّر الحفظ.',
+    success: l10n.foodSavedToYourBank(food.name),
+    failure: l10n.failedSave,
   );
   if (withdrawn) {
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'تعذّر الحفظ. لم يعد «${food.name}» متاحًا: '
-            'أوقف صاحبه مشاركته أو أخفاه المسؤول.',
-          ),
-        ),
+        SnackBar(content: Text(l10n.foodNoLongerShared(food.name))),
       );
   }
   return ok;
 }
+
+/// The short name a food's macro goes by under its grams.
+String _macroName(Macro m, AppLocalizations l10n) => switch (m) {
+  Macro.protein => l10n.macroProtein,
+  Macro.carbs => l10n.foodMacroCarbsShort,
+  Macro.fat => l10n.macroFat,
+};
 
 MacroGrams _scale(MacroGrams g, double f) =>
     MacroGrams(carb: g.carb * f, protein: g.protein * f, fat: g.fat * f);
@@ -208,20 +213,21 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
   /// Asks, then deletes. Never throws: [runInk] says a failure.
   Future<void> _delete() async {
     final f = widget.food;
+    final l10n = AppLocalizations.of(context);
     final nav = Navigator.of(context);
     final ok = await confirmInk(
       context,
-      title: 'حذف «${f.name}»؟',
-      body: 'يُحذف من بنك الأطعمة. لا يمكن التراجع عن هذا.',
-      confirmLabel: 'حذف الصنف',
+      title: l10n.foodDeleteTitle(f.name),
+      body: l10n.foodDeleteBody,
+      confirmLabel: l10n.foodDeleteConfirm,
     );
     if (!ok || !mounted) return;
     setState(() => _deleting = true);
     final done = await runInk(
       context,
       () => ref.read(exchangeFoodListProvider.notifier).delete(f.id),
-      success: 'حُذف ${f.name}.',
-      failure: 'تعذّر الحذف.',
+      success: l10n.foodDeleted(f.name),
+      failure: l10n.failedDelete,
     );
     // Dismissed while deleting: the route on top is no longer this sheet.
     if (!mounted) return;
@@ -258,35 +264,38 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
     final group = mainGroup(f);
     final measure = [
       if (f.householdMeasure case final m? when m.isNotEmpty) m,
-      if (f.grams case final grams?) '${Format.num(grams)} غ',
+      if (f.grams case final grams?) l10n.foodGramsAmount(Format.num(grams)),
     ].join(' · ');
-    final owner = !f.isMine && f.ownerName != null
-        ? 'من ${f.ownerName}'
-        : f.visibility == FoodVisibility.public && f.hidden
-        ? 'مخفي من المسؤول: لا يظهر لغيرك حتى يعيده.'
-        : f.visibility == FoodVisibility.public
-        ? 'عام: يظهر لكل الأخصائيين باسمك'
-        : 'خاص: في بنكك وحدك';
+    final owner = switch (f.ownerName) {
+      final name? when !f.isMine => l10n.foodOwnedBy(name),
+      _ when f.visibility == FoodVisibility.public && f.hidden =>
+        l10n.foodHiddenByAdminLong,
+      _ when f.visibility == FoodVisibility.public => l10n.foodPublicLong,
+      _ => l10n.foodPrivateLong,
+    };
     return InkSheetScaffold(
       title: f.name,
-      subtitle: [if (measure.isNotEmpty) 'الحصة: $measure', owner].join('\n'),
+      subtitle: [
+        if (measure.isNotEmpty) l10n.foodPortionMeasure(measure),
+        owner,
+      ].join('\n'),
       trailing: f.isMine
           ? InkIconButton(
               icon: InkIcons.trash,
-              tooltip: 'حذف ${f.name}',
+              tooltip: l10n.foodDeleteNamed(f.name),
               color: c.dangerText,
               onPressed: _deleting ? null : _onDelete,
             )
           : null,
       primary: f.isMine
           ? InkButton(
-              label: 'تعديل الصنف',
+              label: l10n.foodEdit,
               icon: InkIcons.edit,
               expand: true,
               onPressed: _deleting ? null : () => _onEdit(f),
             )
           : InkButton(
-              label: f.isSaved ? 'محفوظ في بنكي' : 'حفظ في بنكي',
+              label: f.isSaved ? l10n.foodSavedInMyBank : l10n.foodSaveToMyBank,
               icon: f.isSaved ? InkIcons.bookmarkCheck : InkIcons.bookmark,
               expand: true,
               onPressed: f.isSaved
@@ -301,14 +310,19 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            CountUp(value: g.kcal, style: t.hero, semanticsSuffix: ' سعرة'),
+            CountUp(
+              value: g.kcal,
+              style: t.hero,
+              semanticsSuffix: ' ${l10n.unitKcal}',
+            ),
             const SizedBox(width: InkSpace.s2),
             Expanded(
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s2),
                 child: Text(
-                  'سعرة في ${Format.num(_portions)} '
-                  '${_portions == 1 ? 'حصة' : 'حصص'}',
+                  _portions == 1
+                      ? l10n.foodKcalInOnePortion
+                      : l10n.foodKcalInPortions(Format.num(_portions)),
                   style: t.body.copyWith(color: c.inkMuted),
                 ),
               ),
@@ -338,28 +352,33 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
                     CountUp(
                       value: v,
                       decimals: 1,
-                      suffix: ' غ',
+                      suffix: ' ${l10n.unitGrams}',
                       style: t.number.copyWith(color: m.text(c)),
                     ),
-                    Text(m.label, style: t.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      _macroName(m, l10n),
+                      style: t.caption.copyWith(color: c.inkMuted),
+                    ),
                   ],
                 ),
               ),
           ],
         ),
         const SizedBox(height: InkSpace.s5),
-        Text('عدد الحصص', style: t.captionStrong),
+        Text(l10n.foodPortionCount, style: t.captionStrong),
         Slider(
           value: _portions,
           min: 0.5,
           max: 4,
           divisions: 7,
           label: Format.num(_portions),
-          semanticFormatterCallback: (v) => '${Format.num(v)} حصة',
+          semanticFormatterCallback: (v) => v == 1
+              ? l10n.foodOnePortion
+              : l10n.foodPortionsValue(Format.num(v)),
           onChanged: (v) => setState(() => _portions = v),
         ),
         const SizedBox(height: InkSpace.s2),
-        Text('الحصص في الحصة الواحدة', style: t.captionStrong),
+        Text(l10n.foodExchangesPerPortion, style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
         Wrap(
           spacing: InkSpace.s3,
@@ -375,10 +394,7 @@ class _FoodSheetState extends ConsumerState<_FoodSheet> {
                     color: groupColor(a.group, c),
                   ),
                   const SizedBox(width: InkSpace.s1),
-                  Text(
-                    '${Format.num(a.count)} ${a.group.label(l10n)}',
-                    style: t.body,
-                  ),
+                  Text(a.label(l10n), style: t.body),
                 ],
               ),
           ],
@@ -483,6 +499,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     setState(() => _showCountError = !_hasAny);
     if (!fieldsOk || !_hasAny) return;
     setState(() => _busy = true);
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(exchangeFoodListProvider.notifier);
     final food = _value();
     final nav = Navigator.of(context);
@@ -492,9 +509,9 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
           ? notifier.create(food)
           : notifier.updateFood(food),
       success: widget.existing == null
-          ? 'أُضيف ${food.name}.'
-          : 'حُفظ ${food.name}.',
-      failure: 'تعذّر حفظ الصنف.',
+          ? l10n.foodAdded(food.name)
+          : l10n.foodSaved(food.name),
+      failure: l10n.foodSaveFailed,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -512,20 +529,22 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
     return Form(
       key: _form,
       child: InkSheetScaffold(
-        title: widget.existing == null ? 'صنف جديد' : 'تعديل الصنف',
-        subtitle: 'إلى بنك الأطعمة، بمقياسه المنزلي وحصصه.',
+        title: widget.existing == null ? l10n.actionNewFood : l10n.foodEdit,
+        subtitle: l10n.foodFormSubtitle,
         primary: InkButton(
-          label: widget.existing == null ? 'إضافة الصنف' : 'حفظ الصنف',
+          label: widget.existing == null
+              ? l10n.foodAddAction
+              : l10n.foodSaveAction,
           expand: true,
           busy: _busy,
           onPressed: _onSave,
         ),
         children: [
           InkField(
-            label: 'اسم الصنف',
+            label: l10n.foodNameLabel,
             controller: _name,
             required: true,
-            hint: 'مثال: خبز عربي',
+            hint: l10n.foodNameHint,
             // What a plan's copy of the food accepts.
             inputFormatters: [LengthLimitingTextInputFormatter(200)],
           ),
@@ -536,31 +555,31 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
               Expanded(
                 flex: 3,
                 child: InkField(
-                  label: 'المقياس المنزلي',
+                  label: l10n.foodMeasureLabel,
                   controller: _measure,
-                  hint: 'مثال: 2 حبة',
+                  hint: l10n.foodMeasureHint,
                 ),
               ),
               const SizedBox(width: InkSpace.s3),
               Expanded(
                 flex: 2,
                 child: InkField(
-                  label: 'الوزن',
+                  label: l10n.labelWeight,
                   controller: _grams,
-                  suffix: 'غ',
+                  suffix: l10n.unitGrams,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   inputFormatters: const [AsciiDigitsFormatter()],
                   validator: (v) => v.trim().isEmpty || _parseGrams(v) != null
                       ? null
-                      : 'وزن أكبر من صفر.',
+                      : l10n.foodWeightInvalid,
                 ),
               ),
             ],
           ),
           const SizedBox(height: InkSpace.s6),
-          Text('كم حصة يساوي؟', style: t.section),
+          Text(l10n.foodExchangesQuestion, style: t.section),
           const SizedBox(height: InkSpace.s3),
           LayoutBuilder(
             builder: (context, box) {
@@ -579,7 +598,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
                       width: w,
                       child: InkStepper(
                         label: g.label(l10n),
-                        unit: 'حصة',
+                        unit: l10n.coreCalcUnitExchange,
                         value: _counts[g],
                         step: 0.5,
                         decimals: 1,
@@ -601,7 +620,7 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  'حدّد حصة واحدة على الأقل.',
+                  l10n.foodExchangeRequired,
                   style: t.bodyStrong.copyWith(color: c.dangerText),
                 ),
               ),
@@ -609,27 +628,27 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
           const SizedBox(height: InkSpace.s4),
           Row(
             children: [
-              Text('${preview.kcal.round()} سعرة', style: t.number),
+              Text(l10n.foodKcalAmount(preview.kcal.round()), style: t.number),
               const SizedBox(width: InkSpace.s3),
               Expanded(child: MacroDots(grams: preview)),
             ],
           ),
           const SizedBox(height: InkSpace.s6),
           InkField(
-            label: 'ملاحظات',
+            label: l10n.labelNotes,
             controller: _notes,
             minLines: 2,
             maxLines: 4,
           ),
           const SizedBox(height: InkSpace.s6),
-          Text('من يراه؟', style: t.section),
+          Text(l10n.foodWhoSees, style: t.section),
           const SizedBox(height: InkSpace.s3),
           if (!_isCopy) ...[
             InkSegmented<FoodVisibility>(
-              semanticLabel: 'من يرى الصنف',
-              segments: const [
-                (FoodVisibility.private, 'خاص'),
-                (FoodVisibility.public, 'عام'),
+              semanticLabel: l10n.foodWhoSeesSemantics,
+              segments: [
+                (FoodVisibility.private, l10n.labelPrivate),
+                (FoodVisibility.public, l10n.labelPublic),
               ],
               selected: _visibility,
               onChanged: (v) => setState(() => _visibility = v),
@@ -638,15 +657,15 @@ class _FoodFormState extends ConsumerState<_FoodForm> {
           ],
           Text(
             _isCopy
-                ? 'نسخة محفوظة من صنف عام؛ تبقى في بنكك ولا تُعاد مشاركتها.'
+                ? l10n.foodCopyNote
                 // Only an admin unhides: the toggle cannot bring it back.
                 : _visibility == FoodVisibility.public &&
                       (widget.existing?.hidden ?? false)
-                ? 'أخفاه المسؤول من «عام»؛ لا يظهر لغيرك حتى يعيده.'
+                ? l10n.foodHiddenNote
                 : _visibility == FoodVisibility.public
-                ? 'يظهر لكل الأخصائيين في بحث «عام» باسمك، '
-                      'ويستطيعون حفظ نسخة منه. لا يعدّله غيرك.'
-                : 'في بنكك وحدك. يمكنك مشاركته لاحقًا.',
+                ? l10n.foodPublicNote
+                : l10n.foodPrivateNote,
+
             style: t.caption.copyWith(color: c.inkMuted),
           ),
         ],

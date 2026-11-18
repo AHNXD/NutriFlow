@@ -69,9 +69,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Semantics(
                         header: true,
-                        child: Text('الإعدادات', style: t.title),
+                        child: Text(l10n.settingsTitle, style: t.title),
                       ),
-                      const InkSectionHeader('العيادة', top: InkSpace.s6),
+                      InkSectionHeader(
+                        l10n.settingsClinicSection,
+                        top: InkSpace.s6,
+                      ),
                       InkTile(
                         child: ProfileForm(
                           key: _form,
@@ -85,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const _AppearanceControl(),
                       InkSectionHeader(l10n.languageTitle),
                       const _LanguageControl(),
-                      const InkSectionHeader('التفضيلات'),
+                      InkSectionHeader(l10n.settingsPreferencesSection),
                       InkGroup(
                         children: [
                           ValueListenableBuilder<bool>(
@@ -94,12 +97,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               value: on,
                               onChanged: (v) => inkHapticsEnabled.value = v,
                               title: Text(
-                                'اهتزاز خفيف عند الحفظ',
+                                l10n.settingsHaptics,
                                 style: t.bodyStrong,
                               ),
                               subtitle: Text(
-                                'عند الحفظ والإضافة والحذف والمشاركة فقط. '
-                                'يعود مفعّلًا عند إعادة فتح التطبيق.',
+                                l10n.settingsHapticsHint,
                                 style: t.caption.copyWith(color: c.inkMuted),
                               ),
                             ),
@@ -109,13 +111,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const _SubscriptionCard(),
                       InkSectionHeader(l10n.accountSection),
                       _AccountGroup(dirty: _dirty, busy: _busy),
-                      const InkSectionHeader('حول'),
+                      InkSectionHeader(l10n.settingsAboutSection),
                       InkGroup(
                         children: [
                           InkRow(
                             leading: const InkIcon(InkIcons.info),
-                            title: 'التراخيص',
-                            subtitle: 'الخطوط والأيقونات والمكتبات',
+                            title: l10n.settingsLicenses,
+                            subtitle: l10n.settingsLicensesHint,
                             onTap: () => showLicensePage(
                               context: context,
                               applicationName: 'NutriFlow',
@@ -147,7 +149,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     vertical: InkSpace.s3,
                   ),
                   child: InkButton(
-                    label: _dirty ? 'حفظ التغييرات' : 'لا تغييرات',
+                    label: _dirty
+                        ? l10n.settingsSaveChanges
+                        : l10n.settingsNoChanges,
                     expand: true,
                     busy: _busy,
                     onPressed: _dirty ? () => unawaited(_save()) : null,
@@ -162,9 +166,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// System / Light / Dark, with a small live preview of the result. The
-/// choice is saved on the device and applied before the next launch's
-/// first frame.
 /// Arabic / English. The choice is saved on the device; the whole app
 /// switches at once, and right-to-left follows the language.
 class _LanguageControl extends ConsumerWidget {
@@ -198,6 +199,9 @@ class _LanguageControl extends ConsumerWidget {
   }
 }
 
+/// System / Light / Dark, with a small live preview of the result. The
+/// choice is saved on the device and applied before the next launch's
+/// first frame.
 class _AppearanceControl extends ConsumerWidget {
   const _AppearanceControl();
 
@@ -238,7 +242,7 @@ class _AppearanceControl extends ConsumerWidget {
           ),
           const SizedBox(height: InkSpace.s4),
           Semantics(
-            label: '${l10n.appearancePreview}: $modeLabel',
+            label: l10n.settingsAppearancePreview(modeLabel),
             container: true,
             child: ExcludeSemantics(
               child: AnimatedTheme(
@@ -354,11 +358,12 @@ class _AccountGroup extends ConsumerWidget {
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final session = ref.read(sessionProvider.notifier);
     if (dirty) {
+      final l10n = AppLocalizations.of(context);
       final discard = await confirmInk(
         context,
-        title: 'تغييرات غير محفوظة',
-        body: 'لديك تغييرات غير محفوظة في ملف العيادة. تسجيل الخروج يتجاهلها.',
-        confirmLabel: 'تسجيل الخروج دون حفظ',
+        title: l10n.settingsUnsavedTitle,
+        body: l10n.settingsUnsavedBody,
+        confirmLabel: l10n.settingsSignOutWithoutSaving,
       );
       if (!discard) return;
     }
@@ -384,7 +389,7 @@ class _AccountGroup extends ConsumerWidget {
           titleStyle: context.type.bodyStrong.copyWith(
             color: busy ? c.inkMuted : c.dangerText,
           ),
-          subtitle: busy ? 'بعد انتهاء حفظ ملف العيادة' : null,
+          subtitle: busy ? l10n.settingsSignOutAfterSave : null,
           // Signing out revokes the session on the server and forgets it
           // here; a failure is said, never dropped (the user would stay
           // signed in with no word why).
@@ -393,7 +398,7 @@ class _AccountGroup extends ConsumerWidget {
               : () => launchInk(
                   context,
                   () => _signOut(context, ref),
-                  failure: 'تعذّر تسجيل الخروج.',
+                  failure: l10n.settingsSignOutFailed,
                 ),
         ),
       ],
@@ -455,7 +460,7 @@ class _SubscriptionCard extends ConsumerWidget {
           AsyncError(:final error) => Padding(
             padding: const EdgeInsetsDirectional.only(top: InkSpace.s3),
             child: InkErrorInline(
-              title: 'تعذّر تحميل سجل الاشتراك',
+              title: l10n.settingsHistoryLoadFailed,
               error: error,
               onRetry: () => ref.invalidate(mySubscriptionHistoryProvider),
             ),

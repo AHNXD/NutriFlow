@@ -14,8 +14,9 @@ import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/states.dart';
 
-/// The Fresh Ink app. Arabic, right to left; light/dark from
-/// [appearanceProvider] (saved on the device, read before the first frame).
+/// The Fresh Ink app, in Arabic (right to left) or English; light/dark and
+/// the language from [appearanceProvider] (saved on the device, read before
+/// the first frame).
 class NutriFlowApp extends ConsumerWidget {
   const NutriFlowApp({super.key, this.home});
 

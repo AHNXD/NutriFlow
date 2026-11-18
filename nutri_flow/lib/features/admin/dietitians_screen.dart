@@ -23,14 +23,24 @@ import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
-const _filters = <(Standing?, String)>[
-  (null, 'الكل'),
-  (Standing.active, 'فعّال'),
-  (Standing.expiring, 'ينتهي قريبًا'),
-  (Standing.expired, 'منتهٍ'),
-  (Standing.none, 'بلا اشتراك'),
-  (Standing.disabled, 'موقوف'),
+/// The filter chips, in order. Null shows everyone.
+const _filters = <Standing?>[
+  null,
+  Standing.active,
+  Standing.expiring,
+  Standing.expired,
+  Standing.none,
+  Standing.disabled,
 ];
+
+String _filterLabel(Standing? s, AppLocalizations l10n) => switch (s) {
+  null => l10n.labelAll,
+  Standing.active => l10n.adminFilterActive,
+  Standing.expiring => l10n.adminFilterExpiring,
+  Standing.expired => l10n.adminStandingExpired,
+  Standing.none => l10n.adminStandingNone,
+  Standing.disabled => l10n.adminStandingDisabled,
+};
 
 /// Pattern: List / Index, and List–detail on wide screens. Every dietitian
 /// with where they stand; search by name or email.
@@ -96,6 +106,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
 
   void _loadMore() => runOrSay(
     ScaffoldMessenger.of(context),
+    AppLocalizations.of(context),
     ref.read(dietitiansProvider.notifier).loadMore,
     during: 'load more dietitians',
   );
@@ -113,6 +124,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     ref.listen(dietitianQueryProvider, _onQuery);
     final query = ref.watch(dietitianQueryProvider);
     final list = ref.watch(dietitiansProvider);
@@ -126,7 +138,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
             ? null
             : items.where((d) => d.id == picked.id).firstOrNull ?? picked;
         final listPane = InkRootPage(
-          title: 'الأخصائيون',
+          title: l10n.adminTabDietitians,
           eyebrow: loaded == null ? null : '${loaded.total}',
           max: twoPane ? 520 : InkSpace.maxContent,
           onRefresh: () => refreshOrSay(
@@ -135,7 +147,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
           ),
           actions: [
             InkButton(
-              label: 'جديد',
+              label: l10n.adminNewShort,
               icon: InkIcons.userPlus,
               compact: true,
               onPressed: _create,
@@ -147,7 +159,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
               sliver: SliverToBoxAdapter(
                 child: InkSearchField(
                   controller: _search,
-                  hint: 'ابحث بالاسم أو البريد',
+                  hint: l10n.adminDietitianSearchHint,
                   onChanged: _onSearch,
                 ),
               ),
@@ -162,9 +174,9 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                   ),
                   child: InkChipRow(
                     children: [
-                      for (final (s, label) in _filters)
+                      for (final s in _filters)
                         InkChip(
-                          label: label,
+                          label: _filterLabel(s, l10n),
                           selected: query.standing == s,
                           onTap: () =>
                               ref.read(dietitianQueryProvider.notifier).state =
@@ -181,7 +193,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                 AsyncError(:final error) when !list.hasValue =>
                   SliverToBoxAdapter(
                     child: InkErrorInline(
-                      title: 'تعذّر تحميل الأخصائيين',
+                      title: l10n.adminDietitiansLoadFailed,
                       error: error,
                       onRetry: () => ref.invalidate(dietitiansProvider),
                     ),
@@ -195,8 +207,8 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                         query.standing == null =>
                   SliverToBoxAdapter(
                     child: InkEmpty(
-                      line: 'لا أخصائيين بعد.',
-                      actionLabel: 'أنشئ أول حساب',
+                      line: l10n.adminDietitiansEmpty,
+                      actionLabel: l10n.adminDietitiansCreateFirst,
                       actionIcon: InkIcons.userPlus,
                       onAction: _create,
                     ),
@@ -204,9 +216,9 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                 _ when items.isEmpty => SliverToBoxAdapter(
                   child: InkEmpty(
                     line: query.search.isEmpty
-                        ? 'لا أحد في هذا التصنيف.'
-                        : 'لا نتائج لـ «${query.search}».',
-                    actionLabel: 'عرض الكل',
+                        ? l10n.adminDietitiansEmptyFilter
+                        : l10n.adminNoResults(query.search),
+                    actionLabel: l10n.actionShowAll,
                     onAction: () {
                       _search.clear();
                       ref.read(dietitianQueryProvider.notifier).state =
@@ -222,7 +234,10 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                           InkRow(
                             title: d.fullName,
                             subtitle: Format.ltr(d.email),
-                            semanticLabel: '${d.fullName}، ${d.standingLine}',
+                            semanticLabel: l10n.joinList([
+                              d.fullName,
+                              d.standingLine(l10n),
+                            ]),
                             trailing: StandingBadge(dietitian: d),
                             onTap: () => _open(d, twoPane: twoPane),
                           ),
@@ -234,7 +249,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
                           top: InkSpace.s3,
                         ),
                         child: InkButton.secondary(
-                          label: 'عرض المزيد',
+                          label: l10n.actionShowMore,
                           busy: loaded.loadingMore,
                           onPressed: _loadMore,
                         ),
@@ -255,7 +270,7 @@ class _DietitiansScreenState extends ConsumerState<DietitiansScreen> {
               child: selected == null
                   ? Center(
                       child: Text(
-                        'اختر أخصائيًا لعرض حسابه واشتراكاته.',
+                        l10n.adminPickDietitian,
                         style: context.type.body.copyWith(
                           color: context.ink.inkMuted,
                         ),
@@ -323,20 +338,21 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
     required String during,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final service = ref.read(adminServiceProvider);
     final list = ref.read(dietitiansProvider.notifier);
     setState(() => _busy = true);
     try {
       await action(service);
     } on Exception catch (e, s) {
-      showAdminFailure(messenger, e, s, during: during);
+      showAdminFailure(messenger, l10n, e, s, during: during);
       if (mounted) setState(() => _busy = false);
       return;
     }
     final reloaded = await _reload(list);
     showAdminMessage(
       messenger,
-      reloaded ? success : '$success تعذّر تحديث القائمة؛ اسحبها للتحديث.',
+      reloaded ? success : l10n.adminDoneListStale(success),
     );
     if (mounted) setState(() => _busy = false);
   }
@@ -361,15 +377,14 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
     // closes while the call runs (another dietitian picked, page left).
     final navContext = Navigator.of(context, rootNavigator: true).context;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final service = ref.read(adminServiceProvider);
     final list = ref.read(dietitiansProvider.notifier);
     final ok = await confirmInk(
       context,
-      title: 'إعادة تعيين كلمة المرور؟',
-      body:
-          'تتوقف كلمة مرور ${d.fullName} الحالية فورًا، ويدخل بكلمة مؤقتة '
-          'جديدة تظهر لك مرة واحدة.',
-      confirmLabel: 'إعادة التعيين',
+      title: l10n.adminResetPasswordTitle,
+      body: l10n.adminResetPasswordBody(d.fullName),
+      confirmLabel: l10n.adminResetPasswordConfirm,
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
@@ -377,7 +392,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
     try {
       pw = await service.resetPassword(d.id);
     } on Exception catch (e, s) {
-      showAdminFailure(messenger, e, s, during: 'reset password');
+      showAdminFailure(messenger, l10n, e, s, during: 'reset password');
       if (mounted) setState(() => _busy = false);
       return;
     }
@@ -390,7 +405,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
       );
     }
     if (!await _reload(list)) {
-      showAdminMessage(messenger, 'تعذّر تحديث القائمة؛ اسحبها للتحديث.');
+      showAdminMessage(messenger, l10n.adminListReloadFailed);
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -399,18 +414,17 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
 
   Future<void> _confirmAndDisable() async {
     final d = _current;
+    final l10n = AppLocalizations.of(context);
     final ok = await confirmInk(
       context,
-      title: 'إيقاف حساب ${d.fullName}؟',
-      body:
-          'يُسجَّل خروجه من كل الأجهزة ولا يستطيع الدخول حتى تعيد تفعيله. '
-          'بياناته واشتراكه يبقيان كما هما.',
-      confirmLabel: 'إيقاف الحساب',
+      title: l10n.adminDisableTitle(d.fullName),
+      body: l10n.adminDisableBody,
+      confirmLabel: l10n.adminDisableAction,
     );
     if (!ok || !mounted) return;
     await _run(
       (s) => s.setDisabled(d.id, disabled: true),
-      success: 'أُوقف الحساب.',
+      success: l10n.adminDisabled,
       during: 'disable account',
     );
   }
@@ -418,7 +432,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
   void _enable() => unawaited(
     _run(
       (s) => s.setDisabled(_current.id, disabled: false),
-      success: 'أُعيد تفعيل الحساب.',
+      success: AppLocalizations.of(context).adminEnabled,
       during: 'enable account',
     ),
   );
@@ -430,7 +444,10 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
     final messenger = ScaffoldMessenger.of(context);
     final s = await showActivateSheet(context, _current);
     if (s == null) return;
-    showAdminMessage(messenger, 'فُعّل حتى ${l10n.dayMonthYear(s.endsAt)}.');
+    showAdminMessage(
+      messenger,
+      l10n.adminActivatedUntil(l10n.dayMonthYear(s.endsAt)),
+    );
   }
 
   @override
@@ -462,7 +479,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
         if (d.mustChangePassword) ...[
           const SizedBox(height: InkSpace.s2),
           Text(
-            'لم يغيّر كلمة المرور المؤقتة بعد.',
+            l10n.adminMustChangePassword,
             style: t.caption.copyWith(color: c.inkMuted),
           ),
         ],
@@ -475,21 +492,21 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
               label:
                   d.standing == Standing.active ||
                       d.standing == Standing.expiring
-                  ? 'تجديد'
-                  : 'تفعيل اشتراك',
+                  ? l10n.adminRenew
+                  : l10n.adminActivate,
               icon: InkIcons.package,
               compact: true,
               onPressed: _busy || d.disabled ? null : _activate,
             ),
             InkButton.secondary(
-              label: 'إعادة تعيين كلمة المرور',
+              label: l10n.adminResetPasswordAction,
               icon: InkIcons.key,
               compact: true,
               onPressed: _busy ? null : _resetPassword,
             ),
             if (d.disabled)
               InkButton.secondary(
-                label: 'إعادة التفعيل',
+                label: l10n.adminEnableAction,
                 icon: InkIcons.retry,
                 compact: true,
                 busy: _busy,
@@ -497,7 +514,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
               )
             else
               InkButton(
-                label: 'إيقاف الحساب',
+                label: l10n.adminDisableAction,
                 icon: InkIcons.ban,
                 kind: InkButtonKind.danger,
                 compact: true,
@@ -505,16 +522,16 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
               ),
           ],
         ),
-        const InkSectionHeader('سجل الاشتراكات'),
+        InkSectionHeader(l10n.adminHistorySection),
         switch (history) {
           AsyncError(:final error) when !history.hasValue => InkErrorInline(
-            title: 'تعذّر تحميل السجل',
+            title: l10n.adminHistoryLoadFailed,
             error: error,
             onRetry: () => ref.invalidate(dietitianHistoryProvider(d.id)),
           ),
           _ when !history.hasValue => const Skeleton(height: 120),
-          AsyncData(:final value) when value.isEmpty => const InkEmpty(
-            line: 'لا اشتراكات بعد.',
+          AsyncData(:final value) when value.isEmpty => InkEmpty(
+            line: l10n.adminHistoryEmpty,
           ),
           _ => InkGroup(
             children: [
@@ -530,12 +547,13 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                   ),
                   title: [
                     s.packageName ?? '—',
-                    if (s.runningAt(now)) 'جارٍ',
-                    if (s.upcomingAt(now)) 'قادم',
+                    if (s.runningAt(now)) l10n.adminPeriodRunning,
+                    if (s.upcomingAt(now)) l10n.adminPeriodUpcoming,
                   ].join(' · '),
-                  subtitle:
-                      '${l10n.dayMonthYear(s.startsAt)} – '
-                      '${l10n.dayMonthYear(s.endsAt)}',
+                  subtitle: l10n.subscriptionPeriod(
+                    l10n.dayMonthYear(s.startsAt),
+                    l10n.dayMonthYear(s.endsAt),
+                  ),
                   trailing: switch (s.price) {
                     null => null,
                     final price => Text(

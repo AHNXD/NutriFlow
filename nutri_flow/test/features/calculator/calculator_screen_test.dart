@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/nutrition/energy_calculator.dart';
 import 'package:nutri_flow/features/calculator/calculator_screen.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/controls.dart';
@@ -93,9 +94,10 @@ void main() {
     expect(_useButton(tester).onPressed, isNotNull);
 
     // 9000 kcal at 50% carbohydrate is 1125 g of carbohydrate a day.
+    final ar = lookupAppLocalizations(const Locale('ar'));
     for (final tip in [
-      'زيادة ${Macro.carbs.label}',
-      'إنقاص ${Macro.fat.label}',
+      'زيادة ${Macro.carbs.label(ar)}',
+      'إنقاص ${Macro.fat.label(ar)}',
     ]) {
       for (var i = 0; i < 2; i++) {
         await _tapVisible(tester, find.byTooltip(tip));

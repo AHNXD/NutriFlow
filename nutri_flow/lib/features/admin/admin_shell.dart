@@ -6,6 +6,7 @@ import 'package:nutri_flow/features/admin/dietitians_screen.dart';
 import 'package:nutri_flow/features/admin/overview_screen.dart';
 import 'package:nutri_flow/features/admin/packages_screen.dart';
 import 'package:nutri_flow/features/admin/shared_foods_screen.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
@@ -13,14 +14,20 @@ import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
 enum AdminTab {
-  overview('نظرة عامة', InkIcons.home),
-  dietitians('الأخصائيون', InkIcons.patients),
-  packages('الباقات', InkIcons.package),
-  foods('الأطعمة العامة', InkIcons.globe);
+  overview(InkIcons.home),
+  dietitians(InkIcons.patients),
+  packages(InkIcons.package),
+  foods(InkIcons.globe);
 
-  const AdminTab(this.label, this.icon);
-  final String label;
+  const AdminTab(this.icon);
   final InkIcons icon;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    overview => l10n.adminTabOverview,
+    dietitians => l10n.adminTabDietitians,
+    packages => l10n.adminTabPackages,
+    foods => l10n.adminTabSharedFoods,
+  };
 }
 
 /// Lets the overview jump to the dietitian list with a filter.
@@ -146,6 +153,7 @@ class _AdminBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ink;
     final t = context.type;
+    final l10n = AppLocalizations.of(context);
     return FrostedBar(
       padding: const EdgeInsetsDirectional.all(InkSpace.s1 + 2),
       child: Row(
@@ -155,7 +163,7 @@ class _AdminBottomBar extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: tab == current,
-                label: tab.label,
+                label: tab.label(l10n),
                 excludeSemantics: true,
                 child: Material(
                   type: MaterialType.transparency,
@@ -178,7 +186,7 @@ class _AdminBottomBar extends StatelessWidget {
                           ),
                           const SizedBox(height: InkSpace.s1),
                           Text(
-                            tab.label,
+                            tab.label(l10n),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textScaler: MediaQuery.textScalerOf(
@@ -215,6 +223,7 @@ class _AdminRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: SizedBox(
         width: 232,
@@ -247,7 +256,7 @@ class _AdminRail extends StatelessWidget {
                       horizontal: InkSpace.s3,
                       vertical: InkSpace.s3,
                     ),
-                    semanticLabel: tab.label,
+                    semanticLabel: tab.label(l10n),
                     child: ExcludeSemantics(
                       child: Row(
                         children: [
@@ -258,7 +267,7 @@ class _AdminRail extends StatelessWidget {
                           const SizedBox(width: InkSpace.s3),
                           Expanded(
                             child: Text(
-                              tab.label,
+                              tab.label(l10n),
                               style: t.bodyStrong.copyWith(
                                 color: tab == current ? c.onSelected : c.ink,
                               ),

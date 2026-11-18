@@ -23,11 +23,7 @@ import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
 /// The designs v2 offers: its own first, then the existing five.
-const _freshInk = PdfLayout(
-  id: freshInkLayoutId,
-  labelAr: 'حبر طازج',
-  descriptionAr: 'هوية التطبيق: غلاف أخضر داكن، أرقام بارزة، وألوان الماكروز',
-);
+const _freshInk = PdfLayout(id: freshInkLayoutId);
 const List<PdfLayout> _designs = [_freshInk, ...PdfLayouts.all];
 
 /// Palettes offered for the older designs. Fresh Ink has a fixed palette.
@@ -80,15 +76,15 @@ class PdfPreviewScreen extends ConsumerWidget {
         : null;
     void fail(String why) => messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('تعذّرت مشاركة الملف. $why')));
+      ..showSnackBar(SnackBar(content: Text(l10n.pdfShareFailed(why))));
     try {
       await sharer.share(
         bytes: data.bytes,
         fileName: 'nutriflow-$planId.pdf',
         // The name is missing when the plan's record failed to load.
         text: name == null || name.trim().isEmpty
-            ? 'الخطة الغذائية'
-            : 'الخطة الغذائية — $name',
+            ? l10n.pdfShareText
+            : l10n.pdfShareTextNamed(name),
         origin: origin,
       );
     } on PdfShareFailure catch (e) {
@@ -96,7 +92,7 @@ class PdfPreviewScreen extends ConsumerWidget {
       fail(e.message(l10n));
     } on Exception catch (e) {
       debugLog('pdf preview: share failed: ${e.runtimeType}');
-      fail('أعد المحاولة.');
+      fail(l10n.pdfTryAgain);
     }
   }
 
@@ -117,7 +113,7 @@ class PdfPreviewScreen extends ConsumerWidget {
     final design = _designs
         .where((d) => d.id == plan?.pdfLayout)
         .firstOrNull
-        ?.labelAr;
+        ?.label(l10n);
 
     return Scaffold(
       body: Column(
@@ -137,7 +133,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                             ),
                             child: Semantics(
                               liveRegion: true,
-                              label: 'جارٍ تحديث المعاينة',
+                              label: l10n.pdfUpdating,
                               child: SizedBox.square(
                                 dimension: InkSpace.iconSmall,
                                 child: CircularProgressIndicator(
@@ -155,7 +151,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                   sliver: SliverList.list(
                     children: [
                       Text(
-                        'ملف الخطة',
+                        l10n.pdfEyebrow,
                         style: t.captionStrong.copyWith(color: c.inkMuted),
                       ),
                       Semantics(
@@ -172,7 +168,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                             top: InkSpace.s3,
                           ),
                           child: InkErrorInline(
-                            title: 'تعذّر تحميل بيانات الخطة',
+                            title: l10n.pdfPlanLoadFailed,
                             error: error,
                             onRetry: () =>
                                 ref.invalidate(planDetailProvider(planId)),
@@ -199,11 +195,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                             AsyncError(:final error)
                                 when error
                                     is PdfServiceNotConfiguredException =>
-                              const InkEmpty(
-                                line:
-                                    'إنشاء الملفات غير متاح في هذه النسخة. '
-                                    'الخطة محفوظة، وتُعاين حين تُفعَّل الخدمة.',
-                              ),
+                              InkEmpty(line: l10n.pdfNotConfigured),
                             AsyncError(:final error)
                                 when error is PdfExportFailure =>
                               Semantics(
@@ -211,14 +203,14 @@ class PdfPreviewScreen extends ConsumerWidget {
                                 child: InkEmpty(
                                   line: error.message(l10n),
                                   actionLabel: error.canRetry
-                                      ? 'إعادة المحاولة'
+                                      ? l10n.actionRetry
                                       : null,
                                   actionIcon: InkIcons.retry,
                                   onAction: error.canRetry ? retry : null,
                                 ),
                               ),
                             AsyncError(:final error) => InkErrorInline(
-                              title: 'تعذّر تجهيز الملف',
+                              title: l10n.pdfPrepareFailed,
                               error: error,
                               onRetry: retry,
                             ),
@@ -245,7 +237,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       InkButton.secondary(
-                        label: 'التصميم',
+                        label: l10n.pdfDesign,
                         icon: InkIcons.palette,
                         onPressed: plan == null
                             ? null
@@ -256,8 +248,8 @@ class PdfPreviewScreen extends ConsumerWidget {
                         child: Builder(
                           builder: (context) => InkButton(
                             label: data == null && preview.isLoading
-                                ? 'جارٍ التجهيز…'
-                                : 'مشاركة الملف',
+                                ? l10n.pdfPreparing
+                                : l10n.pdfShare,
                             icon: InkIcons.share,
                             expand: true,
                             onPressed: data == null || updating
@@ -295,6 +287,7 @@ class _Pages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final count = data.pages.length;
@@ -307,7 +300,7 @@ class _Pages extends StatelessWidget {
           children: [
             Semantics(
               image: true,
-              label: 'الصفحة ${i + 1} من $count',
+              label: l10n.pdfPageSemantic(i + 1, count),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: InkSpace.cardRadius,
@@ -354,6 +347,7 @@ class _Preparing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     return Column(
@@ -361,10 +355,10 @@ class _Preparing extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          child: Text('جارٍ تجهيز الملف…', style: t.bodyStrong),
+          child: Text(l10n.pdfPreparingFile, style: t.bodyStrong),
         ),
         Text(
-          'عادةً ثوانٍ قليلة، وقد يصل إلى دقيقة في أول ملف من اليوم.',
+          l10n.pdfPreparingHint,
           style: t.caption.copyWith(color: c.inkMuted),
         ),
         const SizedBox(height: InkSpace.s4),
@@ -403,7 +397,11 @@ class _StyleSheet extends ConsumerWidget {
     PdfPreviewNotifier preview,
     Future<void> Function() save,
   ) async {
-    final ok = await runInk(context, save, failure: 'تعذّر حفظ التصميم.');
+    final ok = await runInk(
+      context,
+      save,
+      failure: AppLocalizations.of(context).pdfDesignSaveFailed,
+    );
     if (ok) preview.regenerate();
   }
 
@@ -417,14 +415,14 @@ class _StyleSheet extends ConsumerWidget {
     final n = ref.read(planDetailProvider(planId).notifier);
     final fresh = plan.pdfLayout == freshInkLayoutId;
     return InkSheetScaffold(
-      title: 'تصميم الملف',
+      title: l10n.pdfStyleTitle,
       primary: InkButton(
-        label: 'تم',
+        label: l10n.pdfDone,
         expand: true,
         onPressed: () => Navigator.of(context).pop(),
       ),
       children: [
-        Text('التصميم', style: t.section),
+        Text(l10n.pdfDesign, style: t.section),
         const SizedBox(height: InkSpace.s3),
         for (final d in _designs) ...[
           InkTile.card(
@@ -436,9 +434,9 @@ class _StyleSheet extends ConsumerWidget {
                 ? null
                 : () => _apply(context, ref, () => n.updatePdfLayout(d.id)),
             semanticLabel: [
-              d.labelAr,
-              d.descriptionAr,
-              if (d.id == plan.pdfLayout) 'مختار',
+              d.label(l10n),
+              d.description(l10n),
+              if (d.id == plan.pdfLayout) l10n.pdfSelected,
             ].join('. '),
             child: ExcludeSemantics(
               child: Row(
@@ -448,7 +446,7 @@ class _StyleSheet extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          d.labelAr,
+                          d.label(l10n),
                           style: t.bodyStrong.copyWith(
                             color: d.id == plan.pdfLayout
                                 ? c.onSelected
@@ -456,7 +454,7 @@ class _StyleSheet extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          d.descriptionAr,
+                          d.description(l10n),
                           style: t.caption.copyWith(
                             color: d.id == plan.pdfLayout
                                 ? c.onSelected.withValues(alpha: 0.75)
@@ -475,11 +473,11 @@ class _StyleSheet extends ConsumerWidget {
           const SizedBox(height: InkSpace.s2),
         ],
         const SizedBox(height: InkSpace.s4),
-        Text('الألوان', style: t.section),
+        Text(l10n.pdfColours, style: t.section),
         const SizedBox(height: InkSpace.s2),
         if (fresh)
           Text(
-            'لتصميم «حبر طازج» ألوانه الثابتة: الأخضر الداكن وألوان الماكروز.',
+            l10n.pdfFreshInkFixedColours,
             style: t.body.copyWith(color: c.inkMuted),
           )
         else ...[
@@ -537,7 +535,7 @@ class _StyleSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
               child: Text(
-                'اللون الحالي: ${PdfThemes.byId(plan.theme).label(l10n)}',
+                l10n.pdfCurrentColour(PdfThemes.byId(plan.theme).label(l10n)),
                 style: t.caption.copyWith(color: c.inkMuted),
               ),
             ),
@@ -548,9 +546,9 @@ class _StyleSheet extends ConsumerWidget {
           value: plan.logoWatermark,
           onChanged: (v) =>
               _apply(context, ref, () => n.updateLogoWatermark(v)),
-          title: Text('الشعار كعلامة مائية', style: t.bodyStrong),
+          title: Text(l10n.pdfWatermark, style: t.bodyStrong),
           subtitle: Text(
-            'يظهر خفيفًا خلف محتوى الصفحات، ويبقى على الغلاف في الحالتين.',
+            l10n.pdfWatermarkSubtitle,
             style: t.caption.copyWith(color: c.inkMuted),
           ),
         ),

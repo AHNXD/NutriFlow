@@ -22,14 +22,19 @@ import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/states.dart';
 
 enum _Filter {
-  all('الكل'),
-  running('خطة جارية'),
-  lose('نزول الوزن'),
-  maintain('ثبات الوزن'),
-  gain('زيادة الوزن');
+  all,
+  running,
+  lose,
+  maintain,
+  gain;
 
-  const _Filter(this.label);
-  final String label;
+  String label(AppLocalizations l10n) => switch (this) {
+    _Filter.all => l10n.labelAll,
+    _Filter.running => l10n.patientsFilterRunning,
+    _Filter.lose => PatientGoal.lose.label(l10n),
+    _Filter.maintain => PatientGoal.maintain.label(l10n),
+    _Filter.gain => PatientGoal.gain.label(l10n),
+  };
 
   /// The query this filter asks the server for, with [search].
   PatientPageQuery query(String search) => switch (this) {
@@ -54,20 +59,33 @@ enum _Filter {
   }
 }
 
-/// Arabic letters in dictionary order, for grouping and the scrubber.
-const _alphabet = [
-  'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', //
-  'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي',
+/// The Arabic letters in dictionary order, for grouping and the scrubber.
+/// Data, not display text: names are grouped by their first letter in any
+/// language. Written as code points so no Arabic literal sits in the UI.
+final List<String> _alphabet = [
+  for (final c in const [
+    0x627, 0x628, 0x62A, 0x62B, 0x62C, 0x62D, 0x62E, 0x62F, 0x630, 0x631, //
+    0x632, 0x633, 0x634, 0x635, 0x636, 0x637, 0x638, 0x639, 0x63A, 0x641,
+    0x642, 0x643, 0x644, 0x645, 0x646, 0x647, 0x648, 0x64A,
+  ])
+    String.fromCharCode(c),
 ];
 
+final _latin = RegExp(r'^[a-z]$');
+
+/// A name's section: its Arabic letter, its Latin letter in capitals, or
+/// "#" for anything else.
 String _letterOf(PatientListEntry p) {
   final i = Fold.of(Format.initial(p.record.fullName));
-  return _alphabet.contains(i) ? i : '#';
+  if (_alphabet.contains(i)) return i;
+  return _latin.hasMatch(i) ? i.toUpperCase() : '#';
 }
 
+/// Arabic sections first, in dictionary order, then Latin A to Z, then "#".
 int _letterRank(String l) {
   final i = _alphabet.indexOf(l);
-  return i < 0 ? 999 : i;
+  if (i >= 0) return i;
+  return _latin.hasMatch(l.toLowerCase()) ? 100 + l.codeUnitAt(0) : 999;
 }
 
 /// How far from the end of the list a scroll starts loading the next page.
@@ -148,7 +166,11 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   void _loadMore({bool auto = false}) {
     if (auto && _autoLoadFailed) return;
     _autoLoadFailed = false;
-    launchInk(context, _nextPage, failure: 'تعذّر تحميل المزيد.');
+    launchInk(
+      context,
+      _nextPage,
+      failure: AppLocalizations.of(context).patientsLoadMoreFailed,
+    );
   }
 
   Future<void> _nextPage() async {
@@ -206,7 +228,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
         NotificationListener<ScrollUpdateNotification>(
           onNotification: _onScroll,
           child: InkRootPage(
-            title: 'المرضى',
+            title: l10n.navPatients,
             eyebrow: everyone == null ? null : l10n.patients(everyone),
             onRefresh: _refresh,
             slivers: [
@@ -214,7 +236,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                 sliver: SliverToBoxAdapter(
                   child: InkSearchField(
                     controller: _search,
-                    hint: 'ابحث باسم المريض',
+                    hint: l10n.patientsSearchHint,
                     onChanged: _onSearch,
                   ),
                 ),
@@ -230,7 +252,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                       children: [
                         for (final f in _Filter.values)
                           InkChip(
-                            label: f.label,
+                            label: f.label(l10n),
                             selected: filter == f,
                             // Only the list shown is counted (on the
                             // server); the others would each cost a query.
@@ -252,7 +274,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                         bottom: InkSpace.s4,
                       ),
                       child: InkErrorInline(
-                        title: 'تعذّر تحديث المرضى',
+                        title: l10n.patientsRefreshFailed,
                         error: refreshError,
                         onRetry: _retry,
                       ),
@@ -264,7 +286,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                   AsyncError(:final error) when !list.hasValue =>
                     SliverToBoxAdapter(
                       child: InkErrorInline(
-                        title: 'تعذّر تحميل المرضى',
+                        title: l10n.patientsLoadFailed,
                         error: error,
                         onRetry: _retry,
                       ),
@@ -277,17 +299,17 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                   _ when items.isEmpty && query.isEverything =>
                     SliverToBoxAdapter(
                       child: InkEmpty(
-                        line: 'لا مرضى بعد.',
-                        actionLabel: 'أضف أول مريض',
+                        line: l10n.patientsEmpty,
+                        actionLabel: l10n.patientsAddFirst,
                         onAction: () => openNewPatient(context),
                       ),
                     ),
                   _ when items.isEmpty => SliverToBoxAdapter(
                     child: InkEmpty(
                       line: query.search.isEmpty
-                          ? 'لا مرضى في «${filter.label}».'
-                          : 'لا نتائج لـ «${query.search}».',
-                      actionLabel: 'عرض الكل',
+                          ? l10n.patientsNoneInFilter(filter.label(l10n))
+                          : l10n.patientsNoResults(query.search),
+                      actionLabel: l10n.actionShowAll,
                       onAction: _showAll,
                     ),
                   ),
@@ -319,7 +341,7 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
                             top: InkSpace.s4,
                           ),
                           child: InkButton.secondary(
-                            label: 'عرض المزيد',
+                            label: l10n.actionShowMore,
                             busy: loaded.loadingMore,
                             onPressed: _loadMore,
                           ),
@@ -403,18 +425,19 @@ class _PatientRow extends StatelessWidget {
     final last = patient.lastPlanAt?.toLocal();
     final meta = [
       if (patient.planCount == 0)
-        'لا خطط بعد'
+        l10n.patientsNoPlansYet
       else
         l10n.plans(patient.planCount),
-      if (last != null) 'آخر خطة ${l10n.dayMonth(last)}',
+      if (last != null) l10n.patientsLastPlan(l10n.dayMonth(last)),
     ].join(' · ');
     final status = running
-        ? 'خطة جارية حتى ${l10n.dayMonth(until)}'
-        : 'لا خطة جارية';
+        ? l10n.patientsRunningUntil(l10n.dayMonth(until))
+        : l10n.patientsNoRunningPlan;
     final goal = patient.record.goal?.label(l10n);
     return Semantics(
       button: true,
-      label: '$name. ${goal == null ? '' : '$goal. '}$meta. $status',
+      // Separate facts read one after another, not one sentence.
+      label: [name, ?goal, meta, status].join('. '),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -475,8 +498,9 @@ class _Scrubber extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     return Semantics(
-      label: 'فهرس الحروف',
+      label: l10n.patientsScrubber,
       container: true,
       child: LayoutBuilder(
         builder: (context, box) => GestureDetector(
@@ -492,7 +516,7 @@ class _Scrubber extends StatelessWidget {
                 for (final l in letters)
                   Semantics(
                     button: true,
-                    label: 'الانتقال إلى $l',
+                    label: l10n.patientsScrubberJump(l),
                     onTap: () => onLetter(l),
                     child: Text(
                       l,

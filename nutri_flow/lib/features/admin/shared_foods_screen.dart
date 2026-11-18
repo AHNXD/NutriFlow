@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
-import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
@@ -44,6 +45,7 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
 
   Future<void> _toggle(SharedFood f) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(sharedFoodsProvider.notifier);
     try {
       await notifier.setHidden(f, hidden: !f.hidden);
@@ -52,66 +54,78 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              f.hidden ? 'عاد «${f.name}» ظاهرًا.' : 'أُخفي «${f.name}».',
+              f.hidden
+                  ? l10n.adminFoodShown(f.name)
+                  : l10n.adminFoodHidden(f.name),
             ),
             action: SnackBarAction(
-              label: 'تراجع',
-              onPressed: () => _undoHidden(notifier, f),
+              label: l10n.actionUndo,
+              onPressed: () => _undoHidden(notifier, l10n, f),
             ),
           ),
         );
     } on Exception catch (e, s) {
-      showAdminFailure(messenger, e, s, during: 'hide food');
+      showAdminFailure(messenger, l10n, e, s, during: 'hide food');
     }
   }
 
   /// Puts the row back. Void, so the Undo button never drops a failure.
-  void _undoHidden(SharedFoodsNotifier notifier, SharedFood f) {
+  void _undoHidden(
+    SharedFoodsNotifier notifier,
+    AppLocalizations l10n,
+    SharedFood f,
+  ) {
     final messenger = ScaffoldMessenger.of(context);
     unawaited(
       notifier.setHidden(f, hidden: f.hidden).catchError((
         Object e,
         StackTrace s,
       ) {
-        showAdminFailure(messenger, e, s, during: 'undo hide food');
+        showAdminFailure(messenger, l10n, e, s, during: 'undo hide food');
       }),
     );
   }
 
   Future<void> _delete(SharedFood f) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final ok = await confirmInk(
       context,
-      title: 'حذف «${f.name}» نهائيًا؟',
-      body:
-          'يُحذف من بنك ${f.ownerName ?? 'صاحبه'} ومن البحث العام. الخطط التي استخدمته تحتفظ بنسختها منه.',
-      confirmLabel: 'حذف الصنف',
+      title: l10n.adminDeleteFoodTitle(f.name),
+      body: switch (f.ownerName) {
+        null => l10n.adminDeleteFoodBodyNoOwner,
+        final owner => l10n.adminDeleteFoodBody(owner),
+      },
+      confirmLabel: l10n.adminDeleteFood,
     );
     if (!ok) return;
     try {
       await ref.read(sharedFoodsProvider.notifier).delete(f);
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('حُذف «${f.name}».')));
+        ..showSnackBar(SnackBar(content: Text(l10n.adminFoodDeleted(f.name))));
     } on Exception catch (e, s) {
-      showAdminFailure(messenger, e, s, during: 'delete food');
+      showAdminFailure(messenger, l10n, e, s, during: 'delete food');
     }
   }
 
   void _loadMore() => runOrSay(
     ScaffoldMessenger.of(context),
+    AppLocalizations.of(context),
     ref.read(sharedFoodsProvider.notifier).loadMore,
     during: 'load more shared foods',
   );
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final foods = ref.watch(sharedFoodsProvider);
     final query = ref.watch(sharedFoodQueryProvider);
     final loaded = foods.valueOrNull;
     final all = loaded?.items ?? const <SharedFood>[];
     final c = context.ink;
     return InkRootPage(
-      title: 'الأطعمة العامة',
+      title: l10n.adminTabSharedFoods,
       onRefresh: () => ref.refresh(sharedFoodsProvider.future),
       slivers: [
         SliverInkWidth(
@@ -120,7 +134,7 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
               padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s4),
               child: InkSearchField(
                 controller: _search,
-                hint: 'ابحث باسم الصنف',
+                hint: l10n.adminFoodSearchHint,
                 onChanged: _onSearch,
               ),
             ),
@@ -130,7 +144,7 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
           sliver: switch (foods) {
             AsyncError(:final error) when !foods.hasValue => SliverToBoxAdapter(
               child: InkErrorInline(
-                title: 'تعذّر تحميل الأطعمة',
+                title: l10n.adminFoodsLoadFailed,
                 error: error,
                 onRetry: () => ref.invalidate(sharedFoodsProvider),
               ),
@@ -141,8 +155,8 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
             _ when all.isEmpty => SliverToBoxAdapter(
               child: InkEmpty(
                 line: query.isEmpty
-                    ? 'لا أطعمة عامة بعد.'
-                    : 'لا نتائج لـ «$query».',
+                    ? l10n.adminFoodsEmpty
+                    : l10n.adminNoResults(query),
               ),
             ),
             _ => SliverList.list(
@@ -154,7 +168,7 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
                         title: f.name,
                         subtitle: [
                           if (f.ownerName != null) f.ownerName!,
-                          if (f.hidden) 'مخفي',
+                          if (f.hidden) l10n.adminFoodHiddenTag,
                         ].join(' · '),
                         titleStyle: f.hidden
                             ? context.type.bodyStrong.copyWith(
@@ -166,12 +180,14 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
                           children: [
                             _Action(
                               icon: f.hidden ? InkIcons.eye : InkIcons.eyeOff,
-                              tooltip: f.hidden ? 'إظهار' : 'إخفاء',
+                              tooltip: f.hidden
+                                  ? l10n.adminShowFood
+                                  : l10n.adminHideFood,
                               onPressed: () => _toggle(f),
                             ),
                             _Action(
                               icon: InkIcons.trash,
-                              tooltip: 'حذف',
+                              tooltip: l10n.actionDelete,
                               onPressed: () => _delete(f),
                             ),
                           ],
@@ -183,7 +199,7 @@ class _SharedFoodsScreenState extends ConsumerState<SharedFoodsScreen> {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(top: InkSpace.s3),
                     child: InkButton.secondary(
-                      label: 'عرض المزيد',
+                      label: l10n.actionShowMore,
                       busy: loaded.loadingMore,
                       onPressed: _loadMore,
                     ),

@@ -1,31 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
-import 'package:nutri_flow/widgets/states.dart';
 
-/// What went wrong with an admin call, in words.
-String adminFailureText(Object error) => switch (error) {
-  AdminFailure(code: AdminFailureCode.emailTaken) =>
-    'هذا البريد مسجّل لحساب آخر.',
-  AdminFailure(code: AdminFailureCode.packageInUse) =>
-    'هذه الباقة استُخدمت في اشتراكات، فلا تُحذف. أوقفها بدلًا من ذلك.',
-  AdminFailure(code: AdminFailureCode.packageInactive) =>
-    'هذه الباقة لم تعد فعّالة. اختر باقة أخرى.',
-  AdminFailure(code: AdminFailureCode.notFound) => 'الحساب غير موجود.',
-  AdminFailure(code: AdminFailureCode.invalidRequest) =>
-    'رفض الخادم بعض البيانات. راجع الحقول ثم أعد المحاولة.',
-  AdminFailure(code: AdminFailureCode.rateLimited) =>
-    'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.',
-  AdminFailure(code: AdminFailureCode.forbidden) => 'هذه العملية للمسؤول فقط.',
-  AdminFailure(code: AdminFailureCode.serviceNotConfigured) =>
-    'هذه النسخة غير متصلة بخدمة الحسابات.',
-  AdminFailure(code: AdminFailureCode.network) =>
-    'لا اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.',
-  AdminFailure(code: AdminFailureCode.timeout) =>
-    'استغرق الخادم وقتًا طويلًا في الرد. أعد المحاولة.',
-  _ => describeError(error),
+/// What went wrong with an admin call, in words. Typed failure codes map
+/// to messages here, in the widget layer; anything else reads as a server
+/// error.
+String adminFailureText(Object error, AppLocalizations l10n) => switch (error) {
+  AdminFailure(:final code) => switch (code) {
+    AdminFailureCode.emailTaken => l10n.adminErrorEmailTaken,
+    AdminFailureCode.packageInUse => l10n.adminErrorPackageInUse,
+    AdminFailureCode.packageInactive => l10n.adminErrorPackageInactive,
+    AdminFailureCode.notFound => l10n.adminErrorNotFound,
+    AdminFailureCode.invalidRequest => l10n.adminErrorInvalidRequest,
+    AdminFailureCode.rateLimited => l10n.adminErrorRateLimited,
+    AdminFailureCode.forbidden => l10n.adminErrorForbidden,
+    AdminFailureCode.serviceNotConfigured => l10n.authServiceNotConfigured,
+    AdminFailureCode.network => l10n.authNetwork,
+    AdminFailureCode.timeout => l10n.adminErrorTimeout,
+    AdminFailureCode.unknown => l10n.adminErrorUnknown,
+  },
+  _ => l10n.adminErrorUnknown,
 };
 
 /// Says [message] in a snackbar, replacing the one showing.
@@ -38,31 +35,34 @@ void showAdminMessage(ScaffoldMessengerState messenger, String message) {
 /// Logs [error] (debug builds) and says it in a snackbar.
 void showAdminFailure(
   ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
   Object error,
   StackTrace stack, {
   required String during,
 }) {
   debugLog('admin: $during failed: $error\n$stack');
-  showAdminMessage(messenger, adminFailureText(error));
+  showAdminMessage(messenger, adminFailureText(error, l10n));
 }
 
 /// Runs [action] for a tap. A failure is logged and said through
 /// [messenger], never dropped; the tap itself returns at once.
 void runOrSay(
   ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
   Future<void> Function() action, {
   required String during,
-}) => unawaited(_runOrSay(messenger, action, during));
+}) => unawaited(_runOrSay(messenger, l10n, action, during));
 
 Future<void> _runOrSay(
   ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
   Future<void> Function() action,
   String during,
 ) async {
   try {
     await action();
   } on Exception catch (e, s) {
-    showAdminFailure(messenger, e, s, during: during);
+    showAdminFailure(messenger, l10n, e, s, during: during);
   }
 }
 
@@ -73,10 +73,11 @@ Future<void> refreshOrSay(
   Future<void> Function() reload,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   try {
     await reload();
   } on Exception catch (e, s) {
-    showAdminFailure(messenger, e, s, during: 'refresh');
+    showAdminFailure(messenger, l10n, e, s, during: 'refresh');
   }
 }
 

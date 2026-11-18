@@ -243,12 +243,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   sliver: SliverList.list(
                     children: [
                       Text(
-                        value.hasValue ? '${items.length} · ${k.line}' : k.line,
+                        value.hasValue
+                            ? l10n.libraryEyebrow(
+                                items.length,
+                                k.description(l10n),
+                              )
+                            : k.description(l10n),
                         style: t.captionStrong.copyWith(color: c.inkMuted),
                       ),
                       Semantics(
                         header: true,
-                        child: Text(k.title, style: t.title),
+                        child: Text(k.label(l10n), style: t.title),
                       ),
                       const SizedBox(height: InkSpace.s4),
                       if (k == LibraryKind.foodLists) ...[
@@ -264,7 +269,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ],
                       InkSearchField(
                         controller: _search,
-                        hint: 'ابحث في ${k.title}',
+                        hint: l10n.librarySearchHint(k.name),
                         onChanged: (_) => setState(() {}),
                       ),
                     ],
@@ -281,7 +286,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         child: InkChipRow(
                           children: [
                             InkChip(
-                              label: 'الكل',
+                              label: l10n.labelAll,
                               selected: _bucket == null,
                               onTap: () => setState(() => _bucket = null),
                             ),
@@ -309,7 +314,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       child: switch (value) {
                         AsyncError(:final error) when !value.hasValue =>
                           InkErrorInline(
-                            title: 'تعذّر تحميل ${k.title}',
+                            title: l10n.libraryLoadFailed(k.name),
                             error: error,
                             onRetry: retry,
                           ),
@@ -326,12 +331,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         ),
                         _ when items.isEmpty => InkEmpty(
                           line: k == LibraryKind.foodLists
-                              ? 'قائمة ${_listType.label(l10n)} فارغة.'
-                              : 'لا ${k.title} بعد.',
+                              ? l10n.libraryFoodListEmpty(_listType.name)
+                              : l10n.libraryEmpty(k.name),
                         ),
                         _ when shown.isEmpty => InkEmpty(
-                          line: 'لا نتائج.',
-                          actionLabel: 'عرض الكل',
+                          line: l10n.libraryNoResults,
+                          actionLabel: l10n.actionShowAll,
                           actionIcon: InkIcons.close,
                           onAction: () => setState(() {
                             _search.clear();
@@ -362,8 +367,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                   child: InkButton(
                     label: k == LibraryKind.foodLists
-                        ? 'إضافة إلى ${_listType.label(l10n)}'
-                        : 'إضافة ${k.noun}',
+                        ? l10n.libraryAddToList(_listType.name)
+                        : l10n.libraryAddItem(k.name),
                     icon: InkIcons.plus,
                     expand: true,
                     onPressed: add,
@@ -385,6 +390,7 @@ class _Rows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     return DecoratedBox(
@@ -409,7 +415,7 @@ class _Rows extends StatelessWidget {
                 label: [
                   i.title,
                   if (i.subtitle case final sub? when sub.isNotEmpty) sub,
-                  'تعديل',
+                  l10n.actionEdit,
                 ].join('. '),
                 excludeSemantics: true,
                 child: InkWell(
@@ -442,7 +448,8 @@ class _Rows extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                i.quote ? '«${i.title}»' : i.title,
+                                i.quote ? l10n.libraryQuoted(i.title) : i.title,
+
                                 style: i.quote ? t.body : t.bodyStrong,
                               ),
                               if (i.subtitle case final sub?

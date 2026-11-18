@@ -131,6 +131,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     String? createdId;
     final targets = widget.targets;
     final name = _patient.text.trim();
+    final failure = AppLocalizations.of(context).plansCreateFailed;
     final ok = await runInk(context, () async {
       // A new name becomes a patient record first, so the plan links to it.
       // It is kept as the chosen patient at once: if the plan then fails,
@@ -168,7 +169,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             ),
           );
       createdId = created.id;
-    }, failure: 'تعذّر إنشاء الخطة.');
+    }, failure: failure);
     if (!mounted) return;
     setState(() => _busy = false);
     final id = createdId;
@@ -216,10 +217,10 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     return Form(
       key: _form,
       child: InkSheetScaffold(
-        title: widget.newPatient ? 'مريض جديد' : 'خطة جديدة',
-        subtitle: 'تُنشأ الأيام فارغة، ثم تبنيها وجبةً وجبة.',
+        title: widget.newPatient ? l10n.actionNewPatient : l10n.actionNewPlan,
+        subtitle: l10n.plansNewSubtitle,
         primary: InkButton(
-          label: 'إنشاء الخطة',
+          label: l10n.plansCreate,
           expand: true,
           busy: _busy,
           onPressed: _ready ? _submit : null,
@@ -232,21 +233,21 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'من الحساب السريع · يُحفظ في الخطة ويُطبع في ملفها',
+                    l10n.plansFromCalculator,
                     style: t.captionStrong.copyWith(color: c.onBrandMuted),
                   ),
                   const SizedBox(height: InkSpace.s1),
                   Text(
-                    '${targets.kcal} سعرة يوميًا',
+                    l10n.plansKcalPerDay(targets.kcal),
                     style: t.number.copyWith(color: c.onBrandAccent),
                   ),
                   if (targets.proteinG != null)
                     Text(
-                      [
-                        'بروتين ${targets.proteinG} غ',
-                        'كارب ${targets.carbG} غ',
-                        'دهون ${targets.fatG} غ',
-                      ].join(' · '),
+                      l10n.plansMacroLine(
+                        targets.proteinG ?? 0,
+                        targets.carbG ?? 0,
+                        targets.fatG ?? 0,
+                      ),
                       style: t.caption.copyWith(color: c.onBrand),
                     ),
                 ],
@@ -255,12 +256,12 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             const SizedBox(height: InkSpace.s5),
           ],
           if (!_typingName && patients.isNotEmpty) ...[
-            Text('لمن الخطة؟', style: t.captionStrong),
+            Text(l10n.plansWhoFor, style: t.captionStrong),
             const SizedBox(height: InkSpace.s2),
             if (patients.length > 6) ...[
               InkSearchField(
                 controller: _search,
-                hint: 'ابحث عن مريض',
+                hint: l10n.plansSearchPatient,
                 inSheet: true,
                 onChanged: (_) => setState(() {}),
               ),
@@ -281,7 +282,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                     }),
                   ),
                 InkChip(
-                  label: 'مريض جديد',
+                  label: l10n.actionNewPatient,
                   selected: false,
                   onTap: () => setState(() {
                     _patient.clear();
@@ -296,17 +297,17 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               Padding(
                 padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
                 child: Text(
-                  'اختر مريضًا أو أضف اسمًا جديدًا.',
+                  l10n.plansPickPatient,
                   style: t.caption.copyWith(color: c.inkMuted),
                 ),
               ),
           ] else
             InkField(
-              label: 'اسم المريض',
+              label: l10n.plansPatientName,
               controller: _patient,
               required: true,
               autofocus: widget.newPatient,
-              hint: 'مثال: سارة أحمد',
+              hint: l10n.plansPatientNameHint,
               // "Create" is enabled by a name: rebuild as it is typed.
               // A name edited away from the chosen patient's is a different
               // person. With no name known for the link (the patient list
@@ -324,7 +325,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               textInputAction: TextInputAction.next,
             ),
           const SizedBox(height: InkSpace.s6),
-          Text('مدة الخطة', style: t.captionStrong),
+          Text(l10n.plansDuration, style: t.captionStrong),
           const SizedBox(height: InkSpace.s2),
           Wrap(
             spacing: InkSpace.s2,
@@ -340,7 +341,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                   }),
                 ),
               InkChip(
-                label: 'مدة أخرى',
+                label: l10n.plansOtherDuration,
                 selected: _otherDays,
                 onTap: () => setState(() => _otherDays = true),
               ),
@@ -349,9 +350,9 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
           if (_otherDays) ...[
             const SizedBox(height: InkSpace.s3),
             InkStepper(
-              label: 'عدد الأيام',
+              label: l10n.plansDayCount,
               value: _days,
-              unit: 'يوم · من 1 إلى 31',
+              unit: l10n.plansDayCountUnit,
               min: 1,
               max: 31,
               onChanged: (v) => setState(() => _days = v),
@@ -361,7 +362,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             Padding(
               padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
               child: Text(
-                'المدة يوم واحد على الأقل.',
+                l10n.plansDurationMin,
                 style: t.caption.copyWith(color: c.dangerText),
               ),
             ),
@@ -370,18 +371,18 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             contentPadding: EdgeInsets.zero,
             value: _fasting,
             onChanged: (v) => setState(() => _fasting = v),
-            title: Text('صيام متقطع', style: t.bodyStrong),
+            title: Text(l10n.plansFasting, style: t.bodyStrong),
             subtitle: Text(
-              'يظهر عدد الساعات وملاحظاته في ملف الخطة.',
+              l10n.plansFastingSubtitle,
               style: t.caption.copyWith(color: c.inkMuted),
             ),
           ),
           if (_fasting) ...[
             const SizedBox(height: InkSpace.s2),
             InkStepper(
-              label: 'ساعات الصيام',
+              label: l10n.plansFastingHoursLabel,
               value: _fastingHours,
-              unit: 'ساعة',
+              unit: l10n.plansHoursUnit,
               min: 1,
               max: 24,
               onChanged: (v) => setState(() => _fastingHours = v),
@@ -390,34 +391,34 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               Padding(
                 padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
                 child: Text(
-                  'ساعات الصيام ساعة واحدة على الأقل.',
+                  l10n.plansFastingHoursMin,
                   style: t.caption.copyWith(color: c.dangerText),
                 ),
               ),
             const SizedBox(height: InkSpace.s4),
             InkField(
-              label: 'ملاحظات الصيام',
+              label: l10n.plansFastingNotes,
               controller: _fastingNotes,
               minLines: 2,
               maxLines: 3,
-              hint: 'مثال: الأكل من 12 ظهرًا إلى 8 مساءً',
+              hint: l10n.plansFastingNotesHint,
             ),
           ],
           const SizedBox(height: InkSpace.s6),
           InkField(
-            label: 'ملاحظات عامة',
+            label: l10n.plansGeneralNotes,
             controller: _notes,
             minLines: 2,
             maxLines: 6,
-            helper: 'تظهر في صفحة الملاحظات من ملف الخطة.',
+            helper: l10n.plansGeneralNotesHelper,
           ),
           const SizedBox(height: InkSpace.s6),
           if (_editDietitian || dietitianMissing)
             InkField(
-              label: 'اسم الأخصائي',
+              label: l10n.labelDietitianName,
               controller: _dietitian,
               required: true,
-              helper: 'يظهر على غلاف الملف. يُحفظ افتراضيًا من الإعدادات.',
+              helper: l10n.plansDietitianHelper,
               onChanged: (_) => setState(() {}),
             )
           else
@@ -426,7 +427,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                 Expanded(
                   child: Text.rich(
                     TextSpan(
-                      text: 'الأخصائي: ',
+                      text: l10n.plansDietitianPrefix,
                       style: t.body.copyWith(color: c.inkMuted),
                       children: [
                         TextSpan(text: _dietitian.text, style: t.bodyStrong),
@@ -435,7 +436,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                   ),
                 ),
                 InkButton.ghost(
-                  label: 'تغيير',
+                  label: l10n.plansChange,
                   compact: true,
                   onPressed: () => setState(() => _editDietitian = true),
                 ),

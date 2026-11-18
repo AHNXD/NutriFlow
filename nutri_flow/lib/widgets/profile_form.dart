@@ -11,6 +11,7 @@ import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
+import 'package:nutri_flow/widgets/ink_l10n.dart';
 import 'package:nutri_flow/widgets/states.dart';
 
 /// The clinic's name and logo, as printed on every PDF. Shared by Settings
@@ -50,6 +51,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
   /// Picks a logo from the gallery. A refused permission or an unreadable
   /// file is said in a snackbar; it never fails silently.
   Future<void> _pick() async {
+    final l10n = inkL10n(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final Uint8List bytes;
     try {
@@ -65,12 +67,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
       messenger
         ?..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تعذّر فتح الصور. '
-              'تحقّق من إذن الوصول إلى الصور ثم أعد المحاولة.',
-            ),
-          ),
+          SnackBar(content: Text(l10n.widgetsProfilePhotosFailed)),
         );
       return;
     }
@@ -90,7 +87,9 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
   /// The same rule as the database's check on dietitian_profile.email.
   String? validateEmail() {
     final e = _email.text.trim();
-    return e.isEmpty || _emailShape.hasMatch(e) ? null : 'بريد غير صالح.';
+    return e.isEmpty || _emailShape.hasMatch(e)
+        ? null
+        : inkL10n(context).widgetsProfileEmailInvalid;
   }
 
   /// Uploads a new logo (if any), then saves name, logo and contact.
@@ -100,6 +99,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
       setState(() {});
       return false;
     }
+    final l10n = inkL10n(context);
     final n = ref.read(dietitianProfileProvider.notifier);
     return await runInk(
       context,
@@ -117,13 +117,14 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
         _picked = null;
         _logoUrl = url;
       },
-      success: 'حُفظ ملف العيادة.',
-      failure: 'تعذّر الحفظ.',
+      success: l10n.widgetsProfileSaved,
+      failure: l10n.failedSave,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = inkL10n(context);
     final t = context.type;
     final c = context.ink;
     final profile = ref.watch(dietitianProfileProvider);
@@ -137,7 +138,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
     }
     if (profile.hasError && !profile.hasValue) {
       return InkErrorInline(
-        title: 'تعذّر تحميل ملف العيادة',
+        title: l10n.widgetsProfileLoadFailed,
         error: profile.error!,
         onRetry: () => ref.invalidate(dietitianProfileProvider),
       );
@@ -150,7 +151,9 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
           children: [
             Semantics(
               image: true,
-              label: hasLogo ? 'شعار العيادة' : 'لا شعار',
+              label: hasLogo
+                  ? l10n.widgetsProfileLogo
+                  : l10n.widgetsProfileNoLogo,
               child: Container(
                 width: 88,
                 height: 88,
@@ -192,14 +195,16 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
                 runSpacing: InkSpace.s2,
                 children: [
                   InkButton.secondary(
-                    label: hasLogo ? 'تغيير الشعار' : 'إضافة شعار',
+                    label: hasLogo
+                        ? l10n.widgetsProfileChangeLogo
+                        : l10n.widgetsProfileAddLogo,
                     icon: InkIcons.upload,
                     compact: true,
                     onPressed: () => unawaited(_pick()),
                   ),
                   if (hasLogo)
                     InkButton.ghost(
-                      label: 'إزالة',
+                      label: l10n.actionRemove,
                       compact: true,
                       onPressed: () {
                         setState(() {
@@ -216,11 +221,11 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
         ),
         const SizedBox(height: InkSpace.s5),
         InkField(
-          label: 'اسم الأخصائي أو العيادة',
+          label: l10n.widgetsProfileNameLabel,
           controller: _name,
           autofocus: widget.autofocus,
-          hint: 'مثال: د. لينا مراد — عيادة التغذية',
-          helper: 'يظهر على غلاف كل خطة وفي تذييل صفحاتها.',
+          hint: l10n.widgetsProfileNameHint,
+          helper: l10n.widgetsProfileNameHelper,
           textCapitalization: TextCapitalization.words,
           onChanged: (_) {
             setState(() {});
@@ -229,21 +234,21 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
         ),
         const SizedBox(height: InkSpace.s5),
         Text(
-          'للتواصل (يُطبع في تذييل الملف)',
+          l10n.widgetsProfileContactSection,
           style: t.captionStrong.copyWith(color: c.inkMuted),
         ),
         const SizedBox(height: InkSpace.s3),
         InkField(
-          label: 'الهاتف',
+          label: l10n.labelPhone,
           controller: _phone,
           keyboardType: TextInputType.phone,
           onChanged: (_) => widget.onChanged?.call(),
           validator: (v) =>
-              v.trim().length > 40 ? 'رقم أطول من المسموح.' : null,
+              v.trim().length > 40 ? l10n.widgetsProfilePhoneTooLong : null,
         ),
         const SizedBox(height: InkSpace.s4),
         InkField(
-          label: 'البريد الإلكتروني',
+          label: l10n.emailLabel,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           onChanged: (_) {
@@ -254,11 +259,11 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
         ),
         const SizedBox(height: InkSpace.s4),
         InkField(
-          label: 'العنوان',
+          label: l10n.widgetsProfileAddress,
           controller: _address,
           onChanged: (_) => widget.onChanged?.call(),
           validator: (v) =>
-              v.trim().length > 300 ? 'العنوان أطول من المسموح.' : null,
+              v.trim().length > 300 ? l10n.widgetsProfileAddressTooLong : null,
         ),
       ],
     );

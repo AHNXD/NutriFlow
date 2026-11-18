@@ -38,6 +38,7 @@ class PatientProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final patients = ref.watch(patientEntryProvider(patientId));
     final entry = patients.valueOrNull;
     return Scaffold(
@@ -49,7 +50,7 @@ class PatientProfileScreen extends ConsumerWidget {
               const InkTopBar(),
               InkWidth(
                 child: InkErrorInline(
-                  title: 'تعذّر تحميل المريض',
+                  title: l10n.patientsLoadOneFailed,
                   error: error,
                   onRetry: () {
                     ref
@@ -68,8 +69,8 @@ class PatientProfileScreen extends ConsumerWidget {
               const InkTopBar(),
               InkWidth(
                 child: InkEmpty(
-                  line: 'لم يعد هذا المريض موجودًا.',
-                  actionLabel: 'رجوع',
+                  line: l10n.patientsGone,
+                  actionLabel: l10n.actionBack,
                   actionIcon: InkIcons.arrowLeft,
                   onAction: () => Navigator.of(context).maybePop(),
                 ),
@@ -115,9 +116,10 @@ class _Profile extends ConsumerWidget {
         .weightKg;
     final age = record.ageOn(DateTime.now());
     final details = [
-      if (age != null) '$age سنة',
+      if (age != null) l10n.patientsAgeYears(age),
       if (record.sex != null) record.sex!.label(l10n),
-      if (record.heightCm != null) '${Format.num(record.heightCm!)} سم',
+      if (record.heightCm != null)
+        l10n.patientsHeightCm(Format.num(record.heightCm!)),
       if (record.goal != null) record.goal!.label(l10n),
       if ((record.phone ?? '').isNotEmpty) Format.ltr(record.phone!),
     ];
@@ -140,7 +142,7 @@ class _Profile extends ConsumerWidget {
               const SizedBox(height: InkSpace.s4),
               if (details.isEmpty)
                 InkButton.ghost(
-                  label: 'أضف العمر والطول والهدف',
+                  label: l10n.patientsAddDetails,
                   icon: InkIcons.edit,
                   compact: true,
                   onPressed: () =>
@@ -152,9 +154,11 @@ class _Profile extends ConsumerWidget {
                   style: t.bodyStrong.copyWith(color: c.inkMuted),
                 ),
               InkSectionHeader(
-                'الاحتياجات',
+                l10n.patientsNeeds,
                 trailing: InkButton.ghost(
-                  label: withTargets == null ? 'احسب' : 'إعادة الحساب',
+                  label: withTargets == null
+                      ? l10n.patientsCalculate
+                      : l10n.patientsRecalculate,
                   icon: InkIcons.calculator,
                   compact: true,
                   onPressed: () => openCalculator(
@@ -167,15 +171,14 @@ class _Profile extends ConsumerWidget {
               if (withTargets == null)
                 InkTile.card(
                   child: Text(
-                    'لم تُحسب احتياجاته بعد. '
-                    'احسبها ثم «استخدمها في خطة» لتظهر هنا.',
+                    l10n.patientsNeedsEmpty,
                     style: t.body.copyWith(color: c.inkMuted),
                   ),
                 )
               else
                 _NeedsCard(plan: withTargets),
               InkSectionHeader(
-                'الخطط',
+                l10n.navPlans,
                 trailing: Text(
                   patient.plans.isEmpty ? '' : l10n.plans(patient.plans.length),
                   style: t.captionStrong.copyWith(color: c.inkMuted),
@@ -211,9 +214,9 @@ class _Profile extends ConsumerWidget {
           sliver: SliverList.list(
             children: [
               InkSectionHeader(
-                'القياسات',
+                l10n.patientsMeasurements,
                 trailing: InkButton.ghost(
-                  label: 'إضافة قياس',
+                  label: l10n.patientsAddMeasurement,
                   icon: InkIcons.plus,
                   compact: true,
                   onPressed: () => _addMeasurement(context, patient.id),
@@ -222,21 +225,20 @@ class _Profile extends ConsumerWidget {
               switch (measurements) {
                 AsyncData(:final value) when value.isEmpty => InkTile.card(
                   child: Text(
-                    'لا قياسات بعد. '
-                    'سجّل الوزن في كل زيارة ليظهر تطوّره هنا.',
+                    l10n.patientsMeasurementsEmpty,
                     style: t.body.copyWith(color: c.inkMuted),
                   ),
                 ),
                 AsyncData(:final value) => _Measurements(items: value),
                 AsyncError(:final error) => InkErrorInline(
-                  title: 'تعذّر تحميل القياسات',
+                  title: l10n.patientsMeasurementsLoadFailed,
                   error: error,
                   onRetry: () =>
                       ref.invalidate(measurementsProvider(patient.id)),
                 ),
                 _ => const Skeleton(height: 160, radius: InkSpace.tileRadius),
               },
-              const InkSectionHeader('الملاحظات'),
+              InkSectionHeader(l10n.patientsNotes),
               _Notes(patient: patient),
               const SizedBox(height: InkSpace.s12),
             ],
@@ -301,12 +303,17 @@ class _Measurements extends ConsumerWidget {
                       style: t.title,
                     ),
                     const SizedBox(width: InkSpace.s1),
-                    Text('كغ', style: t.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      l10n.unitKg,
+                      style: t.caption.copyWith(color: c.inkMuted),
+                    ),
                     const Spacer(),
                     if (delta != null && weights.length > 1)
                       Text(
-                        '$change كغ '
-                        'منذ ${l10n.dayMonth(first!.measuredOn)}',
+                        l10n.patientsWeightChangeSince(
+                          change,
+                          l10n.dayMonth(first!.measuredOn),
+                        ),
                         style: t.captionStrong.copyWith(color: c.inkMuted),
                       ),
                   ],
@@ -321,10 +328,11 @@ class _Measurements extends ConsumerWidget {
                       dot: c.progress,
                       grid: c.hairline,
                     ),
-                    semanticLabel:
-                        'الوزن من ${Format.num(first!.weightKg!)} '
-                        'إلى ${Format.num(last.weightKg!)} كغ '
-                        'عبر ${weights.length} قياسات',
+                    semanticLabel: l10n.patientsWeightTrend(
+                      Format.num(first!.weightKg!),
+                      Format.num(last.weightKg!),
+                      weights.length,
+                    ),
                   ),
               ],
             ),
@@ -336,14 +344,18 @@ class _Measurements extends ConsumerWidget {
               InkRow(
                 title: l10n.dayMonth(m.measuredOn),
                 subtitle: [
-                  if (m.weightKg != null) '${Format.num(m.weightKg!)} كغ',
-                  if (m.waistCm != null) 'الخصر ${Format.num(m.waistCm!)} سم',
+                  if (m.weightKg != null)
+                    l10n.patientsWeightKg(Format.num(m.weightKg!)),
+                  if (m.waistCm != null)
+                    l10n.patientsWaistCm(Format.num(m.waistCm!)),
                   if (m.bodyFatPct != null)
-                    'الدهون ${Format.num(m.bodyFatPct!)}٪',
+                    l10n.patientsBodyFatPct(Format.num(m.bodyFatPct!)),
                 ].join(' · '),
                 trailing: InkIconButton(
                   icon: InkIcons.trash,
-                  tooltip: 'حذف قياس ${l10n.dayMonth(m.measuredOn)}',
+                  tooltip: l10n.patientsDeleteMeasurement(
+                    l10n.dayMonth(m.measuredOn),
+                  ),
                   color: c.dangerText,
                   onPressed: () =>
                       launchInk(context, () => _remove(context, ref, m)),
@@ -366,11 +378,12 @@ Future<void> _remove(
   // Taken now: the row (and maybe the whole list) is gone by the time
   // Undo is tapped.
   final notifier = ref.read(measurementsProvider(m.patientId).notifier);
+  final l10n = AppLocalizations.of(context);
   await runInk(
     context,
     () => notifier.remove(m.id),
-    success: 'حُذف القياس.',
-    failure: 'تعذّر الحذف.',
+    success: l10n.patientsMeasurementDeleted,
+    failure: l10n.failedDelete,
     onUndo: () => notifier.add(m),
   );
 }
@@ -413,11 +426,12 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
     }
     setState(() => _busy = true);
     final nav = Navigator.of(context);
+    final l10n = AppLocalizations.of(context);
     final ok = await runInk(
       context,
       () => ref.read(measurementsProvider(widget.patientId).notifier).add(m),
-      success: 'سُجّل القياس.',
-      failure: 'تعذّر حفظ القياس.',
+      success: l10n.patientsMeasurementSaved,
+      failure: l10n.patientsMeasurementSaveFailed,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -430,16 +444,19 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
     final t = context.type;
     final c = context.ink;
     return InkSheetScaffold(
-      title: 'قياس جديد',
+      title: l10n.patientsNewMeasurement,
       primary: InkButton(
-        label: 'حفظ القياس',
+        label: l10n.patientsSaveMeasurement,
         expand: true,
         busy: _busy,
         onPressed: _save,
       ),
       children: [
         InkButton.secondary(
-          label: '${l10n.weekday(_on)} ${l10n.dayMonth(_on)} ${_on.year}',
+          label: l10n.patientsMeasuredOn(
+            l10n.weekday(_on),
+            l10n.dayMonthYear(_on),
+          ),
           icon: InkIcons.calendar,
           expand: true,
           onPressed: () async {
@@ -455,8 +472,8 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
         ),
         const SizedBox(height: InkSpace.s4),
         InkStepper(
-          label: 'الوزن',
-          unit: 'كغ',
+          label: l10n.labelWeight,
+          unit: l10n.unitKg,
           value: _weight,
           step: 0.1,
           decimals: 1,
@@ -471,8 +488,8 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
           children: [
             Expanded(
               child: InkStepper(
-                label: 'الخصر',
-                unit: 'سم',
+                label: l10n.patientsWaist,
+                unit: l10n.unitCm,
                 value: _waist,
                 compact: true,
                 max: 300,
@@ -485,8 +502,8 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
             const SizedBox(width: InkSpace.s2),
             Expanded(
               child: InkStepper(
-                label: 'نسبة الدهون',
-                unit: '٪',
+                label: l10n.patientsBodyFat,
+                unit: l10n.patientsPercentUnit,
                 value: _fat,
                 step: 0.5,
                 decimals: 1,
@@ -506,13 +523,13 @@ class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
             child: Semantics(
               liveRegion: true,
               child: Text(
-                'سجّل الوزن أو الخصر أو نسبة الدهون.',
+                l10n.patientsMeasurementEmpty,
                 style: t.bodyStrong.copyWith(color: c.dangerText),
               ),
             ),
           ),
         const SizedBox(height: InkSpace.s4),
-        InkField(label: 'ملاحظات', controller: _notes, maxLines: 3),
+        InkField(label: l10n.labelNotes, controller: _notes, maxLines: 3),
       ],
     );
   }
@@ -548,20 +565,21 @@ class _Header extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final range = maxExtent - minExtent;
     final open = range <= 0 ? 1.0 : (1 - shrink / range).clamp(0.0, 1.0);
+    final sinceLast = patient.lastSeen == null
+        ? null
+        : DateTime.now().difference(patient.lastSeen!).inDays;
     final stats = [
-      ('${patient.plans.length}', patient.plans.length == 1 ? 'خطة' : 'خطط'),
-      ('${patient.totalDays}', 'يومًا مخططًا'),
+      ('${patient.plans.length}', l10n.patientsStatPlans(patient.plans.length)),
+      ('${patient.totalDays}', l10n.patientsStatPlannedDays(patient.totalDays)),
       if (running != null)
-        ('${running!.dayIndex}/${running!.total}', 'اليوم الحالي')
-      else if (patient.lastSeen != null)
-        (
-          '${DateTime.now().difference(patient.lastSeen!).inDays}',
-          'يومًا منذ آخر خطة',
-        ),
+        ('${running!.dayIndex}/${running!.total}', l10n.patientsStatCurrentDay)
+      else if (sinceLast != null)
+        ('$sinceLast', l10n.patientsStatDaysSinceLastPlan(sinceLast)),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -597,7 +615,7 @@ class _Header extends SliverPersistentHeaderDelegate {
                     ),
                     InkIconButton(
                       icon: InkIcons.edit,
-                      tooltip: 'تعديل ملف المريض',
+                      tooltip: l10n.patientsEditRecord,
                       color: c.onBrand,
                       background: c.onBrand.withValues(alpha: 0.12),
                       onPressed: onEdit,
@@ -698,7 +716,7 @@ class _NeedsCard extends StatelessWidget {
         children: [
           InkRing(
             size: 112,
-            semanticLabel: 'الاحتياج $kcal سعرة يوميًا',
+            semanticLabel: l10n.patientsNeedsSemantics(kcal),
             scene: RingScene(
               segments: [
                 if (macros && total > 0)
@@ -721,7 +739,10 @@ class _NeedsCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CountUp(value: kcal.toDouble(), style: t.number),
-                    Text('سعرة', style: t.caption.copyWith(color: c.inkMuted)),
+                    Text(
+                      l10n.unitKcal,
+                      style: t.caption.copyWith(color: c.inkMuted),
+                    ),
                   ],
                 ),
               ),
@@ -755,9 +776,11 @@ class _NeedsCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: InkSpace.s2),
-                          Expanded(child: Text(m.label, style: t.caption)),
+                          Expanded(
+                            child: Text(_macroName(m, l10n), style: t.caption),
+                          ),
                           Text(
-                            '$g غ',
+                            l10n.patientsGrams(g),
                             style: t.numberSmall.copyWith(color: m.text(c)),
                           ),
                         ],
@@ -765,12 +788,12 @@ class _NeedsCard extends StatelessWidget {
                     ),
                 ] else
                   Text(
-                    'السعرات فقط؛ لم تُحفظ الماكروز.',
+                    l10n.patientsKcalOnly,
                     style: t.caption.copyWith(color: c.inkMuted),
                   ),
                 if (plan.createdAt != null)
                   Text(
-                    'من خطة ${l10n.dayMonth(plan.createdAt!)}',
+                    l10n.patientsFromPlan(l10n.dayMonth(plan.createdAt!)),
                     style: t.caption.copyWith(color: c.inkMuted),
                   ),
               ],
@@ -781,6 +804,13 @@ class _NeedsCard extends StatelessWidget {
     );
   }
 }
+
+/// A macronutrient's short name in the needs card.
+String _macroName(Macro m, AppLocalizations l10n) => switch (m) {
+  Macro.protein => l10n.macroProtein,
+  Macro.carbs => l10n.patientsMacroCarbs,
+  Macro.fat => l10n.macroFat,
+};
 
 class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan});
@@ -796,9 +826,9 @@ class _PlanCard extends StatelessWidget {
     final createdAt = plan.createdAt;
     final created = createdAt == null ? '' : l10n.dayMonth(createdAt);
     final status = timing.isRunning
-        ? 'يوم ${timing.dayIndex} من ${timing.total}'
+        ? l10n.patientsPlanDayOf(timing.dayIndex!, timing.total)
         : timing.isFinished
-        ? 'انتهت'
+        ? l10n.patientsPlanFinished
         : l10n.days(plan.durationDays);
     return SizedBox(
       width: 200,
@@ -808,14 +838,16 @@ class _PlanCard extends StatelessWidget {
           onTap: open,
           tone: timing.isRunning ? InkTileTone.brand : InkTileTone.surface,
           padding: const EdgeInsetsDirectional.all(InkSpace.s4),
-          semanticLabel: 'خطة $created، $status. فتح',
+          semanticLabel: createdAt == null
+              ? l10n.patientsPlanCardSemanticsUndated(status)
+              : l10n.patientsPlanCardSemantics(created, status),
           child: ExcludeSemantics(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  createdAt == null ? 'خطة' : created,
+                  createdAt == null ? l10n.patientsPlan : created,
                   style: t.captionStrong.copyWith(
                     color: timing.isRunning ? c.onBrandMuted : c.inkMuted,
                   ),
@@ -840,7 +872,8 @@ class _PlanCard extends StatelessWidget {
                 Text(
                   [
                     l10n.days(plan.durationDays),
-                    if (plan.fastingHours != null) 'صيام ${plan.fastingHours}',
+                    if (plan.fastingHours case final hours?)
+                      l10n.patientsFastingHours(hours),
                   ].join(' · '),
                   style: t.caption.copyWith(
                     color: timing.isRunning ? c.onBrandMuted : c.inkMuted,
@@ -872,6 +905,7 @@ class _NewPlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     return SizedBox(
       width: 140,
@@ -879,14 +913,14 @@ class _NewPlanCard extends StatelessWidget {
         tone: InkTileTone.sunken,
         padding: const EdgeInsetsDirectional.all(InkSpace.s4),
         onTap: () => openNewPlan(context, patientId: patientId),
-        semanticLabel: 'خطة جديدة لـ $name',
+        semanticLabel: l10n.patientsNewPlanFor(name),
         child: ExcludeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const InkIcon(InkIcons.plus, size: 28),
-              Text('خطة جديدة', style: t.bodyStrong),
+              Text(l10n.actionNewPlan, style: t.bodyStrong),
             ],
           ),
         ),
@@ -910,16 +944,24 @@ class _Notes extends StatelessWidget {
     final planDate = planCreated == null ? null : l10n.dayMonth(planCreated);
     final notes = [
       if ((patient.record.notes ?? '').trim().isNotEmpty)
-        ('عن المريض', patient.record.notes!.trim()),
+        (l10n.patientsAboutPatient, patient.record.notes!.trim()),
       if (plan?.generalNotes?.trim() case final general?
           when general.isNotEmpty)
-        ('من خطة ${planDate ?? ''}'.trimRight(), general),
+        (
+          planDate == null
+              ? l10n.patientsFromPlanUndated
+              : l10n.patientsFromPlan(planDate),
+          general,
+        ),
       if (plan?.fastingNotes?.trim() case final fasting?
           when fasting.isNotEmpty)
-        ('الصيام', fasting),
+        (l10n.patientsFastingNotes, fasting),
     ];
     if (notes.isEmpty) {
-      return Text('لا ملاحظات بعد.', style: t.body.copyWith(color: c.inkMuted));
+      return Text(
+        l10n.patientsNoNotes,
+        style: t.body.copyWith(color: c.inkMuted),
+      );
     }
     return InkGroup(
       children: [

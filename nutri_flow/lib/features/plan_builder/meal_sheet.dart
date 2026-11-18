@@ -50,6 +50,9 @@ Future<bool> showMealSheet(
   return saved ?? false;
 }
 
+/// Why the sheet cannot save (or pick a photo), said above the form.
+enum _MealError { photoAccess, noRecipe, noName }
+
 class _MealSheet extends ConsumerStatefulWidget {
   const _MealSheet({
     required this.planId,
@@ -100,7 +103,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   /// retry updates it instead of adding the meal a second time.
   PlanMeal? _saved;
   String? _uploadedUrl;
-  String? _error;
+  _MealError? _error;
 
   @override
   void dispose() {
@@ -133,7 +136,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       // Typically photo access denied: say so instead of doing nothing.
       debugLog('meal sheet: pick photo failed: $e\n$s');
       if (!mounted) return;
-      setState(() => _error = 'تعذّر فتح الصور. تحقق من إذن الوصول إلى الصور.');
+      setState(() => _error = _MealError.photoAccess);
       return;
     }
     if (!mounted) return;
@@ -146,14 +149,15 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
 
   Future<void> _save() async {
     if (_fromBank && _recipeId == null) {
-      setState(() => _error = 'اختر وصفة من القائمة، أو انتقل إلى «يدوي».');
+      setState(() => _error = _MealError.noRecipe);
       return;
     }
     if (!_fromBank && _name.text.trim().isEmpty) {
-      setState(() => _error = 'اكتب اسم الوجبة.');
+      setState(() => _error = _MealError.noName);
       return;
     }
     setState(() => _busy = true);
+    final l10n = AppLocalizations.of(context);
     final recipes = ref.read(recipeListProvider.notifier);
     final ok = await runInk(context, () async {
       var imageUrl = _imageUrl;
@@ -194,7 +198,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           ),
         );
       }
-    }, failure: 'تعذّر حفظ الوجبة.');
+    }, failure: l10n.planBuilderMealSaveFailed);
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) Navigator.of(context).pop(true);
@@ -206,12 +210,13 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     if (_busy) return;
     setState(() => _busy = true);
     final existing = widget.existing!;
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(planDetailProvider(widget.planId).notifier);
     final ok = await runInk(
       context,
       () => notifier.deleteMeal(existing.planDayId, existing.id),
-      success: 'حُذفت الوجبة.',
-      failure: 'تعذّر الحذف.',
+      success: l10n.planBuilderMealDeleted,
+      failure: l10n.failedDelete,
       onUndo: () => notifier.saveMeal(
         PlanMeal(
           id: 'new-${existing.id}',
@@ -242,18 +247,20 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     final c = context.ink;
     final editing = widget.existing != null;
     return InkSheetScaffold(
-      title: editing ? 'تعديل الوجبة' : 'إضافة ${_slot.label(l10n)}',
-      subtitle: 'اليوم ${widget.dayNumber}',
+      title: editing
+          ? l10n.planBuilderEditMeal
+          : l10n.planBuilderAddMealOf(_slot.label(l10n)),
+      subtitle: l10n.planBuilderDayN(widget.dayNumber),
       trailing: editing
           ? InkIconButton(
               icon: InkIcons.trash,
-              tooltip: 'حذف الوجبة',
+              tooltip: l10n.planBuilderDeleteMeal,
               color: c.dangerText,
               onPressed: _busy ? null : () => launchInk(context, _delete),
             )
           : null,
       primary: InkButton(
-        label: editing ? 'حفظ الوجبة' : 'إضافة الوجبة',
+        label: editing ? l10n.planBuilderSaveMeal : l10n.planBuilderAddMeal,
         expand: true,
         busy: _busy,
         onPressed: _fromBank && _recipeId == null
@@ -262,8 +269,11 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       ),
       children: [
         InkSegmented<bool>(
-          semanticLabel: 'مصدر الوجبة',
-          segments: const [(true, 'من بنك الوصفات'), (false, 'يدوي')],
+          semanticLabel: l10n.planBuilderMealSource,
+          segments: [
+            (true, l10n.planBuilderFromRecipeBank),
+            (false, l10n.planBuilderManual),
+          ],
           selected: _fromBank,
           onChanged: (v) => setState(() {
             _fromBank = v;
@@ -271,10 +281,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           }),
         ),
         const SizedBox(height: InkSpace.s5),
-        Text('الفترة', style: t.captionStrong),
+        Text(l10n.planBuilderMealTime, style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
         InkSegmented<MealType>(
-          semanticLabel: 'الفترة',
+          semanticLabel: l10n.planBuilderMealTime,
           segments: [
             for (final type in MealType.planMealTypes) (type, type.label(l10n)),
           ],
@@ -285,10 +295,11 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         if (_error != null) ...[
           Semantics(
             liveRegion: true,
-            child: Text(
-              _error!,
-              style: t.bodyStrong.copyWith(color: c.dangerText),
-            ),
+            child: Text(switch (_error!) {
+              _MealError.photoAccess => l10n.planBuilderPhotoPickFailed,
+              _MealError.noRecipe => l10n.planBuilderPickRecipeError,
+              _MealError.noName => l10n.planBuilderMealNameRequired,
+            }, style: t.bodyStrong.copyWith(color: c.dangerText)),
           ),
           const SizedBox(height: InkSpace.s3),
         ],
@@ -298,13 +309,14 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   }
 
   List<Widget> _bank(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final recipes = ref.watch(recipeListProvider);
     return [
       InkSearchField(
         controller: _search,
-        hint: 'ابحث في الوصفات بالاسم أو الوسم',
+        hint: l10n.planBuilderRecipeSearchHint,
         inSheet: true,
         onChanged: (_) => setState(() {}),
       ),
@@ -318,7 +330,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           onPick: _pickRecipe,
         ),
         AsyncError(:final error) => InkErrorInline(
-          title: 'تعذّر تحميل الوصفات',
+          title: l10n.planBuilderRecipesLoadFailed,
           error: error,
           onRetry: () => ref.invalidate(recipeListProvider),
         ),
@@ -347,9 +359,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
             }
           }
         }),
-        title: Text('تعديل الكميات لهذا المريض', style: t.bodyStrong),
+        title: Text(l10n.planBuilderAdjustQuantities, style: t.bodyStrong),
         subtitle: Text(
-          'تبقى الوصفة الأصلية في البنك كما هي.',
+          l10n.planBuilderAdjustQuantitiesHint,
           style: t.caption.copyWith(color: c.inkMuted),
         ),
       ),
@@ -361,19 +373,20 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   }
 
   List<Widget> _manual(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     return [
       InkField(
-        label: 'اسم الوجبة',
+        label: l10n.planBuilderMealName,
         controller: _name,
         required: true,
-        hint: 'مثال: شوفان بالحليب والموز',
+        hint: l10n.planBuilderMealNameHint,
       ),
       const SizedBox(height: InkSpace.s5),
       ..._editors(context),
       const SizedBox(height: InkSpace.s5),
-      Text('صورة الوجبة (اختياري)', style: t.captionStrong),
+      Text(l10n.planBuilderMealPhoto, style: t.captionStrong),
       const SizedBox(height: InkSpace.s2),
       Row(
         children: [
@@ -391,15 +404,15 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           ],
           InkButton.secondary(
             label: _photo != null || _imageUrl != null
-                ? 'تغيير الصورة'
-                : 'اختيار صورة',
+                ? l10n.planBuilderChangePhoto
+                : l10n.planBuilderChoosePhoto,
             icon: InkIcons.image,
             compact: true,
             onPressed: () => launchInk(context, _pickPhoto),
           ),
           if (_photo != null || _imageUrl != null)
             InkButton.ghost(
-              label: 'إزالة',
+              label: l10n.actionRemove,
               compact: true,
               onPressed: () => setState(() {
                 _photo = null;
@@ -414,9 +427,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         contentPadding: EdgeInsets.zero,
         value: _saveCopy,
         onChanged: (v) => setState(() => _saveCopy = v),
-        title: Text('حفظ نسخة في بنك الوصفات', style: t.bodyStrong),
+        title: Text(l10n.planBuilderSaveCopyToBank, style: t.bodyStrong),
         subtitle: Text(
-          'لاستخدامها في خطط أخرى. تعديلها لاحقًا لا يغيّر هذه الخطة.',
+          l10n.planBuilderSaveCopyHint,
           style: t.caption.copyWith(color: c.inkMuted),
         ),
       ),
@@ -424,7 +437,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   }
 
   List<Widget> _editors(BuildContext context) => [
-    Text('المكوّنات', style: context.type.section),
+    Text(
+      AppLocalizations.of(context).planBuilderIngredients,
+      style: context.type.section,
+    ),
     const SizedBox(height: InkSpace.s3),
     IngredientEditor(
       key: ValueKey('ing$_editorsVersion'),
@@ -432,7 +448,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
       onChanged: (v) => _ingredients = v,
     ),
     const SizedBox(height: InkSpace.s5),
-    Text('طريقة التحضير', style: context.type.section),
+    Text(
+      AppLocalizations.of(context).planBuilderMethod,
+      style: context.type.section,
+    ),
     const SizedBox(height: InkSpace.s3),
     StepsEditor(
       key: ValueKey('steps$_editorsVersion'),
@@ -478,7 +497,7 @@ class _RecipeListState extends State<_RecipeList> {
     final selected = widget.selected;
     if (recipes.isEmpty) {
       return Text(
-        'بنك الوصفات فارغ. اكتب الوجبة في «يدوي» واحفظ نسخة منها في البنك.',
+        l10n.planBuilderRecipeBankEmpty,
         style: t.body.copyWith(color: c.inkMuted),
       );
     }
@@ -496,7 +515,7 @@ class _RecipeListState extends State<_RecipeList> {
     ];
     if (hits.isEmpty) {
       return Text(
-        'لا وصفات تطابق «$query».',
+        l10n.planBuilderNoRecipesMatch(query),
         style: t.body.copyWith(color: c.inkMuted),
       );
     }
@@ -521,7 +540,9 @@ class _RecipeListState extends State<_RecipeList> {
                     0,
                   ),
                   child: Text(
-                    i < own ? 'وصفات ${slot.label(l10n)}' : 'وصفات أخرى',
+                    i < own
+                        ? l10n.planBuilderRecipesOf(slot.label(l10n))
+                        : l10n.planBuilderOtherRecipes,
                     style: t.captionStrong.copyWith(color: c.inkMuted),
                   ),
                 ),
@@ -585,7 +606,7 @@ class _RecipeListState extends State<_RecipeList> {
               Padding(
                 padding: const EdgeInsetsDirectional.all(InkSpace.s3),
                 child: InkButton.secondary(
-                  label: 'عرض المزيد (${hits.length - _limit} متبقية)',
+                  label: l10n.planBuilderShowMoreLeft(hits.length - _limit),
                   onPressed: () => setState(() => _limit += _page),
                 ),
               ),

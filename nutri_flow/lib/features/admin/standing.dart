@@ -9,12 +9,14 @@ import 'package:nutri_flow/widgets/ink_icon.dart';
 extension StandingText on DietitianSummary {
   /// Where this dietitian stands, in words (never colour alone).
   String standingLine(AppLocalizations l10n) => switch (standing) {
-    Standing.active => 'فعّال · ${l10n.days(daysLeft)}',
-    Standing.expiring => 'ينتهي خلال ${l10n.days(daysLeft)}',
-    Standing.expired =>
-      endsAt == null ? 'منتهٍ' : 'انتهى ${l10n.dayMonthYear(endsAt!)}',
-    Standing.none => 'بلا اشتراك',
-    Standing.disabled => 'موقوف',
+    Standing.active => l10n.adminStandingActive(daysLeft),
+    Standing.expiring => l10n.adminStandingExpiring(daysLeft),
+    Standing.expired => switch (endsAt) {
+      null => l10n.adminStandingExpired,
+      final end => l10n.adminStandingExpiredOn(l10n.dayMonthYear(end)),
+    },
+    Standing.none => l10n.adminStandingNone,
+    Standing.disabled => l10n.adminStandingDisabled,
   };
 }
 

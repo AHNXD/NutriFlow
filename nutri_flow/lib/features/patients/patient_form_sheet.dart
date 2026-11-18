@@ -83,15 +83,16 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
     final n = ref.read(patientListProvider.notifier);
     Patient? saved;
     final nav = Navigator.of(context);
+    final l10n = AppLocalizations.of(context);
     final ok = await runInk(
       context,
       () async => saved = widget.existing == null
           ? await n.create(value)
           : await n.updatePatient(value),
       success: widget.existing == null
-          ? 'أُضيف ${value.fullName}.'
-          : 'حُفظ ملف ${value.fullName}.',
-      failure: 'تعذّر حفظ المريض.',
+          ? l10n.patientsAdded(value.fullName)
+          : l10n.patientsRecordSaved(value.fullName),
+      failure: l10n.patientsSaveFailed,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -108,44 +109,49 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
         ? null
         : Patient(id: '', fullName: '', birthDate: birth).ageOn(DateTime.now());
     final birthLabel = birth == null
-        ? 'تاريخ الميلاد'
-        : '${l10n.dayMonth(birth)} ${birth.year}'
-              '${age == null ? '' : ' · $age سنة'}';
+        ? l10n.patientsBirthDate
+        : age == null
+        ? l10n.dayMonthYear(birth)
+        : l10n.patientsBirthDateWithAge(l10n.dayMonthYear(birth), age);
     return Form(
       key: _form,
       child: InkSheetScaffold(
-        title: widget.existing == null ? 'مريض جديد' : 'ملف المريض',
+        title: widget.existing == null
+            ? l10n.actionNewPatient
+            : l10n.patientsRecordTitle,
         primary: InkButton(
-          label: widget.existing == null ? 'إضافة المريض' : 'حفظ الملف',
+          label: widget.existing == null
+              ? l10n.patientsAddPatient
+              : l10n.patientsSaveRecord,
           expand: true,
           busy: _busy,
           onPressed: _save,
         ),
         children: [
           InkField(
-            label: 'الاسم',
+            label: l10n.labelName,
             controller: _name,
             required: true,
             autofocus: widget.existing == null,
-            hint: 'مثال: سارة أحمد',
+            hint: l10n.patientsNameHint,
             textCapitalization: TextCapitalization.words,
             validator: (v) =>
-                v.trim().length > 120 ? 'الاسم أطول من 120 حرفًا.' : null,
+                v.trim().length > 120 ? l10n.patientsNameTooLong : null,
           ),
           const SizedBox(height: InkSpace.s5),
-          Text('الجنس', style: t.captionStrong),
+          Text(l10n.labelSex, style: t.captionStrong),
           const SizedBox(height: InkSpace.s2),
           InkSegmented<PatientSex?>(
-            semanticLabel: 'الجنس',
+            semanticLabel: l10n.labelSex,
             segments: [
-              (null, 'غير محدد'),
+              (null, l10n.patientsSexUnspecified),
               for (final s in PatientSex.values) (s, s.label(l10n)),
             ],
             selected: _sex,
             onChanged: (v) => setState(() => _sex = v),
           ),
           const SizedBox(height: InkSpace.s5),
-          Text('الهدف', style: t.captionStrong),
+          Text(l10n.labelGoal, style: t.captionStrong),
           const SizedBox(height: InkSpace.s2),
           Wrap(
             spacing: InkSpace.s2,
@@ -173,15 +179,15 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
               if (birth != null)
                 InkIconButton(
                   icon: InkIcons.close,
-                  tooltip: 'مسح تاريخ الميلاد',
+                  tooltip: l10n.patientsClearBirthDate,
                   onPressed: () => setState(() => _birth = null),
                 ),
             ],
           ),
           const SizedBox(height: InkSpace.s4),
           InkStepper(
-            label: 'الطول',
-            unit: 'سم · اختياري',
+            label: l10n.labelHeight,
+            unit: l10n.patientsHeightUnit,
             value: _height,
             min: 40,
             max: 260,
@@ -190,15 +196,15 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
           ),
           const SizedBox(height: InkSpace.s5),
           InkField(
-            label: 'الهاتف',
+            label: l10n.labelPhone,
             controller: _phone,
             keyboardType: TextInputType.phone,
             validator: (v) =>
-                v.trim().length > 40 ? 'رقم أطول من المسموح.' : null,
+                v.trim().length > 40 ? l10n.patientsPhoneTooLong : null,
           ),
           const SizedBox(height: InkSpace.s4),
           InkField(
-            label: 'ملاحظات',
+            label: l10n.labelNotes,
             controller: _notes,
             minLines: 2,
             maxLines: 5,
@@ -206,7 +212,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
           if (widget.existing == null) ...[
             const SizedBox(height: InkSpace.s3),
             Text(
-              'يمكن إنشاء خطته بعد الحفظ من ملفه.',
+              l10n.patientsPlanAfterSave,
               style: t.caption.copyWith(color: c.inkMuted),
             ),
           ],

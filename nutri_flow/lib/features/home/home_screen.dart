@@ -50,8 +50,8 @@ class HomeScreen extends ConsumerWidget {
     final name = profile?.name?.trim();
 
     return InkRootPage(
-      eyebrow: '${l10n.weekday(today)} ${l10n.dayMonth(today)}',
-      title: 'نظرة اليوم',
+      eyebrow: l10n.homeEyebrowDate(l10n.weekday(today), l10n.dayMonth(today)),
+      title: l10n.homeTitle,
       max: InkSpace.maxWide,
       // What was loaded stays while this runs; a failure is said above it.
       onRefresh: () async {
@@ -67,7 +67,7 @@ class HomeScreen extends ConsumerWidget {
       actions: [
         InkIconButton(
           icon: InkIcons.settings,
-          tooltip: 'الإعدادات',
+          tooltip: l10n.homeSettings,
           filled: true,
           onPressed: () => openSettings(context),
         ),
@@ -84,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   if (plans.error case final error?) ...[
                     InkErrorInline(
-                      title: 'تعذّر تحديث الخطط',
+                      title: l10n.homeRefreshPlansFailed,
                       error: error,
                       onRetry: () => ref.invalidate(recentPlansProvider),
                     ),
@@ -103,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   InkErrorInline(
-                    title: 'تعذّر تحميل الخطط',
+                    title: l10n.homeLoadPlansFailed,
                     error: error,
                     onRetry: () => ref.invalidate(recentPlansProvider),
                   ),
@@ -267,7 +267,7 @@ class _HeroTile extends StatelessWidget {
     final t = context.type;
     final greet = name == null || name!.isEmpty
         ? l10n.greeting(now)
-        : '${l10n.greeting(now)}، $name';
+        : l10n.homeGreetingNamed(l10n.greeting(now), name!);
     return InkTile(
       tone: InkTileTone.hero,
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -289,10 +289,13 @@ class _HeroTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   // The hero number: lime on brand, the loudest thing here.
-                  CountUp(
-                    value: running.toDouble(),
-                    style: t.hero.copyWith(color: c.onBrandAccent),
-                    semanticsSuffix: ' خطط جارية اليوم',
+                  Semantics(
+                    label: l10n.homeRunningTodaySemantics(running),
+                    excludeSemantics: true,
+                    child: CountUp(
+                      value: running.toDouble(),
+                      style: t.hero.copyWith(color: c.onBrandAccent),
+                    ),
                   ),
                   const SizedBox(width: InkSpace.s3),
                   Expanded(
@@ -301,7 +304,7 @@ class _HeroTile extends StatelessWidget {
                         bottom: InkSpace.s2,
                       ),
                       child: Text(
-                        running == 1 ? 'خطة جارية اليوم' : 'خطط جارية اليوم',
+                        l10n.homeRunningTodayLabel(running),
                         style: t.bodyStrong.copyWith(color: c.onBrand),
                       ),
                     ),
@@ -318,11 +321,11 @@ class _HeroTile extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'لا خطط بعد.',
+                        l10n.homeNoPlansYet,
                         style: t.body.copyWith(color: c.onBrandMuted),
                       ),
                       InkButton(
-                        label: 'أنشئ أول خطة',
+                        label: l10n.homeCreateFirstPlan,
                         icon: InkIcons.plus,
                         kind: InkButtonKind.accent,
                         compact: true,
@@ -334,8 +337,8 @@ class _HeroTile extends StatelessWidget {
               else
                 Text(
                   createdToday == 0
-                      ? 'لم تُنشأ خطط جديدة اليوم'
-                      : 'أنشأت اليوم ${l10n.plans(createdToday)}',
+                      ? l10n.homeNoPlansCreatedToday
+                      : l10n.homeCreatedToday(createdToday),
                   style: t.caption.copyWith(color: c.onBrandMuted),
                 ),
             ],
@@ -354,6 +357,7 @@ class _InProgressTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     final shown = running.take(3).toList();
@@ -369,7 +373,7 @@ class _InProgressTile extends StatelessWidget {
         children: [
           Semantics(
             button: true,
-            label: 'قيد التنفيذ: ${running.length}. كل الخطط',
+            label: l10n.homeInProgressSemantics(running.length),
             excludeSemantics: true,
             child: InkWell(
               onTap: () => AppShellScope.maybeOf(context)?.select(AppTab.plans),
@@ -378,7 +382,7 @@ class _InProgressTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'قيد التنفيذ',
+                    l10n.homeInProgress,
                     style: t.captionStrong.copyWith(color: c.inkMuted),
                   ),
                   Text(
@@ -392,7 +396,10 @@ class _InProgressTile extends StatelessWidget {
           ),
           const SizedBox(height: InkSpace.s1),
           if (shown.isEmpty)
-            Text('لا خطط جارية', style: t.caption.copyWith(color: c.inkMuted))
+            Text(
+              l10n.homeNoRunningPlans,
+              style: t.caption.copyWith(color: c.inkMuted),
+            )
           else
             for (final p in shown)
               _RunningRow(
@@ -414,12 +421,13 @@ class _RunningRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
-    final day = 'يوم ${timing.dayIndex} من ${timing.total}';
+    final day = l10n.homePlanDayOf(timing.dayIndex!, timing.total);
     return Semantics(
       button: true,
-      label: 'خطة ${plan.patientName}، $day. فتح',
+      label: l10n.homeRunningPlanSemantics(plan.patientName, day),
       excludeSemantics: true,
       child: InkWell(
         onTap: () => openPlan(context, plan.id),
@@ -474,22 +482,25 @@ class _RecentPatientsTile extends StatelessWidget {
     // Shown instead of the avatars; null while loading or when there are
     // patients to show.
     final state = patients.hasError && list == null
-        ? 'تعذّر تحميل المرضى'
+        ? l10n.homeLoadPatientsFailed
         : list != null && list.isEmpty
-        ? 'لا مرضى بعد'
+        ? l10n.homeNoPatientsYet
         : null;
     return InkTile(
       padding: const EdgeInsetsDirectional.all(InkSpace.s4),
       onTap: () => AppShellScope.maybeOf(context)?.select(AppTab.patients),
-      semanticLabel: list == null
-          ? '${state ?? 'المرضى'}. فتح المرضى'
-          : '${l10n.patients(count)}. فتح المرضى',
+      semanticLabel: l10n.homePatientsTileSemantics(
+        list == null ? state ?? l10n.navPatients : l10n.patients(count),
+      ),
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('المرضى', style: t.captionStrong.copyWith(color: c.inkMuted)),
+            Text(
+              l10n.navPatients,
+              style: t.captionStrong.copyWith(color: c.inkMuted),
+            ),
             Text(
               list == null ? '—' : '$count',
               style: t.title,
@@ -508,7 +519,7 @@ class _RecentPatientsTile extends StatelessWidget {
             const SizedBox(height: InkSpace.s2),
             if (list != null && list.isNotEmpty)
               Text(
-                'آخرهم ${list.first.record.fullName}',
+                l10n.homeLatestPatient(list.first.record.fullName),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: t.caption.copyWith(color: c.inkMuted),
@@ -539,7 +550,7 @@ class _WeekTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(child: Text('آخر 7 أيام', style: t.section)),
+              Expanded(child: Text(l10n.homeLastSevenDays, style: t.section)),
               Text(
                 l10n.plans(total),
                 style: t.captionStrong.copyWith(color: c.inkMuted),
@@ -567,6 +578,7 @@ class _CalculatorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final c = context.ink;
     final t = context.type;
     return InkTile(
@@ -578,7 +590,7 @@ class _CalculatorTile extends StatelessWidget {
         InkSpace.s4,
       ),
       onTap: () => openCalculator(context),
-      semanticLabel: 'الحاسبة: السعرات والماكروز والحصص لأي شخص',
+      semanticLabel: l10n.homeCalculatorSemantics,
       child: ExcludeSemantics(
         child: Row(
           children: [
@@ -598,11 +610,11 @@ class _CalculatorTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'الحاسبة',
+                    l10n.homeCalculator,
                     style: t.section.copyWith(color: c.onInverse),
                   ),
                   Text(
-                    'السعرات والماكروز والحصص لأي شخص، دون خطة',
+                    l10n.homeCalculatorLine,
                     style: t.caption.copyWith(color: c.onInverseMuted),
                   ),
                 ],
@@ -627,25 +639,17 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // The libraries plans draw on. Creating things lives in the "+"
     // sheet; these tiles are the shelves.
     final entries = <(InkIcons, String, VoidCallback)>[
-      (
-        InkIcons.recipes,
-        'الوصفات',
-        () => openLibrary(context, LibraryKind.recipes),
-      ),
-      (
-        InkIcons.drink,
-        'المشروبات',
-        () => openLibrary(context, LibraryKind.drinks),
-      ),
-      (
-        InkIcons.pill,
-        'المكملات',
-        () => openLibrary(context, LibraryKind.supplements),
-      ),
-      (InkIcons.tip, 'النصائح', () => openLibrary(context, LibraryKind.tips)),
+      for (final kind in const [
+        LibraryKind.recipes,
+        LibraryKind.drinks,
+        LibraryKind.supplements,
+        LibraryKind.tips,
+      ])
+        (kind.icon, kind.label(l10n), () => openLibrary(context, kind)),
     ];
     final rows = [
       for (var i = 0; i < entries.length; i += columns)

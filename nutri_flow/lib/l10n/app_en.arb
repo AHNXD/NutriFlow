@@ -144,6 +144,956 @@
   "@languageHint": {
     "description": "Under the language choice."
   },
+  "adminErrorEmailTaken": "This email is already registered to another account.",
+  "@adminErrorEmailTaken": {
+    "description": "Admin call failed: the email is taken."
+  },
+  "adminErrorPackageInUse": "This package has been used in subscriptions, so it cannot be deleted. Deactivate it instead.",
+  "@adminErrorPackageInUse": {
+    "description": "Admin call failed: package in use."
+  },
+  "adminErrorPackageInactive": "This package is no longer active. Choose another one.",
+  "@adminErrorPackageInactive": {
+    "description": "Admin call failed: package was deactivated."
+  },
+  "adminErrorNotFound": "Account not found.",
+  "@adminErrorNotFound": {
+    "description": "Admin call failed: account not found."
+  },
+  "adminErrorInvalidRequest": "The server rejected some of the data. Check the fields, then try again.",
+  "@adminErrorInvalidRequest": {
+    "description": "Admin call failed: invalid request."
+  },
+  "adminErrorRateLimited": "Too many attempts in a short time. Wait a minute, then try again.",
+  "@adminErrorRateLimited": {
+    "description": "Admin call failed: rate limited."
+  },
+  "adminErrorForbidden": "Only an administrator can do this.",
+  "@adminErrorForbidden": {
+    "description": "Admin call failed: not an admin."
+  },
+  "adminErrorTimeout": "The server took too long to answer. Try again.",
+  "@adminErrorTimeout": {
+    "description": "Admin call failed: timeout."
+  },
+  "adminErrorUnknown": "Something went wrong on the server. Saved data was not affected.",
+  "@adminErrorUnknown": {
+    "description": "Admin call failed for an unknown reason."
+  },
+  "adminListReloadFailed": "Could not refresh the list; pull it down to refresh.",
+  "@adminListReloadFailed": {
+    "description": "Snackbar: an action worked but the list reload failed."
+  },
+  "adminDoneListStale": "{done} Could not refresh the list; pull it down to refresh.",
+  "@adminDoneListStale": {
+    "description": "Snackbar: {done} is the success sentence of an action; the list reload after it failed.",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTabOverview": "Overview",
+  "@adminTabOverview": {
+    "description": "Admin tab."
+  },
+  "adminTabDietitians": "Dietitians",
+  "@adminTabDietitians": {
+    "description": "Admin tab / page title."
+  },
+  "adminTabPackages": "Packages",
+  "@adminTabPackages": {
+    "description": "Admin tab / page title."
+  },
+  "adminTabSharedFoods": "Shared foods",
+  "@adminTabSharedFoods": {
+    "description": "Admin tab / page title: foods every dietitian can see."
+  },
+  "adminStandingActive": "Active · {days, plural, =1{1 day} other{{days} days}} left",
+  "@adminStandingActive": {
+    "description": "Dietitian's standing: subscription running, days left.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "adminStandingExpiring": "Ends in {days, plural, =1{1 day} other{{days} days}}",
+  "@adminStandingExpiring": {
+    "description": "Dietitian's standing: subscription ending soon.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "adminStandingExpired": "Expired",
+  "@adminStandingExpired": {
+    "description": "Dietitian's standing / filter: subscription ended."
+  },
+  "adminStandingExpiredOn": "Expired {date}",
+  "@adminStandingExpiredOn": {
+    "description": "Dietitian's standing: subscription ended on a date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminStandingNone": "No subscription",
+  "@adminStandingNone": {
+    "description": "Dietitian's standing / filter: never subscribed."
+  },
+  "adminStandingDisabled": "Disabled",
+  "@adminStandingDisabled": {
+    "description": "Dietitian's standing / filter: account disabled."
+  },
+  "adminFilterActive": "Active",
+  "@adminFilterActive": {
+    "description": "Filter chip: running subscriptions."
+  },
+  "adminFilterExpiring": "Ending soon",
+  "@adminFilterExpiring": {
+    "description": "Filter chip: subscriptions ending soon."
+  },
+  "adminNewShort": "New",
+  "@adminNewShort": {
+    "description": "Button: create a dietitian account."
+  },
+  "adminDietitianSearchHint": "Search by name or email",
+  "@adminDietitianSearchHint": {
+    "description": "Search field hint."
+  },
+  "adminDietitiansLoadFailed": "Could not load the dietitians",
+  "@adminDietitiansLoadFailed": {
+    "description": "Error title."
+  },
+  "adminDietitiansEmpty": "No dietitians yet.",
+  "@adminDietitiansEmpty": {
+    "description": "Empty list."
+  },
+  "adminDietitiansCreateFirst": "Create the first account",
+  "@adminDietitiansCreateFirst": {
+    "description": "Empty-list action."
+  },
+  "adminDietitiansEmptyFilter": "No one in this group.",
+  "@adminDietitiansEmptyFilter": {
+    "description": "Empty filtered list."
+  },
+  "adminNoResults": "No results for “{query}”.",
+  "@adminNoResults": {
+    "description": "Empty search result.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "adminPickDietitian": "Choose a dietitian to see their account and subscriptions.",
+  "@adminPickDietitian": {
+    "description": "Empty detail pane."
+  },
+  "adminResetPasswordTitle": "Reset the password?",
+  "@adminResetPasswordTitle": {
+    "description": "Confirm dialog title."
+  },
+  "adminResetPasswordBody": "{name}'s current password stops working at once. They sign in with a new temporary password, shown to you only once.",
+  "@adminResetPasswordBody": {
+    "description": "Confirm dialog body.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResetPasswordConfirm": "Reset",
+  "@adminResetPasswordConfirm": {
+    "description": "Confirm dialog button."
+  },
+  "adminResetPasswordAction": "Reset password",
+  "@adminResetPasswordAction": {
+    "description": "Button."
+  },
+  "adminDisableTitle": "Disable {name}'s account?",
+  "@adminDisableTitle": {
+    "description": "Confirm dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisableBody": "They are signed out on every device and cannot sign in until you re-enable the account. Their data and subscription stay as they are.",
+  "@adminDisableBody": {
+    "description": "Confirm dialog body."
+  },
+  "adminDisableAction": "Disable account",
+  "@adminDisableAction": {
+    "description": "Button / confirm."
+  },
+  "adminDisabled": "Account disabled.",
+  "@adminDisabled": {
+    "description": "Snackbar."
+  },
+  "adminEnabled": "Account re-enabled.",
+  "@adminEnabled": {
+    "description": "Snackbar."
+  },
+  "adminEnableAction": "Re-enable",
+  "@adminEnableAction": {
+    "description": "Button."
+  },
+  "adminActivatedUntil": "Active until {date}.",
+  "@adminActivatedUntil": {
+    "description": "Snackbar after activating a subscription.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMustChangePassword": "Has not changed the temporary password yet.",
+  "@adminMustChangePassword": {
+    "description": "Note in the dietitian detail."
+  },
+  "adminRenew": "Renew",
+  "@adminRenew": {
+    "description": "Button."
+  },
+  "adminActivate": "Activate a subscription",
+  "@adminActivate": {
+    "description": "Button / sheet title."
+  },
+  "adminHistorySection": "Subscription history",
+  "@adminHistorySection": {
+    "description": "Section header."
+  },
+  "adminHistoryLoadFailed": "Could not load the history",
+  "@adminHistoryLoadFailed": {
+    "description": "Error title."
+  },
+  "adminHistoryEmpty": "No subscriptions yet.",
+  "@adminHistoryEmpty": {
+    "description": "Empty history."
+  },
+  "adminPeriodRunning": "Running",
+  "@adminPeriodRunning": {
+    "description": "Subscription period in progress."
+  },
+  "adminPeriodUpcoming": "Upcoming",
+  "@adminPeriodUpcoming": {
+    "description": "Subscription period not started yet."
+  },
+  "adminNewDietitianTitle": "New dietitian",
+  "@adminNewDietitianTitle": {
+    "description": "Sheet title."
+  },
+  "adminNewDietitianLead": "They get their email and a temporary password from you, and change it at first sign-in.",
+  "@adminNewDietitianLead": {
+    "description": "Sheet subtitle."
+  },
+  "adminCreateAccount": "Create account",
+  "@adminCreateAccount": {
+    "description": "Button."
+  },
+  "adminFullName": "Full name",
+  "@adminFullName": {
+    "description": "Field label."
+  },
+  "adminPhoneInvalid": "Enter a valid phone number.",
+  "@adminPhoneInvalid": {
+    "description": "Validator."
+  },
+  "adminTempPasswordTitle": "Temporary password",
+  "@adminTempPasswordTitle": {
+    "description": "Sheet title."
+  },
+  "adminTempPasswordLead": "Shown only once. Copy it and give it to {name}; they will be asked to change it at first sign-in.",
+  "@adminTempPasswordLead": {
+    "description": "Sheet subtitle.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminTempPasswordDone": "Done, I've handed it over",
+  "@adminTempPasswordDone": {
+    "description": "Button closing the temporary-password sheet."
+  },
+  "adminCopied": "Copied",
+  "@adminCopied": {
+    "description": "Button after copying the password."
+  },
+  "adminCopyFailed": "Could not copy; copy it by hand",
+  "@adminCopyFailed": {
+    "description": "Button after the clipboard refused."
+  },
+  "adminCopy": "Copy",
+  "@adminCopy": {
+    "description": "Button."
+  },
+  "adminSubscriptionActivated": "{name}'s subscription is active until {date}.",
+  "@adminSubscriptionActivated": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRenewTitle": "Renew subscription",
+  "@adminRenewTitle": {
+    "description": "Sheet title."
+  },
+  "adminRenewLead": "Extends from the end of the current subscription ({date}), so no day is lost.",
+  "@adminRenewLead": {
+    "description": "Sheet subtitle.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminActivateLead": "Starts today.",
+  "@adminActivateLead": {
+    "description": "Sheet subtitle."
+  },
+  "adminChoosePackage": "Choose a package",
+  "@adminChoosePackage": {
+    "description": "Disabled button until a package is chosen."
+  },
+  "adminActivateUntil": "Activate until {date}",
+  "@adminActivateUntil": {
+    "description": "Button.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminPackagesLoadFailed": "Could not load the packages",
+  "@adminPackagesLoadFailed": {
+    "description": "Error title."
+  },
+  "adminNoActivePackages": "No active packages. Create one under “Packages” first.",
+  "@adminNoActivePackages": {
+    "description": "Empty package picker."
+  },
+  "adminSelected": "selected",
+  "@adminSelected": {
+    "description": "Screen-reader state of the chosen package."
+  },
+  "adminNewPackage": "New package",
+  "@adminNewPackage": {
+    "description": "Button / sheet title."
+  },
+  "adminPackagesEmpty": "No packages yet.",
+  "@adminPackagesEmpty": {
+    "description": "Empty list."
+  },
+  "adminPackagesCreateFirst": "Create the first package",
+  "@adminPackagesCreateFirst": {
+    "description": "Empty-list action."
+  },
+  "adminPackageAllFeatures": "All features",
+  "@adminPackageAllFeatures": {
+    "description": "Package unlocks every feature."
+  },
+  "adminPackageInactive": "Inactive",
+  "@adminPackageInactive": {
+    "description": "Package is deactivated."
+  },
+  "adminDeletePackageTitle": "Delete “{name}”?",
+  "@adminDeletePackageTitle": {
+    "description": "Confirm dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeletePackageBody": "The package is deleted for good. If it was used in a subscription it will not be deleted; deactivate it instead.",
+  "@adminDeletePackageBody": {
+    "description": "Confirm dialog body."
+  },
+  "adminDeletePackage": "Delete package",
+  "@adminDeletePackage": {
+    "description": "Confirm button."
+  },
+  "adminEditPackage": "Edit package",
+  "@adminEditPackage": {
+    "description": "Sheet title."
+  },
+  "adminPackageLead": "Every package unlocks all of the app's features.",
+  "@adminPackageLead": {
+    "description": "Sheet subtitle."
+  },
+  "adminCreatePackage": "Create package",
+  "@adminCreatePackage": {
+    "description": "Button."
+  },
+  "adminPackageDuration": "Duration",
+  "@adminPackageDuration": {
+    "description": "Field label."
+  },
+  "adminPackageDays": "days",
+  "@adminPackageDays": {
+    "description": "Suffix after the duration field."
+  },
+  "adminPackagePrice": "Price",
+  "@adminPackagePrice": {
+    "description": "Field label."
+  },
+  "adminPackagePriceTooHigh": "The price is too high (it must be under 100000000).",
+  "@adminPackagePriceTooHigh": {
+    "description": "Validator."
+  },
+  "adminPackageCurrency": "Currency",
+  "@adminPackageCurrency": {
+    "description": "Field label."
+  },
+  "adminPackageActive": "Active",
+  "@adminPackageActive": {
+    "description": "Switch: the package is offered."
+  },
+  "adminPackageActiveHint": "Inactive packages are not offered when activating a subscription, and stay in the history of whoever bought them.",
+  "@adminPackageActiveHint": {
+    "description": "Switch subtitle."
+  },
+  "adminOverviewLoadFailed": "Could not load the overview",
+  "@adminOverviewLoadFailed": {
+    "description": "Error title."
+  },
+  "adminFigureActive": "Active subscriptions",
+  "@adminFigureActive": {
+    "description": "Overview figure label."
+  },
+  "adminFigureExpiring": "Ending within 7 days",
+  "@adminFigureExpiring": {
+    "description": "Overview figure label."
+  },
+  "adminOtherAccounts": "Other accounts",
+  "@adminOtherAccounts": {
+    "description": "Section header."
+  },
+  "adminNoSubscriptionYet": "No subscription yet",
+  "@adminNoSubscriptionYet": {
+    "description": "Overview row."
+  },
+  "adminDisabledAccounts": "Disabled",
+  "@adminDisabledAccounts": {
+    "description": "Overview row: disabled accounts."
+  },
+  "adminFigureSemantics": "{label}: {value}",
+  "@adminFigureSemantics": {
+    "description": "Screen-reader label of an overview figure.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "adminFoodShown": "“{name}” is visible again.",
+  "@adminFoodShown": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminFoodHidden": "“{name}” is hidden.",
+  "@adminFoodHidden": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeleteFoodTitle": "Delete “{name}” for good?",
+  "@adminDeleteFoodTitle": {
+    "description": "Confirm dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeleteFoodBody": "It is removed from {owner}'s food bank and from shared search. Plans that used it keep their own copy.",
+  "@adminDeleteFoodBody": {
+    "description": "Confirm dialog body.",
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeleteFoodBodyNoOwner": "It is removed from its owner's food bank and from shared search. Plans that used it keep their own copy.",
+  "@adminDeleteFoodBodyNoOwner": {
+    "description": "Confirm dialog body when the owner is unknown."
+  },
+  "adminDeleteFood": "Delete food",
+  "@adminDeleteFood": {
+    "description": "Confirm button."
+  },
+  "adminFoodDeleted": "“{name}” deleted.",
+  "@adminFoodDeleted": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminFoodSearchHint": "Search by food name",
+  "@adminFoodSearchHint": {
+    "description": "Search field hint."
+  },
+  "adminFoodsLoadFailed": "Could not load the foods",
+  "@adminFoodsLoadFailed": {
+    "description": "Error title."
+  },
+  "adminFoodsEmpty": "No shared foods yet.",
+  "@adminFoodsEmpty": {
+    "description": "Empty list."
+  },
+  "adminFoodHiddenTag": "Hidden",
+  "@adminFoodHiddenTag": {
+    "description": "Tag on a hidden food."
+  },
+  "adminShowFood": "Show",
+  "@adminShowFood": {
+    "description": "Tooltip: un-hide a food."
+  },
+  "adminHideFood": "Hide",
+  "@adminHideFood": {
+    "description": "Tooltip: hide a food."
+  },
+  "authCallFailed": "Could not open the phone app. Number: {phone}",
+  "@authCallFailed": {
+    "description": "Snackbar when tel: cannot open.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "authEmailFailed": "Could not open the email app. Address: {email}",
+  "@authEmailFailed": {
+    "description": "Snackbar when mailto: cannot open.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorTitle": "Quick calculation",
+  "@calculatorTitle": {
+    "description": "Calculator screen title."
+  },
+  "calculatorForPatient": "For {name}",
+  "@calculatorForPatient": {
+    "description": "Under the title when opened from a patient.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorMethodLabel": "Calculation method",
+  "@calculatorMethodLabel": {
+    "description": "Semantics label of the method switch."
+  },
+  "calculatorMethodAmerican": "American reference · IOM",
+  "@calculatorMethodAmerican": {
+    "description": "Method segment."
+  },
+  "calculatorMethodBritish": "British reference · SACN",
+  "@calculatorMethodBritish": {
+    "description": "Method segment."
+  },
+  "calculatorMethodCaption": "{source} · carb exchange {grams} g",
+  "@calculatorMethodCaption": {
+    "description": "Under the method switch: the method's citation and its starch exchange size.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorMacrosHeader": "Macros",
+  "@calculatorMacrosHeader": {
+    "description": "Section header."
+  },
+  "calculatorExchangesHeader": "Daily exchanges",
+  "@calculatorExchangesHeader": {
+    "description": "Section header."
+  },
+  "calculatorExchangesNeedBody": "The exchanges appear once age, height and weight are entered.",
+  "@calculatorExchangesNeedBody": {
+    "description": "Exchanges section before body inputs exist."
+  },
+  "calculatorExchangesNeedTarget": "Enter a calorie target above zero.",
+  "@calculatorExchangesNeedTarget": {
+    "description": "Exchanges section when the target is zero."
+  },
+  "calculatorExchangesNeedSplit": "Fix the macro split so it adds up to 100%.",
+  "@calculatorExchangesNeedSplit": {
+    "description": "Exchanges section when the macro split is invalid."
+  },
+  "calculatorCompareHeader": "Both methods compared",
+  "@calculatorCompareHeader": {
+    "description": "Section header."
+  },
+  "calculatorShowWorking": "Show the working",
+  "@calculatorShowWorking": {
+    "description": "Button that reveals every calculation step."
+  },
+  "calculatorHideWorking": "Hide the working",
+  "@calculatorHideWorking": {
+    "description": "Button that hides the calculation steps."
+  },
+  "calculatorKcalOutOfRange": "The calorie target must be between {min} and {max} to be saved in a plan.",
+  "@calculatorKcalOutOfRange": {
+    "description": "Why the targets cannot be used in a plan.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorMacroTooHigh": "Each macro must be at most {max} g a day to be saved in a plan.",
+  "@calculatorMacroTooHigh": {
+    "description": "Why the targets cannot be used in a plan.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorYearsUnit": "years",
+  "@calculatorYearsUnit": {
+    "description": "Unit after the age stepper."
+  },
+  "calculatorChildBritish": "Child: the Henry equation for the matching age band.",
+  "@calculatorChildBritish": {
+    "description": "Note under the body inputs for a child, British method."
+  },
+  "calculatorChildIom": "Child: the IOM EER equation, which gives total energy directly (activity and growth included).",
+  "@calculatorChildIom": {
+    "description": "Note under the body inputs for a child aged 3–18, American method."
+  },
+  "calculatorChildUnder3": "Under 3: there is no American equation using weight and height, so Henry is used.",
+  "@calculatorChildUnder3": {
+    "description": "Note under the body inputs for a child under three, American method."
+  },
+  "calculatorActivityChildTitle": "Activity level (PA coefficient)",
+  "@calculatorActivityChildTitle": {
+    "description": "Label above the child activity scale."
+  },
+  "calculatorActivityChildSemantic": "Child's activity level",
+  "@calculatorActivityChildSemantic": {
+    "description": "Semantics label of the child activity scale."
+  },
+  "calculatorActivityTitle": "Activity level",
+  "@calculatorActivityTitle": {
+    "description": "Label above the adult activity scale."
+  },
+  "calculatorCustomTargetEnter": "Enter a custom number",
+  "@calculatorCustomTargetEnter": {
+    "description": "Button that switches the goal to a typed calorie target."
+  },
+  "calculatorCustomTarget": "Custom number",
+  "@calculatorCustomTarget": {
+    "description": "The same button once a custom target is in use."
+  },
+  "calculatorTargetKcal": "Calorie target",
+  "@calculatorTargetKcal": {
+    "description": "Stepper label for the typed calorie target."
+  },
+  "calculatorDeficitLine": "Deficit of {kcal} kcal a day ≈ {kg} kg a week (estimate)",
+  "@calculatorDeficitLine": {
+    "description": "Below the goal: the daily deficit and the expected weekly weight change.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorSurplusLine": "Surplus of {kcal} kcal a day ≈ {kg} kg a week (estimate)",
+  "@calculatorSurplusLine": {
+    "description": "Below the goal: the daily surplus and the expected weekly weight change.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorAnchorMilk": "Milk",
+  "@calculatorAnchorMilk": {
+    "description": "Stepper label: milk exchanges."
+  },
+  "calculatorAnchorVegetable": "Vegetables",
+  "@calculatorAnchorVegetable": {
+    "description": "Stepper label: vegetable exchanges."
+  },
+  "calculatorAnchorFruit": "Fruit",
+  "@calculatorAnchorFruit": {
+    "description": "Stepper label: fruit exchanges."
+  },
+  "calculatorAnchorsHint": "Set milk, vegetables and fruit; starch, protein and fat are worked out from what is left.",
+  "@calculatorAnchorsHint": {
+    "description": "Hint above the exchange inputs."
+  },
+  "calculatorMilkType": "Milk type",
+  "@calculatorMilkType": {
+    "description": "Label above the milk fat chips."
+  },
+  "calculatorProteinType": "Protein type",
+  "@calculatorProteinType": {
+    "description": "Label above the meat fat chips."
+  },
+  "calculatorStarchPortionTitle": "Carb grams per starch exchange",
+  "@calculatorStarchPortionTitle": {
+    "description": "Label above the starch exchange size chips."
+  },
+  "calculatorPortionByMethod": "By method ({grams} g)",
+  "@calculatorPortionByMethod": {
+    "description": "Chip: the method's own starch exchange size.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorGrams": "{grams} g",
+  "@calculatorGrams": {
+    "description": "A gram amount.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorFigureMaintenance": "Maintenance",
+  "@calculatorFigureMaintenance": {
+    "description": "Label under the maintenance calories figure."
+  },
+  "calculatorFigureResting": "Basal metabolism",
+  "@calculatorFigureResting": {
+    "description": "Label under the resting energy figure when the equation has no name for it."
+  },
+  "calculatorRingEmptySemantic": "No result yet. Enter age, height and weight",
+  "@calculatorRingEmptySemantic": {
+    "description": "Semantics label of the result ring before any input."
+  },
+  "calculatorRingSemantic": "Calorie target {kcal} kcal a day. Protein {protein}%, carbs {carb}%, fat {fat}%",
+  "@calculatorRingSemantic": {
+    "description": "Semantics label of the result ring.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      },
+      "protein": {
+        "type": "String"
+      },
+      "carb": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorEnterBody": "Enter age, height and weight",
+  "@calculatorEnterBody": {
+    "description": "Inside the result ring before any input."
+  },
+  "calculatorChildBmiNote": "* For children, BMI is read on growth charts, not adult bands",
+  "@calculatorChildBmiNote": {
+    "description": "Under the BMI figure for a child."
+  },
+  "calculatorDecrease": "Decrease {macro}",
+  "@calculatorDecrease": {
+    "description": "Tooltip of the minus button of a macro percentage.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorIncrease": "Increase {macro}",
+  "@calculatorIncrease": {
+    "description": "Tooltip of the plus button of a macro percentage.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorSplitTotalOk": "Total 100%",
+  "@calculatorSplitTotalOk": {
+    "description": "The macro percentages add up."
+  },
+  "calculatorSplitTotalBad": "Total {total}% — must be 100%",
+  "@calculatorSplitTotalBad": {
+    "description": "The macro percentages do not add up.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorExchangeSet": "Set",
+  "@calculatorExchangeSet": {
+    "description": "Under an exchange count the dietitian set."
+  },
+  "calculatorExchangeComputed": "Worked out",
+  "@calculatorExchangeComputed": {
+    "description": "Under an exchange count the calculator worked out."
+  },
+  "calculatorExchangeTileSemantic": "{group}: {count} exchanges, {state}",
+  "@calculatorExchangeTileSemantic": {
+    "description": "Semantics label of an exchange tile; state is Set or Worked out.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorExchangeTileSemanticOver": "{group}: {count} exchanges, {state}, over the target",
+  "@calculatorExchangeTileSemanticOver": {
+    "description": "Semantics label of an exchange tile that overshoots the target.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorAchievedLine": "What they actually deliver: carbs {carb} g ({carbDelta}) · protein {protein} g ({proteinDelta}) · fat {fat} g ({fatDelta}). Rounding to half exchanges cannot hit the target exactly.",
+  "@calculatorAchievedLine": {
+    "description": "Under the exchange tiles: grams achieved and the signed difference from the target.",
+    "placeholders": {
+      "carb": {
+        "type": "int"
+      },
+      "carbDelta": {
+        "type": "String"
+      },
+      "protein": {
+        "type": "int"
+      },
+      "proteinDelta": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "int"
+      },
+      "fatDelta": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorCarbPortions": "Carbs = {portions} exchanges ({grams} g each)",
+  "@calculatorCarbPortions": {
+    "description": "Under the exchange tiles: carbs in starch exchanges.",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorAndSeparator": " and ",
+  "@calculatorAndSeparator": {
+    "description": "Joins the last items of a short list of exchange groups."
+  },
+  "calculatorOvershot": "The set exchanges used up the target before {groups}. Lower milk, vegetables or fruit, or raise the calories.",
+  "@calculatorOvershot": {
+    "description": "Warning when the anchor groups leave nothing for the computed groups.",
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorMethodsClose": "The two methods are close ({kcal} kcal apart).",
+  "@calculatorMethodsClose": {
+    "description": "Under the method comparison.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorMethodsApart": "The two methods are {kcal} kcal apart — use the one you usually work with.",
+  "@calculatorMethodsApart": {
+    "description": "Under the method comparison.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorSource": "Source: {source}",
+  "@calculatorSource": {
+    "description": "Citation under a calculation step.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorMacroGramsCompact": "{macro} {grams}g",
+  "@calculatorMacroGramsCompact": {
+    "description": "Compact macro amount in the bottom bar.",
+    "placeholders": {
+      "macro": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorUseInPlan": "Use in a plan",
+  "@calculatorUseInPlan": {
+    "description": "Primary button: start a plan with these targets."
+  },
   "unitKcal": "kcal",
   "@unitKcal": {
     "description": "Kilocalories unit, after a number."
@@ -1018,6 +1968,365 @@
       }
     }
   },
+  "foodMacroCarbsShort": "Carbs",
+  "@foodMacroCarbsShort": {
+    "description": "Short macro name under a food's carb grams."
+  },
+  "foodMacroDotsSemantics": "Protein {protein} g, carbs {carb} g, fat {fat} g",
+  "@foodMacroDotsSemantics": {
+    "description": "Screen-reader label of a food's three macro dots; values are formatted numbers.",
+    "placeholders": {
+      "protein": {
+        "type": "String"
+      },
+      "carb": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSaveToMyBank": "Save to my bank",
+  "@foodSaveToMyBank": {
+    "description": "Button / tooltip: copy a public food into my bank."
+  },
+  "foodSavedInMyBank": "Saved to my bank",
+  "@foodSavedInMyBank": {
+    "description": "Button / tooltip state: the public food is already in my bank."
+  },
+  "foodSavedToYourBank": "“{name}” was saved to your bank.",
+  "@foodSavedToYourBank": {
+    "description": "Snackbar after saving a public food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodNoLongerShared": "Could not save. “{name}” is no longer available: its owner stopped sharing it, or an admin hid it.",
+  "@foodNoLongerShared": {
+    "description": "Snackbar: the public food was withdrawn before it could be saved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodDeleteTitle": "Delete “{name}”?",
+  "@foodDeleteTitle": {
+    "description": "Confirm dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodDeleteBody": "It will be removed from the food bank. This can't be undone.",
+  "@foodDeleteBody": {
+    "description": "Confirm dialog body for deleting a food."
+  },
+  "foodDeleteConfirm": "Delete food",
+  "@foodDeleteConfirm": {
+    "description": "Confirm button for deleting a food."
+  },
+  "foodDeleted": "{name} was deleted.",
+  "@foodDeleted": {
+    "description": "Snackbar after deleting a food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodDeleteNamed": "Delete {name}",
+  "@foodDeleteNamed": {
+    "description": "Tooltip of the delete button on a food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodGramsAmount": "{grams} g",
+  "@foodGramsAmount": {
+    "description": "A weight in grams; grams is a formatted number.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "foodKcalAmount": "{kcal} kcal",
+  "@foodKcalAmount": {
+    "description": "Calories of a food.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "foodOwnedBy": "By {name}",
+  "@foodOwnedBy": {
+    "description": "The dietitian who shared a public food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodHiddenByAdminLong": "Hidden by an admin: no one else sees it until they restore it.",
+  "@foodHiddenByAdminLong": {
+    "description": "Food sheet subtitle: my public food that an admin hid."
+  },
+  "foodPublicLong": "Public: every dietitian sees it, under your name",
+  "@foodPublicLong": {
+    "description": "Food sheet subtitle: my public food."
+  },
+  "foodPrivateLong": "Private: only in your bank",
+  "@foodPrivateLong": {
+    "description": "Food sheet subtitle: my private food."
+  },
+  "foodPortionMeasure": "Portion: {measure}",
+  "@foodPortionMeasure": {
+    "description": "Food sheet subtitle: household measure and weight of one portion.",
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      }
+    }
+  },
+  "foodEdit": "Edit food",
+  "@foodEdit": {
+    "description": "Button / form title."
+  },
+  "foodKcalInOnePortion": "kcal in 1 portion",
+  "@foodKcalInOnePortion": {
+    "description": "After the big calorie number, when the slider is at one portion."
+  },
+  "foodKcalInPortions": "kcal in {portions} portions",
+  "@foodKcalInPortions": {
+    "description": "After the big calorie number; portions is a formatted number such as 1.5.",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "foodPortionCount": "Number of portions",
+  "@foodPortionCount": {
+    "description": "Label of the portions slider."
+  },
+  "foodOnePortion": "1 portion",
+  "@foodOnePortion": {
+    "description": "Screen-reader value of the portions slider at one."
+  },
+  "foodPortionsValue": "{portions} portions",
+  "@foodPortionsValue": {
+    "description": "Screen-reader value of the portions slider; portions is a formatted number.",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "foodExchangesPerPortion": "Exchanges in one portion",
+  "@foodExchangesPerPortion": {
+    "description": "Heading above a food's exchange groups."
+  },
+  "foodAdded": "{name} was added.",
+  "@foodAdded": {
+    "description": "Snackbar after adding a food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSaved": "{name} was saved.",
+  "@foodSaved": {
+    "description": "Snackbar after editing a food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSaveFailed": "Could not save the food.",
+  "@foodSaveFailed": {
+    "description": "Snackbar."
+  },
+  "foodFormSubtitle": "For the food bank, with its household measure and exchanges.",
+  "@foodFormSubtitle": {
+    "description": "Food form subtitle."
+  },
+  "foodAddAction": "Add food",
+  "@foodAddAction": {
+    "description": "Food form primary button (new)."
+  },
+  "foodSaveAction": "Save food",
+  "@foodSaveAction": {
+    "description": "Food form primary button (edit)."
+  },
+  "foodNameLabel": "Food name",
+  "@foodNameLabel": {
+    "description": "Field label / search option."
+  },
+  "foodNameHint": "e.g. Pita bread",
+  "@foodNameHint": {
+    "description": "Field hint."
+  },
+  "foodMeasureLabel": "Household measure",
+  "@foodMeasureLabel": {
+    "description": "Field label: cups, pieces, spoons…"
+  },
+  "foodMeasureHint": "e.g. 2 pieces",
+  "@foodMeasureHint": {
+    "description": "Field hint."
+  },
+  "foodWeightInvalid": "Enter a weight above zero.",
+  "@foodWeightInvalid": {
+    "description": "Validator message."
+  },
+  "foodExchangesQuestion": "How many exchanges is it?",
+  "@foodExchangesQuestion": {
+    "description": "Food form section heading."
+  },
+  "foodExchangeRequired": "Set at least one exchange.",
+  "@foodExchangeRequired": {
+    "description": "Food form error."
+  },
+  "foodWhoSees": "Who can see it?",
+  "@foodWhoSees": {
+    "description": "Food form section heading."
+  },
+  "foodWhoSeesSemantics": "Who can see the food",
+  "@foodWhoSeesSemantics": {
+    "description": "Screen-reader label of the visibility switch."
+  },
+  "foodCopyNote": "A saved copy of a public food: it stays in your bank and is not shared again.",
+  "@foodCopyNote": {
+    "description": "Visibility note on a copied food."
+  },
+  "foodHiddenNote": "An admin hid it from Public: no one else sees it until they restore it.",
+  "@foodHiddenNote": {
+    "description": "Visibility note on a hidden public food."
+  },
+  "foodPublicNote": "Every dietitian sees it in the Public search, under your name, and can save a copy. Only you can edit it.",
+  "@foodPublicNote": {
+    "description": "Visibility note on a public food."
+  },
+  "foodPrivateNote": "Only in your bank. You can share it later.",
+  "@foodPrivateNote": {
+    "description": "Visibility note on a private food."
+  },
+  "foodBankTitle": "Food bank",
+  "@foodBankTitle": {
+    "description": "Food bank screen title."
+  },
+  "foodBankLoadMoreFailed": "Could not load more. {reason}",
+  "@foodBankLoadMoreFailed": {
+    "description": "Snackbar; reason is the error description.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "foodBankTabsSemantics": "Which foods",
+  "@foodBankTabsSemantics": {
+    "description": "Screen-reader label of the Public / My bank switch."
+  },
+  "foodBankMine": "My bank",
+  "@foodBankMine": {
+    "description": "Tab: my own foods."
+  },
+  "foodBankSearchByOwner": "Search by dietitian's name",
+  "@foodBankSearchByOwner": {
+    "description": "Search hint."
+  },
+  "foodBankSearchByFood": "Search by food name",
+  "@foodBankSearchByFood": {
+    "description": "Search hint."
+  },
+  "foodBankSearchIn": "Search in",
+  "@foodBankSearchIn": {
+    "description": "Screen-reader label of the search-by switch."
+  },
+  "foodBankLoadFailed": "Could not load the foods",
+  "@foodBankLoadFailed": {
+    "description": "Error title."
+  },
+  "foodBankNoResults": "No results for “{query}”.",
+  "@foodBankNoResults": {
+    "description": "Empty state of a search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "foodBankNothingShared": "No one has shared any foods yet.",
+  "@foodBankNothingShared": {
+    "description": "Empty Public tab."
+  },
+  "foodBankEmpty": "Your bank is empty. Add a food, or save foods from Public.",
+  "@foodBankEmpty": {
+    "description": "Empty My bank tab."
+  },
+  "foodBankAddFirst": "Add your first food",
+  "@foodBankAddFirst": {
+    "description": "Empty-state action."
+  },
+  "foodBankNothingHere": "No foods here.",
+  "@foodBankNothingHere": {
+    "description": "Empty state under a filter."
+  },
+  "foodBankCardSemantics": "{name}. {kcal} kcal per portion",
+  "@foodBankCardSemantics": {
+    "description": "Screen-reader label of a food card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "foodBankHiddenByAdmin": "Hidden by an admin",
+  "@foodBankHiddenByAdmin": {
+    "description": "Badge on my public food that an admin hid."
+  },
+  "foodBankSavedInYourBank": "Saved in your bank",
+  "@foodBankSavedInYourBank": {
+    "description": "Screen-reader note on a public food already saved."
+  },
+  "foodBankKcalPerPortion": "kcal/portion",
+  "@foodBankKcalPerPortion": {
+    "description": "After a food's calories on its card."
+  },
+  "foodBankKcalPer": "kcal/{measure}",
+  "@foodBankKcalPer": {
+    "description": "After a food's calories on its card; measure is its household measure.",
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      }
+    }
+  },
+  "foodBankLibrarySemantics": "{library}, {count}",
+  "@foodBankLibrarySemantics": {
+    "description": "Screen-reader label of a library shortcut with its item count.",
+    "placeholders": {
+      "library": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "countDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@countDays": {
     "description": "A count with its noun, agreeing in number.",
@@ -1101,5 +2410,2997 @@
   "greetingEvening": "Good evening",
   "@greetingEvening": {
     "description": "Home greeting after 6 pm."
+  },
+  "homeTitle": "Today at a glance",
+  "@homeTitle": {
+    "description": "Title of the home dashboard."
+  },
+  "homeEyebrowDate": "{weekday} {date}",
+  "@homeEyebrowDate": {
+    "description": "Today's date above the home title: weekday, then day and month.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSettings": "Settings",
+  "@homeSettings": {
+    "description": "Tooltip of the settings button on home."
+  },
+  "homeRefreshPlansFailed": "Could not refresh the plans",
+  "@homeRefreshPlansFailed": {
+    "description": "Error above the stale dashboard after a failed refresh."
+  },
+  "homeLoadPlansFailed": "Could not load the plans",
+  "@homeLoadPlansFailed": {
+    "description": "Error when the dashboard could not load."
+  },
+  "homeGreetingNamed": "{greeting}, {name}",
+  "@homeGreetingNamed": {
+    "description": "Greeting with the dietitian's name, e.g. 'Good morning, Sara'.",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRunningTodayLabel": "{count, plural, =1{plan running today} other{plans running today}}",
+  "@homeRunningTodayLabel": {
+    "description": "Words beside the big number of plans running today (the number is shown separately).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRunningTodaySemantics": "{count, plural, =1{1 plan running today} other{{count} plans running today}}",
+  "@homeRunningTodaySemantics": {
+    "description": "Screen-reader label of the big number of plans running today.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNoPlansYet": "No plans yet.",
+  "@homeNoPlansYet": {
+    "description": "Hero tile when no plan was ever made."
+  },
+  "homeCreateFirstPlan": "Create your first plan",
+  "@homeCreateFirstPlan": {
+    "description": "Button in the hero tile when there are no plans."
+  },
+  "homeNoPlansCreatedToday": "No new plans created today",
+  "@homeNoPlansCreatedToday": {
+    "description": "Hero tile line."
+  },
+  "homeCreatedToday": "{count, plural, =1{You created 1 plan today} other{You created {count} plans today}}",
+  "@homeCreatedToday": {
+    "description": "Hero tile line: plans created today (at least one).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeInProgress": "In progress",
+  "@homeInProgress": {
+    "description": "Tile heading: plans running now."
+  },
+  "homeInProgressSemantics": "In progress: {count}. All plans",
+  "@homeInProgressSemantics": {
+    "description": "Screen-reader label of the in-progress heading, which opens the plans tab.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNoRunningPlans": "No running plans",
+  "@homeNoRunningPlans": {
+    "description": "In-progress tile when nothing is running."
+  },
+  "homePlanDayOf": "Day {day} of {total}",
+  "@homePlanDayOf": {
+    "description": "Where a running plan is: day N of its length.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRunningPlanSemantics": "{name}'s plan, {day}. Open",
+  "@homeRunningPlanSemantics": {
+    "description": "Screen-reader label of a running plan row; day is 'Day N of M'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLoadPatientsFailed": "Could not load patients",
+  "@homeLoadPatientsFailed": {
+    "description": "Patients tile when loading failed."
+  },
+  "homeNoPatientsYet": "No patients yet",
+  "@homeNoPatientsYet": {
+    "description": "Patients tile when there are none."
+  },
+  "homePatientsTileSemantics": "{summary}. Open patients",
+  "@homePatientsTileSemantics": {
+    "description": "Screen-reader label of the patients tile; summary is the count or the tile's state.",
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLatestPatient": "Latest: {name}",
+  "@homeLatestPatient": {
+    "description": "The most recently seen patient.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLastSevenDays": "Last 7 days",
+  "@homeLastSevenDays": {
+    "description": "Heading of the week chart."
+  },
+  "homeCalculator": "Calculator",
+  "@homeCalculator": {
+    "description": "Home tile that opens the calculator."
+  },
+  "homeCalculatorLine": "Calories, macros and exchanges for anyone, no plan needed",
+  "@homeCalculatorLine": {
+    "description": "Line under the calculator tile."
+  },
+  "homeCalculatorSemantics": "Calculator: calories, macros and exchanges for anyone",
+  "@homeCalculatorSemantics": {
+    "description": "Screen-reader label of the calculator tile."
+  },
+  "libraryEyebrow": "{count} · {line}",
+  "@libraryEyebrow": {
+    "description": "Library eyebrow: item count, then what the library is for.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "librarySearchHint": "{kind, select, recipes{Search recipes} drinks{Search drinks} supplements{Search supplements} tips{Search tips} messages{Search messages} other{Search the food lists}}",
+  "@librarySearchHint": {
+    "description": "Search hint of a library. kind is the LibraryKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLoadFailed": "{kind, select, recipes{Could not load the recipes} drinks{Could not load the drinks} supplements{Could not load the supplements} tips{Could not load the tips} messages{Could not load the messages} other{Could not load the food lists}}",
+  "@libraryLoadFailed": {
+    "description": "Error title of a library. kind is the LibraryKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryEmpty": "{kind, select, recipes{No recipes yet.} drinks{No drinks yet.} supplements{No supplements yet.} tips{No tips yet.} messages{No messages yet.} other{No items yet.}}",
+  "@libraryEmpty": {
+    "description": "Empty library. kind is the LibraryKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryAddItem": "{kind, select, recipes{Add a recipe} drinks{Add a drink} supplements{Add a supplement} tips{Add a tip} messages{Add a message} other{Add an item}}",
+  "@libraryAddItem": {
+    "description": "Library add button. kind is the LibraryKind name.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryFoodListEmpty": "{list, select, allowed{The allowed list is empty.} other{The avoid list is empty.}}",
+  "@libraryFoodListEmpty": {
+    "description": "Empty allowed / avoid list. list is allowed or forbidden.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryAddToList": "{list, select, allowed{Add to the allowed list} other{Add to the avoid list}}",
+  "@libraryAddToList": {
+    "description": "Add button of the allowed / avoid list. list is allowed or forbidden.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryNoResults": "No results.",
+  "@libraryNoResults": {
+    "description": "Library search found nothing."
+  },
+  "libraryQuoted": "“{text}”",
+  "@libraryQuoted": {
+    "description": "A tip or message shown in quotation marks.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "librarySaved": "Saved.",
+  "@librarySaved": {
+    "description": "Snackbar after saving a library entry."
+  },
+  "libraryDeleteTitle": "Delete “{name}”?",
+  "@libraryDeleteTitle": {
+    "description": "Confirm dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDeleted": "“{name}” was deleted.",
+  "@libraryDeleted": {
+    "description": "Snackbar after deleting a library entry.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDeleteNamed": "Delete “{name}”",
+  "@libraryDeleteNamed": {
+    "description": "Tooltip of the delete button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDeleteNote": "It will be removed from the library.",
+  "@libraryDeleteNote": {
+    "description": "Confirm body for deleting a library entry."
+  },
+  "libraryRemovedFromPlansNote": "It will be removed from the library and from every plan that chose it.",
+  "@libraryRemovedFromPlansNote": {
+    "description": "Confirm body: deleting also removes it from plans."
+  },
+  "libraryRecipeNew": "New recipe",
+  "@libraryRecipeNew": {
+    "description": "Form title."
+  },
+  "libraryRecipeEdit": "Edit recipe",
+  "@libraryRecipeEdit": {
+    "description": "Form title."
+  },
+  "libraryRecipeAdd": "Add recipe",
+  "@libraryRecipeAdd": {
+    "description": "Form button."
+  },
+  "libraryRecipeSave": "Save recipe",
+  "@libraryRecipeSave": {
+    "description": "Form button."
+  },
+  "libraryRecipeDeleteNote": "It will be removed from the library. Plans that used it keep a copy.",
+  "@libraryRecipeDeleteNote": {
+    "description": "Confirm body for deleting a recipe."
+  },
+  "libraryRecipeName": "Recipe name",
+  "@libraryRecipeName": {
+    "description": "Field label."
+  },
+  "libraryRecipeNameHint": "e.g. Oats with milk and banana",
+  "@libraryRecipeNameHint": {
+    "description": "Field hint."
+  },
+  "libraryMealType": "Meal type",
+  "@libraryMealType": {
+    "description": "Field label."
+  },
+  "libraryPhotoChange": "Change photo",
+  "@libraryPhotoChange": {
+    "description": "Button."
+  },
+  "libraryPhotoAdd": "Add a photo",
+  "@libraryPhotoAdd": {
+    "description": "Button."
+  },
+  "libraryPhotoFailed": "Could not open the photo. Check that the app may access your photos.",
+  "@libraryPhotoFailed": {
+    "description": "Snackbar when picking a photo fails."
+  },
+  "libraryIngredients": "Ingredients",
+  "@libraryIngredients": {
+    "description": "Section heading."
+  },
+  "libraryMethod": "Method",
+  "@libraryMethod": {
+    "description": "Section heading: preparation steps."
+  },
+  "libraryRecipeTip": "Recipe tip",
+  "@libraryRecipeTip": {
+    "description": "Field label."
+  },
+  "libraryRecipeTipHelper": "Shown under the meal in the plan's PDF.",
+  "@libraryRecipeTipHelper": {
+    "description": "Field helper."
+  },
+  "libraryTags": "Tags",
+  "@libraryTags": {
+    "description": "Field label."
+  },
+  "libraryTagsHint": "e.g. High protein, vegetarian",
+  "@libraryTagsHint": {
+    "description": "Field hint."
+  },
+  "libraryTagsHelper": "Separate them with commas. Recipe search uses them.",
+  "@libraryTagsHelper": {
+    "description": "Field helper."
+  },
+  "libraryDrinkNew": "New drink",
+  "@libraryDrinkNew": {
+    "description": "Form title."
+  },
+  "libraryDrinkEdit": "Edit drink",
+  "@libraryDrinkEdit": {
+    "description": "Form title."
+  },
+  "libraryDrinkAdd": "Add drink",
+  "@libraryDrinkAdd": {
+    "description": "Form button."
+  },
+  "libraryDrinkSave": "Save drink",
+  "@libraryDrinkSave": {
+    "description": "Form button."
+  },
+  "libraryDrinkName": "Drink name",
+  "@libraryDrinkName": {
+    "description": "Field label."
+  },
+  "libraryDrinkNameHint": "e.g. Water with lemon and mint",
+  "@libraryDrinkNameHint": {
+    "description": "Field hint."
+  },
+  "libraryTiming": "Timing",
+  "@libraryTiming": {
+    "description": "Field label."
+  },
+  "libraryTimingHint": "e.g. Once a day, an hour after lunch",
+  "@libraryTimingHint": {
+    "description": "Field hint."
+  },
+  "librarySupplementNew": "New supplement",
+  "@librarySupplementNew": {
+    "description": "Form title."
+  },
+  "librarySupplementEdit": "Edit supplement",
+  "@librarySupplementEdit": {
+    "description": "Form title."
+  },
+  "librarySupplementAdd": "Add supplement",
+  "@librarySupplementAdd": {
+    "description": "Form button."
+  },
+  "librarySupplementSave": "Save supplement",
+  "@librarySupplementSave": {
+    "description": "Form button."
+  },
+  "librarySupplementDeleteNote": "It will be removed from the library. Plans that included it keep its dose and timing, without its name.",
+  "@librarySupplementDeleteNote": {
+    "description": "Confirm body for deleting a supplement."
+  },
+  "librarySupplementName": "Supplement name",
+  "@librarySupplementName": {
+    "description": "Field label."
+  },
+  "librarySupplementNameHint": "e.g. Vitamin D",
+  "@librarySupplementNameHint": {
+    "description": "Field hint."
+  },
+  "libraryDefaultDose": "Default dose",
+  "@libraryDefaultDose": {
+    "description": "Field label."
+  },
+  "libraryDefaultDoseHint": "e.g. 1000 IU",
+  "@libraryDefaultDoseHint": {
+    "description": "Field hint."
+  },
+  "libraryDefaultTiming": "Default timing",
+  "@libraryDefaultTiming": {
+    "description": "Field label."
+  },
+  "libraryDefaultTimingHint": "e.g. After breakfast",
+  "@libraryDefaultTimingHint": {
+    "description": "Field hint."
+  },
+  "libraryTipNew": "New tip",
+  "@libraryTipNew": {
+    "description": "Form title."
+  },
+  "libraryTipEdit": "Edit tip",
+  "@libraryTipEdit": {
+    "description": "Form title."
+  },
+  "libraryTipAdd": "Add tip",
+  "@libraryTipAdd": {
+    "description": "Form button."
+  },
+  "libraryTipSave": "Save tip",
+  "@libraryTipSave": {
+    "description": "Form button."
+  },
+  "libraryTipText": "Tip text",
+  "@libraryTipText": {
+    "description": "Field label."
+  },
+  "libraryTipTextHint": "e.g. Enough sleep helps keep appetite in check.",
+  "@libraryTipTextHint": {
+    "description": "Field hint."
+  },
+  "libraryCategory": "Category",
+  "@libraryCategory": {
+    "description": "Field label / switch label."
+  },
+  "libraryMessageNew": "New message",
+  "@libraryMessageNew": {
+    "description": "Form title."
+  },
+  "libraryMessageEdit": "Edit message",
+  "@libraryMessageEdit": {
+    "description": "Form title."
+  },
+  "libraryMessageAdd": "Add message",
+  "@libraryMessageAdd": {
+    "description": "Form button."
+  },
+  "libraryMessageSave": "Save message",
+  "@libraryMessageSave": {
+    "description": "Form button."
+  },
+  "libraryMessageText": "Message text",
+  "@libraryMessageText": {
+    "description": "Field label."
+  },
+  "libraryMessageTextHelper": "Printed as the day's heading in the plan's PDF.",
+  "@libraryMessageTextHelper": {
+    "description": "Field helper."
+  },
+  "libraryListItemNew": "New item",
+  "@libraryListItemNew": {
+    "description": "Allowed / avoid form title."
+  },
+  "libraryListItemEdit": "Edit item",
+  "@libraryListItemEdit": {
+    "description": "Allowed / avoid form title."
+  },
+  "libraryListItemAdd": "Add item",
+  "@libraryListItemAdd": {
+    "description": "Form button."
+  },
+  "libraryListItemSave": "Save item",
+  "@libraryListItemSave": {
+    "description": "Form button."
+  },
+  "libraryListItemName": "Item name",
+  "@libraryListItemName": {
+    "description": "Field label."
+  },
+  "libraryListItemNameHint": "e.g. Brown bread",
+  "@libraryListItemNameHint": {
+    "description": "Field hint."
+  },
+  "libraryCategoryHint": "e.g. Starches",
+  "@libraryCategoryHint": {
+    "description": "Field hint."
+  },
+  "libraryUsedCategories": "Categories in use",
+  "@libraryUsedCategories": {
+    "description": "Caption above category chips."
+  },
+  "onboardingTitle": "Your clinic first.",
+  "@onboardingTitle": {
+    "description": "First-run title."
+  },
+  "onboardingLead": "The name and logo are printed on the cover of every plan. You can change them later in Settings.",
+  "@onboardingLead": {
+    "description": "First-run lead."
+  },
+  "onboardingLater": "Later",
+  "@onboardingLater": {
+    "description": "Button: skip for now."
+  },
+  "onboardingContinue": "Continue",
+  "@onboardingContinue": {
+    "description": "Button."
+  },
+  "onboardingSetupTitle": "Setup is not finished.",
+  "@onboardingSetupTitle": {
+    "description": "Setup screen title."
+  },
+  "onboardingSetupNoDatabase": "This build is not connected to the database yet.",
+  "@onboardingSetupNoDatabase": {
+    "description": "Setup screen."
+  },
+  "onboardingSetupContact": "Contact whoever installed the app to finish the setup.",
+  "@onboardingSetupContact": {
+    "description": "Setup screen."
+  },
+  "onboardingSetupDetails": "Details for the developer",
+  "@onboardingSetupDetails": {
+    "description": "Expandable section title."
+  },
+  "onboardingSetupRunWith": "Run the app with:",
+  "@onboardingSetupRunWith": {
+    "description": "Before the build flags."
+  },
+  "patientsFilterRunning": "Running plan",
+  "@patientsFilterRunning": {
+    "description": "Filter chip: patients with a plan running now."
+  },
+  "patientsLoadMoreFailed": "Could not load more.",
+  "@patientsLoadMoreFailed": {
+    "description": "Snackbar when the next page of patients failed."
+  },
+  "patientsSearchHint": "Search by patient name",
+  "@patientsSearchHint": {
+    "description": "Hint of the patients search field."
+  },
+  "patientsRefreshFailed": "Could not refresh patients",
+  "@patientsRefreshFailed": {
+    "description": "Error above the stale list after a failed refresh."
+  },
+  "patientsLoadFailed": "Could not load patients",
+  "@patientsLoadFailed": {
+    "description": "Error when the patients list could not load."
+  },
+  "patientsEmpty": "No patients yet.",
+  "@patientsEmpty": {
+    "description": "Empty patients list."
+  },
+  "patientsAddFirst": "Add your first patient",
+  "@patientsAddFirst": {
+    "description": "Action on the empty patients list."
+  },
+  "patientsNoneInFilter": "No patients in “{filter}”.",
+  "@patientsNoneInFilter": {
+    "description": "Empty list for a filter chip; filter is the chip's label.",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsNoResults": "No results for “{query}”.",
+  "@patientsNoResults": {
+    "description": "Empty search result.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsNoPlansYet": "No plans yet",
+  "@patientsNoPlansYet": {
+    "description": "Patient row: no plan made for them."
+  },
+  "patientsLastPlan": "Last plan {date}",
+  "@patientsLastPlan": {
+    "description": "Patient row: date of their latest plan.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsRunningUntil": "Plan running until {date}",
+  "@patientsRunningUntil": {
+    "description": "Patient row status.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsNoRunningPlan": "No running plan",
+  "@patientsNoRunningPlan": {
+    "description": "Patient row status."
+  },
+  "patientsScrubber": "Letter index",
+  "@patientsScrubber": {
+    "description": "Screen-reader label of the letter scrubber along the list edge."
+  },
+  "patientsScrubberJump": "Go to {letter}",
+  "@patientsScrubberJump": {
+    "description": "Screen-reader label of one scrubber letter.",
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsAdded": "{name} was added.",
+  "@patientsAdded": {
+    "description": "Snackbar after adding a patient.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsRecordSaved": "{name}'s record was saved.",
+  "@patientsRecordSaved": {
+    "description": "Snackbar after editing a patient.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsSaveFailed": "Could not save the patient.",
+  "@patientsSaveFailed": {
+    "description": "Snackbar when saving a patient failed."
+  },
+  "patientsBirthDate": "Date of birth",
+  "@patientsBirthDate": {
+    "description": "Button that picks the date of birth."
+  },
+  "patientsBirthDateWithAge": "{date} · {age, plural, =1{1 year old} other{{age} years old}}",
+  "@patientsBirthDateWithAge": {
+    "description": "The picked date of birth and the age it gives.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsRecordTitle": "Patient record",
+  "@patientsRecordTitle": {
+    "description": "Title of the edit-patient sheet."
+  },
+  "patientsAddPatient": "Add patient",
+  "@patientsAddPatient": {
+    "description": "Primary button of the new-patient sheet."
+  },
+  "patientsSaveRecord": "Save record",
+  "@patientsSaveRecord": {
+    "description": "Primary button of the edit-patient sheet."
+  },
+  "patientsNameHint": "e.g. Sarah Ahmed",
+  "@patientsNameHint": {
+    "description": "Hint of the patient name field."
+  },
+  "patientsNameTooLong": "The name is longer than 120 characters.",
+  "@patientsNameTooLong": {
+    "description": "Validator message."
+  },
+  "patientsSexUnspecified": "Not set",
+  "@patientsSexUnspecified": {
+    "description": "Sex segment: not given."
+  },
+  "patientsClearBirthDate": "Clear date of birth",
+  "@patientsClearBirthDate": {
+    "description": "Tooltip."
+  },
+  "patientsHeightUnit": "cm · optional",
+  "@patientsHeightUnit": {
+    "description": "Unit line of the height stepper."
+  },
+  "patientsPhoneTooLong": "The number is longer than allowed.",
+  "@patientsPhoneTooLong": {
+    "description": "Validator message for the phone field."
+  },
+  "patientsPlanAfterSave": "You can create their plan from the record once it is saved.",
+  "@patientsPlanAfterSave": {
+    "description": "Note at the end of the new-patient sheet."
+  },
+  "patientsLoadOneFailed": "Could not load the patient",
+  "@patientsLoadOneFailed": {
+    "description": "Error on the patient profile."
+  },
+  "patientsGone": "This patient no longer exists.",
+  "@patientsGone": {
+    "description": "Profile of a deleted patient."
+  },
+  "patientsAgeYears": "{age, plural, =1{1 year old} other{{age} years old}}",
+  "@patientsAgeYears": {
+    "description": "Patient's age in the profile details line.",
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsHeightCm": "{height} cm",
+  "@patientsHeightCm": {
+    "description": "Patient's height; height is an already formatted number.",
+    "placeholders": {
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsAddDetails": "Add age, height and goal",
+  "@patientsAddDetails": {
+    "description": "Button when the profile has no details."
+  },
+  "patientsNeeds": "Needs",
+  "@patientsNeeds": {
+    "description": "Profile section: energy and macro needs."
+  },
+  "patientsCalculate": "Calculate",
+  "@patientsCalculate": {
+    "description": "Opens the calculator for this patient."
+  },
+  "patientsRecalculate": "Recalculate",
+  "@patientsRecalculate": {
+    "description": "Opens the calculator again for this patient."
+  },
+  "patientsNeedsEmpty": "Their needs have not been calculated yet. Calculate them, then use them in a plan to see them here.",
+  "@patientsNeedsEmpty": {
+    "description": "Needs section before any calculation."
+  },
+  "patientsMeasurements": "Measurements",
+  "@patientsMeasurements": {
+    "description": "Profile section."
+  },
+  "patientsAddMeasurement": "Add",
+  "@patientsAddMeasurement": {
+    "description": "Button beside the Measurements heading (kept short so the heading does not wrap): adds a measurement."
+  },
+  "patientsMeasurementsEmpty": "No measurements yet. Record the weight at each visit to see how it changes here.",
+  "@patientsMeasurementsEmpty": {
+    "description": "Empty measurements section."
+  },
+  "patientsMeasurementsLoadFailed": "Could not load measurements",
+  "@patientsMeasurementsLoadFailed": {
+    "description": "Error in the measurements section."
+  },
+  "patientsNotes": "Notes",
+  "@patientsNotes": {
+    "description": "Profile section heading."
+  },
+  "patientsWeightChangeSince": "{change} kg since {date}",
+  "@patientsWeightChangeSince": {
+    "description": "Weight change since the first measurement; change is a signed, formatted number.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsWeightTrend": "{count, plural, other{Weight from {from} to {to} kg over {count} measurements}}",
+  "@patientsWeightTrend": {
+    "description": "Screen-reader label of the weight chart (two or more measurements).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsWeightKg": "{value} kg",
+  "@patientsWeightKg": {
+    "description": "A weight; value is a formatted number.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsWaistCm": "Waist {value} cm",
+  "@patientsWaistCm": {
+    "description": "A waist measurement; value is a formatted number.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsBodyFatPct": "Body fat {value}%",
+  "@patientsBodyFatPct": {
+    "description": "A body-fat measurement; value is a formatted number.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsDeleteMeasurement": "Delete the {date} measurement",
+  "@patientsDeleteMeasurement": {
+    "description": "Tooltip of a measurement's delete button.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsMeasurementDeleted": "Measurement deleted.",
+  "@patientsMeasurementDeleted": {
+    "description": "Snackbar with Undo."
+  },
+  "patientsMeasurementSaved": "Measurement recorded.",
+  "@patientsMeasurementSaved": {
+    "description": "Snackbar after saving a measurement."
+  },
+  "patientsMeasurementSaveFailed": "Could not save the measurement.",
+  "@patientsMeasurementSaveFailed": {
+    "description": "Snackbar when saving a measurement failed."
+  },
+  "patientsNewMeasurement": "New measurement",
+  "@patientsNewMeasurement": {
+    "description": "Title of the measurement sheet."
+  },
+  "patientsSaveMeasurement": "Save measurement",
+  "@patientsSaveMeasurement": {
+    "description": "Primary button of the measurement sheet."
+  },
+  "patientsMeasuredOn": "{weekday} {date}",
+  "@patientsMeasuredOn": {
+    "description": "Date button of the measurement sheet: weekday, then day, month and year.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsWaist": "Waist",
+  "@patientsWaist": {
+    "description": "Stepper label."
+  },
+  "patientsBodyFat": "Body fat",
+  "@patientsBodyFat": {
+    "description": "Stepper label."
+  },
+  "patientsPercentUnit": "%",
+  "@patientsPercentUnit": {
+    "description": "Percent unit after a number."
+  },
+  "patientsMeasurementEmpty": "Record the weight, the waist or the body fat.",
+  "@patientsMeasurementEmpty": {
+    "description": "Error when saving a measurement with no value."
+  },
+  "patientsStatPlans": "{count, plural, =1{plan made} other{plans made}}",
+  "@patientsStatPlans": {
+    "description": "Under the number of plans in the profile header (the number is shown separately).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsStatPlannedDays": "{count, plural, =1{day planned} other{days planned}}",
+  "@patientsStatPlannedDays": {
+    "description": "Under the number of planned days in the profile header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsStatCurrentDay": "Current day",
+  "@patientsStatCurrentDay": {
+    "description": "Under 'N/M', the running plan's day, in the profile header."
+  },
+  "patientsStatDaysSinceLastPlan": "{count, plural, =1{day since the last plan} other{days since the last plan}}",
+  "@patientsStatDaysSinceLastPlan": {
+    "description": "Under a number of days in the profile header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsEditRecord": "Edit patient record",
+  "@patientsEditRecord": {
+    "description": "Tooltip in the profile header."
+  },
+  "patientsNeedsSemantics": "Needs {kcal} kcal a day",
+  "@patientsNeedsSemantics": {
+    "description": "Screen-reader label of the needs ring.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsMacroCarbs": "Carbs",
+  "@patientsMacroCarbs": {
+    "description": "Short macronutrient name in the needs card."
+  },
+  "patientsGrams": "{value} g",
+  "@patientsGrams": {
+    "description": "Grams of a macronutrient.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsKcalOnly": "Calories only; the macros were not saved.",
+  "@patientsKcalOnly": {
+    "description": "Needs card without macros."
+  },
+  "patientsFromPlan": "From the {date} plan",
+  "@patientsFromPlan": {
+    "description": "Where the needs or notes come from: the plan made on date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsFromPlanUndated": "From the plan",
+  "@patientsFromPlanUndated": {
+    "description": "Where the notes come from, when the plan has no date."
+  },
+  "patientsPlanDayOf": "Day {day} of {total}",
+  "@patientsPlanDayOf": {
+    "description": "Where a running plan is: day N of its length.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsPlanFinished": "Finished",
+  "@patientsPlanFinished": {
+    "description": "Status of a plan that ended."
+  },
+  "patientsPlanCardSemantics": "Plan of {date}, {status}. Open",
+  "@patientsPlanCardSemantics": {
+    "description": "Screen-reader label of a plan card.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsPlanCardSemanticsUndated": "Plan, {status}. Open",
+  "@patientsPlanCardSemanticsUndated": {
+    "description": "Screen-reader label of a plan card without a date.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsPlan": "Plan",
+  "@patientsPlan": {
+    "description": "Plan card heading when it has no date."
+  },
+  "patientsFastingHours": "Fasting {hours} h",
+  "@patientsFastingHours": {
+    "description": "Plan card: the fasting window in hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "patientsNewPlanFor": "New plan for {name}",
+  "@patientsNewPlanFor": {
+    "description": "Screen-reader label of the new-plan card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "patientsAboutPatient": "About the patient",
+  "@patientsAboutPatient": {
+    "description": "Notes group: the patient record's notes."
+  },
+  "patientsFastingNotes": "Fasting",
+  "@patientsFastingNotes": {
+    "description": "Notes group: the plan's fasting notes."
+  },
+  "patientsNoNotes": "No notes yet.",
+  "@patientsNoNotes": {
+    "description": "Empty notes section."
+  },
+  "pdfShareFailed": "Could not share the file. {reason}",
+  "@pdfShareFailed": {
+    "description": "Snackbar after a failed share; reason is a full sentence.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfShareText": "Meal plan",
+  "@pdfShareText": {
+    "description": "Message sent with the shared PDF."
+  },
+  "pdfShareTextNamed": "Meal plan — {name}",
+  "@pdfShareTextNamed": {
+    "description": "Message sent with the shared PDF.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfTryAgain": "Try again.",
+  "@pdfTryAgain": {
+    "description": "Reason after an unexpected share failure."
+  },
+  "pdfUpdating": "Updating the preview",
+  "@pdfUpdating": {
+    "description": "Semantics label of the progress indicator."
+  },
+  "pdfEyebrow": "Plan PDF",
+  "@pdfEyebrow": {
+    "description": "Above the patient's name on the PDF preview."
+  },
+  "pdfPlanLoadFailed": "Could not load the plan's details",
+  "@pdfPlanLoadFailed": {
+    "description": "Inline error."
+  },
+  "pdfNotConfigured": "Creating PDFs is not available in this version. The plan is saved, and can be previewed once the service is on.",
+  "@pdfNotConfigured": {
+    "description": "Empty state when the PDF service is not configured."
+  },
+  "pdfPrepareFailed": "Could not prepare the file",
+  "@pdfPrepareFailed": {
+    "description": "Inline error."
+  },
+  "pdfDesign": "Design",
+  "@pdfDesign": {
+    "description": "Button that opens the design sheet / section header."
+  },
+  "pdfPreparing": "Preparing…",
+  "@pdfPreparing": {
+    "description": "Share button label while the PDF is built."
+  },
+  "pdfShare": "Share the file",
+  "@pdfShare": {
+    "description": "Primary button."
+  },
+  "pdfPageSemantic": "Page {page} of {count}",
+  "@pdfPageSemantic": {
+    "description": "Semantics label of a page image.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfPreparingFile": "Preparing the file…",
+  "@pdfPreparingFile": {
+    "description": "First build in progress."
+  },
+  "pdfPreparingHint": "Usually a few seconds, and up to a minute for the day's first file.",
+  "@pdfPreparingHint": {
+    "description": "Under the first-build message."
+  },
+  "pdfDesignSaveFailed": "Could not save the design.",
+  "@pdfDesignSaveFailed": {
+    "description": "Snackbar after a failed design change."
+  },
+  "pdfStyleTitle": "PDF design",
+  "@pdfStyleTitle": {
+    "description": "Design sheet title."
+  },
+  "pdfDone": "Done",
+  "@pdfDone": {
+    "description": "Closes the design sheet."
+  },
+  "pdfSelected": "Selected",
+  "@pdfSelected": {
+    "description": "Semantics: the current design."
+  },
+  "pdfColours": "Colours",
+  "@pdfColours": {
+    "description": "Section header."
+  },
+  "pdfFreshInkFixedColours": "The Fresh Ink design has its own fixed colours: dark green and the macro colours.",
+  "@pdfFreshInkFixedColours": {
+    "description": "Instead of the palette for the Fresh Ink design."
+  },
+  "pdfCurrentColour": "Current colour: {name}",
+  "@pdfCurrentColour": {
+    "description": "A plan's palette that is no longer offered.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfWatermark": "Logo as a watermark",
+  "@pdfWatermark": {
+    "description": "Switch title."
+  },
+  "pdfWatermarkSubtitle": "Shown faintly behind the page content; it stays on the cover either way.",
+  "@pdfWatermarkSubtitle": {
+    "description": "Switch subtitle."
+  },
+  "pdfLayoutFreshInk": "Fresh Ink",
+  "@pdfLayoutFreshInk": {
+    "description": "PDF design name."
+  },
+  "pdfLayoutFreshInkDescription": "The app's own look: dark green cover, bold numbers and the macro colours",
+  "@pdfLayoutFreshInkDescription": {
+    "description": "PDF design description."
+  },
+  "pdfLayoutAurora": "Aurora",
+  "@pdfLayoutAurora": {
+    "description": "PDF design name."
+  },
+  "pdfLayoutAuroraDescription": "Soft colour gradients and rounded cards — modern and bright",
+  "@pdfLayoutAuroraDescription": {
+    "description": "PDF design description."
+  },
+  "pdfLayoutEditorial": "Magazine",
+  "@pdfLayoutEditorial": {
+    "description": "PDF design name."
+  },
+  "pdfLayoutEditorialDescription": "Bold type and thin rules, magazine style",
+  "@pdfLayoutEditorialDescription": {
+    "description": "PDF design description."
+  },
+  "pdfLayoutMinimal": "Minimal",
+  "@pdfLayoutMinimal": {
+    "description": "PDF design name."
+  },
+  "pdfLayoutMinimalDescription": "Generous white space and quiet detail — ideal for printing",
+  "@pdfLayoutMinimalDescription": {
+    "description": "PDF design description."
+  },
+  "pdfLayoutBloom": "Bloom",
+  "@pdfLayoutBloom": {
+    "description": "PDF design name."
+  },
+  "pdfLayoutBloomDescription": "Pastel colours and warm round shapes with a wellness feel",
+  "@pdfLayoutBloomDescription": {
+    "description": "PDF design description."
+  },
+  "pdfLayoutNoir": "Noir",
+  "@pdfLayoutNoir": {
+    "description": "PDF design name."
+  },
+  "pdfLayoutNoirDescription": "A luxurious dark cover with colour accents and an elegant frame",
+  "@pdfLayoutNoirDescription": {
+    "description": "PDF design description."
+  },
+  "planBuilderLoadMoreFailed": "Could not load more.",
+  "@planBuilderLoadMoreFailed": {
+    "description": "Snackbar when the next page of public foods fails."
+  },
+  "planBuilderFoodAdded": "Added {food} to {meal}.",
+  "@planBuilderFoodAdded": {
+    "description": "Snackbar after a bank food is added to a meal.",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAddFailed": "Could not add.",
+  "@planBuilderAddFailed": {
+    "description": "Snackbar when adding a food fails."
+  },
+  "planBuilderFoodPickerTitle": "A food for {meal}",
+  "@planBuilderFoodPickerTitle": {
+    "description": "Title of the food picker sheet.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderWhichFoods": "Which foods",
+  "@planBuilderWhichFoods": {
+    "description": "Screen-reader label of the Public / My bank switch."
+  },
+  "planBuilderMyBank": "My bank",
+  "@planBuilderMyBank": {
+    "description": "Segment: the dietitian's own food bank."
+  },
+  "planBuilderSearchByDietitian": "Search by dietitian's name",
+  "@planBuilderSearchByDietitian": {
+    "description": "Search hint when searching public foods by owner."
+  },
+  "planBuilderSearchByFood": "Search by food name",
+  "@planBuilderSearchByFood": {
+    "description": "Search hint when searching foods by name."
+  },
+  "planBuilderSearchIn": "Search in",
+  "@planBuilderSearchIn": {
+    "description": "Screen-reader label of the search-by switch."
+  },
+  "planBuilderFoodName": "Food name",
+  "@planBuilderFoodName": {
+    "description": "Segment: search public foods by food name."
+  },
+  "planBuilderFoodsLoadFailed": "Could not load the foods",
+  "@planBuilderFoodsLoadFailed": {
+    "description": "Error title in the food picker."
+  },
+  "planBuilderNoResults": "No results for “{query}”.",
+  "@planBuilderNoResults": {
+    "description": "Empty search result.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderNoPublicFoods": "No one has shared any foods yet.",
+  "@planBuilderNoPublicFoods": {
+    "description": "Empty public food bank."
+  },
+  "planBuilderMyBankEmpty": "Your bank is empty. Search “Public” and save what you need.",
+  "@planBuilderMyBankEmpty": {
+    "description": "Empty own food bank in the picker."
+  },
+  "planBuilderKcalValue": "{kcal} kcal",
+  "@planBuilderKcalValue": {
+    "description": "Calories of a food.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderPortionMeasure": "Portion: {measure}",
+  "@planBuilderPortionMeasure": {
+    "description": "A food's household measure.",
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderFromOwner": "From {name}",
+  "@planBuilderFromOwner": {
+    "description": "Who shared a public food.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAddTo": "Add to {meal}",
+  "@planBuilderAddTo": {
+    "description": "Button that adds the chosen food to a meal.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderPortionsLabel": "Portions",
+  "@planBuilderPortionsLabel": {
+    "description": "Stepper label: how many portions."
+  },
+  "planBuilderPortionUnit": "portions",
+  "@planBuilderPortionUnit": {
+    "description": "Stepper unit after the number of portions."
+  },
+  "planBuilderSnapshotNote": "The plan keeps a copy of the food with its current values, so the plan does not change if the food is edited later.",
+  "@planBuilderSnapshotNote": {
+    "description": "Note under the portions stepper."
+  },
+  "planBuilderPhotoPickFailed": "Could not open your photos. Check that the app may access them.",
+  "@planBuilderPhotoPickFailed": {
+    "description": "Error when the photo library cannot be opened."
+  },
+  "planBuilderPickRecipeError": "Choose a recipe from the list, or switch to “Manual”.",
+  "@planBuilderPickRecipeError": {
+    "description": "Error when saving a bank meal with no recipe."
+  },
+  "planBuilderMealNameRequired": "Enter the meal's name.",
+  "@planBuilderMealNameRequired": {
+    "description": "Error when a manual meal has no name."
+  },
+  "planBuilderMealSaveFailed": "Could not save the meal.",
+  "@planBuilderMealSaveFailed": {
+    "description": "Snackbar when saving a meal fails."
+  },
+  "planBuilderMealDeleted": "Meal deleted.",
+  "@planBuilderMealDeleted": {
+    "description": "Snackbar after the open meal is deleted."
+  },
+  "planBuilderEditMeal": "Edit meal",
+  "@planBuilderEditMeal": {
+    "description": "Title and menu row: edit a meal."
+  },
+  "planBuilderAddMealOf": "Add {meal}",
+  "@planBuilderAddMealOf": {
+    "description": "Title / tooltip: add a dish to a meal, e.g. Add Breakfast.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDayN": "Day {day}",
+  "@planBuilderDayN": {
+    "description": "A plan day, e.g. as a sheet subtitle.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDeleteMeal": "Delete meal",
+  "@planBuilderDeleteMeal": {
+    "description": "Button / menu row: delete a meal."
+  },
+  "planBuilderSaveMeal": "Save meal",
+  "@planBuilderSaveMeal": {
+    "description": "Primary button when editing a meal."
+  },
+  "planBuilderAddMeal": "Add meal",
+  "@planBuilderAddMeal": {
+    "description": "Primary button when adding a meal."
+  },
+  "planBuilderMealSource": "Meal source",
+  "@planBuilderMealSource": {
+    "description": "Screen-reader label of the recipe bank / manual switch."
+  },
+  "planBuilderFromRecipeBank": "From the recipe bank",
+  "@planBuilderFromRecipeBank": {
+    "description": "Segment: pick a recipe from the bank."
+  },
+  "planBuilderManual": "Manual",
+  "@planBuilderManual": {
+    "description": "Segment / tag: a meal written by hand."
+  },
+  "planBuilderMealTime": "Meal time",
+  "@planBuilderMealTime": {
+    "description": "Label of the meal-time (breakfast, lunch…) picker."
+  },
+  "planBuilderRecipeSearchHint": "Search recipes by name or tag",
+  "@planBuilderRecipeSearchHint": {
+    "description": "Search hint in the meal sheet."
+  },
+  "planBuilderRecipesLoadFailed": "Could not load the recipes",
+  "@planBuilderRecipesLoadFailed": {
+    "description": "Error title in the meal sheet."
+  },
+  "planBuilderAdjustQuantities": "Adjust the quantities for this patient",
+  "@planBuilderAdjustQuantities": {
+    "description": "Switch: adjust a bank recipe's quantities."
+  },
+  "planBuilderAdjustQuantitiesHint": "The original recipe stays in the bank as it is.",
+  "@planBuilderAdjustQuantitiesHint": {
+    "description": "Hint under the adjust-quantities switch."
+  },
+  "planBuilderMealName": "Meal name",
+  "@planBuilderMealName": {
+    "description": "Field label."
+  },
+  "planBuilderMealNameHint": "e.g. Oats with milk and banana",
+  "@planBuilderMealNameHint": {
+    "description": "Field hint."
+  },
+  "planBuilderMealPhoto": "Meal photo (optional)",
+  "@planBuilderMealPhoto": {
+    "description": "Label above the photo picker."
+  },
+  "planBuilderChangePhoto": "Change photo",
+  "@planBuilderChangePhoto": {
+    "description": "Button."
+  },
+  "planBuilderChoosePhoto": "Choose a photo",
+  "@planBuilderChoosePhoto": {
+    "description": "Button."
+  },
+  "planBuilderSaveCopyToBank": "Save a copy to the recipe bank",
+  "@planBuilderSaveCopyToBank": {
+    "description": "Switch in the manual meal form."
+  },
+  "planBuilderSaveCopyHint": "To use it in other plans. Editing it later does not change this plan.",
+  "@planBuilderSaveCopyHint": {
+    "description": "Hint under the save-copy switch."
+  },
+  "planBuilderIngredients": "Ingredients",
+  "@planBuilderIngredients": {
+    "description": "Section title."
+  },
+  "planBuilderMethod": "Method",
+  "@planBuilderMethod": {
+    "description": "Section title: preparation steps."
+  },
+  "planBuilderRecipeBankEmpty": "The recipe bank is empty. Write the meal under “Manual” and save a copy of it to the bank.",
+  "@planBuilderRecipeBankEmpty": {
+    "description": "Empty recipe bank in the meal sheet."
+  },
+  "planBuilderNoRecipesMatch": "No recipes match “{query}”.",
+  "@planBuilderNoRecipesMatch": {
+    "description": "Empty recipe search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderRecipesOf": "{meal} recipes",
+  "@planBuilderRecipesOf": {
+    "description": "Group header: recipes of the meal's own type.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderOtherRecipes": "Other recipes",
+  "@planBuilderOtherRecipes": {
+    "description": "Group header: recipes of other types."
+  },
+  "planBuilderShowMoreLeft": "Show more ({count} left)",
+  "@planBuilderShowMoreLeft": {
+    "description": "Button under a cut recipe list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderMessageSaveFailed": "Could not save the message.",
+  "@planBuilderMessageSaveFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderDayMessageTitle": "Day {day} message",
+  "@planBuilderDayMessageTitle": {
+    "description": "Title of the day message sheet.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDayMessageSubtitle": "Printed as this day's heading in the plan PDF.",
+  "@planBuilderDayMessageSubtitle": {
+    "description": "Subtitle of the day message sheet."
+  },
+  "planBuilderSaveMessage": "Save message",
+  "@planBuilderSaveMessage": {
+    "description": "Button."
+  },
+  "planBuilderMessageText": "Text",
+  "@planBuilderMessageText": {
+    "description": "Field label: the message text."
+  },
+  "planBuilderDayMessageHint": "Write a message, or choose one from the bank below",
+  "@planBuilderDayMessageHint": {
+    "description": "Field hint."
+  },
+  "planBuilderFromMessageBank": "From the message bank",
+  "@planBuilderFromMessageBank": {
+    "description": "Label above the message bank."
+  },
+  "planBuilderNoMessages": "No messages in the bank yet.",
+  "@planBuilderNoMessages": {
+    "description": "Empty message bank."
+  },
+  "planBuilderMessagesLoadFailed": "Could not load the messages",
+  "@planBuilderMessagesLoadFailed": {
+    "description": "Error title."
+  },
+  "planBuilderHelperDrinks": "Helper drinks",
+  "@planBuilderHelperDrinks": {
+    "description": "Title of the drinks sheet."
+  },
+  "planBuilderHelperDrinksSubtitle": "Shown with their timing on the drinks page of the plan PDF.",
+  "@planBuilderHelperDrinksSubtitle": {
+    "description": "Subtitle of the drinks sheet."
+  },
+  "planBuilderSaveCount": "Save ({count})",
+  "@planBuilderSaveCount": {
+    "description": "Save button with the number chosen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderNoDrinks": "No drinks in the bank yet. Add them in the drinks library.",
+  "@planBuilderNoDrinks": {
+    "description": "Empty drinks bank."
+  },
+  "planBuilderDrinksLoadFailed": "Could not load the drinks",
+  "@planBuilderDrinksLoadFailed": {
+    "description": "Error title."
+  },
+  "planBuilderSupplementFallback": "Supplement",
+  "@planBuilderSupplementFallback": {
+    "description": "Name shown for a supplement no longer in the bank."
+  },
+  "planBuilderSupplements": "Supplements",
+  "@planBuilderSupplements": {
+    "description": "Sheet title and extras tile."
+  },
+  "planBuilderSupplementsSubtitle": "Shown in the plan PDF with the dose and timing written here.",
+  "@planBuilderSupplementsSubtitle": {
+    "description": "Subtitle of the supplements sheet."
+  },
+  "planBuilderAddSupplementTitle": "Add a supplement",
+  "@planBuilderAddSupplementTitle": {
+    "description": "Button and sheet title."
+  },
+  "planBuilderNoSupplements": "No supplements in this plan.",
+  "@planBuilderNoSupplements": {
+    "description": "Empty supplements list."
+  },
+  "planBuilderRemoveNamed": "Remove {name}",
+  "@planBuilderRemoveNamed": {
+    "description": "Tooltip of a remove button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderRemovedNamed": "Removed {name}.",
+  "@planBuilderRemovedNamed": {
+    "description": "Snackbar after a supplement is removed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderRemoveFailed": "Could not remove.",
+  "@planBuilderRemoveFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderSupplementSaveFailed": "Could not save the supplement.",
+  "@planBuilderSupplementSaveFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderEditSupplement": "Edit supplement",
+  "@planBuilderEditSupplement": {
+    "description": "Sheet title."
+  },
+  "planBuilderAddSupplement": "Add supplement",
+  "@planBuilderAddSupplement": {
+    "description": "Primary button of a new supplement."
+  },
+  "planBuilderSaveSupplement": "Save supplement",
+  "@planBuilderSaveSupplement": {
+    "description": "Primary button when editing a supplement."
+  },
+  "planBuilderSupplementLabel": "Supplement",
+  "@planBuilderSupplementLabel": {
+    "description": "Label above the supplement chips."
+  },
+  "planBuilderRequired": "required",
+  "@planBuilderRequired": {
+    "description": "Marker after a required field's label."
+  },
+  "planBuilderSupplementBankEmpty": "The supplement bank is empty. Add supplements in the library first.",
+  "@planBuilderSupplementBankEmpty": {
+    "description": "Empty supplement bank."
+  },
+  "planBuilderSupplementsLoadFailed": "Could not load the supplements",
+  "@planBuilderSupplementsLoadFailed": {
+    "description": "Error title."
+  },
+  "planBuilderPickSupplement": "Choose a supplement from the bank.",
+  "@planBuilderPickSupplement": {
+    "description": "Validation message."
+  },
+  "planBuilderDose": "Dose",
+  "@planBuilderDose": {
+    "description": "Field label."
+  },
+  "planBuilderDoseHint": "e.g. 1000 IU",
+  "@planBuilderDoseHint": {
+    "description": "Field hint."
+  },
+  "planBuilderTiming": "Timing",
+  "@planBuilderTiming": {
+    "description": "Field label."
+  },
+  "planBuilderTimingHint": "e.g. after breakfast",
+  "@planBuilderTimingHint": {
+    "description": "Field hint."
+  },
+  "planBuilderFoodListsSaved": "Saved the allowed and avoid lists.",
+  "@planBuilderFoodListsSaved": {
+    "description": "Snackbar."
+  },
+  "planBuilderFoodLists": "Allowed and avoid",
+  "@planBuilderFoodLists": {
+    "description": "Sheet title and extras tile: allowed and forbidden foods."
+  },
+  "planBuilderLabelCount": "{label} ({count})",
+  "@planBuilderLabelCount": {
+    "description": "A segment with the number chosen in it.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderNothingChosenAllowed": "Nothing is chosen, so the allowed page will not appear in the PDF.",
+  "@planBuilderNothingChosenAllowed": {
+    "description": "Hint when no allowed item is ticked."
+  },
+  "planBuilderNothingChosenForbidden": "Nothing is chosen, so the avoid page will not appear in the PDF.",
+  "@planBuilderNothingChosenForbidden": {
+    "description": "Hint when no forbidden item is ticked."
+  },
+  "planBuilderChosenOf": "{chosen} of {total} chosen.",
+  "@planBuilderChosenOf": {
+    "description": "How many items of the open list are ticked.",
+    "placeholders": {
+      "chosen": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderSelectAll": "Select all",
+  "@planBuilderSelectAll": {
+    "description": "Button."
+  },
+  "planBuilderClearSelection": "Clear selection",
+  "@planBuilderClearSelection": {
+    "description": "Button."
+  },
+  "planBuilderListsLoadFailed": "Could not load the lists",
+  "@planBuilderListsLoadFailed": {
+    "description": "Error title."
+  },
+  "planBuilderNoAllowedItems": "No allowed items in the library yet.",
+  "@planBuilderNoAllowedItems": {
+    "description": "Empty allowed-items library."
+  },
+  "planBuilderNoForbiddenItems": "No items to avoid in the library yet.",
+  "@planBuilderNoForbiddenItems": {
+    "description": "Empty forbidden-items library."
+  },
+  "planBuilderClosingMessage": "Closing message",
+  "@planBuilderClosingMessage": {
+    "description": "Sheet title and extras tile."
+  },
+  "planBuilderClosingSubtitle": "Shown on the last page of the plan PDF.",
+  "@planBuilderClosingSubtitle": {
+    "description": "Subtitle of the closing sheet."
+  },
+  "planBuilderClosingStandard": "Default",
+  "@planBuilderClosingStandard": {
+    "description": "Closing message: the default one."
+  },
+  "planBuilderClosingFromTips": "From tips",
+  "@planBuilderClosingFromTips": {
+    "description": "Closing message: chosen from the tips."
+  },
+  "planBuilderClosingCustom": "Custom",
+  "@planBuilderClosingCustom": {
+    "description": "Closing message: written by hand."
+  },
+  "planBuilderClosingDefaultNote": "Printed in Arabic, as the rest of the PDF.",
+  "@planBuilderClosingDefaultNote": {
+    "description": "Note under the default closing message, which is shown as printed."
+  },
+  "planBuilderClosingText": "Closing message text",
+  "@planBuilderClosingText": {
+    "description": "Field label."
+  },
+  "planBuilderNoTips": "No tips in the bank yet.",
+  "@planBuilderNoTips": {
+    "description": "Empty tips bank."
+  },
+  "planBuilderTipsLoadFailed": "Could not load the tips",
+  "@planBuilderTipsLoadFailed": {
+    "description": "Error title."
+  },
+  "planBuilderTemplateCopied": "Copied the days of {name}'s plan.",
+  "@planBuilderTemplateCopied": {
+    "description": "Snackbar after copying a template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderCopyFailed": "Could not copy.",
+  "@planBuilderCopyFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderStartFromTemplate": "Start from a template",
+  "@planBuilderStartFromTemplate": {
+    "description": "Title / button."
+  },
+  "planBuilderTemplateSubtitle": "Each day's meals and message are copied from an earlier plan to the matching day here. Edit the copy freely; the original plan does not change.",
+  "@planBuilderTemplateSubtitle": {
+    "description": "Subtitle of the template sheet."
+  },
+  "planBuilderPlansLoadFailed": "Could not load the plans",
+  "@planBuilderPlansLoadFailed": {
+    "description": "Error title."
+  },
+  "planBuilderNoTemplatePlans": "No earlier plans to copy from.",
+  "@planBuilderNoTemplatePlans": {
+    "description": "Empty template list."
+  },
+  "planBuilderCopy": "Copy",
+  "@planBuilderCopy": {
+    "description": "Trailing action on a template plan row."
+  },
+  "planBuilderMovedTo": "Moved to {meal}",
+  "@planBuilderMovedTo": {
+    "description": "Screen-reader announcement after a dish is moved.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderMoveFailed": "Could not move the meal. {reason}",
+  "@planBuilderMoveFailed": {
+    "description": "Snackbar; reason is the error description.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderBlockMoved": "Moved {meal} to position {position}",
+  "@planBuilderBlockMoved": {
+    "description": "Screen-reader announcement after a meal block is moved.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderOrderSaveFailed": "Could not save the order. {reason}",
+  "@planBuilderOrderSaveFailed": {
+    "description": "Snackbar; reason is the error description.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderSnackAdded": "Snack added.",
+  "@planBuilderSnackAdded": {
+    "description": "Snackbar."
+  },
+  "planBuilderSnackAddFailed": "Could not add the snack.",
+  "@planBuilderSnackAddFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderRenameReset": "The name is back to “Snack”.",
+  "@planBuilderRenameReset": {
+    "description": "Snackbar after clearing a snack's name."
+  },
+  "planBuilderRenamed": "Named “{name}”.",
+  "@planBuilderRenamed": {
+    "description": "Snackbar after naming a snack.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderRenameFailed": "Could not rename.",
+  "@planBuilderRenameFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderDeleteBlockTitle": "Delete “{meal}”?",
+  "@planBuilderDeleteBlockTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDeleteBlockBody": "It is deleted from this day with the {count, plural, =1{1 item} other{{count} items}} in it.",
+  "@planBuilderDeleteBlockBody": {
+    "description": "Confirm body: deleting a meal block with its dishes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDeleteNamed": "Delete {name}",
+  "@planBuilderDeleteNamed": {
+    "description": "Button / menu row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDeletedNamed": "Deleted {name}.",
+  "@planBuilderDeletedNamed": {
+    "description": "Snackbar (masculine noun in Arabic: a snack, a food).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderMealDeletedNamed": "Deleted {name}.",
+  "@planBuilderMealDeletedNamed": {
+    "description": "Snackbar after a dish is deleted (feminine in Arabic).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderMealOfDay": "{meal} · Day {day}",
+  "@planBuilderMealOfDay": {
+    "description": "Subtitle of a dish's menu: its meal and day.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderMoveTo": "Move to",
+  "@planBuilderMoveTo": {
+    "description": "Label above the meal blocks a dish can move to."
+  },
+  "planBuilderServeBefore": "Serve it before {name}",
+  "@planBuilderServeBefore": {
+    "description": "Menu row: move a dish before another dish.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderServeAfter": "Serve it after {name}",
+  "@planBuilderServeAfter": {
+    "description": "Menu row: move a dish after another dish.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderBefore": "Before {meal}",
+  "@planBuilderBefore": {
+    "description": "Menu row: move a block before another.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAfter": "After {meal}",
+  "@planBuilderAfter": {
+    "description": "Menu row: move a block after another.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderRenameSnack": "Name the snack",
+  "@planBuilderRenameSnack": {
+    "description": "Menu row and sheet title."
+  },
+  "planBuilderApplyOrderTitle": "Apply day {day}'s order to every day?",
+  "@planBuilderApplyOrderTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderApplyOrderBody": "The other days take its meal order and snack names. Nothing is deleted: a meal a day lacks is added empty, and extra ones stay at its end.",
+  "@planBuilderApplyOrderBody": {
+    "description": "Confirm body."
+  },
+  "planBuilderApplyTo": "Apply to {count, plural, =1{1 day} other{{count} days}}",
+  "@planBuilderApplyTo": {
+    "description": "Confirm button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderOrderApplied": "Applied the order to every day.",
+  "@planBuilderOrderApplied": {
+    "description": "Snackbar."
+  },
+  "planBuilderApplyFailed": "Could not apply.",
+  "@planBuilderApplyFailed": {
+    "description": "Snackbar."
+  },
+  "planBuilderDeletePlanTitle": "Delete {name}'s plan?",
+  "@planBuilderDeletePlanTitle": {
+    "description": "Confirm title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDeletePlanBody": "Its days, meals and supplements are deleted with it. This cannot be undone.",
+  "@planBuilderDeletePlanBody": {
+    "description": "Confirm body."
+  },
+  "planBuilderDeletePlan": "Delete plan",
+  "@planBuilderDeletePlan": {
+    "description": "Menu row and confirm button."
+  },
+  "planBuilderPlanDeleted": "Deleted {name}'s plan.",
+  "@planBuilderPlanDeleted": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderStartFromTemplateHint": "Copy the days of an earlier plan",
+  "@planBuilderStartFromTemplateHint": {
+    "description": "Menu row subtitle."
+  },
+  "planBuilderPreviewPdf": "Preview and share the PDF",
+  "@planBuilderPreviewPdf": {
+    "description": "Menu row."
+  },
+  "planBuilderOpenFailed": "Could not open the plan",
+  "@planBuilderOpenFailed": {
+    "description": "Error title."
+  },
+  "planBuilderNoDays": "This plan has no days. Days are created with the plan.",
+  "@planBuilderNoDays": {
+    "description": "Empty state."
+  },
+  "planBuilderCompleteOf": "{done} of {total} complete",
+  "@planBuilderCompleteOf": {
+    "description": "Plan facts: complete days.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderFasting": "Fasting {hours} h",
+  "@planBuilderFasting": {
+    "description": "Plan facts: fasting hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderCreatedOn": "Created {date}",
+  "@planBuilderCreatedOn": {
+    "description": "Plan facts: creation date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderPlanOptions": "Plan options",
+  "@planBuilderPlanOptions": {
+    "description": "Tooltip."
+  },
+  "planBuilderPlanEyebrow": "Plan",
+  "@planBuilderPlanEyebrow": {
+    "description": "Small label above the patient's name."
+  },
+  "planBuilderCopyToEmptyDays": "Copy day {day} to the empty days ({count})",
+  "@planBuilderCopyToEmptyDays": {
+    "description": "Button.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderCopiedToEmptyDays": "Copied day {day} to the empty days.",
+  "@planBuilderCopiedToEmptyDays": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDayMealsCopied": "Copied day {day}'s meals.",
+  "@planBuilderDayMealsCopied": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderApplyOrderAction": "Apply this order to every day",
+  "@planBuilderApplyOrderAction": {
+    "description": "Button."
+  },
+  "planBuilderMealFallback": "Meal",
+  "@planBuilderMealFallback": {
+    "description": "Name of a meal with no name."
+  },
+  "planBuilderRecipeDeleted": "Recipe deleted from the bank",
+  "@planBuilderRecipeDeleted": {
+    "description": "Name of a meal whose recipe is gone."
+  },
+  "planBuilderDrinks": "Drinks",
+  "@planBuilderDrinks": {
+    "description": "Extras tile."
+  },
+  "planBuilderNone": "None",
+  "@planBuilderNone": {
+    "description": "Extras tile value: nothing chosen."
+  },
+  "planBuilderChosenCount": "{count} chosen",
+  "@planBuilderChosenCount": {
+    "description": "Extras tile value.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDayChipSemantics": "Day {day}, {filled} of {total} meal times filled",
+  "@planBuilderDayChipSemantics": {
+    "description": "Screen-reader label of a day chip.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "filled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDayMessageEmptySemantics": "Day {day} message: none chosen. Add a message",
+  "@planBuilderDayMessageEmptySemantics": {
+    "description": "Screen-reader label.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDayMessageSemantics": "Day {day} message: {message}. Edit",
+  "@planBuilderDayMessageSemantics": {
+    "description": "Screen-reader label.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDayMessageAdd": "A message for day {day}",
+  "@planBuilderDayMessageAdd": {
+    "description": "Button text when a day has no message.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderEmptyPlan": "Empty plan",
+  "@planBuilderEmptyPlan": {
+    "description": "Eyebrow of the start card."
+  },
+  "planBuilderEmptyPlanTitle": "Start from a template, then adjust",
+  "@planBuilderEmptyPlanTitle": {
+    "description": "Start card title."
+  },
+  "planBuilderEmptyPlanBody": "An earlier plan's days are copied into this plan as they are.",
+  "@planBuilderEmptyPlanBody": {
+    "description": "Start card body."
+  },
+  "planBuilderOrAddFirstMeal": "Or add the first meal",
+  "@planBuilderOrAddFirstMeal": {
+    "description": "Button."
+  },
+  "planBuilderRepeatDay": "Repeat day {day}'s meals",
+  "@planBuilderRepeatDay": {
+    "description": "Button.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderOptionsFor": "Options for {name}",
+  "@planBuilderOptionsFor": {
+    "description": "Tooltip of a more button.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAddFoodTo": "Add a food from the food bank to {meal}",
+  "@planBuilderAddFoodTo": {
+    "description": "Tooltip.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDropHere": "Drop here",
+  "@planBuilderDropHere": {
+    "description": "Shown while dragging over a target."
+  },
+  "planBuilderNoMealYet": "No meal yet",
+  "@planBuilderNoMealYet": {
+    "description": "Empty meal block."
+  },
+  "planBuilderAdjusted": "Adjusted quantities",
+  "@planBuilderAdjusted": {
+    "description": "Tag on a dish whose quantities were adjusted."
+  },
+  "planBuilderDragToMove": "Drag to move {name}",
+  "@planBuilderDragToMove": {
+    "description": "Tooltip / screen-reader label of a grip.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderTapToEdit": "Tap to edit",
+  "@planBuilderTapToEdit": {
+    "description": "Screen-reader hint."
+  },
+  "planBuilderMoveOrDelete": "Move or delete",
+  "@planBuilderMoveOrDelete": {
+    "description": "Screen-reader custom action."
+  },
+  "planBuilderTotalsSemantics": "Day {day}: {filled} of {total} meal times filled, {count, plural, =0{no meals} =1{1 meal} other{{count} meals}}",
+  "@planBuilderTotalsSemantics": {
+    "description": "Screen-reader label of the totals bar.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "filled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderDayChip": "Day {day}",
+  "@planBuilderDayChip": {
+    "description": "Day chip and totals bar.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "planBuilderPortions": "{portions} portions",
+  "@planBuilderPortions": {
+    "description": "Portions of a bank food; portions is a formatted number.",
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderSnackHere": "Snack here",
+  "@planBuilderSnackHere": {
+    "description": "Button between meal blocks."
+  },
+  "planBuilderRenameSubtitle": "The name shows in the plan and its PDF. Leave it empty to go back to “Snack”.",
+  "@planBuilderRenameSubtitle": {
+    "description": "Rename sheet subtitle."
+  },
+  "planBuilderRenameHint": "e.g. Morning snack",
+  "@planBuilderRenameHint": {
+    "description": "Field hint."
+  },
+  "plansLoadMoreFailed": "Could not load more.",
+  "@plansLoadMoreFailed": {
+    "description": "Snackbar after loading the next page failed."
+  },
+  "plansDeleteTitle": "Delete {name}'s plan?",
+  "@plansDeleteTitle": {
+    "description": "Confirm dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansDeleteBody": "Its days, meals and supplements are deleted with it. This cannot be undone.",
+  "@plansDeleteBody": {
+    "description": "Confirm dialog body."
+  },
+  "plansDeletePlan": "Delete plan",
+  "@plansDeletePlan": {
+    "description": "Destructive button / menu row."
+  },
+  "plansDeleted": "{name}'s plan was deleted.",
+  "@plansDeleted": {
+    "description": "Snackbar after a delete.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansOpenPlan": "Open plan",
+  "@plansOpenPlan": {
+    "description": "Menu row."
+  },
+  "plansPreviewPdf": "Preview and share the PDF",
+  "@plansPreviewPdf": {
+    "description": "Menu row."
+  },
+  "plansSearchHint": "Search by patient name",
+  "@plansSearchHint": {
+    "description": "Search field hint."
+  },
+  "plansRefreshFailed": "Could not refresh the plans",
+  "@plansRefreshFailed": {
+    "description": "Inline error above a list that failed to refresh."
+  },
+  "plansLoadFailed": "Could not load the plans",
+  "@plansLoadFailed": {
+    "description": "Inline error when the list failed to load."
+  },
+  "plansEmpty": "No plans yet.",
+  "@plansEmpty": {
+    "description": "Empty state."
+  },
+  "plansCreateFirst": "Create the first plan",
+  "@plansCreateFirst": {
+    "description": "Empty state action."
+  },
+  "plansNoResults": "No results for “{query}”.",
+  "@plansNoResults": {
+    "description": "Empty search result.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "plansRunningNow": "Running now",
+  "@plansRunningNow": {
+    "description": "Section header: plans in progress today."
+  },
+  "plansNotRunning": "Not running",
+  "@plansNotRunning": {
+    "description": "Section header: plans not in progress."
+  },
+  "plansRunningSemantic": "{name}'s plan, day {day} of {total}. Open",
+  "@plansRunningSemantic": {
+    "description": "Semantics label of a running plan card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "plansDayWord": "Day",
+  "@plansDayWord": {
+    "description": "Before the large day number on a running plan card: Day 3 of 7."
+  },
+  "plansOfTotal": "of {total}",
+  "@plansOfTotal": {
+    "description": "After the large day number on a running plan card: Day 3 of 7.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "plansFastingHours": "{hours}-hour fast",
+  "@plansFastingHours": {
+    "description": "A plan's fasting window.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "plansPdfTooltip": "PDF of {name}'s plan",
+  "@plansPdfTooltip": {
+    "description": "Tooltip of the PDF button on a plan card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansOptionsTooltip": "Options for {name}'s plan",
+  "@plansOptionsTooltip": {
+    "description": "Tooltip of the menu button on a plan.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plansFinished": "Finished",
+  "@plansFinished": {
+    "description": "A plan whose last day has passed."
+  },
+  "plansCreateFailed": "Could not create the plan.",
+  "@plansCreateFailed": {
+    "description": "Snackbar after a failed create."
+  },
+  "plansNewSubtitle": "The days start empty; then you build them meal by meal.",
+  "@plansNewSubtitle": {
+    "description": "New plan sheet subtitle."
+  },
+  "plansCreate": "Create plan",
+  "@plansCreate": {
+    "description": "New plan sheet primary button."
+  },
+  "plansFromCalculator": "From the quick calculation · saved in the plan and printed in its PDF",
+  "@plansFromCalculator": {
+    "description": "Above the targets carried over from the calculator."
+  },
+  "plansKcalPerDay": "{kcal} kcal a day",
+  "@plansKcalPerDay": {
+    "description": "Daily calorie target.",
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "plansMacroLine": "Protein {protein} g · carbs {carb} g · fat {fat} g",
+  "@plansMacroLine": {
+    "description": "Daily macro targets.",
+    "placeholders": {
+      "protein": {
+        "type": "int"
+      },
+      "carb": {
+        "type": "int"
+      },
+      "fat": {
+        "type": "int"
+      }
+    }
+  },
+  "plansWhoFor": "Who is the plan for?",
+  "@plansWhoFor": {
+    "description": "Label above the patient chips."
+  },
+  "plansSearchPatient": "Search for a patient",
+  "@plansSearchPatient": {
+    "description": "Search field hint in the new plan sheet."
+  },
+  "plansPickPatient": "Choose a patient or add a new name.",
+  "@plansPickPatient": {
+    "description": "Hint while no patient is chosen."
+  },
+  "plansPatientName": "Patient's name",
+  "@plansPatientName": {
+    "description": "Field label."
+  },
+  "plansPatientNameHint": "e.g. Sara Ahmed",
+  "@plansPatientNameHint": {
+    "description": "Field hint."
+  },
+  "plansDuration": "Plan length",
+  "@plansDuration": {
+    "description": "Label above the length chips."
+  },
+  "plansOtherDuration": "Other length",
+  "@plansOtherDuration": {
+    "description": "Chip that reveals a day count stepper."
+  },
+  "plansDayCount": "Number of days",
+  "@plansDayCount": {
+    "description": "Stepper label."
+  },
+  "plansDayCountUnit": "days · 1 to 31",
+  "@plansDayCountUnit": {
+    "description": "Unit and range under the day count stepper."
+  },
+  "plansDurationMin": "The plan must last at least one day.",
+  "@plansDurationMin": {
+    "description": "Validation message."
+  },
+  "plansFasting": "Intermittent fasting",
+  "@plansFasting": {
+    "description": "Switch title."
+  },
+  "plansFastingSubtitle": "The hours and their notes appear in the plan PDF.",
+  "@plansFastingSubtitle": {
+    "description": "Switch subtitle."
+  },
+  "plansFastingHoursLabel": "Fasting hours",
+  "@plansFastingHoursLabel": {
+    "description": "Stepper label."
+  },
+  "plansHoursUnit": "hours",
+  "@plansHoursUnit": {
+    "description": "Unit after the fasting hours stepper."
+  },
+  "plansFastingHoursMin": "Fasting must last at least one hour.",
+  "@plansFastingHoursMin": {
+    "description": "Validation message."
+  },
+  "plansFastingNotes": "Fasting notes",
+  "@plansFastingNotes": {
+    "description": "Field label."
+  },
+  "plansFastingNotesHint": "e.g. eat from 12 noon to 8 pm",
+  "@plansFastingNotesHint": {
+    "description": "Field hint."
+  },
+  "plansGeneralNotes": "General notes",
+  "@plansGeneralNotes": {
+    "description": "Field label."
+  },
+  "plansGeneralNotesHelper": "Shown on the notes page of the plan PDF.",
+  "@plansGeneralNotesHelper": {
+    "description": "Field helper."
+  },
+  "plansDietitianHelper": "Shown on the PDF cover. Saved as the default in Settings.",
+  "@plansDietitianHelper": {
+    "description": "Field helper for the dietitian's name."
+  },
+  "plansDietitianPrefix": "Dietitian: ",
+  "@plansDietitianPrefix": {
+    "description": "Before the dietitian's name (shown in bold)."
+  },
+  "plansChange": "Change",
+  "@plansChange": {
+    "description": "Button that makes the dietitian's name editable."
+  },
+  "routingCreate": "Create",
+  "@routingCreate": {
+    "description": "Tooltip on the + button in the bottom navigation."
+  },
+  "routingCreateSemantics": "Create: a patient, a plan, a quick calculation or a food",
+  "@routingCreateSemantics": {
+    "description": "Screen-reader label of the + button in the bottom navigation."
+  },
+  "routingCreateSheetTitle": "Start",
+  "@routingCreateSheetTitle": {
+    "description": "Title of the + sheet: four ways to start something."
+  },
+  "routingCreatePatientLine": "Their record, measurements and plans",
+  "@routingCreatePatientLine": {
+    "description": "Line under 'New patient' in the + sheet."
+  },
+  "routingCreatePlanLine": "For a current or new patient",
+  "@routingCreatePlanLine": {
+    "description": "Line under 'New plan' in the + sheet."
+  },
+  "routingCreateQuickCalc": "Quick calculation",
+  "@routingCreateQuickCalc": {
+    "description": "+ sheet entry that opens the calculator."
+  },
+  "routingCreateQuickCalcLine": "Calories, macros and exchanges",
+  "@routingCreateQuickCalcLine": {
+    "description": "Line under 'Quick calculation' in the + sheet."
+  },
+  "routingCreateFoodLine": "Into the food bank",
+  "@routingCreateFoodLine": {
+    "description": "Line under 'New food' in the + sheet."
+  },
+  "routingCreateEntrySemantics": "{title}. {line}",
+  "@routingCreateEntrySemantics": {
+    "description": "Screen-reader label of one + sheet entry: its title, then its line.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "routingLibraryRecipes": "Recipes",
+  "@routingLibraryRecipes": {
+    "description": "Library name."
+  },
+  "routingLibraryRecipe": "recipe",
+  "@routingLibraryRecipe": {
+    "description": "One item of the recipes library (lower case)."
+  },
+  "routingLibraryRecipesLine": "Meals the plan's days are picked from",
+  "@routingLibraryRecipesLine": {
+    "description": "What the recipes library is for."
+  },
+  "routingLibraryDrinks": "Drinks",
+  "@routingLibraryDrinks": {
+    "description": "Library name."
+  },
+  "routingLibraryDrink": "drink",
+  "@routingLibraryDrink": {
+    "description": "One item of the drinks library (lower case)."
+  },
+  "routingLibraryDrinksLine": "Helper drinks and when to have them",
+  "@routingLibraryDrinksLine": {
+    "description": "What the drinks library is for."
+  },
+  "routingLibrarySupplements": "Supplements",
+  "@routingLibrarySupplements": {
+    "description": "Library name."
+  },
+  "routingLibrarySupplement": "supplement",
+  "@routingLibrarySupplement": {
+    "description": "One item of the supplements library (lower case)."
+  },
+  "routingLibrarySupplementsLine": "With their doses and default timing",
+  "@routingLibrarySupplementsLine": {
+    "description": "What the supplements library is for."
+  },
+  "routingLibraryTips": "Tips",
+  "@routingLibraryTips": {
+    "description": "Library name."
+  },
+  "routingLibraryTip": "tip",
+  "@routingLibraryTip": {
+    "description": "One item of the tips library (lower case)."
+  },
+  "routingLibraryTipsLine": "The closing message at the end of a plan",
+  "@routingLibraryTipsLine": {
+    "description": "What the tips library is for."
+  },
+  "routingLibraryMessages": "Messages",
+  "@routingLibraryMessages": {
+    "description": "Library name: the motivational messages."
+  },
+  "routingLibraryMessage": "message",
+  "@routingLibraryMessage": {
+    "description": "One item of the messages library (lower case)."
+  },
+  "routingLibraryMessagesLine": "The heading of each day in a plan",
+  "@routingLibraryMessagesLine": {
+    "description": "What the messages library is for."
+  },
+  "routingLibraryFoodLists": "Allowed and avoid",
+  "@routingLibraryFoodLists": {
+    "description": "Library name: the allowed / avoid food lists."
+  },
+  "routingLibraryFoodListItem": "item",
+  "@routingLibraryFoodListItem": {
+    "description": "One item of the allowed / avoid lists (lower case)."
+  },
+  "routingLibraryFoodListsLine": "Food lists for each plan",
+  "@routingLibraryFoodListsLine": {
+    "description": "What the allowed / avoid library is for."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Page title."
+  },
+  "settingsClinicSection": "Clinic",
+  "@settingsClinicSection": {
+    "description": "Section header."
+  },
+  "settingsPreferencesSection": "Preferences",
+  "@settingsPreferencesSection": {
+    "description": "Section header."
+  },
+  "settingsHaptics": "Light vibration on save",
+  "@settingsHaptics": {
+    "description": "Switch."
+  },
+  "settingsHapticsHint": "Only when saving, adding, deleting and sharing. It turns back on when the app is reopened.",
+  "@settingsHapticsHint": {
+    "description": "Switch subtitle."
+  },
+  "settingsAboutSection": "About",
+  "@settingsAboutSection": {
+    "description": "Section header."
+  },
+  "settingsLicenses": "Licences",
+  "@settingsLicenses": {
+    "description": "Row: open the licences page."
+  },
+  "settingsLicensesHint": "Fonts, icons and libraries",
+  "@settingsLicensesHint": {
+    "description": "Row subtitle."
+  },
+  "settingsSaveChanges": "Save changes",
+  "@settingsSaveChanges": {
+    "description": "Button."
+  },
+  "settingsNoChanges": "No changes",
+  "@settingsNoChanges": {
+    "description": "Disabled save button."
+  },
+  "settingsAppearancePreview": "Preview: {mode}",
+  "@settingsAppearancePreview": {
+    "description": "Screen-reader label of the theme preview.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUnsavedTitle": "Unsaved changes",
+  "@settingsUnsavedTitle": {
+    "description": "Confirm dialog title."
+  },
+  "settingsUnsavedBody": "You have unsaved changes to the clinic profile. Signing out discards them.",
+  "@settingsUnsavedBody": {
+    "description": "Confirm dialog body."
+  },
+  "settingsSignOutWithoutSaving": "Sign out without saving",
+  "@settingsSignOutWithoutSaving": {
+    "description": "Confirm button."
+  },
+  "settingsSignOutAfterSave": "Once the clinic profile has saved",
+  "@settingsSignOutAfterSave": {
+    "description": "Why sign-out is disabled for now."
+  },
+  "settingsSignOutFailed": "Could not sign out.",
+  "@settingsSignOutFailed": {
+    "description": "Snackbar."
+  },
+  "settingsHistoryLoadFailed": "Could not load the subscription history",
+  "@settingsHistoryLoadFailed": {
+    "description": "Error title."
+  },
+  "widgetsFieldRequired": "required",
+  "@widgetsFieldRequired": {
+    "description": "Marker after a required field's label."
+  },
+  "widgetsStepperValue": "{label}, {value} {unit}",
+  "@widgetsStepperValue": {
+    "description": "Screen-reader label of a number stepper: its label, value and unit.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetsStepperHint": "Type",
+  "@widgetsStepperHint": {
+    "description": "Hint in an empty compact number field."
+  },
+  "widgetsStepperDecrease": "Decrease {label}",
+  "@widgetsStepperDecrease": {
+    "description": "Tooltip on a stepper's minus button.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetsStepperIncrease": "Increase {label}",
+  "@widgetsStepperIncrease": {
+    "description": "Tooltip on a stepper's plus button.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetsMacroCarbs": "Carbs",
+  "@widgetsMacroCarbs": {
+    "description": "Short carbohydrate label in charts and chips."
+  },
+  "widgetsWeekdayCount": "{day} {count}",
+  "@widgetsWeekdayCount": {
+    "description": "One day in the screen-reader summary of the week chart.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetsWeekBarsSummary": "Last seven days: {plans}. {days}",
+  "@widgetsWeekBarsSummary": {
+    "description": "Screen-reader summary of the week chart. {plans} is a counted phrase ('3 plans'); {days} lists each day with its count.",
+    "placeholders": {
+      "plans": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetsActionFailed": "Could not complete that.",
+  "@widgetsActionFailed": {
+    "description": "Snackbar when an action fails and the caller gave no message."
+  },
+  "widgetsFailureWithReason": "{failure} {reason}",
+  "@widgetsFailureWithReason": {
+    "description": "Snackbar: what failed, then why.",
+    "placeholders": {
+      "failure": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetsErrorPdfNotConfigured": "This build is not connected to the file service.",
+  "@widgetsErrorPdfNotConfigured": {
+    "description": "Error: the PDF service is not configured in this build."
+  },
+  "widgetsErrorSubscriptionExpired": "Your subscription has ended. Your data is kept; renew it with the administrator.",
+  "@widgetsErrorSubscriptionExpired": {
+    "description": "Error: the server refused because the subscription ended."
+  },
+  "widgetsErrorAccountDisabled": "This account is suspended. Contact the administrator.",
+  "@widgetsErrorAccountDisabled": {
+    "description": "Error: the account is disabled."
+  },
+  "widgetsErrorPasswordChangeRequired": "Change your temporary password first.",
+  "@widgetsErrorPasswordChangeRequired": {
+    "description": "Error: a password change is required before anything else."
+  },
+  "widgetsErrorNoAccount": "This user has no account in the app.",
+  "@widgetsErrorNoAccount": {
+    "description": "Error: the signed-in user has no app account."
+  },
+  "widgetsErrorTimeout": "The server took too long to answer.",
+  "@widgetsErrorTimeout": {
+    "description": "Error: a request timed out."
+  },
+  "widgetsErrorServer": "Something went wrong on the server. Saved data is not affected.",
+  "@widgetsErrorServer": {
+    "description": "Error: any other failure."
+  },
+  "widgetsErrorFoodNoLongerShared": "This food is no longer shared: its owner stopped sharing it or an administrator hid it.",
+  "@widgetsErrorFoodNoLongerShared": {
+    "description": "Error: a public food was made private, deleted or hidden since the list loaded."
+  },
+  "widgetsProfilePhotosFailed": "Could not open your photos. Check the app's photo access, then try again.",
+  "@widgetsProfilePhotosFailed": {
+    "description": "Snackbar when the photo library cannot be opened."
+  },
+  "widgetsProfileEmailInvalid": "Invalid email.",
+  "@widgetsProfileEmailInvalid": {
+    "description": "Validator on the clinic email field."
+  },
+  "widgetsProfileSaved": "Clinic profile saved.",
+  "@widgetsProfileSaved": {
+    "description": "Snackbar after saving the clinic profile."
+  },
+  "widgetsProfileLoadFailed": "Couldn't load the clinic profile",
+  "@widgetsProfileLoadFailed": {
+    "description": "Error title when the clinic profile fails to load."
+  },
+  "widgetsProfileLogo": "Clinic logo",
+  "@widgetsProfileLogo": {
+    "description": "Screen-reader label of the logo preview."
+  },
+  "widgetsProfileNoLogo": "No logo",
+  "@widgetsProfileNoLogo": {
+    "description": "Screen-reader label when there is no logo."
+  },
+  "widgetsProfileChangeLogo": "Change logo",
+  "@widgetsProfileChangeLogo": {
+    "description": "Button."
+  },
+  "widgetsProfileAddLogo": "Add logo",
+  "@widgetsProfileAddLogo": {
+    "description": "Button."
+  },
+  "widgetsProfileNameLabel": "Dietitian or clinic name",
+  "@widgetsProfileNameLabel": {
+    "description": "Field label."
+  },
+  "widgetsProfileNameHint": "e.g. Dr Lina Murad — Nutrition Clinic",
+  "@widgetsProfileNameHint": {
+    "description": "Example in the name field."
+  },
+  "widgetsProfileNameHelper": "Shown on every plan's cover and in its page footers.",
+  "@widgetsProfileNameHelper": {
+    "description": "Helper under the name field."
+  },
+  "widgetsProfileContactSection": "Contact (printed in the PDF footer)",
+  "@widgetsProfileContactSection": {
+    "description": "Heading above the contact fields."
+  },
+  "widgetsProfilePhoneTooLong": "The number is too long.",
+  "@widgetsProfilePhoneTooLong": {
+    "description": "Validator on the phone field."
+  },
+  "widgetsProfileAddress": "Address",
+  "@widgetsProfileAddress": {
+    "description": "Field label."
+  },
+  "widgetsProfileAddressTooLong": "The address is too long.",
+  "@widgetsProfileAddressTooLong": {
+    "description": "Validator on the address field."
+  },
+  "widgetsIngredientFallback": "Ingredient",
+  "@widgetsIngredientFallback": {
+    "description": "Name used for an unnamed ingredient in the preparation sheet's title."
+  },
+  "widgetsSubRecipeAdd": "+ Preparation for this ingredient",
+  "@widgetsSubRecipeAdd": {
+    "description": "Link under an ingredient that opens its preparation."
+  },
+  "widgetsSubRecipeSummary": "Preparation: {ingredients, plural, =1{1 ingredient} other{{ingredients} ingredients}} · {steps, plural, =1{1 step} other{{steps} steps}} — edit",
+  "@widgetsSubRecipeSummary": {
+    "description": "Link under an ingredient that has a preparation.",
+    "placeholders": {
+      "ingredients": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetsIngredientHint": "Ingredient {number}",
+  "@widgetsIngredientHint": {
+    "description": "Hint in an ingredient line.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetsAmountHint": "Amount",
+  "@widgetsAmountHint": {
+    "description": "Hint in the amount field of an ingredient line."
+  },
+  "widgetsUnitHint": "Unit",
+  "@widgetsUnitHint": {
+    "description": "Hint in the unit field of an ingredient line."
+  },
+  "widgetsIngredientDelete": "Delete ingredient {number}",
+  "@widgetsIngredientDelete": {
+    "description": "Tooltip.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetsIngredientAdd": "Add ingredient",
+  "@widgetsIngredientAdd": {
+    "description": "Button."
+  },
+  "widgetsStepHint": "Step {number}",
+  "@widgetsStepHint": {
+    "description": "Hint in a preparation step.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetsStepDelete": "Delete step {number}",
+  "@widgetsStepDelete": {
+    "description": "Tooltip.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetsStepAdd": "Add step",
+  "@widgetsStepAdd": {
+    "description": "Button."
+  },
+  "widgetsSubRecipeTitle": "Preparation: {name}",
+  "@widgetsSubRecipeTitle": {
+    "description": "Title of an ingredient's preparation sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetsSubRecipeSubtitle": "Shown under the ingredient in the plan's PDF.",
+  "@widgetsSubRecipeSubtitle": {
+    "description": "Subtitle of the preparation sheet."
+  },
+  "widgetsSubRecipeSave": "Save preparation",
+  "@widgetsSubRecipeSave": {
+    "description": "Button."
+  },
+  "widgetsIngredients": "Ingredients",
+  "@widgetsIngredients": {
+    "description": "Section heading."
+  },
+  "widgetsSteps": "Steps",
+  "@widgetsSteps": {
+    "description": "Section heading."
   }
 }

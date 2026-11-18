@@ -58,7 +58,7 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
       () => ref
           .read(planDetailProvider(widget.planId).notifier)
           .setDayMotivationalText(widget.day.id, value),
-      failure: 'تعذّر حفظ الرسالة.',
+      failure: AppLocalizations.of(context).planBuilderMessageSaveFailed,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -69,13 +69,14 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     final messages = ref.watch(motivationalMessageListProvider);
     final value = _text.text.trim();
     return InkSheetScaffold(
-      title: 'رسالة اليوم ${widget.day.dayNumber}',
-      subtitle: 'تُطبع عنوانًا لهذا اليوم في ملف الخطة.',
+      title: l10n.planBuilderDayMessageTitle(widget.day.dayNumber),
+      subtitle: l10n.planBuilderDayMessageSubtitle,
       primary: InkButton(
-        label: 'حفظ الرسالة',
+        label: l10n.planBuilderSaveMessage,
         expand: true,
         busy: _busy,
         onPressed: () =>
@@ -84,24 +85,24 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
       secondary: (widget.day.motivationalText ?? '').isEmpty
           ? null
           : InkButton.secondary(
-              label: 'إزالة',
+              label: l10n.actionRemove,
               onPressed: () => launchInk(context, () => _save(null)),
             ),
       children: [
         InkField(
-          label: 'النص',
+          label: l10n.planBuilderMessageText,
           controller: _text,
           minLines: 2,
           maxLines: 4,
-          hint: 'اكتب رسالة، أو اختر من البنك أدناه',
+          hint: l10n.planBuilderDayMessageHint,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: InkSpace.s5),
-        Text('من بنك الرسائل', style: t.captionStrong),
+        Text(l10n.planBuilderFromMessageBank, style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
         switch (messages) {
           AsyncData(:final value) when value.isEmpty => Text(
-            'لا رسائل في البنك بعد.',
+            l10n.planBuilderNoMessages,
             style: t.body.copyWith(color: c.inkMuted),
           ),
           AsyncData(:final value) => Column(
@@ -130,7 +131,7 @@ class _DayMessageSheetState extends ConsumerState<_DayMessageSheet> {
             ],
           ),
           AsyncError(:final error) => InkErrorInline(
-            title: 'تعذّر تحميل الرسائل',
+            title: l10n.planBuilderMessagesLoadFailed,
             error: error,
             onRetry: () => ref.invalidate(motivationalMessageListProvider),
           ),
@@ -166,7 +167,7 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
       () => ref
           .read(planDetailProvider(widget.planId).notifier)
           .setDrinks(chosen.toList()),
-      failure: 'تعذّر الحفظ.',
+      failure: AppLocalizations.of(context).failedSave,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -177,6 +178,7 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
     if (plan != null) _chosen ??= {...plan.drinkIds};
     final drinks = ref.watch(helperDrinkListProvider);
@@ -185,10 +187,10 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
     final known = drinks.valueOrNull?.map((d) => d.id).toSet();
     final chosen = known == null ? _chosen : _chosen?.intersection(known);
     return InkSheetScaffold(
-      title: 'المشروبات المساعدة',
-      subtitle: 'تظهر بتوقيتها في صفحة المشروبات من ملف الخطة.',
+      title: l10n.planBuilderHelperDrinks,
+      subtitle: l10n.planBuilderHelperDrinksSubtitle,
       primary: InkButton(
-        label: 'حفظ (${chosen?.length ?? 0})',
+        label: l10n.planBuilderSaveCount(chosen?.length ?? 0),
         expand: true,
         busy: _busy,
         onPressed: chosen == null
@@ -201,7 +203,7 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
         else
           switch (drinks) {
             AsyncData(:final value) when value.isEmpty => Text(
-              'لا مشروبات في البنك بعد. أضفها من مكتبة المشروبات.',
+              l10n.planBuilderNoDrinks,
               style: t.body.copyWith(color: c.inkMuted),
             ),
             AsyncData(:final value) => InkGroup(
@@ -225,7 +227,7 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
               ],
             ),
             AsyncError(:final error) => InkErrorInline(
-              title: 'تعذّر تحميل المشروبات',
+              title: l10n.planBuilderDrinksLoadFailed,
               error: error,
               onRetry: () => ref.invalidate(helperDrinkListProvider),
             ),
@@ -251,19 +253,21 @@ class _SupplementsSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
     final plan = ref.watch(planDetailProvider(planId)).valueOrNull;
     final bank = ref.watch(supplementListProvider).valueOrNull ?? const [];
     final list = plan?.supplements ?? const <PlanSupplement>[];
     String nameOf(PlanSupplement s) =>
-        bank.where((b) => b.id == s.supplementId).firstOrNull?.name ?? 'مكمّل';
+        bank.where((b) => b.id == s.supplementId).firstOrNull?.name ??
+        l10n.planBuilderSupplementFallback;
 
     return InkSheetScaffold(
-      title: 'المكملات',
-      subtitle: 'تظهر في ملف الخطة بالجرعة والتوقيت المكتوبين هنا.',
+      title: l10n.planBuilderSupplements,
+      subtitle: l10n.planBuilderSupplementsSubtitle,
       primary: InkButton(
-        label: 'إضافة مكمّل',
+        label: l10n.planBuilderAddSupplementTitle,
         icon: InkIcons.plus,
         expand: true,
         onPressed: () =>
@@ -271,7 +275,7 @@ class _SupplementsSheet extends ConsumerWidget {
       ),
       children: [
         if (list.isEmpty)
-          Text('لا مكملات في هذه الخطة.', style: t.section)
+          Text(l10n.planBuilderNoSupplements, style: t.section)
         else
           InkGroup(
             children: [
@@ -289,7 +293,7 @@ class _SupplementsSheet extends ConsumerWidget {
                   ),
                   trailing: InkIconButton(
                     icon: InkIcons.trash,
-                    tooltip: 'إزالة ${nameOf(s)}',
+                    tooltip: l10n.planBuilderRemoveNamed(nameOf(s)),
                     color: c.dangerText,
                     onPressed: () {
                       final notifier = ref.read(
@@ -300,8 +304,8 @@ class _SupplementsSheet extends ConsumerWidget {
                         () => runInk(
                           context,
                           () => notifier.removeSupplement(s.id),
-                          success: 'أُزيل ${nameOf(s)}.',
-                          failure: 'تعذّرت الإزالة.',
+                          success: l10n.planBuilderRemovedNamed(nameOf(s)),
+                          failure: l10n.planBuilderRemoveFailed,
                           onUndo: () => notifier.addSupplement(s),
                         ),
                       );
@@ -374,7 +378,7 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
       () => widget.existing == null
           ? notifier.addSupplement(value)
           : notifier.updateSupplement(value),
-      failure: 'تعذّر حفظ المكمّل.',
+      failure: AppLocalizations.of(context).planBuilderSupplementSaveFailed,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -385,11 +389,16 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     final bank = ref.watch(supplementListProvider);
     return InkSheetScaffold(
-      title: widget.existing == null ? 'إضافة مكمّل' : 'تعديل المكمّل',
+      title: widget.existing == null
+          ? l10n.planBuilderAddSupplementTitle
+          : l10n.planBuilderEditSupplement,
       primary: InkButton(
-        label: widget.existing == null ? 'إضافة المكمّل' : 'حفظ المكمّل',
+        label: widget.existing == null
+            ? l10n.planBuilderAddSupplement
+            : l10n.planBuilderSaveSupplement,
         expand: true,
         busy: _busy,
         onPressed: () => launchInk(context, _save),
@@ -397,10 +406,10 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
       children: [
         Text.rich(
           TextSpan(
-            text: 'المكمّل',
+            text: l10n.planBuilderSupplementLabel,
             children: [
               TextSpan(
-                text: '  مطلوب',
+                text: '  ${l10n.planBuilderRequired}',
                 style: t.caption.copyWith(color: c.inkMuted),
               ),
             ],
@@ -410,7 +419,7 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
         const SizedBox(height: InkSpace.s2),
         switch (bank) {
           AsyncData(:final value) when value.isEmpty => Text(
-            'بنك المكملات فارغ. أضف المكملات من المكتبة أولًا.',
+            l10n.planBuilderSupplementBankEmpty,
             style: t.body.copyWith(color: c.inkMuted),
           ),
           AsyncData(:final value) => Wrap(
@@ -435,7 +444,7 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
             ],
           ),
           AsyncError(:final error) => InkErrorInline(
-            title: 'تعذّر تحميل المكملات',
+            title: l10n.planBuilderSupplementsLoadFailed,
             error: error,
             onRetry: () => ref.invalidate(supplementListProvider),
           ),
@@ -445,21 +454,25 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
           Padding(
             padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
             child: Text(
-              'اختر مكمّلًا من البنك.',
+              l10n.planBuilderPickSupplement,
               style: t.caption.copyWith(color: c.dangerText),
             ),
           ),
         const SizedBox(height: InkSpace.s5),
-        InkField(label: 'الجرعة', controller: _dose, hint: 'مثال: 1000 وحدة'),
-        const SizedBox(height: InkSpace.s4),
         InkField(
-          label: 'التوقيت',
-          controller: _timing,
-          hint: 'مثال: بعد الفطور',
+          label: l10n.planBuilderDose,
+          controller: _dose,
+          hint: l10n.planBuilderDoseHint,
         ),
         const SizedBox(height: InkSpace.s4),
         InkField(
-          label: 'ملاحظات',
+          label: l10n.planBuilderTiming,
+          controller: _timing,
+          hint: l10n.planBuilderTimingHint,
+        ),
+        const SizedBox(height: InkSpace.s4),
+        InkField(
+          label: l10n.labelNotes,
           controller: _notes,
           minLines: 2,
           maxLines: 3,
@@ -498,6 +511,7 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
   /// pending ticks, so saving only the open tab would drop the other's.
   Future<void> _save(List<FoodListItem> items, Set<String> chosen) async {
     setState(() => _busy = true);
+    final l10n = AppLocalizations.of(context);
     final ok = await runInk(
       context,
       () => ref
@@ -509,8 +523,8 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
             ],
             allIds: [for (final i in items) i.id],
           ),
-      success: 'حُفظت قائمتا المسموح والممنوع.',
-      failure: 'تعذّر الحفظ.',
+      success: l10n.planBuilderFoodListsSaved,
+      failure: l10n.failedSave,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -535,7 +549,6 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
       byCategory.putIfAbsent(i.category, () => []).add(i);
     }
     final chosenHere = items.where((i) => chosen.contains(i.id)).length;
-    final pageName = _type == FoodListType.allowed ? 'المسموح' : 'الممنوع';
     final ready = _chosen != null && all.hasValue;
     final bank = all.valueOrNull ?? const <FoodListItem>[];
     int chosenOf(FoodListType type) =>
@@ -543,9 +556,9 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
     final chosenTotal = bank.where((i) => chosen.contains(i.id)).length;
 
     return InkSheetScaffold(
-      title: 'المسموح والممنوع',
+      title: l10n.planBuilderFoodLists,
       primary: InkButton(
-        label: 'حفظ ($chosenTotal)',
+        label: l10n.planBuilderSaveCount(chosenTotal),
         expand: true,
         busy: _busy,
         onPressed: ready
@@ -556,7 +569,10 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
         InkSegmented<FoodListType>(
           segments: [
             for (final type in FoodListType.values)
-              (type, '${type.label(l10n)} (${chosenOf(type)})'),
+              (
+                type,
+                l10n.planBuilderLabelCount(type.label(l10n), chosenOf(type)),
+              ),
           ],
           selected: _type,
           onChanged: (v) => setState(() => _type = v),
@@ -564,21 +580,25 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
         const SizedBox(height: InkSpace.s3),
         Text(
           chosenHere == 0
-              ? 'لم يُختر شيء، فلن تظهر صفحة $pageName في الملف.'
-              : 'المختار $chosenHere من ${items.length}.',
+              ? switch (_type) {
+                  FoodListType.allowed => l10n.planBuilderNothingChosenAllowed,
+                  FoodListType.forbidden =>
+                    l10n.planBuilderNothingChosenForbidden,
+                }
+              : l10n.planBuilderChosenOf(chosenHere, items.length),
           style: t.caption.copyWith(color: c.inkMuted),
         ),
         if (ready && items.isNotEmpty)
           Wrap(
             children: [
               InkButton.ghost(
-                label: 'تحديد الكل',
+                label: l10n.planBuilderSelectAll,
                 compact: true,
                 onPressed: () =>
                     setState(() => chosen.addAll(items.map((i) => i.id))),
               ),
               InkButton.ghost(
-                label: 'إلغاء التحديد',
+                label: l10n.planBuilderClearSelection,
                 compact: true,
                 onPressed: () =>
                     setState(() => chosen.removeAll(items.map((i) => i.id))),
@@ -588,18 +608,17 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
         const SizedBox(height: InkSpace.s2),
         if (all.hasError)
           InkErrorInline(
-            title: 'تعذّر تحميل القوائم',
+            title: l10n.planBuilderListsLoadFailed,
             error: all.error!,
             onRetry: () => ref.invalidate(foodListProvider),
           )
         else if (!ready)
           const Skeleton(height: 160)
         else if (items.isEmpty)
-          Text(
-            'لا أصناف ${_type == FoodListType.allowed ? 'مسموحة' : 'ممنوعة'} '
-            'في المكتبة بعد.',
-            style: t.body.copyWith(color: c.inkMuted),
-          )
+          Text(switch (_type) {
+            FoodListType.allowed => l10n.planBuilderNoAllowedItems,
+            FoodListType.forbidden => l10n.planBuilderNoForbiddenItems,
+          }, style: t.body.copyWith(color: c.inkMuted))
         else
           for (final entry in byCategory.entries) ...[
             InkSectionHeader(entry.key, top: InkSpace.s4, bottom: InkSpace.s2),
@@ -636,6 +655,9 @@ class _ClosingSheet extends ConsumerStatefulWidget {
 }
 
 class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
+  /// The default closing line exactly as the backend prints it
+  /// (NutriFlow-backend/app/pdf_renderer.py). PDF content, not UI text:
+  /// the PDF stays Arabic in every app language.
   static const _default = 'كل خطوة تقرّبك من هدفك';
   late _ClosingSource _source;
   late final _custom = TextEditingController();
@@ -663,7 +685,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
       () => ref
           .read(planDetailProvider(widget.plan.id).notifier)
           .updateClosingMessage(value),
-      failure: 'تعذّر الحفظ.',
+      failure: AppLocalizations.of(context).failedSave,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -693,20 +715,20 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
         _custom.text.trim().isEmpty ? null : _custom.text.trim(),
     };
     return InkSheetScaffold(
-      title: 'رسالة الختام',
-      subtitle: 'تظهر في آخر صفحة من ملف الخطة.',
+      title: l10n.planBuilderClosingMessage,
+      subtitle: l10n.planBuilderClosingSubtitle,
       primary: InkButton(
-        label: 'حفظ الرسالة',
+        label: l10n.planBuilderSaveMessage,
         expand: true,
         busy: _busy,
         onPressed: () => launchInk(context, () => _save(value)),
       ),
       children: [
         InkSegmented<_ClosingSource>(
-          segments: const [
-            (_ClosingSource.standard, 'الافتراضية'),
-            (_ClosingSource.tip, 'من النصائح'),
-            (_ClosingSource.custom, 'مخصصة'),
+          segments: [
+            (_ClosingSource.standard, l10n.planBuilderClosingStandard),
+            (_ClosingSource.tip, l10n.planBuilderClosingFromTips),
+            (_ClosingSource.custom, l10n.planBuilderClosingCustom),
           ],
           selected: _source,
           onChanged: (v) => setState(() => _source = v),
@@ -715,10 +737,27 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
         switch (_source) {
           _ClosingSource.standard => InkTile.card(
             tone: InkTileTone.sunken,
-            child: Text('«$_default»', style: t.section),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The PDF is printed in Arabic: the default shows as printed.
+                Text(
+                  '«$_default»',
+                  textDirection: TextDirection.rtl,
+                  style: t.section,
+                ),
+                if (l10n.localeName != 'ar') ...[
+                  const SizedBox(height: InkSpace.s2),
+                  Text(
+                    l10n.planBuilderClosingDefaultNote,
+                    style: t.caption.copyWith(color: c.inkMuted),
+                  ),
+                ],
+              ],
+            ),
           ),
           _ClosingSource.custom => InkField(
-            label: 'نص الرسالة الختامية',
+            label: l10n.planBuilderClosingText,
             controller: _custom,
             minLines: 3,
             maxLines: 6,
@@ -726,7 +765,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
           ),
           _ClosingSource.tip => switch (tips) {
             AsyncData(:final value) when value.isEmpty => Text(
-              'لا نصائح في البنك بعد.',
+              l10n.planBuilderNoTips,
               style: t.body.copyWith(color: c.inkMuted),
             ),
             AsyncData(:final value) => Column(
@@ -768,7 +807,7 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
               ],
             ),
             AsyncError(:final error) => InkErrorInline(
-              title: 'تعذّر تحميل النصائح',
+              title: l10n.planBuilderTipsLoadFailed,
               error: error,
               onRetry: () => ref.invalidate(tipListProvider),
             ),
@@ -804,6 +843,7 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
   Future<void> _copy(Plan source) async {
     setState(() => _busyId = source.id);
     final nav = Navigator.of(context);
+    final l10n = AppLocalizations.of(context);
     final ok = await runInk(
       context,
       () async {
@@ -816,8 +856,8 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
             .fetchPlanDaysWithContent(source.id);
         await copyDays(notifier, from: days, to: widget.target.days);
       },
-      success: 'نُسخت أيام خطة ${source.patientName}.',
-      failure: 'تعذّر النسخ.',
+      success: l10n.planBuilderTemplateCopied(source.patientName),
+      failure: l10n.planBuilderCopyFailed,
     );
     if (!mounted) return;
     setState(() => _busyId = null);
@@ -837,22 +877,20 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
         if (p.id != widget.target.plan.id) p,
     ];
     return InkSheetScaffold(
-      title: 'ابدأ من قالب',
-      subtitle:
-          'تُنسخ وجبات كل يوم ورسالته من خطة سابقة إلى اليوم المقابل هنا. '
-          'تعدّل النسخة بحرية دون أن تتغير الخطة الأصلية.',
+      title: l10n.planBuilderStartFromTemplate,
+      subtitle: l10n.planBuilderTemplateSubtitle,
       children: [
         if (plans.isLoading && others.isEmpty)
           const Skeleton(height: 120)
         // A list that failed to load is not an empty one.
         else if (plans.hasError && others.isEmpty)
           InkErrorInline(
-            title: 'تعذّر تحميل الخطط',
+            title: l10n.planBuilderPlansLoadFailed,
             error: plans.error!,
             onRetry: () => ref.invalidate(templatePlansProvider),
           )
         else if (others.isEmpty)
-          Text('لا خطط سابقة لتنسخ منها.', style: t.section)
+          Text(l10n.planBuilderNoTemplatePlans, style: t.section)
         else
           InkGroup(
             children: [
@@ -874,7 +912,7 @@ class _TemplateSheetState extends ConsumerState<_TemplateSheet> {
                             color: c.ink,
                           ),
                         )
-                      : Text('نسخ', style: t.captionStrong),
+                      : Text(l10n.planBuilderCopy, style: t.captionStrong),
                 ),
             ],
           ),

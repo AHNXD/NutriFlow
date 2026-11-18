@@ -1,15 +1,25 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
+import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/l10n/app_failures.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/services/admin_service.dart';
+import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/haptics.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
+import 'package:nutri_flow/services/pdf_share_service.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/ink_l10n.dart';
 
 /// Empty state: one line and one action. No illustration.
 class InkEmpty extends StatelessWidget {
@@ -67,6 +77,7 @@ class InkErrorInline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = inkL10n(context);
     final c = context.ink;
     final t = context.type;
     return Semantics(
@@ -98,12 +109,12 @@ class InkErrorInline extends StatelessWidget {
                   children: [
                     Text(title, style: t.bodyStrong),
                     Text(
-                      describeError(error),
+                      describeError(error, l10n),
                       style: t.caption.copyWith(color: c.inkMuted),
                     ),
                     const SizedBox(height: InkSpace.s3),
                     InkButton.secondary(
-                      label: 'إعادة المحاولة',
+                      label: l10n.actionRetry,
                       icon: InkIcons.retry,
                       compact: true,
                       onPressed: onRetry,
@@ -119,31 +130,61 @@ class InkErrorInline extends StatelessWidget {
   }
 }
 
-/// A sentence a dietitian can act on, never a stack trace.
-String describeError(Object error) {
-  if (error is PdfServiceNotConfiguredException) {
-    return 'هذه النسخة غير متصلة بخدمة إنشاء الملفات.';
+/// A sentence a dietitian can act on, never a stack trace: each typed
+/// failure has its own message, and nothing of the exception's or the
+/// server's text is shown.
+///
+/// Pass [l10n] (`AppLocalizations.of(context)`); without it the message is
+/// in the app's default language, Arabic.
+String describeError(Object error, [AppLocalizations? l10n]) {
+  final t = l10n ?? inkFallbackL10n;
+  switch (error) {
+    case PdfServiceNotConfiguredException():
+      return t.widgetsErrorPdfNotConfigured;
+    case PdfExportFailure():
+      return error.message(t);
+    case PdfShareFailure():
+      return error.message(t);
+    case AuthFailure(:final code):
+      return authFailureText(t, code);
+    case AdminFailure(:final code):
+      return switch (code) {
+        AdminFailureCode.network => t.authNetwork,
+        AdminFailureCode.timeout => t.widgetsErrorTimeout,
+        AdminFailureCode.rateLimited => t.authRateLimited,
+        AdminFailureCode.serviceNotConfigured => t.authServiceNotConfigured,
+        _ => t.widgetsErrorServer,
+      };
+    case FoodNoLongerSharedException():
+      return t.widgetsErrorFoodNoLongerShared;
+    case SocketException() || http.ClientException():
+      return t.authNetwork;
+    case TimeoutException():
+      return t.widgetsErrorTimeout;
   }
   switch (gateCodeOf(error)) {
     case 'subscription_expired':
-      return 'انتهى الاشتراك. بياناتك محفوظة؛ جدّده مع المسؤول.';
+      return t.widgetsErrorSubscriptionExpired;
     case 'account_disabled':
-      return 'هذا الحساب موقوف. تواصل مع المسؤول.';
+      return t.widgetsErrorAccountDisabled;
     case 'password_change_required':
-      return 'غيّر كلمة المرور المؤقتة أولًا.';
+      return t.widgetsErrorPasswordChangeRequired;
     case 'no_account':
-      return 'هذا المستخدم ليس له حساب في التطبيق.';
+      return t.widgetsErrorNoAccount;
   }
+  // A network failure wrapped by a client library (its type is not ours
+  // to name) is still a network failure. The text only classifies; it is
+  // never shown.
   final s = error.toString().toLowerCase();
   if (s.contains('socket') ||
       s.contains('network') ||
       s.contains('clientexception') ||
       s.contains('failed host lookup') ||
       s.contains('offline')) {
-    return 'لا اتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.';
+    return t.authNetwork;
   }
-  if (s.contains('timeout')) return 'استغرق الخادم وقتًا طويلًا في الرد.';
-  return 'حدث خطأ في الخادم. البيانات المحفوظة لم تتأثر.';
+  if (s.contains('timeout')) return t.widgetsErrorTimeout;
+  return t.widgetsErrorServer;
 }
 
 /// A placeholder block in the real layout's shape. Pulses gently; holds
@@ -228,6 +269,7 @@ Future<bool> runInk(
   String? undoLabel,
   Future<Object?> Function()? onUndo,
 }) async {
+  final l10n = inkL10n(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final container = _containerOf(context);
   try {
@@ -242,13 +284,14 @@ Future<bool> runInk(
             action: onUndo == null
                 ? null
                 : SnackBarAction(
-                    label: undoLabel ?? 'تراجع',
+                    label: undoLabel ?? l10n.actionUndo,
                     onPressed: () => unawaited(
                       _reportFailure(
                         messenger,
                         container,
+                        l10n,
                         onUndo,
-                        _undoFailure,
+                        l10n.failedUndo,
                       ),
                     ),
                   ),
@@ -260,7 +303,7 @@ Future<bool> runInk(
     debugLog('runInk: $failure $e\n$s');
     messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));
+      ..showSnackBar(SnackBar(content: Text(_failureText(l10n, failure, e))));
     if (context.mounted) {
       recheckOnGateError(ProviderScope.containerOf(context, listen: false), e);
     }
@@ -270,21 +313,33 @@ Future<bool> runInk(
 
 /// Starts [action] from a slot that cannot await: a tap, a menu row, a
 /// drop. The future is never dropped: a failure the action does not
-/// report itself is logged and shown with [failure].
+/// report itself is logged and shown with [failure] (a general "could
+/// not complete" when null).
 ///
 /// Returns void on purpose. A Future here would let `onTap: () => ...`
 /// drop it again, and its error with it.
 void launchInk(
   BuildContext context,
   Future<Object?> Function() action, {
-  String failure = 'تعذّر إتمام العملية.',
+  String? failure,
 }) {
+  final l10n = inkL10n(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final container = _containerOf(context);
-  unawaited(_reportFailure(messenger, container, action, failure));
+  unawaited(
+    _reportFailure(
+      messenger,
+      container,
+      l10n,
+      action,
+      failure ?? l10n.widgetsActionFailed,
+    ),
+  );
 }
 
-const _undoFailure = 'تعذّر التراجع.';
+/// What failed, then why in words.
+String _failureText(AppLocalizations l10n, String failure, Object error) =>
+    l10n.widgetsFailureWithReason(failure, describeError(error, l10n));
 
 /// The provider container above [context], if any. Taken before an
 /// await: the widget that started the action may be gone when it fails.
@@ -301,6 +356,7 @@ ProviderContainer? _containerOf(BuildContext context) {
 Future<void> _reportFailure(
   ScaffoldMessengerState? messenger,
   ProviderContainer? container,
+  AppLocalizations l10n,
   Future<Object?> Function() action,
   String failure,
 ) async {
@@ -310,7 +366,7 @@ Future<void> _reportFailure(
     debugLog('launchInk: $failure $e\n$s');
     messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$failure ${describeError(e)}')));
+      ..showSnackBar(SnackBar(content: Text(_failureText(l10n, failure, e))));
     // The messenger lives under the account's ProviderScope: while it is
     // mounted, the container has not been disposed by a sign-out.
     if (container != null && (messenger?.mounted ?? false)) {

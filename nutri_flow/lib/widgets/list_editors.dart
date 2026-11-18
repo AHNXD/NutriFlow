@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:nutri_flow/core/models/ingredient.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/ink_l10n.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 
 /// Edits a list of ingredients: item, amount, unit per line. Each line can
@@ -78,7 +80,7 @@ class _IngredientEditorState extends State<IngredientEditor> {
 
   Future<void> _editSub(_Line line) async {
     final name = line.item.text.trim().isEmpty
-        ? 'المكوّن'
+        ? inkL10n(context).widgetsIngredientFallback
         : line.item.text.trim();
     final result = await showInkSheet<SubRecipe>(
       context,
@@ -92,13 +94,13 @@ class _IngredientEditorState extends State<IngredientEditor> {
     _emit();
   }
 
-  static String _subLabel(SubRecipe? sub) => sub == null
-      ? '+ طريقة تحضير لهذا المكوّن'
-      : 'تحضير: ${sub.ingredients.length} مكوّنات · '
-            '${sub.steps.length} خطوات — تعديل';
+  static String _subLabel(AppLocalizations l10n, SubRecipe? sub) => sub == null
+      ? l10n.widgetsSubRecipeAdd
+      : l10n.widgetsSubRecipeSummary(sub.ingredients.length, sub.steps.length);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = inkL10n(context);
     final t = context.type;
     final c = context.ink;
     return Column(
@@ -121,7 +123,7 @@ class _IngredientEditorState extends State<IngredientEditor> {
                         style: t.body,
                         onChanged: (_) => _emit(),
                         decoration: InputDecoration(
-                          hintText: 'المكوّن ${i + 1}',
+                          hintText: l10n.widgetsIngredientHint(i + 1),
                           isDense: true,
                         ),
                       ),
@@ -137,8 +139,8 @@ class _IngredientEditorState extends State<IngredientEditor> {
                           decimal: true,
                         ),
                         onChanged: (_) => _emit(),
-                        decoration: const InputDecoration(
-                          hintText: 'الكمية',
+                        decoration: InputDecoration(
+                          hintText: l10n.widgetsAmountHint,
                           isDense: true,
                         ),
                       ),
@@ -151,15 +153,15 @@ class _IngredientEditorState extends State<IngredientEditor> {
                         style: t.body,
                         textAlign: TextAlign.center,
                         onChanged: (_) => _emit(),
-                        decoration: const InputDecoration(
-                          hintText: 'الوحدة',
+                        decoration: InputDecoration(
+                          hintText: l10n.widgetsUnitHint,
                           isDense: true,
                         ),
                       ),
                     ),
                     InkIconButton(
                       icon: InkIcons.close,
-                      tooltip: 'حذف المكوّن ${i + 1}',
+                      tooltip: l10n.widgetsIngredientDelete(i + 1),
                       onPressed: () => _remove(i),
                     ),
                   ],
@@ -171,7 +173,7 @@ class _IngredientEditorState extends State<IngredientEditor> {
                       // _editSub only awaits a sheet: nothing in it fails.
                       onPressed: () => unawaited(_editSub(_lines[i])),
                       child: Text(
-                        _subLabel(_lines[i].sub),
+                        _subLabel(l10n, _lines[i].sub),
                         style: t.caption.copyWith(
                           color: _lines[i].sub == null ? c.inkMuted : c.ink,
                         ),
@@ -184,7 +186,7 @@ class _IngredientEditorState extends State<IngredientEditor> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: InkButton.secondary(
-            label: 'إضافة مكوّن',
+            label: l10n.widgetsIngredientAdd,
             icon: InkIcons.plus,
             compact: true,
             onPressed: _add,
@@ -230,6 +232,7 @@ class _StepsEditorState extends State<StepsEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = inkL10n(context);
     final t = context.type;
     final c = context.ink;
     return Column(
@@ -260,14 +263,14 @@ class _StepsEditorState extends State<StepsEditor> {
                     maxLines: 4,
                     onChanged: (_) => _emit(),
                     decoration: InputDecoration(
-                      hintText: 'الخطوة ${i + 1}',
+                      hintText: l10n.widgetsStepHint(i + 1),
                       isDense: true,
                     ),
                   ),
                 ),
                 InkIconButton(
                   icon: InkIcons.close,
-                  tooltip: 'حذف الخطوة ${i + 1}',
+                  tooltip: l10n.widgetsStepDelete(i + 1),
                   onPressed: () {
                     setState(() => _steps.removeAt(i).dispose());
                     _emit();
@@ -279,7 +282,7 @@ class _StepsEditorState extends State<StepsEditor> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: InkButton.secondary(
-            label: 'إضافة خطوة',
+            label: l10n.widgetsStepAdd,
             icon: InkIcons.plus,
             compact: true,
             onPressed: () =>
@@ -305,11 +308,12 @@ class _SubRecipeSheetState extends State<_SubRecipeSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = inkL10n(context);
     return InkSheetScaffold(
-      title: 'تحضير: ${widget.name}',
-      subtitle: 'يظهر تحت المكوّن في ملف الخطة.',
+      title: l10n.widgetsSubRecipeTitle(widget.name),
+      subtitle: l10n.widgetsSubRecipeSubtitle,
       primary: InkButton(
-        label: 'حفظ التحضير',
+        label: l10n.widgetsSubRecipeSave,
         expand: true,
         onPressed: () => Navigator.of(
           context,
@@ -318,11 +322,11 @@ class _SubRecipeSheetState extends State<_SubRecipeSheet> {
       secondary: widget.initial == null
           ? null
           : InkButton.secondary(
-              label: 'إزالة',
+              label: l10n.actionRemove,
               onPressed: () => Navigator.of(context).pop(const SubRecipe()),
             ),
       children: [
-        Text('المكوّنات', style: context.type.section),
+        Text(l10n.widgetsIngredients, style: context.type.section),
         const SizedBox(height: InkSpace.s3),
         IngredientEditor(
           initial: _ingredients,
@@ -330,7 +334,7 @@ class _SubRecipeSheetState extends State<_SubRecipeSheet> {
           onChanged: (v) => _ingredients = v,
         ),
         const SizedBox(height: InkSpace.s6),
-        Text('الخطوات', style: context.type.section),
+        Text(l10n.widgetsSteps, style: context.type.section),
         const SizedBox(height: InkSpace.s3),
         StepsEditor(initial: _steps, onChanged: (v) => _steps = v),
       ],
@@ -338,7 +342,7 @@ class _SubRecipeSheetState extends State<_SubRecipeSheet> {
   }
 }
 
-/// "شوفان 50 غ · حليب 200 مل · موز" — the line under a meal.
+/// "Oats 50 g · Milk 200 ml · Banana" — the line under a meal.
 String ingredientSummary(List<Ingredient> list, {int max = 4}) {
   final parts = [
     for (final i in list.take(max))

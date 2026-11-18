@@ -123,12 +123,12 @@ class _ContactCard extends StatelessWidget {
                 leading: const InkIcon(InkIcons.drink),
                 title: Format.ltr(phone),
                 subtitle: l10n.contactCall,
-                trailing: InkIcon(InkIcons.chevronLeft, color: c.inkMuted),
+                trailing: InkIcon(InkIcons.chevronRight, color: c.inkMuted),
                 onTap: () => unawaited(
                   _open(
                     context,
                     Uri(scheme: 'tel', path: phone.replaceAll(' ', '')),
-                    'تعذّر فتح تطبيق الهاتف. الرقم: ${Format.ltr(phone)}',
+                    l10n.authCallFailed(Format.ltr(phone)),
                   ),
                 ),
               ),
@@ -137,12 +137,12 @@ class _ContactCard extends StatelessWidget {
                 leading: const InkIcon(InkIcons.file),
                 title: Format.ltr(email),
                 subtitle: l10n.contactEmail,
-                trailing: InkIcon(InkIcons.chevronLeft, color: c.inkMuted),
+                trailing: InkIcon(InkIcons.chevronRight, color: c.inkMuted),
                 onTap: () => unawaited(
                   _open(
                     context,
                     Uri(scheme: 'mailto', path: email),
-                    'تعذّر فتح تطبيق البريد. العنوان: ${Format.ltr(email)}',
+                    l10n.authEmailFailed(Format.ltr(email)),
                   ),
                 ),
               ),

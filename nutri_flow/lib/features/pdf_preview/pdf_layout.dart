@@ -1,3 +1,6 @@
+import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+
 /// One PDF design template. Keep this catalog in sync with the Python side
 /// — `NutriFlow-backend/app/layouts.py` — same `id`s, since the `id` is what
 /// gets stored in `plans.pdf_layout` and picks the template directory the
@@ -7,49 +10,26 @@
 /// how a meal is drawn. It is independent of the colour palette in
 /// [PdfThemes]: every layout renders in every theme, so a plan is described
 /// by the pair (layout, theme).
+///
+/// Its display name and description are resolved from [AppLocalizations]
+/// by [PdfLayoutLabel], keyed by [id].
 class PdfLayout {
-  const PdfLayout({
-    required this.id,
-    required this.labelAr,
-    required this.descriptionAr,
-  });
+  const PdfLayout({required this.id});
   final String id;
-  final String labelAr;
-  final String descriptionAr;
 }
 
 class PdfLayouts {
   PdfLayouts._();
 
-  static const aurora = PdfLayout(
-    id: 'aurora',
-    labelAr: 'أورورا',
-    descriptionAr: 'تدرّجات لونية ناعمة وبطاقات مستديرة — حديث ومشرق',
-  );
+  static const aurora = PdfLayout(id: 'aurora');
 
-  static const editorial = PdfLayout(
-    id: 'editorial',
-    labelAr: 'مجلة',
-    descriptionAr: 'طباعة جريئة وخطوط فاصلة رفيعة بأسلوب المجلات',
-  );
+  static const editorial = PdfLayout(id: 'editorial');
 
-  static const minimal = PdfLayout(
-    id: 'minimal',
-    labelAr: 'بسيط',
-    descriptionAr: 'مساحات بيضاء واسعة وتفاصيل هادئة — مثالي للطباعة',
-  );
+  static const minimal = PdfLayout(id: 'minimal');
 
-  static const bloom = PdfLayout(
-    id: 'bloom',
-    labelAr: 'ناعم',
-    descriptionAr: 'ألوان باستيل وأشكال دائرية دافئة بروح العافية',
-  );
+  static const bloom = PdfLayout(id: 'bloom');
 
-  static const noir = PdfLayout(
-    id: 'noir',
-    labelAr: 'ليلي',
-    descriptionAr: 'غلاف داكن فاخر مع لمسات لونية وإطار أنيق',
-  );
+  static const noir = PdfLayout(id: 'noir');
 
   static const List<PdfLayout> all = [aurora, editorial, minimal, bloom, noir];
 
@@ -57,4 +37,25 @@ class PdfLayouts {
 
   static PdfLayout byId(String id) =>
       all.firstWhere((l) => l.id == id, orElse: () => aurora);
+}
+
+/// What a design is called, and what it looks like, in the app's language.
+extension PdfLayoutLabel on PdfLayout {
+  String label(AppLocalizations l10n) => switch (id) {
+    freshInkLayoutId => l10n.pdfLayoutFreshInk,
+    'editorial' => l10n.pdfLayoutEditorial,
+    'minimal' => l10n.pdfLayoutMinimal,
+    'bloom' => l10n.pdfLayoutBloom,
+    'noir' => l10n.pdfLayoutNoir,
+    _ => l10n.pdfLayoutAurora,
+  };
+
+  String description(AppLocalizations l10n) => switch (id) {
+    freshInkLayoutId => l10n.pdfLayoutFreshInkDescription,
+    'editorial' => l10n.pdfLayoutEditorialDescription,
+    'minimal' => l10n.pdfLayoutMinimalDescription,
+    'bloom' => l10n.pdfLayoutBloomDescription,
+    'noir' => l10n.pdfLayoutNoirDescription,
+    _ => l10n.pdfLayoutAuroraDescription,
+  };
 }

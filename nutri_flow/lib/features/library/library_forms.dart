@@ -40,7 +40,7 @@ class _LibForm extends StatefulWidget {
     required this.children,
     this.delete,
     this.deleteName,
-    this.deleteNote = 'يُحذف من المكتبة.',
+    this.deleteNote,
   });
 
   final String title;
@@ -51,8 +51,8 @@ class _LibForm extends StatefulWidget {
 
   /// What deleting does to the plans that use the entry, in the confirm.
   /// Each kind says its own truth: a recipe is copied into its plans,
-  /// a drink or a list item leaves them.
-  final String deleteNote;
+  /// a drink or a list item leaves them. Null: it leaves the library only.
+  final String? deleteNote;
   final List<Widget> children;
 
   @override
@@ -70,12 +70,13 @@ class _LibFormState extends State<_LibForm> {
   Future<void> _save() async {
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _busy = true);
+    final l10n = AppLocalizations.of(context);
     final nav = Navigator.of(context);
     final ok = await runInk(
       context,
       widget.save,
-      success: 'حُفظ.',
-      failure: 'تعذّر الحفظ.',
+      success: l10n.librarySaved,
+      failure: l10n.failedSave,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -86,20 +87,22 @@ class _LibFormState extends State<_LibForm> {
   Future<void> _delete() async {
     final delete = widget.delete;
     if (delete == null) return;
+    final l10n = AppLocalizations.of(context);
+    final name = widget.deleteName ?? '';
     final nav = Navigator.of(context);
     final ok = await confirmInk(
       context,
-      title: 'حذف «${widget.deleteName}»؟',
-      body: widget.deleteNote,
-      confirmLabel: 'حذف',
+      title: l10n.libraryDeleteTitle(name),
+      body: widget.deleteNote ?? l10n.libraryDeleteNote,
+      confirmLabel: l10n.actionDelete,
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
     final done = await runInk(
       context,
       delete,
-      success: 'حُذف «${widget.deleteName}».',
-      failure: 'تعذّر الحذف.',
+      success: l10n.libraryDeleted(name),
+      failure: l10n.failedDelete,
     );
     // Dismissed while deleting: the route on top is no longer this sheet.
     if (!mounted) return;
@@ -121,7 +124,9 @@ class _LibFormState extends State<_LibForm> {
             ? null
             : InkIconButton(
                 icon: InkIcons.trash,
-                tooltip: 'حذف «${widget.deleteName}»',
+                tooltip: AppLocalizations.of(
+                  context,
+                ).libraryDeleteNamed(widget.deleteName ?? ''),
                 color: context.ink.dangerText,
                 onPressed: _busy ? null : _onDelete,
               ),
@@ -167,7 +172,11 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
   late final _tip = TextEditingController(text: widget.existing?.tip ?? '');
   late final _tags = TextEditingController(
-    text: widget.existing?.tags.join('، ') ?? '',
+    text:
+        widget.existing?.tags.join(
+          AppLocalizations.of(context).listSeparator,
+        ) ??
+        '',
   );
   late MealType _type = widget.existing?.mealType ?? MealType.breakfast;
   late List<Ingredient> _ingredients = widget.existing?.ingredients ?? const [];
@@ -191,6 +200,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
   /// unreadable file is said, not dropped: the button otherwise looks
   /// dead.
   Future<void> _pick() async {
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final picked = await ImagePicker().pickImage(
@@ -204,11 +214,7 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       debugLog('recipe form: image pick failed: $e\n$s');
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر فتح الصورة. تحقق من إذن الوصول إلى الصور.'),
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text(l10n.libraryPhotoFailed)));
     }
   }
 
@@ -224,7 +230,10 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
       steps: _steps,
       tip: _v(_tip),
       tags: [
-        for (final t in _tags.text.split(RegExp('[,،]')))
+        // A Latin or an Arabic comma (U+060C).
+        for (final t in _tags.text.split(
+          RegExp('[,${String.fromCharCode(0x060C)}]'),
+        ))
           if (t.trim().isNotEmpty) t.trim(),
       ],
     );
@@ -259,24 +268,24 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
     final t = context.type;
     final e = widget.existing;
     return _LibForm(
-      title: e == null ? 'وصفة جديدة' : 'تعديل الوصفة',
-      saveLabel: e == null ? 'إضافة الوصفة' : 'حفظ الوصفة',
+      title: e == null ? l10n.libraryRecipeNew : l10n.libraryRecipeEdit,
+      saveLabel: e == null ? l10n.libraryRecipeAdd : l10n.libraryRecipeSave,
       save: _save,
       deleteName: e?.name,
       // copy_recipe_into_plans keeps it in every plan that used it.
-      deleteNote: 'يُحذف من المكتبة. الخطط التي استخدمته تحتفظ بنسخة منه.',
+      deleteNote: l10n.libraryRecipeDeleteNote,
       delete: e == null
           ? null
           : () => ref.read(recipeListProvider.notifier).deleteRecipe(e.id),
       children: [
         InkField(
-          label: 'اسم الوصفة',
+          label: l10n.libraryRecipeName,
           controller: _name,
           required: true,
-          hint: 'مثال: شوفان بالحليب والموز',
+          hint: l10n.libraryRecipeNameHint,
         ),
         _gap,
-        Text('نوع الوجبة', style: t.captionStrong),
+        Text(l10n.libraryMealType, style: t.captionStrong),
         const SizedBox(height: InkSpace.s2),
         Wrap(
           spacing: InkSpace.s2,
@@ -302,15 +311,15 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
             ],
             InkButton.secondary(
               label: _photo != null || _imageUrl != null
-                  ? 'تغيير الصورة'
-                  : 'إضافة صورة',
+                  ? l10n.libraryPhotoChange
+                  : l10n.libraryPhotoAdd,
               icon: InkIcons.image,
               compact: true,
               onPressed: () => unawaited(_pick()),
             ),
             if (_photo != null || _imageUrl != null)
               InkButton.ghost(
-                label: 'إزالة',
+                label: l10n.actionRemove,
                 compact: true,
                 onPressed: () => setState(() {
                   _photo = null;
@@ -319,27 +328,27 @@ class _RecipeFormState extends ConsumerState<_RecipeForm> {
               ),
           ],
         ),
-        _heading(context, 'المكوّنات'),
+        _heading(context, l10n.libraryIngredients),
         IngredientEditor(
           initial: _ingredients,
           onChanged: (v) => _ingredients = v,
         ),
-        _heading(context, 'طريقة التحضير'),
+        _heading(context, l10n.libraryMethod),
         StepsEditor(initial: _steps, onChanged: (v) => _steps = v),
         _gap,
         InkField(
-          label: 'نصيحة الوصفة',
+          label: l10n.libraryRecipeTip,
           controller: _tip,
           minLines: 2,
           maxLines: 3,
-          helper: 'تظهر تحت الوجبة في ملف الخطة.',
+          helper: l10n.libraryRecipeTipHelper,
         ),
         _gap,
         InkField(
-          label: 'الوسوم',
+          label: l10n.libraryTags,
           controller: _tags,
-          hint: 'مثال: عالي البروتين، نباتي',
-          helper: 'افصل بينها بفاصلة. يُبحث بها في الوصفات.',
+          hint: l10n.libraryTagsHint,
+          helper: l10n.libraryTagsHelper,
         ),
       ],
     );
@@ -379,14 +388,15 @@ class _DrinkFormState extends ConsumerState<_DrinkForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final e = widget.existing;
     final n = ref.read(helperDrinkListProvider.notifier);
     return _LibForm(
-      title: e == null ? 'مشروب جديد' : 'تعديل المشروب',
-      saveLabel: e == null ? 'إضافة المشروب' : 'حفظ المشروب',
+      title: e == null ? l10n.libraryDrinkNew : l10n.libraryDrinkEdit,
+      saveLabel: e == null ? l10n.libraryDrinkAdd : l10n.libraryDrinkSave,
       deleteName: e?.name,
       // plan_drinks.drink_id is on delete cascade.
-      deleteNote: 'يُحذف من المكتبة ويُزال من كل خطة اختارته.',
+      deleteNote: l10n.libraryRemovedFromPlansNote,
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
         final d = HelperDrink(
@@ -400,23 +410,23 @@ class _DrinkFormState extends ConsumerState<_DrinkForm> {
       },
       children: [
         InkField(
-          label: 'اسم المشروب',
+          label: l10n.libraryDrinkName,
           controller: _name,
           required: true,
-          hint: 'مثال: ماء بالليمون والنعناع',
+          hint: l10n.libraryDrinkNameHint,
         ),
         _gap,
         InkField(
-          label: 'التوقيت',
+          label: l10n.libraryTiming,
           controller: _timing,
-          hint: 'مثال: مرة يوميًا بعد الغداء بساعة',
+          hint: l10n.libraryTimingHint,
         ),
-        _heading(context, 'المكوّنات'),
+        _heading(context, l10n.libraryIngredients),
         IngredientEditor(
           initial: _ingredients,
           onChanged: (v) => _ingredients = v,
         ),
-        _heading(context, 'طريقة التحضير'),
+        _heading(context, l10n.libraryMethod),
         StepsEditor(initial: _steps, onChanged: (v) => _steps = v),
       ],
     );
@@ -460,16 +470,17 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final e = widget.existing;
     final n = ref.read(supplementListProvider.notifier);
     return _LibForm(
-      title: e == null ? 'مكمّل جديد' : 'تعديل المكمّل',
-      saveLabel: e == null ? 'إضافة المكمّل' : 'حفظ المكمّل',
+      title: e == null ? l10n.librarySupplementNew : l10n.librarySupplementEdit,
+      saveLabel: e == null
+          ? l10n.librarySupplementAdd
+          : l10n.librarySupplementSave,
       deleteName: e?.name,
       // plan_supplements.supplement_id is on delete set null.
-      deleteNote:
-          'يُحذف من المكتبة. الخطط التي تضمّنته تبقي جرعته وتوقيته '
-          'بلا اسمه.',
+      deleteNote: l10n.librarySupplementDeleteNote,
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
         final s = Supplement(
@@ -483,26 +494,26 @@ class _SupplementFormState extends ConsumerState<_SupplementForm> {
       },
       children: [
         InkField(
-          label: 'اسم المكمّل',
+          label: l10n.librarySupplementName,
           controller: _name,
           required: true,
-          hint: 'مثال: فيتامين د',
+          hint: l10n.librarySupplementNameHint,
         ),
         _gap,
         InkField(
-          label: 'الجرعة الافتراضية',
+          label: l10n.libraryDefaultDose,
           controller: _dose,
-          hint: 'مثال: 1000 وحدة',
+          hint: l10n.libraryDefaultDoseHint,
         ),
         _gap,
         InkField(
-          label: 'التوقيت الافتراضي',
+          label: l10n.libraryDefaultTiming,
           controller: _timing,
-          hint: 'مثال: بعد الفطور',
+          hint: l10n.libraryDefaultTimingHint,
         ),
         _gap,
         InkField(
-          label: 'ملاحظات',
+          label: l10n.labelNotes,
           controller: _notes,
           minLines: 2,
           maxLines: 3,
@@ -540,8 +551,8 @@ class _TipFormState extends ConsumerState<_TipForm> {
     final e = widget.existing;
     final n = ref.read(tipListProvider.notifier);
     return _LibForm(
-      title: e == null ? 'نصيحة جديدة' : 'تعديل النصيحة',
-      saveLabel: e == null ? 'إضافة النصيحة' : 'حفظ النصيحة',
+      title: e == null ? l10n.libraryTipNew : l10n.libraryTipEdit,
+      saveLabel: e == null ? l10n.libraryTipAdd : l10n.libraryTipSave,
       deleteName: e?.text,
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
@@ -554,16 +565,16 @@ class _TipFormState extends ConsumerState<_TipForm> {
       },
       children: [
         InkField(
-          label: 'نص النصيحة',
+          label: l10n.libraryTipText,
           controller: _text,
           required: true,
           minLines: 3,
           maxLines: 6,
-          hint: 'مثال: النوم الكافي يساعد على ضبط الشهية.',
+          hint: l10n.libraryTipTextHint,
         ),
         _gap,
         InkSegmented<TipCategory>(
-          semanticLabel: 'التصنيف',
+          semanticLabel: l10n.libraryCategory,
           segments: [for (final c in TipCategory.values) (c, c.label(l10n))],
           selected: _category,
           onChanged: (v) => setState(() => _category = v),
@@ -601,11 +612,12 @@ class _MessageFormState extends ConsumerState<_MessageForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final e = widget.existing;
     final n = ref.read(motivationalMessageListProvider.notifier);
     return _LibForm(
-      title: e == null ? 'رسالة جديدة' : 'تعديل الرسالة',
-      saveLabel: e == null ? 'إضافة الرسالة' : 'حفظ الرسالة',
+      title: e == null ? l10n.libraryMessageNew : l10n.libraryMessageEdit,
+      saveLabel: e == null ? l10n.libraryMessageAdd : l10n.libraryMessageSave,
       deleteName: e?.text,
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
@@ -617,12 +629,12 @@ class _MessageFormState extends ConsumerState<_MessageForm> {
       },
       children: [
         InkField(
-          label: 'نص الرسالة',
+          label: l10n.libraryMessageText,
           controller: _text,
           required: true,
           minLines: 2,
           maxLines: 4,
-          helper: 'تُطبع عنوانًا لليوم في ملف الخطة.',
+          helper: l10n.libraryMessageTextHelper,
         ),
       ],
     );
@@ -674,11 +686,11 @@ class _FoodListFormState extends ConsumerState<_FoodListForm> {
         if (i.listType == _type && i.category.trim().isNotEmpty) i.category,
     };
     return _LibForm(
-      title: e == null ? 'صنف جديد' : 'تعديل الصنف',
-      saveLabel: e == null ? 'إضافة الصنف' : 'حفظ الصنف',
+      title: e == null ? l10n.libraryListItemNew : l10n.libraryListItemEdit,
+      saveLabel: e == null ? l10n.libraryListItemAdd : l10n.libraryListItemSave,
       deleteName: e?.item,
       // plan_food_lists.food_list_id is on delete cascade.
-      deleteNote: 'يُحذف من المكتبة ويُزال من كل خطة اختارته.',
+      deleteNote: l10n.libraryRemovedFromPlansNote,
       delete: e == null ? null : () => n.delete(e.id),
       save: () {
         final i = FoodListItem(
@@ -697,23 +709,24 @@ class _FoodListFormState extends ConsumerState<_FoodListForm> {
         ),
         _gap,
         InkField(
-          label: 'اسم الصنف',
+          label: l10n.libraryListItemName,
           controller: _item,
           required: true,
-          hint: 'مثال: خبز أسمر',
+          hint: l10n.libraryListItemNameHint,
         ),
         _gap,
         InkField(
-          label: 'التصنيف',
+          label: l10n.libraryCategory,
           controller: _category,
           required: true,
-          hint: 'مثال: نشويات',
+          hint: l10n.libraryCategoryHint,
           onChanged: (_) => setState(() {}),
         ),
         if (categories.isNotEmpty) ...[
           const SizedBox(height: InkSpace.s2),
           Text(
-            'تصنيفات مستخدمة',
+            l10n.libraryUsedCategories,
+
             style: t.caption.copyWith(color: context.ink.inkMuted),
           ),
           const SizedBox(height: InkSpace.s1),

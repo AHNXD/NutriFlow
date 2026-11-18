@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/page.dart';
@@ -37,6 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -56,14 +58,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Semantics(
                         header: true,
                         child: Text(
-                          'عيادتك أولًا.',
+                          l10n.onboardingTitle,
                           style: t.hero.copyWith(color: c.ink),
                         ),
                       ),
                       const SizedBox(height: InkSpace.s3),
                       Text(
-                        'الاسم والشعار يُطبعان على غلاف كل خطة. '
-                        'يمكن تغييرهما لاحقًا من الإعدادات.',
+                        l10n.onboardingLead,
                         style: t.body.copyWith(color: c.inkMuted),
                       ),
                       const SizedBox(height: InkSpace.s8),
@@ -84,11 +85,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
                 child: Row(
                   children: [
-                    InkButton.ghost(label: 'لاحقًا', onPressed: widget.onDone),
+                    InkButton.ghost(
+                      label: l10n.onboardingLater,
+                      onPressed: widget.onDone,
+                    ),
                     const SizedBox(width: InkSpace.s3),
                     Expanded(
                       child: InkButton(
-                        label: 'متابعة',
+                        label: l10n.onboardingContinue,
                         expand: true,
                         busy: _busy,
                         onPressed: (_form.currentState?.hasName ?? false)
