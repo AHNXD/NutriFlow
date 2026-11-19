@@ -299,3 +299,30 @@ step.
   them (tag `pre-cleanup`). `accounts-plan.md` still described the current
   model accurately, so it moved to `docs/accounts.md` as a reference (the
   "today" table, branch notes and the superseded security section dropped).
+- **iOS project migrations kept.** The first `flutter build ios` applied
+  Flutter 3.47's own migrations: minimum iOS 13.0 → 15.0 (the oldest this
+  Flutter supports; `ios_deployment_target_migration.dart`) in the Xcode
+  project, `Podfile` and `AppFrameworkInfo.plist`, and the UIScene
+  migration (`AppDelegate` registers plugins through
+  `FlutterImplicitEngineDelegate`; `UIApplicationSceneManifest` with
+  `FlutterSceneDelegate` in `Info.plist`). They are Flutter's templates,
+  the release build compiles with them, and Apple is making scenes
+  mandatory, so they stay. `Podfile.lock` was refreshed by `pod install`
+  (sqflite gone, secure storage and printing listed).
+- **iOS stays on CocoaPods for now.** Flutter also tried to move the iOS
+  project to Swift Package Manager; that needs to clone SDWebImage from
+  GitHub, and the clone failed three times on this network, so Flutter
+  rolled the change back. The verification build was made with
+  `enable-swift-package-manager: false` put in `pubspec.yaml` for that one
+  command and removed straight after (the committed pubspec is unchanged).
+  On a good connection the next `flutter build ios` will try the SPM
+  migration again; that is expected (macOS already uses SPM).
+- **Android release verified with a throwaway key.** A one-day RSA key
+  made with `keytool` in the scratch folder (outside the repository) and a
+  temporary `android/key.properties` (git-ignored) signed one
+  `flutter build apk --release --target-platform android-arm64 --obfuscate`
+  build; both were deleted right after. arm64 only, to download one
+  engine (the network here ran at tens of KB/s and dropped twice). The
+  merged manifest asks for `INTERNET` plus AndroidX's own signature-level
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (not a user-visible
+  permission). The real upload key stays the owner's job.

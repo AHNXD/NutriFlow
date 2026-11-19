@@ -131,7 +131,7 @@ the system photo picker).
 
 ### iOS and macOS
 
-Bundle id `com.TechToc.nutriFlow` on both. Signing uses the Xcode team set
+Bundle id `com.TechToc.nutriFlow` on both; minimum iOS 15, macOS 12. Signing uses the Xcode team set
 in the project (automatic signing); `flutter build ipa` needs that team's
 certificates on the machine. Without them, `flutter build ios --release
 --no-codesign` checks that the app compiles. Permission texts (photo

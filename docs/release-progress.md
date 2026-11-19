@@ -42,17 +42,21 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 3 Bugs and code quality | done | `3761dc7` … `fcdc744` |
 | 4 Security audit | done | `66da434`, report in `docs/security-audit.md` |
 | 5 Logo and brand (fresh subagent) | done | `d0493a1`, guide in `brand/brand-guide.md` |
-| 6 Release readiness (fresh subagent) | running | |
+| 6 Release readiness (fresh subagent) | done | `7a920d0`, `STEP6_FINAL` |
 | 7 Final verification (fresh subagent) | not started | |
 
-### Step 6 sub-tasks (in progress)
+### Step 6 sub-tasks
 
-- [x] 6a Skills loaded (mobile-release-check, flutter release-and-store-shipping); `mobile_check.py`: 1 high (false positive: the signing passwords are read from key.properties, not written in Gradle), 1 low (R8 not explicit: now explicit).
-- [x] 6b Android toolchain moved to Flutter 3.47's template versions: Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0 (+ `android.newDsl=false`, `android.builtInKotlin=false`), so Java 25 works. Build result: pending.
-- [x] 6c Ids: macOS bundle id was still `com.example.nutriFlow` → `com.TechToc.nutriFlow`; test-target and Linux ids too. Permissions checked against the code (see decisions); iOS camera text made honest. Policy tests added.
-- [x] 6d Public food bank empty state gets an action; first-run walk test added (`test/features/onboarding/first_run_test.dart`).
-- [x] 6e READMEs rewritten (root, app, backend); `nutri_flow/docs/` removed (accounts plan kept as `docs/accounts.md`).
-- [ ] 6f Release builds (macOS launched, Android APK with a throwaway key, iOS no-codesign), analyze, full tests, commit.
+- [x] 6a Skills loaded (mobile-release-check, flutter release-and-store-shipping). `mobile_check.py`: 1 high (false positive: signing passwords are read from git-ignored `key.properties`, not written in Gradle), 1 low (R8 not explicit: now explicit). Version `1.0.0+1` only in `pubspec.yaml`.
+- [x] 6b Android toolchain = Flutter 3.47's template versions: Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0, `android.newDsl=false`, `android.builtInKotlin=false`; runs on Java 25. `isMinifyEnabled`/`isShrinkResources` explicit.
+- [x] 6c Ids: macOS bundle id `com.example.nutriFlow` → `com.TechToc.nutriFlow`; iOS/macOS test targets and Linux id renamed. Permissions checked against the code: Android `INTERNET` only; iOS photo library + camera key (camera never used, kept because image_picker links camera APIs; text now says so); macOS sandbox + network client + user-selected read-only. Pinned in `test/policy/platform_config_test.dart`.
+- [x] 6d First run: public food bank empty state now offers "Add your first food"; `test/features/onboarding/first_run_test.dart` walks onboarding → home → patients → foods (mine, public) → all 6 libraries → plans → new plan, in Arabic and English, failing on any framework error or error state.
+- [x] 6e READMEs rewritten from the code (root, `nutri_flow/`, `NutriFlow-backend/`); `nutri_flow/docs/` removed, accounts plan kept as `docs/accounts.md`.
+- [x] 6f Release builds, all with `--obfuscate --split-debug-info` (symbols in the scratch folder, not the repo):
+  - macOS `flutter build macos --release`: `NutriFlow.app` 51 MB, id `com.TechToc.nutriFlow`, entitlements as above. Launched: process stayed up, its 720×570 window was on screen (CGWindowList); a screenshot was not possible (no screen-recording permission, the capture is black). Profile run with `--trace-startup`: first frame rasterized at 716 ms.
+  - Android `flutter build apk --release --target-platform android-arm64` signed with a throwaway key outside the repo (key and `key.properties` deleted afterwards): 21.8 MB, `com.techtoc.nutriflow` 1.0.0 (1), targetSdk 36, merged permissions `INTERNET` + AndroidX's internal `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Installed on the Pixel_9_Pro emulator (headless): starts in 1.7 s, shows the setup screen (screenshot checked), no app errors in logcat; uninstalled, emulator stopped.
+  - iOS `flutter build ios --release --no-codesign`: `Runner.app` 23.4 MB, id `com.TechToc.nutriFlow`, min iOS 15. Built through CocoaPods (SPM migration could not fetch SDWebImage from GitHub; see decisions). Not launched (device build; no device, and release mode does not run on the simulator). Flutter's iOS 15 and UIScene migrations committed.
+  - `flutter analyze`: No issues found. `flutter test`: 2,072 passing (2,064 + 2 first-run + 6 platform-config). Check scripts exit 0. Backend: 238 passed, 197 DB tests skipped (Docker still read-only); ruff clean. `nutri_flow/build` (3 GB) deleted afterwards to keep the disk at 9 GB free; rebuild as needed.
 
 ### Step 5 sub-tasks
 
@@ -116,29 +120,42 @@ pip-audit clean.
 
 ## Next
 
-1. Step 6 (release readiness) in a fresh subagent, then Step 7, checking
-   commits, analyzer and tests between them.
+1. Step 7 (final verification) in a fresh subagent: commits, analyzer, tests,
+   and the open issues below.
 2. After Step 7: final report at the top of this file, then stop.
 
 ## Open issues / notes for later steps
 
-- **Android builds cannot run here:** every JDK on this Mac is Java 25
-  (Homebrew openjdk and Android Studio's JBR), which Gradle 8.14 rejects
-  ("compatible Gradle versions for Java 25 are 9.1.0 or newer"). Step 5
-  checked Android resources with `aapt2` instead. Step 6: either bump the
-  Gradle wrapper (and AGP) or point Flutter at a JDK 17/21. A failed
-  `flutter build apk` run lets the Flutter migrator add two lines to
-  `android/gradle.properties`; Step 5 reverted them.
+- **Android builds now run** (Step 6: Gradle 9.3.1 / AGP 9.1 / Kotlin 2.4
+  on Java 25). Five plugins still apply the Kotlin Gradle plugin
+  (flutter_image_compress_common, image_picker_android, share_plus,
+  shared_preferences_android, url_launcher_android); Flutter warns that a
+  future version will refuse that. Upgrade them when releases exist.
+- **iOS Swift Package Manager migration pending:** `flutter build ios`
+  tries it on every build and failed here only because GitHub clones
+  (SDWebImage) kept dropping. On a good connection it will change the
+  Xcode project; review and commit that diff then.
+- **Not verified on hardware:** the iOS release build was compiled, never
+  launched (no device; release does not run on the simulator). The
+  Android release was launched on an emulator, not a phone. Real-device
+  install, upgrade over a previous version, Play App Signing enrolment and
+  the real upload key are the owner's (README "Release builds").
+- **Store paperwork (owner):** privacy policy URL, Play Data safety and
+  App Store privacy labels, screenshots, a reviewer demo account.
+- **macOS distribution signing:** the local release build is ad-hoc
+  signed and carries `get-task-allow`; a distributed build must be signed
+  (Developer ID or Mac App Store) through Xcode with the team.
 - **Trademark check (owner):** the judge noted that the chosen mark (ن with
   a dot) may sit near noon.com in the Gulf. Run a trademark search before
   launch.
 - **Aurora PDF layout:** its cover's clinic badge does not render (already
-  the case before Step 5). Worth a look in Step 6.
-- **Launch screens not seen on a device:** the Android 12+ splash, the
-  pre-12 layer-list and the iOS storyboard were checked by compiling, not by
-  launching on an emulator or simulator.
+  the case before Step 5). Not touched in Step 6 (outside its scope); still
+  open.
+- **Launch screens:** the Android release was launched on the Pixel_9_Pro
+  emulator (Android 12+ path) in Step 6; the pre-12 layer-list and the iOS
+  storyboard are still checked only by compiling.
 
-- **BLOCKING for Step 7: Docker's VM disk is read-only.** The Mac's disk
+- **BLOCKING for Step 7: Docker's VM disk is read-only** (still so in Step 6: `docker start nutriflow-test-pg` fails with "read-only file system"). The Mac's disk
   filled during Step 4 (15 GB free again after removing scratch copies and
   `nutri_flow/build`), and Docker Desktop's VM went read-only: no container
   starts, so the backend DB tests (197) and `docker build` cannot run.
@@ -168,12 +185,9 @@ pip-audit clean.
   `GlobalKey` (Form state: Flutter's standard Form API) and `DateTime.now()`
   in widgets (no clock seam yet). Both are known; a clock seam is the more
   valuable follow-up because wall-clock reads made date-bound tests fail.
-- Old internal docs in `nutri_flow/docs/` (accounts-plan, backend-gaps,
-  design-review, product-review) predate the cleanup and mention old paths;
-  Step 6 should refresh or remove them when rewriting the READMEs.
 
 ## Last commit
 
 | Repo | Branch | Last commit |
 |---|---|---|
-| NutriFlow (app + backend + supabase) | release-prep | `d0493a1` (Step 5), docs after it |
+| NutriFlow (app + backend + supabase) | release-prep | `STEP6_FINAL` (Step 6) |
