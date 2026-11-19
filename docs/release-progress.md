@@ -41,9 +41,43 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 2 Organize project | done | `55fe83c` |
 | 3 Bugs and code quality | done | `3761dc7` … `fcdc744` |
 | 4 Security audit | done | `66da434`, report in `docs/security-audit.md` |
-| 5 Logo and brand (fresh subagent) | running | |
+| 5 Logo and brand (fresh subagent) | done | `d0493a1`, guide in `brand/brand-guide.md` |
 | 6 Release readiness (fresh subagent) | not started | |
 | 7 Final verification (fresh subagent) | not started | |
+
+### Step 5 sub-tasks
+
+- [x] 5a Three hand-written SVG concepts on a 48 grid (nun ن bowl, wave
+  "nu", closing ring), same Alexandria 600 wordmark (EN over AR, outlined
+  with HarfBuzz). Rendered at 24/48/512 px, colour and one colour, light
+  and dark (cairosvg in a scratch venv).
+- [x] 5b Independent judge subagent: nun 27/30, wave 21, closing-ring 20;
+  **chosen: nun**. Its refinements applied (all-blue mark on light, since
+  mint is 1.7:1 there; pixel-snapped arms and diamond; heavier cup bottom;
+  RTL lockup). Others kept in `brand/concepts/`.
+- [x] 5c `brand/`: logo (mark, wordmarks, horizontal + RTL + stacked
+  lockups × light/dark/mono/mono-reverse), icon sources, PNG exports,
+  misuse sheet, `brand-guide.md` (colours, type, spacing, clear space,
+  misuse, where applied). `brand/tools/build_brand.py` regenerates everything
+  (`--chosen <id>` switches concept).
+- [x] 5d Applied: launcher icons for Android (adaptive + monochrome), iOS
+  (no alpha), macOS, web and Windows; native launch screens (light/dark
+  canvas + tile, Android 12 system splash); the first Flutter frame shows
+  the same tile; lockup on sign-in/change password, onboarding, setup and
+  admin sidebar (the app has no Material app bars); PDF covers print the
+  mark when there is no clinic logo (all 6 layouts); display name
+  "NutriFlow" on every platform (macOS bundle is now `NutriFlow.app`).
+- [x] 5e Palette unchanged (the logo uses exactly the palette's brand
+  colours, so nothing was regenerated); `test/theme/brand_test.dart` locks
+  files ↔ app art ↔ palette ↔ platform colours; hero weight 800→700 so the
+  app uses 3 weights (400/600/700). Old brand images removed.
+
+Numbers at `d0493a1`: Flutter 2,064 tests passing (screen matrix and l10n
+policy included), `flutter analyze` no issues, all check scripts exit 0;
+backend 238 non-DB tests pass, 197 DB tests skipped (Docker still blocked);
+ruff clean. `flutter build macos --debug` builds `NutriFlow.app`; the iOS
+launch storyboard compiles with `ibtool`; Android resources compile and link
+with `aapt2`.
 
 ### Step 3 sub-tasks
 
@@ -73,12 +107,27 @@ pip-audit clean.
 
 ## Next
 
-1. Write `docs/release-handoff.md`, then run Steps 5, 6, 7 each in its own
-   fresh general-purpose subagent, one after the other, checking commits,
-   analyzer and tests between them.
+1. Step 6 (release readiness) in a fresh subagent, then Step 7, checking
+   commits, analyzer and tests between them.
 2. After Step 7: final report at the top of this file, then stop.
 
 ## Open issues / notes for later steps
+
+- **Android builds cannot run here:** every JDK on this Mac is Java 25
+  (Homebrew openjdk and Android Studio's JBR), which Gradle 8.14 rejects
+  ("compatible Gradle versions for Java 25 are 9.1.0 or newer"). Step 5
+  checked Android resources with `aapt2` instead. Step 6: either bump the
+  Gradle wrapper (and AGP) or point Flutter at a JDK 17/21. A failed
+  `flutter build apk` run lets the Flutter migrator add two lines to
+  `android/gradle.properties`; Step 5 reverted them.
+- **Trademark check (owner):** the judge noted that the chosen mark (ن with
+  a dot) may sit near noon.com in the Gulf. Run a trademark search before
+  launch.
+- **Aurora PDF layout:** its cover's clinic badge does not render (already
+  the case before Step 5). Worth a look in Step 6.
+- **Launch screens not seen on a device:** the Android 12+ splash, the
+  pre-12 layer-list and the iOS storyboard were checked by compiling, not by
+  launching on an emulator or simulator.
 
 - **BLOCKING for Step 7: Docker's VM disk is read-only.** The Mac's disk
   filled during Step 4 (15 GB free again after removing scratch copies and
@@ -118,4 +167,4 @@ pip-audit clean.
 
 | Repo | Branch | Last commit |
 |---|---|---|
-| NutriFlow (app + backend + supabase) | release-prep | `66da434` (code), docs after it |
+| NutriFlow (app + backend + supabase) | release-prep | `d0493a1` (Step 5), docs after it |
