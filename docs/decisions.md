@@ -514,3 +514,61 @@ Auth hardening. The never-print/never-commit-secrets rule still held;
 - **Not done in production:** checking that `PUT /auth/v1/user` with a
   user token is refused, and a real PDF export. Both need a signed-in
   account, so the owner does them once, from the app.
+
+## Post-release 1 (2026-11-20, branch `post-release-1`)
+
+Seven owner items, worked in order, one commit each. The owner said not to
+ask: every choice below was made here, with its reason.
+
+### Item 1 — the dietitian profile is admin-only
+
+- **The database is the single enforcement point, not a new backend
+  endpoint.** The app writes `dietitian_profile` straight through PostgREST,
+  so a backend check would leave that door open. A `BEFORE INSERT OR UPDATE
+  OR DELETE` trigger (`guard_dietitian_profile`) raises SQLSTATE 42501,
+  which PostgREST returns as **HTTP 403**, for any write by a non-admin. It
+  compares the whole row except `updated_at`, so columns added later are
+  covered too. The owner's `FOR ALL` policy stays on purpose: without it a
+  crafted PATCH would match 0 rows and return 200 `[]` instead of 403.
+  Column `REVOKE`s were rejected: admins and dietitians share the
+  `authenticated` role.
+- **New columns `clinic_name` and `photo_url`.** Neither existed. `name`
+  stays the dietitian's printed name (the "prepared by" signature).
+  `clinic_name`, when set, is the clinic title on the cover and in the
+  footer; otherwise `name` is used.
+- **Admin edits go through RLS (`dietitian_profile_admin`), not the
+  backend**, as packages already do, and every insert, update and delete is
+  audited by a trigger (`dietitian_profile_updated`, a before/after diff).
+  An admin can only assign a profile to a dietitian account. Nobody but the
+  service can change a profile's `owner_id`, so audit rows always stay with
+  the right dietitian.
+- **Images:** only an admin may write to the `dietitian-logo` bucket, and
+  only into a dietitian's folder. Each upload is a new object
+  (`<dietitianId>/logo-<uuid>.<ext>`, `photo-<uuid>.<ext>`), never an
+  overwrite, so the printed image changes only when an audited row points
+  at it. After each admin save, objects the row no longer uses are deleted
+  (best effort). Type (JPEG/PNG/WebP from the file's bytes) and size
+  (2 MB) are checked in the app before upload and by the bucket limits on
+  the server. `logo_url`/`photo_url` must point into `dietitian-logo`; the
+  migration cleared the few links into `recipe-images`. That is the only
+  change it makes to existing rows.
+- **The printed name on plans can't be changed per plan.** `plans.dietitian_name`
+  was free text printed on every cover, which would have kept the
+  account-sharing loophole open. A trigger now sets it from the profile
+  (else the account's name) on every dietitian insert or update. When a
+  profile name exists, the PDF also prints it in place of an older plan's
+  stored text. Stored plan rows were not rewritten.
+- **`accounts` is read-only to clients** (`insert/update/delete/truncate`
+  revoked from `anon` and `authenticated`). Before, a crafted PATCH returned
+  200 with 0 rows; now it gets 403. Nothing in the app writes it.
+- **Password, theme and language:** theme and language were already
+  device settings and are unchanged. There was no voluntary password
+  change, only the forced first one. Settings now has "Change password"
+  (current, new, confirm), using the backend's existing `current_password`
+  check. A wrong current password has its own message.
+- **Onboarding removed.** Its only step was typing the profile name, which
+  a dietitian can no longer do. A dietitian with an empty profile goes
+  straight to the app. The new-plan sheet shows the dietitian's name read-only.
+- **Rollout note (owner):** apply `20261120100000_profile_admin_only.sql`
+  before deploying this app build. An older app build would get 403 when
+  saving the profile, which is the intended effect.

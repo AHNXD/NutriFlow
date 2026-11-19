@@ -9,6 +9,7 @@ import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -61,7 +62,6 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
   /// The name [_patientId] was chosen under, when known. Editing the name
   /// away from it means a different person, so the link is dropped.
   String? _chosenName;
-  final _dietitian = TextEditingController();
   final _notes = TextEditingController();
   final _fastingNotes = TextEditingController();
   double? _days = 7;
@@ -70,8 +70,6 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
   bool _typingName = false;
   bool _otherDays = false;
   final _search = TextEditingController();
-  bool _editDietitian = false;
-  bool _prefilled = false;
   bool _busy = false;
 
   @override
@@ -84,7 +82,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
 
   @override
   void dispose() {
-    for (final c in [_patient, _dietitian, _notes, _fastingNotes, _search]) {
+    for (final c in [_patient, _notes, _fastingNotes, _search]) {
       c.dispose();
     }
     super.dispose();
@@ -131,6 +129,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     String? createdId;
     final targets = widget.targets;
     final name = _patient.text.trim();
+    final dietitian = _dietitianName();
     final failure = AppLocalizations.of(context).plansCreateFailed;
     final ok = await runInk(context, () async {
       // A new name becomes a patient record first, so the plan links to it.
@@ -160,7 +159,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               targetCarbG: targets?.carbG,
               targetFatG: targets?.fatG,
               patientName: name,
-              dietitianName: _dietitian.text.trim(),
+              dietitianName: dietitian,
               durationDays: days,
               fastingHours: hours,
               fastingNotes: _fasting ? _text(_fastingNotes) : null,
@@ -176,16 +175,25 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     if (ok && id != null) Navigator.of(context).pop(id);
   }
 
+  /// The name printed on the plan: the clinic profile's (the admin sets
+  /// it), else the account's. Not editable here, and the database sets it
+  /// from the profile anyway (migration 20261120100000_profile_admin_only).
+  String _dietitianName() {
+    final profile = ref.read(dietitianProfileProvider).valueOrNull?.name;
+    if (profile != null && profile.trim().isNotEmpty) return profile.trim();
+    return ref.read(currentAccountProvider)?.fullName.trim() ?? '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
-    final saved = ref.watch(dietitianProfileProvider).valueOrNull?.name;
-    if (!_prefilled && saved != null && _dietitian.text.isEmpty) {
-      _prefilled = true;
-      _dietitian.text = saved;
-    }
+    // Watched so the line below follows a profile that loads late.
+    ref
+      ..watch(dietitianProfileProvider)
+      ..watch(currentAccountProvider);
+    final dietitian = _dietitianName();
     // Patient records only (one per person), newest first: their plans are
     // not needed to pick one, and every plan would be far more to load.
     final patients = [...?ref.watch(patientListProvider).valueOrNull]
@@ -199,7 +207,6 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
         _chosenName = match.fullName;
       }
     }
-    final dietitianMissing = _dietitian.text.trim().isEmpty;
     final hasPatient = _patient.text.trim().isNotEmpty;
     final matches = [
       for (final p in patients)
@@ -413,34 +420,13 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             helper: l10n.plansGeneralNotesHelper,
           ),
           const SizedBox(height: InkSpace.s6),
-          if (_editDietitian || dietitianMissing)
-            InkField(
-              label: l10n.labelDietitianName,
-              controller: _dietitian,
-              required: true,
-              helper: l10n.plansDietitianHelper,
-              onChanged: (_) => setState(() {}),
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text: l10n.plansDietitianPrefix,
-                      style: t.body.copyWith(color: c.inkMuted),
-                      children: [
-                        TextSpan(text: _dietitian.text, style: t.bodyStrong),
-                      ],
-                    ),
-                  ),
-                ),
-                InkButton.ghost(
-                  label: l10n.plansChange,
-                  compact: true,
-                  onPressed: () => setState(() => _editDietitian = true),
-                ),
-              ],
+          if (dietitian.isNotEmpty)
+            Text.rich(
+              TextSpan(
+                text: l10n.plansDietitianPrefix,
+                style: t.body.copyWith(color: c.inkMuted),
+                children: [TextSpan(text: dietitian, style: t.bodyStrong)],
+              ),
             ),
         ],
       ),

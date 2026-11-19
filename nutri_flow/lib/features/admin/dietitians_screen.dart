@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/features/admin/admin_feedback.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
 import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
+import 'package:nutri_flow/features/admin/profile_sheet.dart';
 import 'package:nutri_flow/features/admin/standing.dart';
 import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
@@ -19,6 +21,7 @@ import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
+import 'package:nutri_flow/widgets/profile_card.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
@@ -522,6 +525,8 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
               ),
           ],
         ),
+        InkSectionHeader(l10n.adminProfileSection),
+        _ProfileSection(dietitian: d),
         InkSectionHeader(l10n.adminHistorySection),
         switch (history) {
           AsyncError(:final error) when !history.hasValue => InkErrorInline(
@@ -569,5 +574,69 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
         },
       ],
     );
+  }
+}
+
+/// The dietitian's clinic profile as the PDF prints it, and Edit (only the
+/// admin can change it). A failed load is said with a retry.
+class _ProfileSection extends ConsumerWidget {
+  const _ProfileSection({required this.dietitian});
+
+  final DietitianSummary dietitian;
+
+  /// For the Edit button: the sheet says its own failures; a save is said
+  /// here once the sheet has closed.
+  static void _edit(
+    BuildContext context,
+    DietitianSummary d,
+    DietitianProfile? profile,
+  ) => unawaited(_editAndSay(context, d, profile));
+
+  static Future<void> _editAndSay(
+    BuildContext context,
+    DietitianSummary d,
+    DietitianProfile? profile,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final saved = await showEditProfileSheet(
+      context,
+      dietitian: d,
+      profile: profile,
+    );
+    if (saved != null) showAdminMessage(messenger, l10n.widgetsProfileSaved);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final profile = ref.watch(dietitianProfileAdminProvider(dietitian.id));
+    return switch (profile) {
+      AsyncError(:final error) when !profile.hasValue => InkErrorInline(
+        title: l10n.widgetsProfileLoadFailed,
+        error: error,
+        onRetry: () =>
+            ref.invalidate(dietitianProfileAdminProvider(dietitian.id)),
+      ),
+      _ when !profile.hasValue => const InkTile(child: ProfileCardSkeleton()),
+      _ => InkTile(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ProfileCard(profile: profile.valueOrNull),
+            const SizedBox(height: InkSpace.s2),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: InkButton.secondary(
+                label: l10n.adminProfileEdit,
+                icon: InkIcons.edit,
+                compact: true,
+                onPressed: () => _edit(context, dietitian, profile.valueOrNull),
+              ),
+            ),
+          ],
+        ),
+      ),
+    };
   }
 }

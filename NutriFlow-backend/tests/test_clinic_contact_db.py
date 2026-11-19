@@ -14,9 +14,12 @@ def test_contact_columns_and_validation():
 
     a = str(uuid.uuid4())
     url = db.fresh_db(accounts=((a, "dietitian"),))
-    with db.as_user(url, a) as c:
+    # The clinic profile is the admin's to write (20261120100000).
+    with db.admin(url) as c:
         c.execute(
-            "insert into dietitian_profile (name, phone, email, address) values ('ع', '+966 1', 'a@b.co', 'الرياض')"
+            "insert into dietitian_profile (name, phone, email, address, owner_id)"
+            " values ('ع', '+966 1', 'a@b.co', 'الرياض', %s)",
+            (a,),
         )
         with pytest.raises(psycopg.errors.CheckViolation), c.transaction():
             c.execute("update dietitian_profile set email = 'not-an-email'")

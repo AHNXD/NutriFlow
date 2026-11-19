@@ -2927,22 +2927,6 @@
   "@libraryUsedCategories": {
     "description": "Caption above category chips."
   },
-  "onboardingTitle": "Your clinic first.",
-  "@onboardingTitle": {
-    "description": "First-run title."
-  },
-  "onboardingLead": "The name and logo are printed on the cover of every plan. You can change them later in Settings.",
-  "@onboardingLead": {
-    "description": "First-run lead."
-  },
-  "onboardingLater": "Later",
-  "@onboardingLater": {
-    "description": "Button: skip for now."
-  },
-  "onboardingContinue": "Continue",
-  "@onboardingContinue": {
-    "description": "Button."
-  },
   "onboardingSetupTitle": "Setup is not finished.",
   "@onboardingSetupTitle": {
     "description": "Setup screen title."
@@ -4932,17 +4916,9 @@
   "@plansGeneralNotesHelper": {
     "description": "Field helper."
   },
-  "plansDietitianHelper": "Shown on the PDF cover. Saved as the default in Settings.",
-  "@plansDietitianHelper": {
-    "description": "Field helper for the dietitian's name."
-  },
   "plansDietitianPrefix": "Dietitian: ",
   "@plansDietitianPrefix": {
     "description": "Before the dietitian's name (shown in bold)."
-  },
-  "plansChange": "Change",
-  "@plansChange": {
-    "description": "Button that makes the dietitian's name editable."
   },
   "routingCreate": "Create",
   "@routingCreate": {
@@ -5092,14 +5068,6 @@
   "@settingsLicensesHint": {
     "description": "Row subtitle."
   },
-  "settingsSaveChanges": "Save changes",
-  "@settingsSaveChanges": {
-    "description": "Button."
-  },
-  "settingsNoChanges": "No changes",
-  "@settingsNoChanges": {
-    "description": "Disabled save button."
-  },
   "settingsAppearancePreview": "Preview: {mode}",
   "@settingsAppearancePreview": {
     "description": "Screen-reader label of the theme preview.",
@@ -5108,22 +5076,6 @@
         "type": "String"
       }
     }
-  },
-  "settingsUnsavedTitle": "Unsaved changes",
-  "@settingsUnsavedTitle": {
-    "description": "Confirm dialog title."
-  },
-  "settingsUnsavedBody": "You have unsaved changes to the clinic profile. Signing out discards them.",
-  "@settingsUnsavedBody": {
-    "description": "Confirm dialog body."
-  },
-  "settingsSignOutWithoutSaving": "Sign out without saving",
-  "@settingsSignOutWithoutSaving": {
-    "description": "Confirm button."
-  },
-  "settingsSignOutAfterSave": "Once the clinic profile has saved",
-  "@settingsSignOutAfterSave": {
-    "description": "Why sign-out is disabled for now."
   },
   "settingsSignOutFailed": "Could not sign out.",
   "@settingsSignOutFailed": {
@@ -5290,18 +5242,6 @@
   "@widgetsProfileAddLogo": {
     "description": "Button."
   },
-  "widgetsProfileNameLabel": "Dietitian or clinic name",
-  "@widgetsProfileNameLabel": {
-    "description": "Field label."
-  },
-  "widgetsProfileNameHint": "e.g. Dr Lina Murad — Nutrition Clinic",
-  "@widgetsProfileNameHint": {
-    "description": "Example in the name field."
-  },
-  "widgetsProfileNameHelper": "Shown on every plan's cover and in its page footers.",
-  "@widgetsProfileNameHelper": {
-    "description": "Helper under the name field."
-  },
   "widgetsProfileContactSection": "Contact (printed in the PDF footer)",
   "@widgetsProfileContactSection": {
     "description": "Heading above the contact fields."
@@ -5422,5 +5362,94 @@
   "corePdfExportAlreadyExporting": "A PDF of yours is still being made. Wait for it to finish, then try again.",
   "@corePdfExportAlreadyExporting": {
     "description": "Why a plan PDF could not be made."
+  },
+  "profileManagedByAdmin": "Your administrator manages these details.",
+  "@profileManagedByAdmin": {
+    "description": "Settings: note under the read-only clinic profile; the dietitian cannot edit it."
+  },
+  "profileClinicNameLabel": "Clinic name",
+  "@profileClinicNameLabel": {
+    "description": "Clinic profile field: the clinic's name printed on every plan."
+  },
+  "profilePhoto": "Dietitian's photo",
+  "@profilePhoto": {
+    "description": "Clinic profile: the dietitian's photo (also its screen-reader label)."
+  },
+  "profileNoPhoto": "No photo",
+  "@profileNoPhoto": {
+    "description": "Screen-reader label of the photo placeholder when no photo is set."
+  },
+  "profileAddPhoto": "Add photo",
+  "@profileAddPhoto": {
+    "description": "Admin profile sheet: button that picks a photo when none is set."
+  },
+  "profileChangePhoto": "Change photo",
+  "@profileChangePhoto": {
+    "description": "Admin profile sheet: button that picks a new photo."
+  },
+  "profileNotSet": "not set",
+  "@profileNotSet": {
+    "description": "Screen-reader text for a clinic profile value that is empty (shown as a dash)."
+  },
+  "settingsChangePassword": "Change password",
+  "@settingsChangePassword": {
+    "description": "Settings row, sheet title and button that change the account's password."
+  },
+  "settingsChangePasswordLead": "Enter your current password, then the new one. You stay signed in on this device.",
+  "@settingsChangePasswordLead": {
+    "description": "Change password sheet: lead under the title."
+  },
+  "settingsPasswordChanged": "Password changed.",
+  "@settingsPasswordChanged": {
+    "description": "Snackbar after the password was changed from Settings."
+  },
+  "settingsPasswordSameAsCurrent": "Choose a password different from your current one.",
+  "@settingsPasswordSameAsCurrent": {
+    "description": "Change password sheet: the new password is the same as the current one."
+  },
+  "currentPasswordLabel": "Current password",
+  "@currentPasswordLabel": {
+    "description": "Change password sheet: field for the password in use now."
+  },
+  "authCurrentPasswordWrong": "The current password is not correct.",
+  "@authCurrentPasswordWrong": {
+    "description": "Change password: the server refused the current password given."
+  },
+  "adminProfileSection": "Clinic profile",
+  "@adminProfileSection": {
+    "description": "Admin dietitian detail: section header of the clinic profile."
+  },
+  "adminProfileEdit": "Edit clinic profile",
+  "@adminProfileEdit": {
+    "description": "Admin dietitian detail: button that opens the clinic profile sheet."
+  },
+  "adminProfileEditTitle": "Clinic profile",
+  "@adminProfileEditTitle": {
+    "description": "Admin clinic profile sheet: title."
+  },
+  "adminProfileRemoveLogo": "Remove logo",
+  "@adminProfileRemoveLogo": {
+    "description": "Admin profile sheet: button that removes the clinic logo."
+  },
+  "adminProfileRemovePhoto": "Remove photo",
+  "@adminProfileRemovePhoto": {
+    "description": "Admin profile sheet: button that removes the dietitian's photo."
+  },
+  "adminProfileNameHelper": "The signature on every plan.",
+  "@adminProfileNameHelper": {
+    "description": "Admin profile sheet: helper under the dietitian's name field."
+  },
+  "adminProfileClinicHelper": "On the cover and in the footer of every plan.",
+  "@adminProfileClinicHelper": {
+    "description": "Admin profile sheet: helper under the clinic name field."
+  },
+  "adminProfileEditLead": "What {name}'s plans print: the cover, the signature and the footer.",
+  "@adminProfileEditLead": {
+    "description": "Admin profile sheet: lead under the title; name is the dietitian's full name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

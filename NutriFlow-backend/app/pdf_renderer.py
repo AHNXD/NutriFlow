@@ -309,6 +309,26 @@ def _css_string(text: str) -> str:
     return "".join(out)
 
 
+def _clinic_name(dietitian: dict, plan: dict) -> str:
+    """The clinic as printed: profile.clinic_name, else profile.name, else
+    plans.dietitian_name (blank values skipped)."""
+    for value in (dietitian.get("clinic_name"), dietitian.get("name"), plan.get("dietitian_name")):
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _printed_plan(dietitian: dict, plan: dict) -> dict:
+    """The plan as printed: its dietitian_name is the profile's name when
+    one is set. The database already writes it so on every new or edited
+    plan (migration 20261120100000); this covers plans saved before, whose
+    free-text name would otherwise outlive the admin-managed one."""
+    name = dietitian.get("name")
+    if isinstance(name, str) and name.strip():
+        return {**plan, "dietitian_name": name.strip()}
+    return plan
+
+
 def _build_view_model(context: dict) -> dict:
     """Adds the derived, template-facing values to the raw data graph coming
     from the repository: the resolved design and palette, the normalized
@@ -336,16 +356,22 @@ def _build_view_model(context: dict) -> dict:
         for v in (dietitian.get("phone"), dietitian.get("email"), dietitian.get("address"))
         if isinstance(v, str) and v.strip()
     ]
-    clinic = str(dietitian.get("name") or plan.get("dietitian_name") or "").strip()
+    clinic = _clinic_name(dietitian, plan)
 
     return {
         **context,
+        "plan": _printed_plan(dietitian, plan),
         "dietitian": dietitian,
         "layout": get_layout(plan.get("pdf_layout")),
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
         "pdf_palette": PALETTE,
         "contact": contact,
+        # What the cover header and the footer print as the clinic: the
+        # clinic name the admin set, else the dietitian's name, else the
+        # plan's. The dietitian's own name (dietitian.name) stays the
+        # "prepared by" signature.
+        "clinic_name": clinic,
         # The content pages' footer (clinic · contact), escaped for the CSS
         # string it is printed in; templates output it with |safe.
         "page_footer_css": _css_string(" · ".join(v for v in [clinic, *contact] if v)),

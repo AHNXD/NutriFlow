@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/core/models/account.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
@@ -13,10 +14,10 @@ import 'package:nutri_flow/features/admin/admin_shell.dart';
 import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
 import 'package:nutri_flow/features/admin/dietitians_screen.dart';
 import 'package:nutri_flow/features/admin/packages_screen.dart';
+import 'package:nutri_flow/features/admin/profile_sheet.dart';
 import 'package:nutri_flow/features/calculator/calculator_screen.dart';
 import 'package:nutri_flow/features/library/library_forms.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
-import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
 import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
@@ -26,6 +27,7 @@ import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
 import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
+import 'package:nutri_flow/features/settings/change_password_sheet.dart';
 import 'package:nutri_flow/features/settings/settings_screen.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
@@ -359,6 +361,20 @@ const _lina = DietitianSummary(
   standing: Standing.active,
 );
 
+/// Every field set, the images included (they do not load in tests and
+/// show their placeholder).
+const _linaProfile = DietitianProfile(
+  id: 'pr1',
+  ownerId: 'd1',
+  name: 'د. لينا مراد',
+  clinicName: 'عيادة النخيل للتغذية والحمية العلاجية',
+  logoUrl: 'https://example.test/dietitian-logo/d1/logo.png',
+  photoUrl: 'https://example.test/dietitian-logo/d1/photo.png',
+  phone: '+961 1 234 567',
+  email: 'info@nakheel.clinic',
+  address: 'بيروت، الحمرا، شارع المكحول، بناية النخيل، الطابق الثالث',
+);
+
 final _samplePlan = Plan(
   id: samplePlanId,
   patientName: 'سارة أحمد',
@@ -465,11 +481,6 @@ final _cases = <_Case>[
         ),
       ),
     checks: {Shot.content: _shows((l) => l.subscriptionCheckAgain)},
-  ),
-  _Case(
-    'onboarding',
-    home: () => OnboardingScreen(onDone: () {}),
-    checks: {Shot.empty: _form},
   ),
   // ------------------------------------------------------------- root tabs
   _Case(
@@ -690,10 +701,34 @@ final _cases = <_Case>[
     states: _contentOnly,
   ),
   // -------------------------------------------------------------- settings
+  // Empty: no clinic profile yet, every value a dash, with the note.
   _Case(
     'settings',
     home: () => const SettingsScreen(),
-    checks: {Shot.empty: _form},
+    checks: {Shot.empty: _shows((l) => l.profileManagedByAdmin)},
+  ),
+  _Case(
+    'change password sheet',
+    open: (c) => unawaited(showChangePasswordSheet(c)),
+    states: const {Shot.error, Shot.content},
+    auth: (s) =>
+        FakeAuthService()
+          ..changeFailure = s == Shot.error ? AuthFailureCode.network : null,
+    // Error: a change the network refused, said in the sheet.
+    prepare: (tester, l10n, state) async {
+      if (state != Shot.error) return;
+      await _type(tester, 0, 'correct-horse-9');
+      await _type(tester, 1, 'a-long-new-pass-9');
+      await _type(tester, 2, 'a-long-new-pass-9');
+      // The cursor's handle under the last field can sit over the button.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await _tap(tester, find.text(l10n.settingsChangePassword).last);
+    },
+    checks: {
+      Shot.error: (_) => find.byType(AuthNotice),
+      Shot.content: _shows((l) => l.currentPasswordLabel),
+    },
   ),
   // ----------------------------------------------------------------- admin
   _Case('admin overview', home: () => const AdminShell(), adminArea: true),
@@ -740,6 +775,33 @@ final _cases = <_Case>[
     'admin activate sheet',
     open: (c) => unawaited(showActivateSheet(c, _lina)),
     adminArea: true,
+  ),
+  // Every field set (the long ones too), and a save refused; then a
+  // dietitian with no clinic profile yet.
+  _Case(
+    'admin edit profile sheet',
+    open: (c) => unawaited(
+      showEditProfileSheet(c, dietitian: _lina, profile: _linaProfile),
+    ),
+    adminArea: true,
+    states: const {Shot.error, Shot.content},
+    // Error: a save the server refused, said above the fields.
+    prepare: (tester, l10n, state) async {
+      if (state != Shot.error) return;
+      await _tap(tester, find.text(l10n.actionSave).last);
+    },
+    checks: {
+      Shot.error: (_) => find.byType(AuthNotice),
+      Shot.content: _shows((l) => l.adminProfileRemoveLogo),
+    },
+  ),
+  _Case(
+    'admin new profile sheet',
+    open: (c) =>
+        unawaited(showEditProfileSheet(c, dietitian: _lina, profile: null)),
+    adminArea: true,
+    states: const {Shot.empty},
+    checks: {Shot.empty: _form},
   ),
   _Case(
     'admin package sheet',

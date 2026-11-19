@@ -99,10 +99,23 @@ class FakeAuthService implements AuthService {
     return account;
   }
 
+  /// The current password sent with each change (null for the forced
+  /// one), in order.
+  final currentPasswordsSent = <String?>[];
+
   @override
-  Future<void> changePassword(String newPassword) async {
+  Future<void> changePassword(
+    String newPassword, {
+    String? currentPassword,
+  }) async {
+    currentPasswordsSent.add(currentPassword);
     final f = changeFailure;
     if (f != null) throw AuthFailure(f);
+    // The backend asks for the current password unless this is the forced
+    // change after a temporary one.
+    if (!account.mustChangePassword && currentPassword != password) {
+      throw const AuthFailure(AuthFailureCode.currentPasswordWrong);
+    }
     changedPasswords.add(newPassword);
     account = account.copyWith(mustChangePassword: false);
   }

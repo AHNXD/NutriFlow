@@ -1105,49 +1105,29 @@ class FakeFoodListRepository extends FoodListRepository {
   Future<void> delete(String id) async => _items.removeWhere((x) => x.id == id);
 }
 
+/// The signed-in dietitian's clinic profile, read only (the admin
+/// manages it).
 class FakeProfileRepository extends DietitianProfileRepository {
-  FakeProfileRepository(this.behaviour) : super(_unusedClient);
+  FakeProfileRepository(this.behaviour, {DietitianProfile? profile})
+    : _profile = behaviour.noProfile
+          ? null
+          : profile ??
+                const DietitianProfile(
+                  id: 'p1',
+                  ownerId: 'u-diet',
+                  name: 'د. لينا مراد',
+                  clinicName: 'عيادة النخيل للتغذية',
+                  phone: '+961 1 234 567',
+                  email: 'info@nakheel.clinic',
+                ),
+      super(_unusedClient);
   final FakeBehaviour behaviour;
-  late DietitianProfile? _profile = behaviour.noProfile
-      ? null
-      : const DietitianProfile(id: 'p1', name: 'د. لينا مراد');
-
-  /// Every saved profile, in order (tests check what was written).
-  final saved = <DietitianProfile>[];
-
-  /// Every uploaded logo.
-  final uploads = <Uint8List>[];
+  final DietitianProfile? _profile;
 
   @override
   Future<DietitianProfile?> fetch() async {
     await behaviour.gate();
     return _profile;
-  }
-
-  @override
-  Future<DietitianProfile> save(DietitianProfile profile) async {
-    final stored = DietitianProfile(
-      id: profile.id.isEmpty ? 'p1' : profile.id,
-      name: profile.name,
-      logoUrl: profile.logoUrl,
-      phone: _profile?.phone,
-      email: _profile?.email,
-      address: _profile?.address,
-    );
-    saved.add(stored);
-    return _profile = stored;
-  }
-
-  @override
-  Future<DietitianProfile> saveContact(DietitianProfile profile) async {
-    saved.add(profile);
-    return _profile = profile;
-  }
-
-  @override
-  Future<String> uploadLogo(Uint8List bytes) async {
-    uploads.add(bytes);
-    return 'https://example.test/dietitian-logo/logo.png';
   }
 }
 

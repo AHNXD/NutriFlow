@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
+import 'package:nutri_flow/features/settings/change_password_sheet.dart';
 import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/haptics.dart';
@@ -11,43 +13,18 @@ import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/profile_form.dart';
-import 'package:nutri_flow/widgets/sheets.dart';
+import 'package:nutri_flow/widgets/profile_card.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
 /// Pattern: Settings / Configuration. The clinic's identity (what every
-/// PDF carries), then preferences, then about.
-class SettingsScreen extends StatefulWidget {
+/// PDF carries, managed by the administrator and shown read only), then
+/// preferences, then the account and about.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  final _form = GlobalKey<ProfileFormState>();
-  bool _dirty = false;
-  bool _busy = false;
-
-  /// Counts edits, so an edit made while a save is in flight (which the
-  /// save did not include) keeps the form dirty.
-  int _edits = 0;
-
-  Future<void> _save() async {
-    final saving = _edits;
-    setState(() => _busy = true);
-    final ok = await _form.currentState?.save() ?? false;
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (ok && _edits == saving) _dirty = false;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,114 +32,103 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final c = context.ink;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                const SliverSafeArea(
-                  bottom: false,
-                  sliver: SliverToBoxAdapter(child: InkTopBar()),
-                ),
-                SliverInkWidth(
-                  sliver: SliverList.list(
+      body: CustomScrollView(
+        slivers: [
+          const SliverSafeArea(
+            bottom: false,
+            sliver: SliverToBoxAdapter(child: InkTopBar()),
+          ),
+          SliverSafeArea(
+            top: false,
+            sliver: SliverInkWidth(
+              sliver: SliverList.list(
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(l10n.settingsTitle, style: t.title),
+                  ),
+                  InkSectionHeader(
+                    l10n.settingsClinicSection,
+                    top: InkSpace.s6,
+                  ),
+                  const InkTile(child: _ClinicProfile()),
+                  InkSectionHeader(l10n.appearanceTitle),
+                  const _AppearanceControl(),
+                  InkSectionHeader(l10n.languageTitle),
+                  const _LanguageControl(),
+                  InkSectionHeader(l10n.settingsPreferencesSection),
+                  InkGroup(
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(l10n.settingsTitle, style: t.title),
-                      ),
-                      InkSectionHeader(
-                        l10n.settingsClinicSection,
-                        top: InkSpace.s6,
-                      ),
-                      InkTile(
-                        child: ProfileForm(
-                          key: _form,
-                          onChanged: () => setState(() {
-                            _dirty = true;
-                            _edits++;
-                          }),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: inkHapticsEnabled,
+                        builder: (context, on, _) => SwitchListTile(
+                          value: on,
+                          onChanged: (v) => inkHapticsEnabled.value = v,
+                          title: Text(
+                            l10n.settingsHaptics,
+                            style: t.bodyStrong,
+                          ),
+                          subtitle: Text(
+                            l10n.settingsHapticsHint,
+                            style: t.caption.copyWith(color: c.inkMuted),
+                          ),
                         ),
                       ),
-                      InkSectionHeader(l10n.appearanceTitle),
-                      const _AppearanceControl(),
-                      InkSectionHeader(l10n.languageTitle),
-                      const _LanguageControl(),
-                      InkSectionHeader(l10n.settingsPreferencesSection),
-                      InkGroup(
-                        children: [
-                          ValueListenableBuilder<bool>(
-                            valueListenable: inkHapticsEnabled,
-                            builder: (context, on, _) => SwitchListTile(
-                              value: on,
-                              onChanged: (v) => inkHapticsEnabled.value = v,
-                              title: Text(
-                                l10n.settingsHaptics,
-                                style: t.bodyStrong,
-                              ),
-                              subtitle: Text(
-                                l10n.settingsHapticsHint,
-                                style: t.caption.copyWith(color: c.inkMuted),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const _SubscriptionCard(),
-                      InkSectionHeader(l10n.accountSection),
-                      _AccountGroup(dirty: _dirty, busy: _busy),
-                      InkSectionHeader(l10n.settingsAboutSection),
-                      InkGroup(
-                        children: [
-                          InkRow(
-                            leading: const InkIcon(InkIcons.info),
-                            title: l10n.settingsLicenses,
-                            subtitle: l10n.settingsLicensesHint,
-                            onTap: () => showLicensePage(
-                              context: context,
-                              applicationName: 'NutriFlow',
-                            ),
-                            trailing: InkIcon(
-                              InkIcons.chevronRight,
-                              color: c.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: InkSpace.s8),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.canvas,
-              border: Border(top: BorderSide(color: c.hairline)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: InkWidth(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    vertical: InkSpace.s3,
+                  const _SubscriptionCard(),
+                  InkSectionHeader(l10n.accountSection),
+                  const _AccountGroup(),
+                  InkSectionHeader(l10n.settingsAboutSection),
+                  InkGroup(
+                    children: [
+                      InkRow(
+                        leading: const InkIcon(InkIcons.info),
+                        title: l10n.settingsLicenses,
+                        subtitle: l10n.settingsLicensesHint,
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: 'NutriFlow',
+                        ),
+                        trailing: InkIcon(
+                          InkIcons.chevronRight,
+                          color: c.inkMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  child: InkButton(
-                    label: _dirty
-                        ? l10n.settingsSaveChanges
-                        : l10n.settingsNoChanges,
-                    expand: true,
-                    busy: _busy,
-                    onPressed: _dirty ? () => unawaited(_save()) : null,
-                  ),
-                ),
+                  const SizedBox(height: InkSpace.s8),
+                ],
               ),
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// The clinic profile, read only, with who manages it. A failed load is
+/// said with a retry; while it loads, the card's shape.
+class _ClinicProfile extends ConsumerWidget {
+  const _ClinicProfile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final profile = ref.watch(dietitianProfileProvider);
+    return switch (profile) {
+      AsyncValue(hasValue: true, :final valueOrNull) => ProfileCard(
+        profile: valueOrNull,
+        note: l10n.profileManagedByAdmin,
+      ),
+      AsyncError(:final error) => InkErrorInline(
+        title: l10n.widgetsProfileLoadFailed,
+        error: error,
+        onRetry: () => ref.invalidate(dietitianProfileProvider),
+      ),
+      _ => const DelayedReveal(child: ProfileCardSkeleton()),
+    };
   }
 }
 
@@ -340,35 +306,10 @@ class _MiniScreen extends StatelessWidget {
   }
 }
 
-/// Who is signed in, and signing out (which revokes the session on the
-/// server and forgets it on this device).
-///
-/// Signing out replaces every provider of the account: not while the
-/// clinic profile is being saved (the save would stop half way, its
-/// contact details lost), and not over unsaved edits without asking.
+/// Who is signed in, changing the password, and signing out (which
+/// revokes the session on the server and forgets it on this device).
 class _AccountGroup extends ConsumerWidget {
-  const _AccountGroup({required this.dirty, required this.busy});
-
-  /// The clinic profile has edits that are not saved.
-  final bool dirty;
-
-  /// The clinic profile is being saved.
-  final bool busy;
-
-  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final session = ref.read(sessionProvider.notifier);
-    if (dirty) {
-      final l10n = AppLocalizations.of(context);
-      final discard = await confirmInk(
-        context,
-        title: l10n.settingsUnsavedTitle,
-        body: l10n.settingsUnsavedBody,
-        confirmLabel: l10n.settingsSignOutWithoutSaving,
-      );
-      if (!discard) return;
-    }
-    await session.signOut();
-  }
+  const _AccountGroup();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -384,22 +325,24 @@ class _AccountGroup extends ConsumerWidget {
             subtitle: account.email,
           ),
         InkRow(
+          leading: const InkIcon(InkIcons.key),
+          title: l10n.settingsChangePassword,
+          trailing: InkIcon(InkIcons.chevronRight, color: c.inkMuted),
+          // The sheet says its own outcome; nothing awaits it here.
+          onTap: () => unawaited(showChangePasswordSheet(context)),
+        ),
+        InkRow(
           leading: InkIcon(InkIcons.signOut, color: c.dangerText),
           title: l10n.signOutAction,
-          titleStyle: context.type.bodyStrong.copyWith(
-            color: busy ? c.inkMuted : c.dangerText,
-          ),
-          subtitle: busy ? l10n.settingsSignOutAfterSave : null,
+          titleStyle: context.type.bodyStrong.copyWith(color: c.dangerText),
           // Signing out revokes the session on the server and forgets it
           // here; a failure is said, never dropped (the user would stay
           // signed in with no word why).
-          onTap: busy
-              ? null
-              : () => launchInk(
-                  context,
-                  () => _signOut(context, ref),
-                  failure: l10n.settingsSignOutFailed,
-                ),
+          onTap: () => launchInk(
+            context,
+            () => ref.read(sessionProvider.notifier).signOut(),
+            failure: l10n.settingsSignOutFailed,
+          ),
         ),
       ],
     );

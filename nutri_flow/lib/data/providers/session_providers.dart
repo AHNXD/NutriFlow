@@ -170,9 +170,12 @@ class SessionNotifier extends AsyncNotifier<SessionState> {
   /// or an earlier change whose answer was lost), but the database accepts
   /// the access token until it expires, so a recheck would leave the user
   /// on a form that cannot work.
-  Future<void> changePassword(String newPassword) async {
+  Future<void> changePassword(
+    String newPassword, {
+    String? currentPassword,
+  }) async {
     try {
-      await _auth.changePassword(newPassword);
+      await _auth.changePassword(newPassword, currentPassword: currentPassword);
     } on AuthFailure catch (f) {
       if (f.code == AuthFailureCode.sessionExpired) {
         _set(AsyncData(await _signOutFor(SignOutReason.sessionExpired)));

@@ -377,6 +377,73 @@ void main() {
       },
     );
 
+    test('a voluntary change sends the current password; the forced one '
+        'does not', () async {
+      final bodies = <Map<String, Object?>>[];
+      final client = _client((r) async {
+        if (r.url.path.endsWith('/token')) {
+          return http.Response(
+            _sessionJson(),
+            200,
+            request: r,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('{}', 200);
+      });
+      await client.auth.setInitialSession(_sessionJson());
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'https://pdf.test',
+        httpClient: MockClient((r) async {
+          bodies.add(jsonDecode(r.body) as Map<String, Object?>);
+          return http.Response('{"ok":true}', 200);
+        }),
+      );
+      await auth.changePassword(
+        'a-long-new-pass-9',
+        currentPassword: 'correct-horse-9',
+      );
+      await auth.changePassword('a-long-new-pass-8');
+      expect(bodies, [
+        {
+          'new_password': 'a-long-new-pass-9',
+          'current_password': 'correct-horse-9',
+        },
+        {'new_password': 'a-long-new-pass-8'},
+      ]);
+    });
+
+    test('a wrong current password is its own failure', () async {
+      final client = _client((_) async => http.Response('{}', 200));
+      await client.auth.setInitialSession(_sessionJson());
+      final auth = SupabaseAuthService(
+        client,
+        serviceUrl: 'https://pdf.test',
+        httpClient: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'detail': {'code': 'current_password_wrong', 'message': 'wrong'},
+            }),
+            403,
+          ),
+        ),
+      );
+      expect(
+        await _failureOf(
+          auth.changePassword('a-long-new-pass-9', currentPassword: 'nope'),
+        ),
+        AuthFailureCode.currentPasswordWrong,
+      );
+      expect(
+        failureForPasswordResponse(
+          403,
+          '{"detail":{"code":"current_password_wrong","message":"x"}}',
+        ),
+        AuthFailureCode.currentPasswordWrong,
+      );
+    });
+
     test('an http service is refused before any token is sent', () async {
       var sent = false;
       final client = _client((_) async => http.Response('{}', 200));

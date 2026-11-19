@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
-import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
 import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
@@ -80,18 +79,23 @@ void main() {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
       await shoot(tester, 'settings-$look', const SettingsScreen());
-      expect(find.text('لا تغييرات'), findsOneWidget);
+      // Read only: the profile with the note, no field to type in.
+      expect(find.text(_ar.profileManagedByAdmin), findsOneWidget);
+      expect(find.text('عيادة النخيل للتغذية'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('onboarding $look', (tester) async {
+    testWidgets('settings without a clinic profile $look', (tester) async {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
       await shoot(
         tester,
-        'onboarding-$look',
-        OnboardingScreen(onDone: () {}),
+        'settings-no-profile-$look',
+        const SettingsScreen(),
         fakes: const FakeBehaviour(noProfile: true),
       );
+      expect(find.text(_ar.profileManagedByAdmin), findsOneWidget);
+      expect(find.text('—'), findsWidgets);
     });
 
     testWidgets('setup $look', (tester) async {
@@ -212,19 +216,6 @@ void main() {
       expect(find.textContaining(text), findsOneWidget);
     });
   }
-
-  testWidgets('settings: editing the name enables save', (tester) async {
-    setWindow(tester, phone);
-    setLook(tester);
-    await tester.pumpWidget(inkApp(home: const SettingsScreen()));
-    await settleInk(tester);
-    await tester.enterText(find.byType(TextField).first, 'عيادة النخيل');
-    await settleInk(tester);
-    expect(find.text('حفظ التغييرات'), findsOneWidget);
-    await tester.tap(find.text('حفظ التغييرات'));
-    await settleInk(tester);
-    expect(find.text('لا تغييرات'), findsOneWidget);
-  });
 
   testWidgets('patients error', (tester) async {
     setWindow(tester, phone);

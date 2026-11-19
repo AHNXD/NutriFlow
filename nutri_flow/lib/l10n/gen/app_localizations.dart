@@ -3658,30 +3658,6 @@ abstract class AppLocalizations {
   /// **'Categories in use'**
   String get libraryUsedCategories;
 
-  /// First-run title.
-  ///
-  /// In en, this message translates to:
-  /// **'Your clinic first.'**
-  String get onboardingTitle;
-
-  /// First-run lead.
-  ///
-  /// In en, this message translates to:
-  /// **'The name and logo are printed on the cover of every plan. You can change them later in Settings.'**
-  String get onboardingLead;
-
-  /// Button: skip for now.
-  ///
-  /// In en, this message translates to:
-  /// **'Later'**
-  String get onboardingLater;
-
-  /// Button.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get onboardingContinue;
-
   /// Setup screen title.
   ///
   /// In en, this message translates to:
@@ -5818,23 +5794,11 @@ abstract class AppLocalizations {
   /// **'Shown on the notes page of the plan PDF.'**
   String get plansGeneralNotesHelper;
 
-  /// Field helper for the dietitian's name.
-  ///
-  /// In en, this message translates to:
-  /// **'Shown on the PDF cover. Saved as the default in Settings.'**
-  String get plansDietitianHelper;
-
   /// Before the dietitian's name (shown in bold).
   ///
   /// In en, this message translates to:
   /// **'Dietitian: '**
   String get plansDietitianPrefix;
-
-  /// Button that makes the dietitian's name editable.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get plansChange;
 
   /// Tooltip on the + button in the bottom navigation.
   ///
@@ -6046,47 +6010,11 @@ abstract class AppLocalizations {
   /// **'Fonts, icons and libraries'**
   String get settingsLicensesHint;
 
-  /// Button.
-  ///
-  /// In en, this message translates to:
-  /// **'Save changes'**
-  String get settingsSaveChanges;
-
-  /// Disabled save button.
-  ///
-  /// In en, this message translates to:
-  /// **'No changes'**
-  String get settingsNoChanges;
-
   /// Screen-reader label of the theme preview.
   ///
   /// In en, this message translates to:
   /// **'Preview: {mode}'**
   String settingsAppearancePreview(String mode);
-
-  /// Confirm dialog title.
-  ///
-  /// In en, this message translates to:
-  /// **'Unsaved changes'**
-  String get settingsUnsavedTitle;
-
-  /// Confirm dialog body.
-  ///
-  /// In en, this message translates to:
-  /// **'You have unsaved changes to the clinic profile. Signing out discards them.'**
-  String get settingsUnsavedBody;
-
-  /// Confirm button.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out without saving'**
-  String get settingsSignOutWithoutSaving;
-
-  /// Why sign-out is disabled for now.
-  ///
-  /// In en, this message translates to:
-  /// **'Once the clinic profile has saved'**
-  String get settingsSignOutAfterSave;
 
   /// Snackbar.
   ///
@@ -6268,24 +6196,6 @@ abstract class AppLocalizations {
   /// **'Add logo'**
   String get widgetsProfileAddLogo;
 
-  /// Field label.
-  ///
-  /// In en, this message translates to:
-  /// **'Dietitian or clinic name'**
-  String get widgetsProfileNameLabel;
-
-  /// Example in the name field.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. Dr Lina Murad — Nutrition Clinic'**
-  String get widgetsProfileNameHint;
-
-  /// Helper under the name field.
-  ///
-  /// In en, this message translates to:
-  /// **'Shown on every plan\'s cover and in its page footers.'**
-  String get widgetsProfileNameHelper;
-
   /// Heading above the contact fields.
   ///
   /// In en, this message translates to:
@@ -6417,6 +6327,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A PDF of yours is still being made. Wait for it to finish, then try again.'**
   String get corePdfExportAlreadyExporting;
+
+  /// Settings: note under the read-only clinic profile; the dietitian cannot edit it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your administrator manages these details.'**
+  String get profileManagedByAdmin;
+
+  /// Clinic profile field: the clinic's name printed on every plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic name'**
+  String get profileClinicNameLabel;
+
+  /// Clinic profile: the dietitian's photo (also its screen-reader label).
+  ///
+  /// In en, this message translates to:
+  /// **'Dietitian\'s photo'**
+  String get profilePhoto;
+
+  /// Screen-reader label of the photo placeholder when no photo is set.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get profileNoPhoto;
+
+  /// Admin profile sheet: button that picks a photo when none is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get profileAddPhoto;
+
+  /// Admin profile sheet: button that picks a new photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get profileChangePhoto;
+
+  /// Screen-reader text for a clinic profile value that is empty (shown as a dash).
+  ///
+  /// In en, this message translates to:
+  /// **'not set'**
+  String get profileNotSet;
+
+  /// Settings row, sheet title and button that change the account's password.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get settingsChangePassword;
+
+  /// Change password sheet: lead under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password, then the new one. You stay signed in on this device.'**
+  String get settingsChangePasswordLead;
+
+  /// Snackbar after the password was changed from Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed.'**
+  String get settingsPasswordChanged;
+
+  /// Change password sheet: the new password is the same as the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password different from your current one.'**
+  String get settingsPasswordSameAsCurrent;
+
+  /// Change password sheet: field for the password in use now.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPasswordLabel;
+
+  /// Change password: the server refused the current password given.
+  ///
+  /// In en, this message translates to:
+  /// **'The current password is not correct.'**
+  String get authCurrentPasswordWrong;
+
+  /// Admin dietitian detail: section header of the clinic profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic profile'**
+  String get adminProfileSection;
+
+  /// Admin dietitian detail: button that opens the clinic profile sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit clinic profile'**
+  String get adminProfileEdit;
+
+  /// Admin clinic profile sheet: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic profile'**
+  String get adminProfileEditTitle;
+
+  /// Admin profile sheet: button that removes the clinic logo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove logo'**
+  String get adminProfileRemoveLogo;
+
+  /// Admin profile sheet: button that removes the dietitian's photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get adminProfileRemovePhoto;
+
+  /// Admin profile sheet: helper under the dietitian's name field.
+  ///
+  /// In en, this message translates to:
+  /// **'The signature on every plan.'**
+  String get adminProfileNameHelper;
+
+  /// Admin profile sheet: helper under the clinic name field.
+  ///
+  /// In en, this message translates to:
+  /// **'On the cover and in the footer of every plan.'**
+  String get adminProfileClinicHelper;
+
+  /// Admin profile sheet: lead under the title; name is the dietitian's full name.
+  ///
+  /// In en, this message translates to:
+  /// **'What {name}\'s plans print: the cover, the signature and the footer.'**
+  String adminProfileEditLead(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -21,6 +22,10 @@ String adminFailureText(Object error, AppLocalizations l10n) => switch (error) {
     AdminFailureCode.network => l10n.authNetwork,
     AdminFailureCode.timeout => l10n.adminErrorTimeout,
     AdminFailureCode.unknown => l10n.adminErrorUnknown,
+  },
+  ImageUploadFailure(:final code) => switch (code) {
+    ImageUploadFailureCode.tooLarge => l10n.widgetsErrorImageTooLarge,
+    ImageUploadFailureCode.notAnImage => l10n.widgetsErrorNotAnImage,
   },
   _ => l10n.adminErrorUnknown,
 };

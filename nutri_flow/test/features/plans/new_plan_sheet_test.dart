@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
@@ -225,6 +226,47 @@ void main() {
     final plan = _storedPlans(container).singleWhere((p) => p.id == planId);
     final linked = patients.singleWhere((p) => p.id == plan.patientId);
     expect(linked.fullName, 'عمر يوسف الخطيب');
+  });
+
+  group('the name printed on the plan', () {
+    Future<Plan> create(WidgetTester tester, {required bool profile}) async {
+      final (container, result) = await _openSheet(
+        tester,
+        overrides: [
+          if (!profile)
+            dietitianProfileRepositoryProvider.overrideWithValue(
+              FakeProfileRepository(const FakeBehaviour(noProfile: true)),
+            ),
+        ],
+      );
+      await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
+      await settleInk(tester);
+      await tester.tap(find.text('إنشاء الخطة'));
+      await settleInk(tester);
+      final planId = await result;
+      return _storedPlans(container).singleWhere((p) => p.id == planId);
+    }
+
+    testWidgets("is the profile's, and cannot be edited", (tester) async {
+      // Only the patient's name can be typed: no field for the dietitian.
+      final (_, _) = await _openSheet(tester);
+      final shown = find.textContaining('د. لينا مراد', findRichText: true);
+      expect(shown, findsOneWidget);
+      expect(
+        find.ancestor(of: shown, matching: find.byType(TextField)),
+        findsNothing,
+      );
+      Navigator.of(tester.element(find.byType(TextField).first)).pop();
+      await settleInk(tester);
+
+      final plan = await create(tester, profile: true);
+      expect(plan.dietitianName, 'د. لينا مراد');
+    });
+
+    testWidgets("without a profile it is the account's name", (tester) async {
+      final plan = await create(tester, profile: false);
+      expect(plan.dietitianName, 'لينا مراد (حساب)');
+    });
   });
 
   testWidgets('a cleared plan length blocks creating instead of saving '

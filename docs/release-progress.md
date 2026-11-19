@@ -1,5 +1,26 @@
 # Release-prep progress
 
+## Post-release 1 (branch `post-release-1`, from `release-prep` at `20e7172`)
+
+Seven owner items, in order; one commit per item covering app, backend and
+database (one repository). Decisions in `docs/decisions.md`, "Post-release 1".
+Verify as in "How to verify" below; the local test Postgres
+(`docker start nutriflow-test-pg`) is running, so the DB tests now run.
+
+Baseline before item 1: Flutter 2,085 passed, analyze clean; backend 436
+passed, 1 skipped (with the database).
+
+| Item | Status | Commit | Notes |
+|---|---|---|---|
+| 1 Profile admin-only | done | (this commit; see `git log`) | DB guard (403), admin RLS + audit, admin-only logo bucket, clinic_name/photo_url, admin profile sheet with photo+logo upload, read-only card + Change password in Settings, onboarding removed. Backend 500 passed, 1 skipped; Flutter 2,126 passed; analyze clean |
+| 2 Plan structure | next | | |
+| 3 Logo in the app | | | |
+| 4 Support contact + PDF footer | | | |
+| 5 Choose PDF design first | | | |
+| 6 PDF templates polish + samples | | | |
+| 7 Full measurements | | | |
+
+
 ## Final report — all seven steps done (2026-11-19)
 
 **Production rollout (2026-11-19):** backup schema `backup_20261119`; the 9 new migrations applied to the hosted Supabase (verified); `main` pushed at `cb19f06` and deployed on Render (Live; smoke test: health 200, docs 404, no token 401); Auth: minimum password length 10, secure password change and current-password check on (sign-ups off, 900 s tokens and refresh rotation were already set); leaked-password protection and session limits need the Pro plan. Details in `docs/decisions.md` "Production rollout".

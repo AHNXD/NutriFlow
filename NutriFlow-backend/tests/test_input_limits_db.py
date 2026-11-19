@@ -77,7 +77,10 @@ def test_a_megabyte_in_a_library_row_is_refused(url, sql):
 
 
 def test_the_dietitian_profile_name_is_bounded(url):
-    refused(url, "insert into dietitian_profile (name) values (%s)", ("y" * 1_000_000,))
+    # The clinic profile is the admin's to write (20261120100000); the
+    # bound holds for whoever writes it.
+    with pytest.raises(psycopg.errors.CheckViolation), db.admin(url) as c:
+        c.execute("insert into dietitian_profile (name, owner_id) values (%s, %s)", ("y" * 1_000_000, A))
 
 
 def test_json_and_array_columns_are_bounded(url, day):

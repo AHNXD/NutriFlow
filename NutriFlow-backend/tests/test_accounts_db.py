@@ -68,10 +68,12 @@ def a_rows(url):
             "insert into patient_measurements (patient_id, weight_kg) values (%s, 70) returning id",
             (ids["patients"],),
         ).fetchone()[0]
-        ids["dietitian_profile"] = conn.execute(
-            "insert into dietitian_profile (name) values ('عيادة أ') returning id"
-        ).fetchone()[0]
         conn.commit()
+    # The clinic profile is the admin's to write (20261120100000).
+    with db.admin(url) as conn:
+        ids["dietitian_profile"] = conn.execute(
+            "insert into dietitian_profile (name, owner_id) values ('عيادة أ', %s) returning id", (A,)
+        ).fetchone()[0]
     return ids
 
 
@@ -87,6 +89,8 @@ def test_nobody_else_reaches_them_even_by_id(url, a_rows, who):
     for table, rid in a_rows.items():
         if who == "ADMIN" and table == "exchange_foods":
             continue  # admins moderate every food (step 4)
+        if who == "ADMIN" and table == "dietitian_profile":
+            continue  # admins manage every clinic profile (20261120100000)
         with db.as_user(url, caller) as c:
             assert c.execute(f"select count(*) from {table} where id = %s", (rid,)).fetchone()[0] == 0, table
             assert c.execute(f"update {table} set id = id where id = %s", (rid,)).rowcount == 0, table
@@ -128,9 +132,13 @@ def test_accounts_rows(url):
         assert [str(r[0]) for r in c.execute("select id from accounts").fetchall()] == [A]
     with db.as_user(url, ADMIN) as c:
         assert c.execute("select count(*) from accounts").fetchone()[0] >= 3
+    # Written by the service only: the API roles have no write grant
+    # (20261120100000), so a crafted write is refused, not a silent no-op.
     for who in (A, ADMIN):
-        with db.as_user(url, who) as c:
-            assert c.execute("update accounts set role = 'admin' where id = %s", (A,)).rowcount == 0
+        with db.as_user(url, who) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+            c.execute("update accounts set role = 'admin' where id = %s", (A,))
+    with db.admin(url) as conn:
+        assert conn.execute("select role from accounts where id = %s", (A,)).fetchone()[0] == "dietitian"
 
 
 def _gate(url, who, path):

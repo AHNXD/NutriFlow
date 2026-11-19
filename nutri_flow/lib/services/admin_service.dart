@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:nutri_flow/config/env.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/data/repositories/admin_profile_repository.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -79,6 +83,23 @@ abstract interface class AdminService {
   });
   Future<void> setFoodHidden(String id, {required bool hidden});
   Future<void> deleteFood(String id);
+
+  /// [dietitianId]'s clinic profile; null when none was set up yet.
+  Future<DietitianProfile?> profile(String dietitianId);
+
+  /// Creates or updates the profile of [DietitianProfile.ownerId] (one per
+  /// dietitian) and returns the stored row.
+  Future<DietitianProfile> saveProfile(DietitianProfile profile);
+
+  /// Uploads [bytes] as [dietitianId]'s logo or photo and returns its new
+  /// public URL. Throws [ImageUploadFailure] before anything is uploaded
+  /// for bytes that are not a JPEG, PNG or WebP image or are over
+  /// [maxImageUploadBytes].
+  Future<String> uploadProfileImage(
+    String dietitianId,
+    Uint8List bytes,
+    ProfileImageKind kind,
+  );
 }
 
 final adminServiceProvider = Provider<AdminService>((ref) {
@@ -91,17 +112,19 @@ final adminServiceProvider = Provider<AdminService>((ref) {
 });
 
 class SupabaseAdminService implements AdminService {
-  /// [httpClient], [serviceUrl] and [timeout] are for tests; the app uses
-  /// the defaults.
+  /// [httpClient], [serviceUrl], [timeout] and [compress] are for tests;
+  /// the app uses the defaults.
   SupabaseAdminService(
     this._db,
     this._auth, {
     http.Client? httpClient,
     String? serviceUrl,
     this.timeout = defaultTimeout,
+    ImageCompressor? compress,
   }) : _http = httpClient ?? http.Client(),
        _ownsHttp = httpClient == null,
-       _serviceUrl = serviceUrl ?? Env.pdfServiceUrl;
+       _serviceUrl = serviceUrl ?? Env.pdfServiceUrl,
+       _profiles = AdminProfileRepository(_db, compress: compress);
 
   /// How long a backend call may take before it counts as failed: a call
   /// that never answers must not leave a button spinning for good.
@@ -112,6 +135,7 @@ class SupabaseAdminService implements AdminService {
   final http.Client _http;
   final bool _ownsHttp;
   final String _serviceUrl;
+  final AdminProfileRepository _profiles;
   final Duration timeout;
 
   /// Closes the HTTP client this service opened (not one passed in).
@@ -130,6 +154,17 @@ class SupabaseAdminService implements AdminService {
           AdminFailureCode.packageInUse,
         '22023' when e.message.contains('package is not active') =>
           AdminFailureCode.packageInactive,
+        _ => AdminFailureCode.unknown,
+      });
+    } on StorageException catch (e) {
+      // Size and type refusals are ImageUploadFailures already (see
+      // refusalsAsImageFailure); what is left is a refused write or a
+      // server error.
+      debugLog('admin: storage refused: ${e.statusCode} ${e.error}');
+      throw AdminFailure(switch (e.statusCode) {
+        '401' || '403' => AdminFailureCode.forbidden,
+        _ when e.message.contains('row-level security') =>
+          AdminFailureCode.forbidden,
         _ => AdminFailureCode.unknown,
       });
     } on SocketException {
@@ -328,6 +363,21 @@ class SupabaseAdminService implements AdminService {
   @override
   Future<void> deleteFood(String id) =>
       _guard(() => _db.from('exchange_foods').delete().eq('id', id));
+
+  @override
+  Future<DietitianProfile?> profile(String dietitianId) =>
+      _guard(() => _profiles.fetchFor(dietitianId));
+
+  @override
+  Future<DietitianProfile> saveProfile(DietitianProfile profile) =>
+      _guard(() => _profiles.save(profile));
+
+  @override
+  Future<String> uploadProfileImage(
+    String dietitianId,
+    Uint8List bytes,
+    ProfileImageKind kind,
+  ) => _guard(() => _profiles.uploadImage(dietitianId, bytes, kind));
 }
 
 /// The backend's answer to an admin call: its JSON object when it worked,

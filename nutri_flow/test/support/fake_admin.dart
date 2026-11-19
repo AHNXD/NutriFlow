@@ -1,4 +1,9 @@
+import 'dart:typed_data';
+
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/data/repositories/admin_profile_repository.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 
@@ -15,6 +20,7 @@ class FakeAdminService implements AdminService {
     if (empty) {
       packageRows.clear();
       foods.clear();
+      profiles.clear();
       return;
     }
     final now = DateTime.now();
@@ -67,6 +73,29 @@ class FakeAdminService implements AdminService {
   ];
   final calls = <String>[];
   bool failCreateWithTaken = false;
+
+  /// Clinic profiles by dietitian id. Lina has one; the others none yet.
+  final profiles = <String, DietitianProfile>{
+    'd1': const DietitianProfile(
+      id: 'pr1',
+      ownerId: 'd1',
+      name: 'د. لينا مراد',
+      clinicName: 'عيادة النخيل للتغذية',
+      phone: '+961 1 234 567',
+      email: 'info@nakheel.clinic',
+      address: 'بيروت، الحمرا',
+    ),
+  };
+
+  /// Every profile saved, in order.
+  final savedProfiles = <DietitianProfile>[];
+
+  /// Every image that passed the checks and was uploaded.
+  final profileUploads =
+      <({String dietitianId, ProfileImageKind kind, Uint8List bytes})>[];
+
+  /// Make every profile save fail with this code.
+  AdminFailureCode? failProfileSave;
 
   @override
   Future<AdminOverview> overview() async {
@@ -239,5 +268,51 @@ class FakeAdminService implements AdminService {
   Future<void> deleteFood(String id) async {
     calls.add('delete-food:$id');
     foods.removeWhere((f) => f.id == id);
+  }
+
+  @override
+  Future<DietitianProfile?> profile(String dietitianId) async {
+    await behaviour.gate();
+    return profiles[dietitianId];
+  }
+
+  @override
+  Future<DietitianProfile> saveProfile(DietitianProfile profile) async {
+    if (failProfileSave case final code?) throw AdminFailure(code);
+    // The failing fakes: the server refuses the save (its longest text).
+    if (behaviour.fail) throw const AdminFailure(AdminFailureCode.forbidden);
+    final owner = profile.ownerId!;
+    final stored = DietitianProfile(
+      id: profiles[owner]?.id ?? 'pr-$owner',
+      ownerId: owner,
+      name: profile.name,
+      clinicName: profile.clinicName,
+      logoUrl: profile.logoUrl,
+      photoUrl: profile.photoUrl,
+      phone: profile.phone,
+      email: profile.email,
+      address: profile.address,
+    );
+    savedProfiles.add(stored);
+    calls.add('save-profile:$owner');
+    return profiles[owner] = stored;
+  }
+
+  /// The same checks as the real upload (type from the bytes, at most
+  /// 2 MB), before anything is "uploaded".
+  @override
+  Future<String> uploadProfileImage(
+    String dietitianId,
+    Uint8List bytes,
+    ProfileImageKind kind,
+  ) async {
+    final image = checkImageUpload(bytes);
+    profileUploads.add((
+      dietitianId: dietitianId,
+      kind: kind,
+      bytes: image.bytes,
+    ));
+    return 'https://example.test/storage/v1/object/public/dietitian-logo/'
+        '$dietitianId/${kind.name}-${profileUploads.length}.png';
   }
 }

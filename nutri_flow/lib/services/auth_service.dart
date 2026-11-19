@@ -21,6 +21,9 @@ enum AuthFailureCode {
   noAccount,
   weakPassword,
   passwordUnchanged,
+
+  /// A voluntary change whose current password was missing or wrong.
+  currentPasswordWrong,
   serviceNotConfigured,
   unknown,
 }
@@ -58,9 +61,10 @@ abstract interface class AuthService {
   Future<Account> fetchAccount();
 
   /// Sets a new password and clears the forced change, then signs in again
-  /// with it (the server ends every session of the account). Throws
-  /// [AuthFailure].
-  Future<void> changePassword(String newPassword);
+  /// with it (the server ends every session of the account). A voluntary
+  /// change (not the forced one after a temporary password) must prove
+  /// who is asking with [currentPassword]. Throws [AuthFailure].
+  Future<void> changePassword(String newPassword, {String? currentPassword});
 
   /// The caller's subscription standing (my_status). Throws [AuthFailure].
   Future<SubscriptionStatus> fetchStatus();
@@ -226,7 +230,10 @@ class SupabaseAuthService implements AuthService {
   }
 
   @override
-  Future<void> changePassword(String newPassword) async {
+  Future<void> changePassword(
+    String newPassword, {
+    String? currentPassword,
+  }) async {
     if (!Env.isServiceUrlSecure(_serviceUrl)) {
       throw const AuthFailure(AuthFailureCode.serviceNotConfigured);
     }
@@ -240,7 +247,10 @@ class SupabaseAuthService implements AuthService {
               'Authorization': 'Bearer $token',
               'Content-Type': 'application/json',
             },
-            body: jsonEncode({'new_password': newPassword}),
+            body: jsonEncode({
+              'new_password': newPassword,
+              'current_password': ?currentPassword,
+            }),
           )
           .timeout(timeout);
     } on IOException {
@@ -354,6 +364,7 @@ AuthFailureCode? failureForPasswordResponse(int status, String body) {
   return switch ((status, code)) {
     (401, _) => AuthFailureCode.sessionExpired,
     (403, 'account_disabled') => AuthFailureCode.accountDisabled,
+    (403, 'current_password_wrong') => AuthFailureCode.currentPasswordWrong,
     (403, 'no_account') => AuthFailureCode.noAccount,
     (422, 'password_unchanged') => AuthFailureCode.passwordUnchanged,
     (422, _) => AuthFailureCode.weakPassword,

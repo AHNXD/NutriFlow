@@ -2243,19 +2243,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get libraryUsedCategories => 'تصنيفات مستخدمة';
 
   @override
-  String get onboardingTitle => 'عيادتك أولًا.';
-
-  @override
-  String get onboardingLead =>
-      'الاسم والشعار يُطبعان على غلاف كل خطة. يمكن تغييرهما لاحقًا من الإعدادات.';
-
-  @override
-  String get onboardingLater => 'لاحقًا';
-
-  @override
-  String get onboardingContinue => 'متابعة';
-
-  @override
   String get onboardingSetupTitle => 'الإعداد لم يكتمل.';
 
   @override
@@ -3602,14 +3589,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plansGeneralNotesHelper => 'تظهر في صفحة الملاحظات من ملف الخطة.';
 
   @override
-  String get plansDietitianHelper =>
-      'يظهر على غلاف الملف. يُحفظ افتراضيًا من الإعدادات.';
-
-  @override
   String get plansDietitianPrefix => 'الأخصائي: ';
-
-  @override
-  String get plansChange => 'تغيير';
 
   @override
   String get routingCreate => 'إنشاء';
@@ -3720,28 +3700,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsLicensesHint => 'الخطوط والأيقونات والمكتبات';
 
   @override
-  String get settingsSaveChanges => 'حفظ التغييرات';
-
-  @override
-  String get settingsNoChanges => 'لا تغييرات';
-
-  @override
   String settingsAppearancePreview(String mode) {
     return 'معاينة: $mode';
   }
-
-  @override
-  String get settingsUnsavedTitle => 'تغييرات غير محفوظة';
-
-  @override
-  String get settingsUnsavedBody =>
-      'لديك تغييرات غير محفوظة في ملف العيادة. تسجيل الخروج يتجاهلها.';
-
-  @override
-  String get settingsSignOutWithoutSaving => 'تسجيل الخروج دون حفظ';
-
-  @override
-  String get settingsSignOutAfterSave => 'بعد انتهاء حفظ ملف العيادة';
 
   @override
   String get settingsSignOutFailed => 'تعذّر تسجيل الخروج.';
@@ -3855,16 +3816,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get widgetsProfileAddLogo => 'إضافة شعار';
 
   @override
-  String get widgetsProfileNameLabel => 'اسم الأخصائي أو العيادة';
-
-  @override
-  String get widgetsProfileNameHint => 'مثال: د. لينا مراد — عيادة التغذية';
-
-  @override
-  String get widgetsProfileNameHelper =>
-      'يظهر على غلاف كل خطة وفي تذييل صفحاتها.';
-
-  @override
   String get widgetsProfileContactSection => 'للتواصل (يُطبع في تذييل الملف)';
 
   @override
@@ -3943,4 +3894,71 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get corePdfExportAlreadyExporting =>
       'ما زال ملف PDF آخر لك قيد الإنشاء. انتظر حتى ينتهي ثم أعد المحاولة.';
+
+  @override
+  String get profileManagedByAdmin => 'يدير المسؤول هذه البيانات.';
+
+  @override
+  String get profileClinicNameLabel => 'اسم العيادة';
+
+  @override
+  String get profilePhoto => 'صورة الأخصائي';
+
+  @override
+  String get profileNoPhoto => 'لا صورة';
+
+  @override
+  String get profileAddPhoto => 'إضافة صورة';
+
+  @override
+  String get profileChangePhoto => 'تغيير الصورة';
+
+  @override
+  String get profileNotSet => 'غير محدد';
+
+  @override
+  String get settingsChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get settingsChangePasswordLead =>
+      'أدخل كلمة المرور الحالية ثم الجديدة. تبقى مسجّل الدخول على هذا الجهاز.';
+
+  @override
+  String get settingsPasswordChanged => 'تم تغيير كلمة المرور.';
+
+  @override
+  String get settingsPasswordSameAsCurrent =>
+      'اختر كلمة مرور مختلفة عن الحالية.';
+
+  @override
+  String get currentPasswordLabel => 'كلمة المرور الحالية';
+
+  @override
+  String get authCurrentPasswordWrong => 'كلمة المرور الحالية غير صحيحة.';
+
+  @override
+  String get adminProfileSection => 'ملف العيادة';
+
+  @override
+  String get adminProfileEdit => 'تعديل ملف العيادة';
+
+  @override
+  String get adminProfileEditTitle => 'ملف العيادة';
+
+  @override
+  String get adminProfileRemoveLogo => 'إزالة الشعار';
+
+  @override
+  String get adminProfileRemovePhoto => 'إزالة الصورة';
+
+  @override
+  String get adminProfileNameHelper => 'التوقيع على كل خطة.';
+
+  @override
+  String get adminProfileClinicHelper => 'على غلاف كل خطة وفي تذييلها.';
+
+  @override
+  String adminProfileEditLead(String name) {
+    return 'ما تطبعه خطط $name: الغلاف والتوقيع والتذييل.';
+  }
 }

@@ -1,5 +1,5 @@
-// The first-run path of a brand-new dietitian: no clinic name, patients,
-// plans, foods, recipes or library entries. Onboarding, then home, then
+// The first-run path of a brand-new dietitian: no clinic profile (the admin
+// sets it up), patients, plans, foods, recipes or library entries. Home, then
 // every tab and every library: each one must say it is empty and offer
 // the action that fills it, never a blank page or an error. (The screen
 // matrix renders each screen's empty state on its own; this walks them
@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/features/food_bank/food_bank_screen.dart';
-import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
@@ -96,16 +95,8 @@ Future<void> _walk(
   );
   await settleInk(tester);
 
-  // 1. Onboarding: the clinic has no name yet. Continue waits for a
-  // name; Later goes straight in.
-  expect(find.byType(OnboardingScreen), findsOneWidget);
-  expect(find.text(l10n.onboardingTitle), findsOneWidget);
-  expect(_enabledButton(l10n.onboardingContinue), findsNothing);
-  await tester.tap(find.text(l10n.onboardingLater));
-  await settleInk(tester);
-  _expectClean(errors, 'onboarding');
-
-  // 2. Home: no plans, no patients; the hero offers the first plan.
+  // 1. No onboarding step: the clinic profile is the admin's to set up.
+  // Home: no plans, no patients; the hero offers the first plan.
   expect(find.byType(AppShell), findsOneWidget);
   expect(find.text(l10n.homeNoPlansYet), findsOneWidget);
   expect(_enabledButton(l10n.homeCreateFirstPlan), findsOneWidget);
@@ -113,13 +104,13 @@ Future<void> _walk(
   expect(find.text(l10n.homeNoRunningPlans), findsOneWidget);
   _expectClean(errors, 'home');
 
-  // 3. Patients: empty, with "add the first patient".
+  // 2. Patients: empty, with "add the first patient".
   await _openTab(tester, l10n, AppTab.patients);
   expect(find.text(l10n.patientsEmpty), findsOneWidget);
   expect(_enabledButton(l10n.patientsAddFirst), findsOneWidget);
   _expectClean(errors, 'patients');
 
-  // 4. Foods: the dietitian's own bank, then the public one; both
+  // 3. Foods: the dietitian's own bank, then the public one; both
   // offer adding a food.
   await _openTab(tester, l10n, AppTab.food);
   expect(find.text(l10n.foodBankEmpty), findsOneWidget);
@@ -131,7 +122,7 @@ Future<void> _walk(
   expect(_enabledButton(l10n.foodBankAddFirst), findsOneWidget);
   _expectClean(errors, 'food bank (public)');
 
-  // 5. Every library, opened from the food bank's strip: empty, with
+  // 4. Every library, opened from the food bank's strip: empty, with
   // its add button.
   for (final kind in LibraryKind.values) {
     final tile = find.descendant(
@@ -152,7 +143,7 @@ Future<void> _walk(
     await _back(tester);
   }
 
-  // 6. Plans: empty, with "create the first plan".
+  // 5. Plans: empty, with "create the first plan".
   await _openTab(tester, l10n, AppTab.plans);
   expect(find.text(l10n.plansEmpty), findsOneWidget);
   expect(_enabledButton(l10n.plansCreateFirst), findsOneWidget);

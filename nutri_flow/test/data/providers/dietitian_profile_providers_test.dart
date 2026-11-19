@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
@@ -12,106 +10,87 @@ import 'offline_once.dart';
 class _OfflineAtLaunch extends FakeProfileRepository with OfflineOnce {
   _OfflineAtLaunch() : super(const FakeBehaviour());
 
-  /// The id each save was sent with: empty means "insert a new row".
-  final sentIds = <String>[];
-
   @override
   Future<DietitianProfile?> fetch() async {
     failFirstRead();
     return await super.fetch();
   }
-
-  @override
-  Future<DietitianProfile> save(DietitianProfile profile) {
-    sentIds.add(profile.id);
-    return super.save(profile);
-  }
 }
 
-/// A name-and-logo save that waits until the test lets it finish.
-class _HeldNameSave extends FakeProfileRepository {
-  _HeldNameSave() : super(const FakeBehaviour());
-
-  final release = Completer<void>();
-
-  @override
-  Future<DietitianProfile> save(DietitianProfile profile) async {
-    await release.future;
-    return await super.save(profile);
-  }
+ProviderContainer _container(FakeProfileRepository repo) {
+  final c = ProviderContainer(
+    overrides: [dietitianProfileRepositoryProvider.overrideWithValue(repo)],
+  );
+  addTearDown(c.dispose);
+  return c;
 }
 
 void main() {
-  test('a save outliving its account (signed out meanwhile) still writes '
-      'the contact details', () async {
-    final repo = _HeldNameSave();
-    final c = ProviderContainer(
-      overrides: [dietitianProfileRepositoryProvider.overrideWithValue(repo)],
-    );
-    final sub = c.listen(dietitianProfileProvider, (_, _) {});
-    await c.read(dietitianProfileProvider.future);
-    final saving = c
-        .read(dietitianProfileProvider.notifier)
-        .saveWithContact(
-          name: 'د. لينا',
-          logoUrl: null,
-          phone: '0999',
-          email: null,
-          address: null,
-        );
-    // Signing out disposes the account's container under the save.
-    sub.close();
-    c.dispose();
-    repo.release.complete();
-    await saving;
-    expect(repo.saved.last.phone, '0999');
-  });
-
-  test('saving after a failed load updates the existing row', () async {
-    // Inserting instead would collide with the one row each account has.
-    final repo = _OfflineAtLaunch();
-    final c = ProviderContainer(
-      overrides: [dietitianProfileRepositoryProvider.overrideWithValue(repo)],
-    );
-    addTearDown(c.dispose);
+  test('the profile loads read only, as the admin set it up', () async {
+    final c = _container(FakeProfileRepository(const FakeBehaviour()));
     final sub = c.listen(dietitianProfileProvider, (_, _) {});
     addTearDown(sub.close);
-    await expectLater(
-      c.read(dietitianProfileProvider.future),
-      throwsA(isA<Offline>()),
-    );
 
-    await c
-        .read(dietitianProfileProvider.notifier)
-        .saveWithContact(
-          name: 'د. لينا',
-          logoUrl: null,
-          phone: '0999',
-          email: null,
-          address: null,
-        );
+    final p = await c.read(dietitianProfileProvider.future);
 
-    expect(repo.sentIds, ['p1']);
-    final saved = c.read(dietitianProfileProvider).requireValue!;
-    expect(saved.id, 'p1');
-    expect(saved.phone, '0999');
+    expect(p?.name, 'د. لينا مراد');
+    expect(p?.clinicName, 'عيادة النخيل للتغذية');
   });
 
-  test('the first save of a new account inserts', () async {
-    final repo = FakeProfileRepository(const FakeBehaviour(noProfile: true));
-    final c = ProviderContainer(
-      overrides: [dietitianProfileRepositoryProvider.overrideWithValue(repo)],
+  test('no profile yet is null, not an error', () async {
+    final c = _container(
+      FakeProfileRepository(const FakeBehaviour(noProfile: true)),
     );
-    addTearDown(c.dispose);
     final sub = c.listen(dietitianProfileProvider, (_, _) {});
     addTearDown(sub.close);
+
     expect(await c.read(dietitianProfileProvider.future), isNull);
+  });
 
-    await c
-        .read(dietitianProfileProvider.notifier)
-        .save(name: 'د. لينا', logoUrl: null);
+  test(
+    'a load that failed offline is an error, and a retry reads it',
+    () async {
+      final c = _container(_OfflineAtLaunch());
+      final sub = c.listen(dietitianProfileProvider, (_, _) {});
+      addTearDown(sub.close);
 
-    expect(repo.saved.single.name, 'د. لينا');
-    expect(c.read(dietitianProfileProvider).requireValue?.id, 'p1');
+      await expectLater(
+        c.read(dietitianProfileProvider.future),
+        throwsA(isA<Offline>()),
+      );
+      expect(c.read(dietitianProfileProvider).hasError, isTrue);
+
+      c.invalidate(dietitianProfileProvider);
+      final p = await c.read(dietitianProfileProvider.future);
+      expect(p?.id, 'p1');
+    },
+  );
+
+  test('the model sends every managed column, the owner explicitly', () {
+    const p = DietitianProfile(
+      id: 'p1',
+      ownerId: 'd1',
+      name: 'د. لينا',
+      clinicName: 'عيادة',
+      logoUrl: 'l',
+      photoUrl: 'ph',
+      phone: '1',
+      email: 'a@b.c',
+      address: 'x',
+    );
+    expect(p.toAdminMap(), {
+      'owner_id': 'd1',
+      'name': 'د. لينا',
+      'clinic_name': 'عيادة',
+      'logo_url': 'l',
+      'photo_url': 'ph',
+      'phone': '1',
+      'email': 'a@b.c',
+      'address': 'x',
+    });
+    final read = DietitianProfile.fromMap({'id': 'p1', ...p.toAdminMap()});
+    expect(read.clinicName, 'عيادة');
+    expect(read.photoUrl, 'ph');
+    expect(read.ownerId, 'd1');
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/providers/paged_list.dart';
 import 'package:nutri_flow/services/admin_service.dart';
@@ -103,6 +104,14 @@ final AutoDisposeFutureProviderFamily<List<Subscription>, String>
 dietitianHistoryProvider = FutureProvider.autoDispose
     .family<List<Subscription>, String>(
       (ref, id) => ref.watch(adminServiceProvider).history(id),
+    );
+
+/// A dietitian's clinic profile as the server has it; null when the admin
+/// has not set one up yet.
+final AutoDisposeFutureProviderFamily<DietitianProfile?, String>
+dietitianProfileAdminProvider = FutureProvider.autoDispose
+    .family<DietitianProfile?, String>(
+      (ref, id) => ref.watch(adminServiceProvider).profile(id),
     );
 
 final AutoDisposeAsyncNotifierProvider<PackagesNotifier, List<Package>>

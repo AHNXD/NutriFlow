@@ -133,7 +133,9 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
     # table won't exist at all — that must degrade to "no branding" on the
     # PDF, not break every export with a 502.
     # Each dietitian has their own clinic profile (one per owner): the
-    # plan's owner's, never "the first row".
+    # plan's owner's, never "the first row". `*` carries every column the
+    # admin manages (name, clinic_name, logo_url, photo_url and contact,
+    # migration 20261120100000).
     try:
         profile_rows = (
             await db.select("dietitian_profile", {"owner_id": f"eq.{owner}", "select": "*", "limit": "1"})

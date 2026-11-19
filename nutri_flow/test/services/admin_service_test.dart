@@ -3,9 +3,13 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nutri_flow/core/models/dietitian_profile.dart';
+import 'package:nutri_flow/data/repositories/admin_profile_repository.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/services/admin_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/repositories/image_bytes.dart';
 import '../support/app_harness.dart';
 
 /// The admin service on a database that answers every call with [status]
@@ -29,6 +33,8 @@ SupabaseAdminService _service(int status, Map<String, Object> body) {
     db,
     FakeAuthService(account: sampleAdmin),
     httpClient: MockClient((_) async => http.Response('{}', 500)),
+    // The bytes go up as they are: no codec in a unit test.
+    compress: (bytes) async => bytes,
   );
   addTearDown(service.close);
   return service;
@@ -64,5 +70,50 @@ void main() {
     expect(adminFailureForStatus(409), AdminFailureCode.emailTaken);
     expect(adminFailureForStatus(500), AdminFailureCode.unknown);
     expect(adminFailureForStatus(201), isNull);
+  });
+
+  test('a profile write the database refuses (42501, a dietitian or a '
+      'crafted request) is forbidden', () async {
+    final s = _service(403, {
+      'code': '42501',
+      'message': 'the clinic profile is managed by the administrator',
+    });
+    expect(
+      await _failureOf(
+        s.saveProfile(const DietitianProfile(id: '', ownerId: 'd1')),
+      ),
+      AdminFailureCode.forbidden,
+    );
+  });
+
+  test('an image upload the storage refuses is forbidden; a size refusal '
+      'is the image failure', () async {
+    final forbidden = _service(403, {
+      'statusCode': '403',
+      'error': 'Unauthorized',
+      'message': 'new row violates row-level security policy',
+    });
+    expect(
+      await _failureOf(
+        forbidden.uploadProfileImage('d1', png(), ProfileImageKind.logo),
+      ),
+      AdminFailureCode.forbidden,
+    );
+
+    final tooLarge = _service(413, {
+      'statusCode': '413',
+      'error': 'Payload too large',
+      'message': 'The object exceeded the maximum allowed size',
+    });
+    await expectLater(
+      tooLarge.uploadProfileImage('d1', png(), ProfileImageKind.logo),
+      throwsA(
+        isA<ImageUploadFailure>().having(
+          (f) => f.code,
+          'code',
+          ImageUploadFailureCode.tooLarge,
+        ),
+      ),
+    );
   });
 }

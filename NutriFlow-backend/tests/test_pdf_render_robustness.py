@@ -126,6 +126,50 @@ def test_the_footer_prints_the_clinic_name_and_contact_as_typed():
     assert "&amp;" not in footer and "&#39;" not in footer
 
 
+def test_the_clinic_name_is_printed_when_set_and_the_name_signs():
+    ctx = copy.deepcopy(BASE)
+    ctx["dietitian"] = {"name": "د. سارة", "clinic_name": "عيادة النور", "phone": "+966 1"}
+    html = render_plan_html(ctx)
+    assert _footer(html) == '"عيادة النور · +966 1"'
+    assert '<div class="fi-clinic-title">عيادة النور</div>' in html
+    # The dietitian's own name stays the "prepared by" signature.
+    aurora = copy.deepcopy(ctx)
+    aurora["plan"]["pdf_layout"] = "aurora"
+    html = render_plan_html(aurora)
+    assert "بإعداد د. سارة" in html
+
+
+@pytest.mark.parametrize(
+    ("dietitian", "expected"),
+    [
+        ({"name": "د. سارة", "clinic_name": "  "}, "د. سارة"),
+        ({"name": "د. سارة", "clinic_name": None}, "د. سارة"),
+        ({"name": "", "clinic_name": None}, "د"),
+        ({}, "د"),
+    ],
+)
+def test_without_a_clinic_name_the_name_then_the_plan_name_is_printed(dietitian, expected):
+    ctx = copy.deepcopy(BASE)
+    ctx["dietitian"] = dietitian
+    html = render_plan_html(ctx)
+    assert _footer(html) == f'"{expected}"'
+    assert f'<div class="fi-clinic-title">{expected}</div>' in html
+
+
+@pytest.mark.parametrize("layout", ["fresh_ink", "aurora", "bloom", "editorial", "minimal", "noir"])
+def test_an_older_plans_typed_name_gives_way_to_the_profile_name(layout):
+    # Saved before migration 20261120100000: dietitian_name is free text.
+    ctx = copy.deepcopy(BASE)
+    ctx["plan"].update(pdf_layout=layout, dietitian_name="اسم مستعار")
+    ctx["dietitian"] = {"name": "د. سارة"}
+    html = render_plan_html(ctx)
+    assert "اسم مستعار" not in html
+    assert "د. سارة" in html
+    # With no profile name the plan's own is all there is.
+    ctx["dietitian"] = {"name": "  "}
+    assert "اسم مستعار" in render_plan_html(ctx)
+
+
 def test_the_footer_cannot_break_out_of_its_css_string_or_style_block():
     ctx = copy.deepcopy(BASE)
     ctx["dietitian"] = {"name": 'د "سارة"\\', "address": "</style><h1>x</h1>"}

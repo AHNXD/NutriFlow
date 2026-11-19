@@ -206,10 +206,12 @@ def test_image_links_must_be_public_storage_urls(url, b_plan, bad):
             "insert into plan_meals (plan_day_id, meal_type, custom_name, custom_image_url) values (%s, 'lunch', 'x', %s)",
             (day, bad),
         ),
-        ("insert into dietitian_profile (name, logo_url) values ('x', %s)", (bad,)),
     ):
         with db.as_user(url, B) as c, pytest.raises(psycopg.errors.CheckViolation):
             c.execute(sql, args)
+    # The clinic profile is the admin's to write (20261120100000).
+    with db.as_user(url, ADMIN) as c, pytest.raises(psycopg.errors.CheckViolation):
+        c.execute("insert into dietitian_profile (name, logo_url, owner_id) values ('x', %s, %s)", (bad, B))
 
 
 def test_storage_image_links_are_accepted(url, b_plan):

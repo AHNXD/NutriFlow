@@ -146,7 +146,8 @@ def test_without_a_subscription_data_is_refused_but_kept(url):
         plan = c.execute("insert into plans (patient_name, dietitian_name) values ('م', 'د') returning id").fetchone()[
             0
         ]
-        c.execute("insert into dietitian_profile (name) values ('عيادتي')")
+    with db.admin(url) as conn:  # the clinic profile is the admin's to write
+        conn.execute("insert into dietitian_profile (name, owner_id) values ('عيادتي', %s)", (lapsed,))
     with db.admin(url) as conn:  # the subscription runs out
         conn.execute(
             "update subscriptions set ends_at = now() - interval '1 minute' where dietitian_id = %s", (lapsed,)

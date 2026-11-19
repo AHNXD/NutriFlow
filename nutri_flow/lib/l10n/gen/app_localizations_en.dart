@@ -2234,19 +2234,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryUsedCategories => 'Categories in use';
 
   @override
-  String get onboardingTitle => 'Your clinic first.';
-
-  @override
-  String get onboardingLead =>
-      'The name and logo are printed on the cover of every plan. You can change them later in Settings.';
-
-  @override
-  String get onboardingLater => 'Later';
-
-  @override
-  String get onboardingContinue => 'Continue';
-
-  @override
   String get onboardingSetupTitle => 'Setup is not finished.';
 
   @override
@@ -3615,14 +3602,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shown on the notes page of the plan PDF.';
 
   @override
-  String get plansDietitianHelper =>
-      'Shown on the PDF cover. Saved as the default in Settings.';
-
-  @override
   String get plansDietitianPrefix => 'Dietitian: ';
-
-  @override
-  String get plansChange => 'Change';
 
   @override
   String get routingCreate => 'Create';
@@ -3737,28 +3717,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicensesHint => 'Fonts, icons and libraries';
 
   @override
-  String get settingsSaveChanges => 'Save changes';
-
-  @override
-  String get settingsNoChanges => 'No changes';
-
-  @override
   String settingsAppearancePreview(String mode) {
     return 'Preview: $mode';
   }
-
-  @override
-  String get settingsUnsavedTitle => 'Unsaved changes';
-
-  @override
-  String get settingsUnsavedBody =>
-      'You have unsaved changes to the clinic profile. Signing out discards them.';
-
-  @override
-  String get settingsSignOutWithoutSaving => 'Sign out without saving';
-
-  @override
-  String get settingsSignOutAfterSave => 'Once the clinic profile has saved';
 
   @override
   String get settingsSignOutFailed => 'Could not sign out.';
@@ -3873,16 +3834,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetsProfileAddLogo => 'Add logo';
 
   @override
-  String get widgetsProfileNameLabel => 'Dietitian or clinic name';
-
-  @override
-  String get widgetsProfileNameHint => 'e.g. Dr Lina Murad — Nutrition Clinic';
-
-  @override
-  String get widgetsProfileNameHelper =>
-      'Shown on every plan\'s cover and in its page footers.';
-
-  @override
   String get widgetsProfileContactSection =>
       'Contact (printed in the PDF footer)';
 
@@ -3975,4 +3926,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get corePdfExportAlreadyExporting =>
       'A PDF of yours is still being made. Wait for it to finish, then try again.';
+
+  @override
+  String get profileManagedByAdmin =>
+      'Your administrator manages these details.';
+
+  @override
+  String get profileClinicNameLabel => 'Clinic name';
+
+  @override
+  String get profilePhoto => 'Dietitian\'s photo';
+
+  @override
+  String get profileNoPhoto => 'No photo';
+
+  @override
+  String get profileAddPhoto => 'Add photo';
+
+  @override
+  String get profileChangePhoto => 'Change photo';
+
+  @override
+  String get profileNotSet => 'not set';
+
+  @override
+  String get settingsChangePassword => 'Change password';
+
+  @override
+  String get settingsChangePasswordLead =>
+      'Enter your current password, then the new one. You stay signed in on this device.';
+
+  @override
+  String get settingsPasswordChanged => 'Password changed.';
+
+  @override
+  String get settingsPasswordSameAsCurrent =>
+      'Choose a password different from your current one.';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get authCurrentPasswordWrong => 'The current password is not correct.';
+
+  @override
+  String get adminProfileSection => 'Clinic profile';
+
+  @override
+  String get adminProfileEdit => 'Edit clinic profile';
+
+  @override
+  String get adminProfileEditTitle => 'Clinic profile';
+
+  @override
+  String get adminProfileRemoveLogo => 'Remove logo';
+
+  @override
+  String get adminProfileRemovePhoto => 'Remove photo';
+
+  @override
+  String get adminProfileNameHelper => 'The signature on every plan.';
+
+  @override
+  String get adminProfileClinicHelper =>
+      'On the cover and in the footer of every plan.';
+
+  @override
+  String adminProfileEditLead(String name) {
+    return 'What $name\'s plans print: the cover, the signature and the footer.';
+  }
 }

@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/config/env.dart';
-import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
 import 'package:nutri_flow/features/auth/session_gate.dart';
-import 'package:nutri_flow/features/onboarding/onboarding_screen.dart';
 import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/widgets/states.dart';
 
 /// The Fresh Ink app, in Arabic (right to left) or English; light/dark and
 /// the language from [appearanceProvider] (saved on the device, read before
@@ -72,51 +69,15 @@ class NutriFlowApp extends ConsumerWidget {
 }
 
 /// The signed-in app behind the session gate: dietitians get the app,
-/// admins the admin area, everyone else the sign-in screens.
+/// admins the admin area, everyone else the sign-in screens. A dietitian
+/// goes straight in: their clinic profile is set up by the administrator,
+/// so there is no first-run step to fill it.
 class AppEntrance extends StatelessWidget {
   const AppEntrance({super.key});
 
   @override
   Widget build(BuildContext context) => SessionGate(
-    dietitian: (_) => const _FirstRunGate(),
+    dietitian: (_) => const AppShell(),
     admin: (_) => const AdminShell(),
   );
-}
-
-/// Shows onboarding once per session when the clinic has no name yet (the
-/// name prints on every PDF). "Later" skips it until the next launch: the
-/// app has no local settings store to remember the choice in.
-class _FirstRunGate extends ConsumerStatefulWidget {
-  const _FirstRunGate();
-
-  @override
-  ConsumerState<_FirstRunGate> createState() => _FirstRunGateState();
-}
-
-class _FirstRunGateState extends ConsumerState<_FirstRunGate> {
-  bool _skipped = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final profile = ref.watch(dietitianProfileProvider);
-    // Neither screen until the first load answers: the home screen must
-    // not flash (and start its own loads) before onboarding replaces it.
-    if (!profile.hasValue && !profile.hasError) {
-      return Scaffold(
-        body: Center(
-          child: DelayedReveal(
-            child: CircularProgressIndicator(color: context.ink.inkMuted),
-          ),
-        ),
-      );
-    }
-    // Only once the profile has loaded: a failed load does not send the
-    // user to onboarding.
-    final needsName =
-        profile.hasValue && (profile.valueOrNull?.name?.trim().isEmpty ?? true);
-    if (needsName && !_skipped) {
-      return OnboardingScreen(onDone: () => setState(() => _skipped = true));
-    }
-    return const AppShell();
-  }
 }

@@ -16,7 +16,7 @@ class _UnmappedFailureAuth extends FakeAuthService {
     : super(account: sampleDietitian.copyWith(mustChangePassword: true));
 
   @override
-  Future<void> changePassword(String newPassword) =>
+  Future<void> changePassword(String newPassword, {String? currentPassword}) =>
       Future.error(const HandshakeException('bad certificate'));
 }
 
