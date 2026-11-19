@@ -39,8 +39,8 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 0 Safety net (tag, branch, baseline) | done | `74065a7` (pending work), `9062357` |
 | 1 Remove old UI | done | `830121a` |
 | 2 Organize project | done | `55fe83c` |
-| 3 Bugs and code quality | in progress (last sub-task running) | `3761dc7` … `6cf0c83` |
-| 4 Security audit | not started | |
+| 3 Bugs and code quality | done | `3761dc7` … `fcdc744` |
+| 4 Security audit | in progress | |
 | 5 Logo and brand (fresh subagent) | not started | |
 | 6 Release readiness (fresh subagent) | not started | |
 | 7 Final verification (fresh subagent) | not started | |
@@ -51,23 +51,22 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 - [x] 3b-3f Async safety, error handling, flow bug hunts (login, admin creates dietitian, activate package, add food public/private, save public food, calculator, build plan, reorder snacks, export PDF, expired subscription, logout) — every finding reproduced by a test, then fixed (`2247e85`, `634c006`, `99a82e2`, `64d2985`, `9d88fad`)
 - [x] 3g Paginated patients and plans lists; language setting; l10n groundwork (`4813be7`)
 - [x] 3h-3i Every user-facing string localized, Arabic + English; policy test (`ca6ea99`, `6cf0c83`)
-- [ ] 3j Screen-state matrix test (loading/empty/error × light/dark × ar/en × small phone × large text) and overflow fixes — running
-- [ ] 3k Clean remaining analyzer infos; update this file; close Step 3
+- [x] 3j Screen-state matrix test (1,426 cases: loading/empty/error/content × light/dark × ar/en × 320x568 + 390x844 × text 1.0/2.0) and overflow + missing-state fixes (`fcdc744`)
+- [x] 3k Analyzer at zero issues (errors, warnings and infos); project check scripts pass except advisory widget-composition rules (`fcdc744`)
 
-Numbers at `6cf0c83`: Flutter 590 tests passing, analyzer 0 errors /
-0 warnings (14 infos); backend 280 tests passing, ruff clean.
+Numbers at `fcdc744`: Flutter 2,016 tests passing, `flutter analyze` no issues;
+backend 280 tests passing, ruff clean.
 
 ## Next
 
-1. Finish 3j/3k, commit, mark Step 3 done here.
-2. Step 4 security audit (in this context): security-and-hardening skill,
+1. Step 4 security audit (in this context): security-and-hardening skill,
    then an independent `agent-protocols:security-auditor` agent; fix what it
    finds; write `docs/security-audit.md`. Secret scan of code + history is
    already done (notes below).
-3. Write `docs/release-handoff.md`, then run Steps 5, 6, 7 each in its own
+2. Write `docs/release-handoff.md`, then run Steps 5, 6, 7 each in its own
    fresh general-purpose subagent, one after the other, checking commits,
    analyzer and tests between them.
-4. After Step 7: final report at the top of this file, then stop.
+3. After Step 7: final report at the top of this file, then stop.
 
 ## Open issues / notes for later steps
 
@@ -85,6 +84,10 @@ Numbers at `6cf0c83`: Flutter 590 tests passing, analyzer 0 errors /
   `flutter pub outdated`), upload limits, server-side subscription enforcement
   re-check, app secure storage / no secrets in bundle / no patient data in logs.
 - Deferred product decisions: see `docs/decisions.md` (Step 3).
+- Advisory check `nutri_flow/tool/check-widget-composition.sh` still lists
+  `GlobalKey` (Form state: Flutter's standard Form API) and `DateTime.now()`
+  in widgets (no clock seam yet). Both are known; a clock seam is the more
+  valuable follow-up because wall-clock reads made date-bound tests fail.
 - Old internal docs in `nutri_flow/docs/` (accounts-plan, backend-gaps,
   design-review, product-review) predate the cleanup and mention old paths;
   Step 6 should refresh or remove them when rewriting the READMEs.
@@ -93,4 +96,4 @@ Numbers at `6cf0c83`: Flutter 590 tests passing, analyzer 0 errors /
 
 | Repo | Branch | Last commit |
 |---|---|---|
-| NutriFlow (app + backend + supabase) | release-prep | `6cf0c83` |
+| NutriFlow (app + backend + supabase) | release-prep | `fcdc744` |

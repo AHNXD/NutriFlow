@@ -95,3 +95,18 @@ step.
   localized text and never shows a server's `message` or exception text.
 - **Test fixtures** were fixed calendar dates and started failing as time
   passed; they are now anchored to the real today with the same offsets.
+- **Screen-state matrix:** six looks per screen and state (the three required
+  combinations plus three that pair every language/brightness/size/text
+  scale at least once); content state runs in all 16 combinations. Tablet,
+  landscape and reduced motion are covered by older policy tests, not the
+  matrix. Long single words can still break mid-word at 2x text on a 320 pt
+  phone; fixing that would mean shrinking text, which was ruled out.
+- **Text-scale clamps removed** (nav bar labels, patient header): the
+  project's own rule says never clamp, and the 2x matrix passes unclamped.
+- **Autofocus** removed from cold-launch screens (sign-in, change password,
+  onboarding); kept, marked `focus-ok`, in sheets the user opens to type.
+- **Project check scripts:** `check_raw_values.sh` now scans UI layers only
+  (network timeouts in services/data are not aesthetic values); platform
+  checks for the image-compression plugin are annotated `adaptive-ok`.
+  `check-widget-composition.sh` stays advisory: its GlobalKey and
+  DateTime.now() rules would need a broad refactor (Form API, clock seam).
