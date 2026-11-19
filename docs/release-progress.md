@@ -1,5 +1,83 @@
 # Release-prep progress
 
+## Final report — all seven steps done (2026-11-19)
+
+Branch `release-prep` (from tag `pre-cleanup`). One repository holds the
+app, the backend and the database, so "both repos" is this one. The full
+report with the comparison against `docs/cleanup-baseline.md` is in
+`docs/cleanup-final.md`; every choice and its reason is in
+`docs/decisions.md`; security details in `docs/security-audit.md`.
+
+**State at the end (each run fresh in Step 7 and re-checked after it):**
+`flutter analyze` — No issues found (under pinned very_good_analysis, much
+stricter than the baseline's flutter_lints). `flutter test` — 2,072 passed
+(baseline 716; the 23 legacy-UI test files went with the legacy UI).
+Backend — 238 passed without a database, ruff clean, pip-audit clean.
+**The 197 backend database tests did not run** on the final tree (see
+"Not run" below).
+
+**What changed:**
+
+- Deleted (107 files): the legacy UI (75 files: `lib/screens`, old
+  `lib/ui`, legacy widgets/theme, the `LEGACY_UI` flag, Cairo font, old
+  images, legacy tests), the sunset/midnight palettes and the palette
+  picker, old services, two unused packages, the old logos, stale
+  `nutri_flow/docs/`.
+- Moved (117): feature-first layout — `lib/features/<feature>`,
+  `lib/core` (models, nutrition, text), `lib/data` (repositories,
+  providers), `lib/services`, `lib/routing`, `lib/theme`, `lib/widgets`;
+  Supabase services renamed `*Repository`; tests mirror `lib/`.
+- Bugs fixed (each reproduced by a failing test first): dropped futures
+  and context-after-await; data loss in plan sheets, meal Undo, deleted
+  recipes/unshared foods breaking plans, duplicate patients, day copies
+  losing order; forced password change never clearing; endless spinners
+  (timeouts); offline treated as sign-out; an iOS reinstall restoring the
+  previous user; subscription status never refreshing; admin sheets and
+  messages; PDF rendering blocking the server, foods cut off, broken
+  footers; calculator edge cases; overflows at 2x text and on a 320 pt
+  phone; missing loading/empty/error states. Patients and plans are paged
+  from the server. Every string is in Arabic and English (1,050 keys).
+- Security: independent audit — 0 critical, 0 high, 5 medium, 9 low; all
+  fixed in code with tests (two partly: web build, audit trail). No
+  secret was ever committed; the Supabase URL and publishable key are in
+  old README history (public by design; rotate if the repo changes hands).
+- Brand: the "nun" mark chosen by an independent judge (27/30); files in
+  `brand/` (guide, logos, icons, the two other concepts, build script);
+  applied to app icons, splash, sign-in, onboarding, admin sidebar, the PDF
+  default header and the display name "NutriFlow". The palette was kept.
+- Release: ids `com.techtoc.nutriflow` (Android) / `com.TechToc.nutriFlow`
+  (iOS, macOS); Android toolchain upgraded for Java 25; release signing
+  from `key.properties`; permissions trimmed; obfuscated release builds;
+  READMEs rewritten.
+
+**Not run or not verified — said plainly:**
+
+- **Backend database tests (197) and `docker build`:** not run on the final
+  code. The Mac's disk filled during Step 4 and Docker's VM went
+  read-only; restarting Docker Desktop was refused by the environment.
+  The 9 new migrations and the RLS / password-guard / input-limit / audit
+  SQL were last tested (432 passed) before the security fixes were
+  combined. **Before deploying: restart Docker Desktop, `docker start
+  nutriflow-test-pg`, run the full backend suite, build the image.**
+- No end-to-end run against a live backend (no local Supabase could be
+  started); flows were verified with fakes and SQL tests.
+- iOS release build compiled, never launched; Android launched on an
+  emulator only, arm64 only; macOS release launched in Step 6, no
+  screenshot (no screen-recording permission); no real phones.
+- iOS stays on CocoaPods until a `flutter build ios` on a good connection
+  completes Flutter's Swift Package Manager move.
+- Owner's manual tasks: Supabase Auth settings and the new migrations
+  (staging first), storage bucket limits, Render environment, upload
+  keystore and Play App Signing, Apple signing, store paperwork, a
+  trademark search for the mark (may resemble noon.com's) — full list in
+  `docs/security-audit.md` and `docs/cleanup-final.md`.
+- Left open in code: forms do not show the new server limits; no
+  per-account row limits; PDF-route refusals not in the audit log, no
+  audit screen; aurora PDF badge (pre-existing); advisory
+  widget-composition rules; major Dart dependency upgrades available.
+
+---
+
 Read this first after any interruption. Decisions and their reasons are in
 `docs/decisions.md`; layout and conventions in `docs/architecture.md`;
 the starting point in `docs/cleanup-baseline.md`.
