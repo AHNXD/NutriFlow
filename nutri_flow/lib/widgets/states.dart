@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/l10n/app_failures.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
@@ -157,6 +158,11 @@ String describeError(Object error, [AppLocalizations? l10n]) {
       };
     case FoodNoLongerSharedException():
       return t.widgetsErrorFoodNoLongerShared;
+    case ImageUploadFailure(:final code):
+      return switch (code) {
+        ImageUploadFailureCode.tooLarge => t.widgetsErrorImageTooLarge,
+        ImageUploadFailureCode.notAnImage => t.widgetsErrorNotAnImage,
+      };
     case SocketException() || http.ClientException():
       return t.authNetwork;
     case TimeoutException():

@@ -20,10 +20,9 @@ import io
 import logging
 from functools import lru_cache
 
-import httpx
 from PIL import Image
 
-from .fetch_policy import allowed_image_url
+from .fetch_policy import allowed_image_url, fetch_image
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +30,10 @@ logger = logging.getLogger(__name__)
 # Generous, because JPEG compression smears the edges of a flat background.
 _TOLERANCE = 42
 
-# Guards against a hostile or accidental giant file on the render path.
-_MAX_BYTES = 8 * 1024 * 1024
-_FETCH_TIMEOUT = 15
 _MAX_EDGE = 700
+# The decoders a logo may reach: what the buckets accept. Pillow would
+# otherwise try every format it knows on bytes a user uploaded.
+_FORMATS = ("JPEG", "PNG", "WEBP")
 
 
 def _distance(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
@@ -125,20 +124,11 @@ def _fetch_transparent_logo(logo_url: str) -> str:
     Cached: the cover and every content page reference the same file, and a
     plan can run to a dozen pages.
     """
-    # httpx rather than urllib: it is already the project's HTTP client
-    # (see supabase_rest.py) and ships its own CA bundle, so this does
-    # not depend on the host's certificate store.
-    chunks, size = [], 0
-    with httpx.stream("GET", logo_url, timeout=_FETCH_TIMEOUT, follow_redirects=False) as response:
-        response.raise_for_status()
-        for chunk in response.iter_bytes():
-            size += len(chunk)
-            if size > _MAX_BYTES:
-                raise ValueError(f"logo larger than {_MAX_BYTES} bytes")
-            chunks.append(chunk)
-    raw = b"".join(chunks)
+    # The fetch policy's own download: no redirects, a size cap, an image
+    # content type and JPEG/PNG/WebP bytes (fetch_policy.fetch_image).
+    raw, _ = fetch_image(logo_url)
 
-    img = Image.open(io.BytesIO(raw))
+    img = Image.open(io.BytesIO(raw), formats=_FORMATS)
     img.thumbnail((_MAX_EDGE, _MAX_EDGE))
     img = _knock_out_background(img)
 

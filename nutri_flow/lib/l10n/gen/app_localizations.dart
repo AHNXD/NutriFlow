@@ -6202,6 +6202,18 @@ abstract class AppLocalizations {
   /// **'This food is no longer shared: its owner stopped sharing it or an administrator hid it.'**
   String get widgetsErrorFoodNoLongerShared;
 
+  /// Error: a recipe photo or clinic logo is over the 2 MB upload limit after compression.
+  ///
+  /// In en, this message translates to:
+  /// **'This image is over 2 MB, even after compressing it. Choose a smaller image.'**
+  String get widgetsErrorImageTooLarge;
+
+  /// Error: the picked file for a recipe photo or clinic logo is not a supported image.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a JPEG, PNG or WebP image. Choose another image.'**
+  String get widgetsErrorNotAnImage;
+
   /// Snackbar when the photo library cannot be opened.
   ///
   /// In en, this message translates to:
@@ -6387,6 +6399,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Steps'**
   String get widgetsSteps;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan is too large to turn into a PDF. Shorten long notes or remove some meals, then try again.'**
+  String get corePdfExportTooLarge;
+
+  /// Why a plan PDF could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF of yours is still being made. Wait for it to finish, then try again.'**
+  String get corePdfExportAlreadyExporting;
 }
 
 class _AppLocalizationsDelegate

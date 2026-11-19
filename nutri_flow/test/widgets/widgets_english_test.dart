@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
@@ -44,6 +45,27 @@ void main() {
       );
       expect(other, en.widgetsErrorServer);
       expect(other, isNot(contains('raw server text')));
+    });
+
+    test('a refused image says why, in both languages', () {
+      final ar = lookupAppLocalizations(const Locale('ar'));
+      for (final l10n in [en, ar]) {
+        expect(
+          describeError(
+            const ImageUploadFailure(ImageUploadFailureCode.tooLarge),
+            l10n,
+          ),
+          l10n.widgetsErrorImageTooLarge,
+        );
+        expect(
+          describeError(
+            const ImageUploadFailure(ImageUploadFailureCode.notAnImage),
+            l10n,
+          ),
+          l10n.widgetsErrorNotAnImage,
+        );
+      }
+      expect(en.widgetsErrorImageTooLarge, contains('2 MB'));
     });
 
     test('defaults to Arabic without strings', () {

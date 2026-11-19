@@ -113,6 +113,18 @@ void main() {
         shaped(429, 'rate_limited'),
         PdfExportFailureCode.serviceUnavailable,
       ),
+      '429 export_in_progress: an export of this account is running': (
+        shaped(429, 'export_in_progress'),
+        PdfExportFailureCode.alreadyExporting,
+      ),
+      '413 plan_too_large': (
+        shaped(413, 'plan_too_large'),
+        PdfExportFailureCode.tooLarge,
+      ),
+      '504 pdf_render_timeout': (
+        shaped(504, 'pdf_render_timeout'),
+        PdfExportFailureCode.timeout,
+      ),
       '502 access_check_failed': (
         shaped(502, 'access_check_failed'),
         PdfExportFailureCode.serviceUnavailable,

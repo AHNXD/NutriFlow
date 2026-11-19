@@ -13,8 +13,11 @@ an answer that is not the JSON Auth promises).
 
 from __future__ import annotations
 
+import contextlib
+
 import httpx
 
+from . import supabase_rest as db
 from .config import get_settings
 
 
@@ -139,7 +142,9 @@ async def admin_find_user_by_email(email: str) -> dict | None:
 
 
 async def admin_update_user(uid: str, **fields) -> dict:
-    """e.g. password=..., ban_duration='876000h' (disable) / 'none' (enable)."""
+    """e.g. ban_duration='876000h' (disable) / 'none' (enable). A password
+    goes through admin_set_password: without its ticket the database
+    refuses the change."""
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             r = await client.put(f"{_base()}/admin/users/{uid}", headers=_admin_headers(), json=fields)
@@ -152,6 +157,28 @@ async def admin_update_user(uid: str, **fields) -> dict:
     except ValueError:
         raise _unavailable() from None
     return body if isinstance(body, dict) else {}
+
+
+async def admin_set_password(uid: str, password: str, **fields) -> dict:
+    """Sets [uid]'s password through Auth's admin API (plus any other
+    admin_update_user [fields], e.g. email_confirm=True).
+
+    The database refuses a new password hash without a ticket (migration
+    20261119200000_password_guard), so a signed-in user cannot set one
+    straight at Auth's /user and skip this service's checks. The ticket is
+    issued just before the call (valid 30 seconds, used up by the change)
+    and withdrawn when Auth did not make the change.
+
+    Raises SupabaseRestError when the ticket cannot be issued (Auth is not
+    called then), AuthError when Auth refuses or fails."""
+    await db.rpc("allow_password_change", {"uid": uid})
+    try:
+        return await admin_update_user(uid, password=password, **fields)
+    except AuthError:
+        # Should this fail too, the ticket expires on its own in 30 seconds.
+        with contextlib.suppress(db.SupabaseRestError):
+            await db.rpc("cancel_password_change", {"uid": uid})
+        raise
 
 
 async def admin_delete_user(uid: str) -> None:

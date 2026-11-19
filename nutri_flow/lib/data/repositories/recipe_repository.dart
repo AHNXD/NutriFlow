@@ -1,9 +1,8 @@
-import 'dart:io' show Platform;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb; // adaptive-ok
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/data/repositories/whole_list.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,19 +10,18 @@ import 'package:uuid/uuid.dart';
 
 const _bucket = 'recipe-images';
 
-/// flutter_image_compress only ships native codecs for Android/iOS/macOS/Web.
-/// On Windows/Linux desktop we skip compression and upload the original
-/// bytes rather than crash — the spec's storage budget concern (§4) is a
-/// nice-to-have, not a hard requirement, and this app targets desktop too.
-bool get _compressionSupported =>
-    kIsWeb || // adaptive-ok: plugin support, not layout
-    Platform.isAndroid || // adaptive-ok
-    Platform.isIOS || // adaptive-ok
-    Platform.isMacOS; // adaptive-ok
+/// A recipe photo as JPEG, at most 1080 px on its short side.
+Future<Uint8List> _compressPhoto(Uint8List bytes) =>
+    FlutterImageCompress.compressWithList(bytes, minWidth: 1080, quality: 78);
 
 class RecipeRepository {
-  RecipeRepository(this._client);
+  /// [compress] is for tests; the app re-encodes photos where the codec
+  /// exists (see [imageCompressionSupported]).
+  RecipeRepository(this._client, {ImageCompressor? compress})
+    : _compress =
+          compress ?? (imageCompressionSupported ? _compressPhoto : null);
   final SupabaseClient _client;
+  final ImageCompressor? _compress;
 
   Future<List<Recipe>> fetchAll() async {
     final rows = await _client
@@ -87,6 +85,11 @@ class RecipeRepository {
   /// Compresses (where supported) and uploads [bytes] as the image for
   /// [recipeId], returning a fresh public URL (cache-busted so the UI
   /// refreshes immediately instead of showing a stale cached image).
+  ///
+  /// Throws [ImageUploadFailure] for an image over [maxImageUploadBytes]
+  /// after compression, or bytes that are not a JPEG, PNG or WebP image:
+  /// nothing is uploaded then, and the content type sent is always the
+  /// image type the bytes are.
   Future<String> uploadImage({
     required String recipeId,
     required Uint8List bytes,
@@ -99,31 +102,31 @@ class RecipeRepository {
     if (uid == null) throw const AuthException('not signed in');
 
     var toUpload = bytes;
-    if (_compressionSupported) {
+    if (_compress case final compress?) {
       try {
-        toUpload = await FlutterImageCompress.compressWithList(
-          bytes,
-          minWidth: 1080,
-          quality: 78,
-        );
+        toUpload = await compress(bytes);
       } on Exception catch (e) {
         // A codec failure (the plugin's PlatformException, an image it
-        // cannot read) falls back to the original bytes.
+        // cannot read) falls back to the original bytes, which must then
+        // pass the same size and type check.
         debugLog('image compression failed, uploading original: $e');
       }
     }
+    final image = checkImageUpload(toUpload);
 
     final path = '$uid/$recipeId.jpg';
-    await _client.storage
-        .from(_bucket)
-        .uploadBinary(
-          path,
-          toUpload,
-          fileOptions: const FileOptions(
-            contentType: 'image/jpeg',
-            upsert: true,
+    await refusalsAsImageFailure(
+      () => _client.storage
+          .from(_bucket)
+          .uploadBinary(
+            path,
+            image.bytes,
+            fileOptions: FileOptions(
+              contentType: image.contentType,
+              upsert: true,
+            ),
           ),
-        );
+    );
     final publicUrl = _client.storage.from(_bucket).getPublicUrl(path);
     // Cache-bust so widgets keyed on URL (cached_network_image) reload after
     // a re-upload to the same recipe id.

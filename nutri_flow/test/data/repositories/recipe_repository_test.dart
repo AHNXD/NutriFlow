@@ -3,12 +3,16 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/data/repositories/recipe_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'fake_supabase.dart';
+import 'image_bytes.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('delete', () {
     /// No plan uses the recipe; every other request succeeds.
     http.Response unused(http.Request r) => json(<Object>[]);
@@ -99,5 +103,97 @@ void main() {
       fake.requests.where((r) => r.url.path.startsWith('/storage')),
       isEmpty,
     );
+  });
+
+  group('uploadImage', () {
+    List<http.Request> uploads(List<http.Request> requests) => [
+      for (final r in requests)
+        if (r.url.path.startsWith('/storage')) r,
+    ];
+
+    Future<({RecipeRepository repo, List<http.Request> requests})> signedIn({
+      ImageCompressor? compress,
+      http.Response Function(http.Request)? answer,
+    }) async {
+      final fake = fakeSupabase(answer ?? (_) => json({'Key': 'k'}));
+      await signInAs(fake.client, 'u1');
+      return (
+        repo: RecipeRepository(fake.client, compress: compress),
+        requests: fake.requests,
+      );
+    }
+
+    Matcher failure(ImageUploadFailureCode code) =>
+        throwsA(isA<ImageUploadFailure>().having((f) => f.code, 'code', code));
+
+    test('the compressed photo goes to the account folder as a JPEG', () async {
+      final s = await signedIn(compress: (_) async => jpeg());
+
+      final url = await s.repo.uploadImage(recipeId: 'r1', bytes: png());
+
+      final up = uploads(s.requests).single;
+      expect(up.url.path, '/storage/v1/object/recipe-images/u1/r1.jpg');
+      expect(uploadedContentType(up.bodyBytes), 'image/jpeg');
+      expect(url, contains('/recipe-images/u1/r1.jpg?v='));
+    });
+
+    test('a photo still over 2 MB after compression is refused, '
+        'and nothing is uploaded', () async {
+      final s = await signedIn(
+        compress: (_) async => jpeg(size: maxImageUploadBytes + 1),
+      );
+
+      await expectLater(
+        s.repo.uploadImage(recipeId: 'r1', bytes: jpeg()),
+        failure(ImageUploadFailureCode.tooLarge),
+      );
+      expect(uploads(s.requests), isEmpty);
+    });
+
+    test('when compression fails the original '
+        'must pass the same checks', () async {
+      final s = await signedIn(compress: (_) async => throw Exception('codec'));
+
+      await expectLater(
+        s.repo.uploadImage(
+          recipeId: 'r1',
+          bytes: jpeg(size: maxImageUploadBytes + 1),
+        ),
+        failure(ImageUploadFailureCode.tooLarge),
+      );
+      await expectLater(
+        s.repo.uploadImage(recipeId: 'r1', bytes: html()),
+        failure(ImageUploadFailureCode.notAnImage),
+      );
+      expect(uploads(s.requests), isEmpty);
+    });
+
+    test('the content type sent is the image type the bytes are', () async {
+      final s = await signedIn(compress: (_) async => throw Exception('codec'));
+
+      await s.repo.uploadImage(recipeId: 'r1', bytes: png());
+      await s.repo.uploadImage(recipeId: 'r2', bytes: webp());
+
+      expect(
+        [for (final r in uploads(s.requests)) uploadedContentType(r.bodyBytes)],
+        ['image/png', 'image/webp'],
+      );
+    });
+
+    test("the storage's size refusal is said as such", () async {
+      final s = await signedIn(
+        compress: (_) async => jpeg(),
+        answer: (_) => json({
+          'statusCode': '413',
+          'error': 'Payload too large',
+          'message': 'The object exceeded the maximum allowed size',
+        }, status: 413),
+      );
+
+      await expectLater(
+        s.repo.uploadImage(recipeId: 'r1', bytes: jpeg()),
+        failure(ImageUploadFailureCode.tooLarge),
+      );
+    });
   });
 }

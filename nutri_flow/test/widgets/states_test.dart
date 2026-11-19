@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/widgets/states.dart';
 
@@ -37,6 +39,21 @@ void main() {
     await tester.pump();
     expect(ok, isFalse);
     expect(find.textContaining('تعذّر الحفظ.'), findsOneWidget);
+  });
+
+  testWidgets('runInk: a refused image upload says why', (tester) async {
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    final context = await host(tester);
+    final ok = await runInk(
+      context,
+      () async =>
+          throw const ImageUploadFailure(ImageUploadFailureCode.tooLarge),
+      failure: ar.failedSave,
+    );
+    await tester.pump();
+    expect(ok, isFalse);
+    expect(find.textContaining(ar.widgetsErrorImageTooLarge), findsOneWidget);
+    expect(find.textContaining(ar.widgetsErrorServer), findsNothing);
   });
 
   testWidgets('runInk: a bug (an Error) is not dressed up as a failure', (

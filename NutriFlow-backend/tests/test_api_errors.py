@@ -98,7 +98,6 @@ def pdf(monkeypatch):
         supabase_url="http://supabase.test",
         supabase_service_role_key="x",
         supabase_anon_key="anon",
-        pdf_require_auth=True,
     )
     monkeypatch.setattr(access, "get_settings", lambda: s)
 
@@ -383,6 +382,7 @@ def signed_in(monkeypatch):
     monkeypatch.setattr(db, "select_one", select_one)
     monkeypatch.setattr(db, "update", broken)
     monkeypatch.setattr(db, "rpc", broken)
+    monkeypatch.setattr(db, "insert", broken)  # the audit row: never a real call
     admin_router.admin_limiter.reset()
     account_router.password_limiter.reset()
     return state

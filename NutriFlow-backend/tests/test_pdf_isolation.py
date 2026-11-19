@@ -75,6 +75,7 @@ def project(monkeypatch):
     "url,ok",
     [
         ("https://proj.supabase.co/storage/v1/object/public/recipe-images/u/r.jpg", True),
+        ("https://proj.supabase.co/storage/v1/object/public/dietitian-logo/u/logo.png?t=1", True),
         ("data:image/png;base64,AAAA", True),
         ("http://proj.supabase.co/storage/v1/object/public/x.jpg", False),
         ("https://proj.supabase.co/rest/v1/plans", False),
@@ -104,7 +105,7 @@ def test_the_logo_is_not_fetched_from_elsewhere(project, monkeypatch):
     def boom(*a, **k):
         raise AssertionError("must not fetch")
 
-    monkeypatch.setattr(logo_image.httpx, "stream", boom)
+    monkeypatch.setattr(fetch_policy.httpx, "stream", boom)
     logo_image._fetch_transparent_logo.cache_clear()
     assert logo_image.transparent_logo_uri("http://10.0.0.1/logo.png") == ""
 
@@ -114,19 +115,24 @@ def test_pdf_errors_say_nothing_internal_and_are_rate_limited(monkeypatch):
     from app.main import app
     from app.routers import plan_pdf
 
-    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", pdf_require_auth=False)
+    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", supabase_anon_key="anon")
     monkeypatch.setattr(access, "get_settings", lambda: s)
+
+    async def visible(plan_id, token):
+        return [plan_id]
 
     async def broken(plan_id):
         raise supabase_rest.SupabaseRestError(500, 'relation "secret_table" column "owner_id" hint ...')
 
+    monkeypatch.setattr(access, "_visible_plan_ids", visible)
     monkeypatch.setattr(plan_pdf.plan_repository, "get_plan_pdf_context", broken)
     plan_pdf.pdf_limiter.reset()
     client = TestClient(app)
     plan_id = "6f1c2a3e-1111-4c4c-9a9a-000000000001"
-    r = client.post("/generate-plan-pdf", json={"plan_id": plan_id})
+    auth = {"Authorization": "Bearer tok"}
+    r = client.post("/generate-plan-pdf", json={"plan_id": plan_id}, headers=auth)
     assert r.status_code == 502 and "secret_table" not in r.text
     assert r.json()["detail"]["code"] == "database_error"
-    codes = [client.post("/generate-plan-pdf", json={"plan_id": plan_id}).status_code for _ in range(25)]
+    codes = [client.post("/generate-plan-pdf", json={"plan_id": plan_id}, headers=auth).status_code for _ in range(25)]
     assert 429 in codes
     plan_pdf.pdf_limiter.reset()

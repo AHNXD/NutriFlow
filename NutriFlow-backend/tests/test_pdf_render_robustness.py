@@ -34,9 +34,14 @@ def run(coro):
 
 
 def test_the_render_runs_in_a_worker_thread_not_on_the_event_loop(monkeypatch):
-    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", pdf_require_auth=False)
+    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", supabase_anon_key="anon")
     monkeypatch.setattr(access, "get_settings", lambda: s)
     seen = {}
+
+    async def visible(plan_id, token):
+        return [plan_id]
+
+    monkeypatch.setattr(access, "_visible_plan_ids", visible)
 
     async def fake_context(plan_id):
         return copy.deepcopy(BASE)
@@ -52,7 +57,9 @@ def test_the_render_runs_in_a_worker_thread_not_on_the_event_loop(monkeypatch):
     monkeypatch.setattr(plan_pdf.plan_repository, "get_plan_pdf_context", fake_context)
     monkeypatch.setattr(plan_pdf, "render_plan_pdf", fake_render)
     plan_pdf.pdf_limiter.reset()
-    r = TestClient(main.app).post("/generate-plan-pdf", json={"plan_id": PLAN_ID})
+    r = TestClient(main.app).post(
+        "/generate-plan-pdf", json={"plan_id": PLAN_ID}, headers={"Authorization": "Bearer tok"}
+    )
     plan_pdf.pdf_limiter.reset()
     assert r.status_code == 200
     # WeasyPrint, Pillow and the logo fetch are blocking: on the loop they
@@ -162,7 +169,7 @@ def test_ingredients_that_are_not_objects_are_skipped_not_fatal():
 def test_a_failed_logo_fetch_is_retried_on_the_next_export(monkeypatch):
     s = Settings(supabase_url="https://proj.supabase.co", supabase_service_role_key="x")
     monkeypatch.setattr(fetch_policy, "get_settings", lambda: s)
-    url = "https://proj.supabase.co/storage/v1/object/public/logos/u/logo.png"
+    url = "https://proj.supabase.co/storage/v1/object/public/dietitian-logo/u/logo.png"
 
     import io
 
@@ -180,6 +187,9 @@ def test_a_failed_logo_fetch_is_retried_on_the_next_export(monkeypatch):
         def __exit__(self, *a):
             return False
 
+        def __init__(self):
+            self.headers = {"content-type": "image/png"}
+
         def raise_for_status(self):
             return None
 
@@ -189,10 +199,10 @@ def test_a_failed_logo_fetch_is_retried_on_the_next_export(monkeypatch):
     def stream(*a, **k):
         attempts.append(1)
         if len(attempts) == 1:
-            raise logo_image.httpx.ConnectTimeout("slow storage")
+            raise fetch_policy.httpx.ConnectTimeout("slow storage")
         return Ok()
 
-    monkeypatch.setattr(logo_image.httpx, "stream", stream)
+    monkeypatch.setattr(fetch_policy.httpx, "stream", stream)
     clear = getattr(logo_image, "_fetch_transparent_logo", logo_image.transparent_logo_uri).cache_clear
     clear()
     try:

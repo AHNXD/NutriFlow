@@ -27,6 +27,13 @@ enum PdfExportFailureCode {
   /// Refused for a reason that is not one of the database gate's.
   forbidden,
 
+  /// The plan is larger than the service renders (413 plan_too_large).
+  tooLarge,
+
+  /// Another export of this account is still running (429
+  /// export_in_progress).
+  alreadyExporting,
+
   /// The service is up but cannot serve now: rendering failed, the
   /// database or the access check is down, or too many requests.
   serviceUnavailable,
@@ -138,17 +145,36 @@ class PdfExportService {
     final gate = gateRefusalOf(status, response.body);
     if (gate != null) throw gate;
     debugLog('pdf export: status $status');
-    throw PdfExportFailure(_codeFor(status), statusCode: status);
+    throw PdfExportFailure(
+      _codeFor(status, _errorCode(response.body)),
+      statusCode: status,
+    );
   }
 
-  static PdfExportFailureCode _codeFor(int status) => switch (status) {
-    401 => PdfExportFailureCode.notSignedIn,
-    402 || 403 => PdfExportFailureCode.forbidden,
-    404 => PdfExportFailureCode.notFound,
-    408 || 504 => PdfExportFailureCode.timeout,
-    429 || 502 || 503 => PdfExportFailureCode.serviceUnavailable,
-    _ => PdfExportFailureCode.unknown,
-  };
+  /// The `detail.code` of a JSON error body, or null.
+  static String? _errorCode(String body) {
+    try {
+      if (jsonDecode(body) case {'detail': {'code': final String code}}) {
+        return code;
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  static PdfExportFailureCode _codeFor(int status, String? code) =>
+      switch (status) {
+        413 => PdfExportFailureCode.tooLarge,
+        429 when code == 'export_in_progress' =>
+          PdfExportFailureCode.alreadyExporting,
+        401 => PdfExportFailureCode.notSignedIn,
+        402 || 403 => PdfExportFailureCode.forbidden,
+        404 => PdfExportFailureCode.notFound,
+        408 || 504 => PdfExportFailureCode.timeout,
+        429 || 502 || 503 => PdfExportFailureCode.serviceUnavailable,
+        _ => PdfExportFailureCode.unknown,
+      };
 
   /// Every PDF starts with `%PDF-`.
   static bool _isPdf(Uint8List bytes) =>

@@ -10,6 +10,8 @@ extension PdfExportFailureMessage on PdfExportFailure {
     PdfExportFailureCode.notFound => l10n.corePdfExportNotFound,
     PdfExportFailureCode.notSignedIn => l10n.corePdfExportNotSignedIn,
     PdfExportFailureCode.forbidden => l10n.corePdfExportForbidden,
+    PdfExportFailureCode.tooLarge => l10n.corePdfExportTooLarge,
+    PdfExportFailureCode.alreadyExporting => l10n.corePdfExportAlreadyExporting,
     PdfExportFailureCode.serviceUnavailable =>
       l10n.corePdfExportServiceUnavailable,
     PdfExportFailureCode.unknown => l10n.corePdfExportUnknown,

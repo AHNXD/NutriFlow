@@ -7,12 +7,16 @@ their Supabase access token, the plan is looked up *as that caller* —
 anon key plus their bearer token — so the same RLS policies that guard the
 app decide: no row, no PDF.
 
-A token is required (PDF_REQUIRE_AUTH, on by default). The request gate
-in Postgres answers for disabled accounts and expired subscriptions; its
-status and code are passed through.
+A token is always required: there is no setting that turns the check
+off. The request gate in Postgres answers for disabled accounts and
+expired subscriptions; its status and code are passed through.
 """
 
 from __future__ import annotations
+
+import base64
+import hashlib
+import json
 
 import httpx
 
@@ -103,14 +107,38 @@ async def _visible_plan_ids(plan_id: str, token: str) -> list[str]:
     return [row["id"] for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str)]
 
 
-async def check_plan_access(plan_id: str, authorization: str | None) -> None:
+def token_key(token: str) -> str:
+    """A token as a limiter key: a hash, so no limiter ever holds one."""
+    return "token:" + hashlib.sha256(token.encode()).hexdigest()
+
+
+def caller_key(token: str) -> str:
+    """Who the caller is, for per-account limits: `user:<sub>`.
+
+    Only called once Supabase has accepted [token] (it answered the access
+    check with the caller's rows), so the claims are the ones Supabase
+    signed and need no second verification here. A token whose payload
+    cannot be read falls back to its hash.
+    """
+    try:
+        payload = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        sub = claims.get("sub") if isinstance(claims, dict) else None
+    except (IndexError, ValueError, UnicodeDecodeError):
+        sub = None
+    if isinstance(sub, str) and 0 < len(sub) <= 64:
+        return "user:" + sub
+    return token_key(token)
+
+
+async def check_plan_access(plan_id: str, token: str | None) -> str:
+    """Raises unless the caller (by [token]) can see the plan; returns
+    the caller's key (see [caller_key])."""
     settings = get_settings()
-    token = bearer_token(authorization)
     if token is None:
-        if settings.pdf_require_auth:
-            raise NotAuthenticated()
-        return
+        raise NotAuthenticated()
     if not settings.supabase_anon_key:
         raise AccessCheckUnavailable()
     if plan_id not in await _visible_plan_ids(plan_id, token):
         raise AccessDenied()
+    return caller_key(token)

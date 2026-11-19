@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,8 +7,35 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing comes from android/key.properties (git-ignored; see
+// key.properties.example). Debug builds never read it. A release build
+// without it stops with a message instead of being signed with the debug
+// key, which anyone with the Android SDK has.
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties =
+    Properties().apply {
+        if (keyPropertiesFile.isFile) keyPropertiesFile.inputStream().use { load(it) }
+    }
+val releaseKeyNames = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val releaseKeyStore = keyProperties.getProperty("storeFile")?.let { rootProject.file(it) }
+
+/** Why the release key cannot be used, or null when it can. */
+val releaseSigningProblem: String? =
+    when {
+        !keyPropertiesFile.isFile ->
+            "${keyPropertiesFile.path} is missing."
+        releaseKeyNames.any { keyProperties.getProperty(it).isNullOrBlank() } ->
+            "${keyPropertiesFile.path} must set " +
+                releaseKeyNames.filter { keyProperties.getProperty(it).isNullOrBlank() }
+                    .joinToString() + "."
+        releaseKeyStore?.isFile != true ->
+            "the keystore named by storeFile in ${keyPropertiesFile.path} " +
+                "does not exist (${releaseKeyStore?.path})."
+        else -> null
+    }
+
 android {
-    namespace = "com.example.nutri_flow"
+    namespace = "com.techtoc.nutriflow"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,8 +49,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.nutri_flow"
+        // The Play Store identity: it can never change once published.
+        // (The iOS bundle id is com.TechToc.nutriFlow; the stores do not
+        // need the two to match.)
+        applicationId = "com.techtoc.nutriflow"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,12 +61,42 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseSigningProblem == null) {
+                storeFile = releaseKeyStore
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Never the debug key: without key.properties the release build
+            // fails (below) rather than produce an APK signed with it.
+            signingConfig =
+                if (releaseSigningProblem == null) signingConfigs.getByName("release") else null
         }
+    }
+}
+
+// Only when a release artifact is actually being built: configuring the
+// project (flutter build apk --debug, IDE sync) works without the key.
+gradle.taskGraph.whenReady {
+    val buildsRelease =
+        allTasks.any { task ->
+            task.project == project &&
+                Regex("^(assemble|bundle|package|sign|install)Release.*").matches(task.name)
+        }
+    if (buildsRelease && releaseSigningProblem != null) {
+        throw GradleException(
+            "Release signing is not set up: $releaseSigningProblem\n" +
+                "Copy android/key.properties.example to android/key.properties and fill " +
+                "it in with the upload keystore (see the comments in that file). Release " +
+                "builds are never signed with the debug key.",
+        )
     }
 }
 

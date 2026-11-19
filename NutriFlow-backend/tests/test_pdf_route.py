@@ -44,9 +44,10 @@ def client(monkeypatch):
 
 
 def settings(monkeypatch, **kw):
-    kw.setdefault("pdf_require_auth", False)
+    kw.setdefault("supabase_anon_key", "anon")
     s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", **kw)
     monkeypatch.setattr(access, "get_settings", lambda: s)
+    plan_pdf.pdf_limiter.reset()
 
 
 def visible(monkeypatch, ids):
@@ -58,18 +59,25 @@ def visible(monkeypatch, ids):
     monkeypatch.setattr(access, "_visible_plan_ids", fake)
 
 
-def test_no_token_works_while_auth_is_optional(client, monkeypatch):
-    settings(monkeypatch)
+def test_no_token_is_refused_whatever_the_environment_says(client, monkeypatch):
+    # The old PDF_REQUIRE_AUTH=false switched the check off (fail open).
+    # It is gone: a value left in an environment changes nothing.
+    monkeypatch.setenv("PDF_REQUIRE_AUTH", "false")
+    s = Settings(supabase_url="http://supabase.test", supabase_service_role_key="x", supabase_anon_key="anon")
+    monkeypatch.setattr(access, "get_settings", lambda: s)
+    plan_pdf.pdf_limiter.reset()
     r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID})
-    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert r.status_code == 401
+    assert r.json()["detail"]["code"] == "not_authenticated"
+    assert "context" not in client.rendered
 
 
-def test_a_token_is_required_by_default():
-    assert Settings.model_fields["pdf_require_auth"].default is True
+def test_there_is_no_setting_that_turns_the_token_check_off():
+    assert not any("auth" in name for name in Settings.model_fields if name.startswith("pdf"))
 
 
 def test_the_request_gate_answer_is_passed_through(client, monkeypatch):
-    settings(monkeypatch, supabase_anon_key="anon", pdf_require_auth=True)
+    settings(monkeypatch)
 
     async def refused(plan_id, token):
         raise access.Refused(402, {"code": "subscription_expired", "message": "m"})
@@ -80,20 +88,22 @@ def test_the_request_gate_answer_is_passed_through(client, monkeypatch):
     assert r.json()["detail"]["code"] == "subscription_expired"
 
 
-def test_no_token_is_refused_when_auth_is_required(client, monkeypatch):
-    settings(monkeypatch, pdf_require_auth=True)
+def test_no_token_is_refused(client, monkeypatch):
+    settings(monkeypatch)
     assert client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID}).status_code == 401
+    r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID}, headers={"Authorization": "Basic abc"})
+    assert r.status_code == 401
 
 
 def test_a_caller_who_can_see_the_plan_gets_it(client, monkeypatch):
-    settings(monkeypatch, supabase_anon_key="anon", pdf_require_auth=True)
+    settings(monkeypatch)
     visible(monkeypatch, [PLAN_ID])
     r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID}, headers={"Authorization": "Bearer good"})
     assert r.status_code == 200
 
 
 def test_someone_elses_plan_looks_missing(client, monkeypatch):
-    settings(monkeypatch, supabase_anon_key="anon")
+    settings(monkeypatch)
     visible(monkeypatch, [])
     r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID}, headers={"Authorization": "Bearer good"})
     assert r.status_code == 404
@@ -101,21 +111,24 @@ def test_someone_elses_plan_looks_missing(client, monkeypatch):
 
 
 def test_an_invalid_token_is_refused(client, monkeypatch):
-    settings(monkeypatch, supabase_anon_key="anon")
+    settings(monkeypatch)
     visible(monkeypatch, [PLAN_ID])
     r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID}, headers={"Authorization": "Bearer bad"})
     assert r.status_code == 401
 
 
 def test_a_token_without_a_configured_anon_key_cannot_be_checked(client, monkeypatch):
-    settings(monkeypatch)
+    settings(monkeypatch, supabase_anon_key="")
     r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID}, headers={"Authorization": "Bearer good"})
     assert r.status_code == 503
 
 
 def test_older_clients_sending_a_palette_still_work(client, monkeypatch):
     settings(monkeypatch)
-    r = client.post("/generate-plan-pdf", json={"plan_id": PLAN_ID, "palette": "sunset"})
+    visible(monkeypatch, [PLAN_ID])
+    r = client.post(
+        "/generate-plan-pdf", json={"plan_id": PLAN_ID, "palette": "sunset"}, headers={"Authorization": "Bearer good"}
+    )
     assert r.status_code == 200
     assert "palette" not in client.rendered["context"]
 

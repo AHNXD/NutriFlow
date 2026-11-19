@@ -1,4 +1,4 @@
-package com.example.nutri_flow
+package com.techtoc.nutriflow
 
 import io.flutter.embedding.android.FlutterActivity
 

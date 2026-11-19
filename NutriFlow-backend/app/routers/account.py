@@ -4,6 +4,10 @@ Setting the password and clearing `must_change_password` happen here,
 together, so the flag cannot be cleared without the password changing.
 Setting it ends every session of the account, the caller's too: the
 client signs in again with the new password.
+
+This is the only way a password changes: the database refuses a new hash
+that Auth's own /user endpoint would set (migration
+20261119200000_password_guard; see gotrue.admin_set_password).
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from .. import gotrue
 from .. import supabase_rest as db
-from ..accounts import Account, current_account
+from ..accounts import Account, audit, current_account, log_rate_limited
 from ..errors import api_error, database_error
 from ..ratelimit import RateLimiter
 
@@ -39,7 +43,11 @@ def _unavailable() -> HTTPException:
 
 @router.post("/password")
 async def change_password(body: PasswordChange, account: Account = Depends(current_account)) -> dict:
-    password_limiter.hit(account.id)
+    try:
+        password_limiter.hit(account.id)
+    except HTTPException:
+        log_rate_limited("account/password", account.id)
+        raise
     check_strength(body.new_password)
     try:
         # An ordinary change proves who is asking: a stolen access token
@@ -55,12 +63,17 @@ async def change_password(body: PasswordChange, account: Account = Depends(curre
         # Supabase Auth ends every session of the user with this, the
         # caller's own included (and any opened with the temporary
         # password): the app signs in again with the new password.
-        await gotrue.admin_update_user(account.id, password=body.new_password)
+        await gotrue.admin_set_password(account.id, body.new_password)
+    except db.SupabaseRestError as e:
+        # No ticket, so no change: the database refuses it without one.
+        raise database_error(e) from None
     except gotrue.AuthError as e:
         if e.status == 429:
             # Supabase Auth's own sign-in limit, hit by the password checks.
             raise api_error(429, "rate_limited", "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة") from None
         raise _unavailable() from None
+    # The password has changed whatever happens to the flag below.
+    await audit(account.id, "password_changed", account.id, {"forced": account.must_change_password})
     try:
         await db.update("accounts", {"id": f"eq.{account.id}"}, {"must_change_password": False})
     except db.SupabaseRestError as e:

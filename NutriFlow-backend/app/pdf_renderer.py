@@ -6,7 +6,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 
-from .fetch_policy import safe_url_fetcher
+from .fetch_policy import SafeURLFetcher
 from .layouts import get_layout
 from .logo_image import transparent_logo_uri
 from .pdf_palettes import PALETTE
@@ -376,9 +376,13 @@ def render_plan_pdf(context: dict) -> bytes:
     `base_url` is set to the templates directory so the relative font path
     in shared.css (`../fonts/Cairo-Variable.ttf`) and any relative asset
     URLs resolve correctly and offline.
+
+    Every resource goes through a fresh SafeURLFetcher (app/fetch_policy.py),
+    which also counts what this one document downloads. The service runs
+    this in a child process with a time limit (app/render_sandbox.py).
     """
     html = render_plan_html(context)
-    return HTML(string=html, base_url=str(TEMPLATES_DIR), url_fetcher=safe_url_fetcher).write_pdf()
+    return HTML(string=html, base_url=str(TEMPLATES_DIR), url_fetcher=SafeURLFetcher()).write_pdf()
 
 
 def render_plan_html(context: dict) -> str:

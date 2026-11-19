@@ -53,7 +53,7 @@ ROWS = {
 
 @pytest.fixture
 def calls(monkeypatch):
-    log = {"gotrue": [], "update": []}
+    log = {"gotrue": [], "update": [], "tickets": [], "audit": []}
     # What each account's password is right now (the temporary one for d@x.io).
     passwords = {"d@x.io": "Tmp7kQx9vWm2Pz", "p@x.io": "current-pass-9"}
 
@@ -78,6 +78,17 @@ def calls(monkeypatch):
         log["update"].append((path, params, values))
         return [values]
 
+    async def rpc(name, args):
+        assert name in ("allow_password_change", "cancel_password_change")
+        log["tickets"].append((name, args["uid"]))
+
+    async def insert(path, row):
+        assert path == "admin_audit"
+        log["audit"].append(row)
+        return row
+
+    monkeypatch.setattr(db, "rpc", rpc)
+    monkeypatch.setattr(db, "insert", insert)
     monkeypatch.setattr(gotrue, "get_user", get_user)
     monkeypatch.setattr(gotrue, "password_works", password_works)
     monkeypatch.setattr(gotrue, "admin_update_user", admin_update_user)
@@ -307,8 +318,16 @@ def real_auth(monkeypatch):
         rows[params["id"].removeprefix("eq.")].update(values)
         return [values]
 
+    async def rpc(name, args):
+        return None  # the password tickets; the database side is test_password_guard_db
+
+    async def insert(path, row):
+        return row  # the audit row
+
     monkeypatch.setattr(db, "select_one", select_one)
     monkeypatch.setattr(db, "update", update)
+    monkeypatch.setattr(db, "rpc", rpc)
+    monkeypatch.setattr(db, "insert", insert)
     account_router.password_limiter.reset()
     return fake, rows
 

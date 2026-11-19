@@ -36,9 +36,12 @@ TOKENS = {"tok-admin": ADMIN, "tok-fresh-admin": FRESH_ADMIN, "tok-diet": DIET}
 @pytest.fixture
 def world(monkeypatch):
     rows = {r["id"]: dict(r) for r in (ADMIN, FRESH_ADMIN, DIET)}
-    log = {"gotrue": [], "insert": [], "update": [], "deleted": [], "revoked": []}
+    log = {"gotrue": [], "insert": [], "update": [], "deleted": [], "revoked": [], "tickets": [], "audit": []}
 
     async def rpc(name, args):
+        if name in ("allow_password_change", "cancel_password_change"):
+            log["tickets"].append((name, args["uid"]))
+            return None
         assert name == "revoke_user_sessions"
         log["revoked"].append(args["uid"])
 
@@ -65,6 +68,9 @@ def world(monkeypatch):
         log["deleted"].append(uid)
 
     async def insert(path, row):
+        if path == "admin_audit":
+            log["audit"].append(row)
+            return row
         log["insert"].append((path, row))
         rows[row["id"]] = {**row, "disabled": False, "created_at": "now"}
         return rows[row["id"]]
@@ -216,8 +222,11 @@ def test_a_sign_in_user_without_an_account_is_taken_over(orphan, caplog):
     assert body["account"]["id"] == ORPHAN and body["account"]["email"] == "o@x.io"
     ((_, row),) = orphan["insert"]
     assert row["id"] == ORPHAN and row["role"] == "dietitian" and row["must_change_password"] is True
-    # The row is claimed first, then the left-behind user gets a fresh password.
-    assert orphan["gotrue"][-1] == ("update", ORPHAN, ["password"], None)
+    # The row is claimed first, then the left-behind user gets a fresh
+    # password (through a ticket) and a confirmed email, and loses any session.
+    assert orphan["gotrue"][-1] == ("update", ORPHAN, ["email_confirm", "password"], None)
+    assert orphan["tickets"] == [("allow_password_change", ORPHAN)]
+    assert orphan["revoked"] == [ORPHAN]
     assert orphan["deleted"] == []
     assert pw not in caplog.text
 

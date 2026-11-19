@@ -17,19 +17,50 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!--
+    Content Security Policy. The web build is not a supported release
+    target: on the web the signed-in session sits in the browser's
+    localStorage, where any script running on the page can read it. If it
+    is ever hosted, it must be served over https with this policy, and the
+    host should send the same policy as a header, narrowed to the real
+    origins (connect-src https://<project>.supabase.co <PDF service>
+    https://www.gstatic.com https://fonts.gstatic.com) plus
+    frame-ancestors 'none', which a meta tag cannot set.
+
+    What the Flutter web engine needs, and why each source is here:
+    - script-src 'self': flutter_bootstrap.js and main.dart.js. Checked
+      with release builds made with and without `flutter build web --csp`
+      (prefer --csp: dart2js then promises no eval-style code).
+    - 'wasm-unsafe-eval': CanvasKit / skwasm compile WebAssembly; this
+      allows WebAssembly only, not eval().
+    - https://www.gstatic.com: CanvasKit's loader from Google's CDN (the
+      default; `--no-web-resources-cdn` serves it from 'self' instead).
+    - style-src 'unsafe-inline': the engine injects its own <style> rules.
+    - connect-src https:: Supabase, the PDF service, CanvasKit's .wasm and
+      fallback fonts (fonts.gstatic.com) are fetched; never plain http.
+    - img-src https: data: blob:: recipe photos and logos from storage.
+    - worker-src 'self' blob:: the service worker and skwasm's workers.
+
+    Debug web runs (`flutter run -d chrome` in debug mode) are blocked by
+    this policy: the debugger injects an inline script. Run the web app with
+    --profile or --release instead, or drop this tag locally while
+    debugging and never commit that.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="NutriFlow">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="nutri_flow">
+  <meta name="apple-mobile-web-app-title" content="NutriFlow">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>nutri_flow</title>
+  <title>NutriFlow</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>

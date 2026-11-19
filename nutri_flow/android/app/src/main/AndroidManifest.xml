@@ -3,7 +3,14 @@
     <application
         android:label="NutriFlow"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- No backup of app data, to the cloud or to a new device: the
+             signed-in session (secure storage, whose key cannot leave this
+             device's keystore anyway) stays on this device. allowBackup
+             covers Android 11 and older, dataExtractionRules Android 12+. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

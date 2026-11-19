@@ -3837,6 +3837,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This food is no longer shared: its owner stopped sharing it or an administrator hid it.';
 
   @override
+  String get widgetsErrorImageTooLarge =>
+      'This image is over 2 MB, even after compressing it. Choose a smaller image.';
+
+  @override
+  String get widgetsErrorNotAnImage =>
+      'This file is not a JPEG, PNG or WebP image. Choose another image.';
+
+  @override
   String get widgetsProfilePhotosFailed =>
       'Could not open your photos. Check the app\'s photo access, then try again.';
 
@@ -3956,4 +3964,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetsSteps => 'Steps';
+
+  @override
+  String get corePdfExportTooLarge =>
+      'This plan is too large to turn into a PDF. Shorten long notes or remove some meals, then try again.';
+
+  @override
+  String get corePdfExportAlreadyExporting =>
+      'A PDF of yours is still being made. Wait for it to finish, then try again.';
 }

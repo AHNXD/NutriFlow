@@ -7,11 +7,18 @@ supplements) into a formatted, RTL, Arabic PDF — see
 ## Endpoints
 
 - `POST /generate-plan-pdf` — body `{"plan_id": "<uuid>"}`, returns the PDF as
-  `application/pdf`. Send `Authorization: Bearer <Supabase access token>`
-  to have the plan looked up as that caller (RLS decides; 404 if they
-  cannot see it). Set `PDF_REQUIRE_AUTH=true` to refuse calls without one,
-  once the app signs users in. Needs `SUPABASE_ANON_KEY` for the check.
+  `application/pdf`. Always needs `Authorization: Bearer <Supabase access
+  token>` (401 without one — there is no setting that turns this off; an
+  old `PDF_REQUIRE_AUTH` value is ignored). The plan is looked up as that
+  caller (RLS decides; 404 if they cannot see it). Needs `SUPABASE_ANON_KEY`
+  for the check. Limits: 20 exports a minute per token and per account,
+  one export at a time per account (429 `export_in_progress`), a plan past
+  the size limits is refused before rendering (413 `plan_too_large`, see
+  `app/plan_limits.py`), and the render runs in a child process that is
+  killed after `PDF_RENDER_TIMEOUT_SECONDS` (504 `pdf_render_timeout`).
 - `GET /health` (and `GET /`) — used by the n8n keep-alive ping (spec §2, §7).
+- `/docs`, `/redoc`, `/openapi.json` — off unless `ENABLE_API_DOCS=true`
+  (local development only).
 
 ## Local setup
 
@@ -167,6 +174,18 @@ not there, click "Configure account" to adjust which repos Render can see.
   keys" as `service_role` on older ones). This is *not* the same key the
   Flutter app uses — it bypasses RLS entirely, so it only ever belongs
   here, never in the app or in git.
+- `SUPABASE_ANON_KEY` — the public anon / publishable key (the one the app
+  uses). The service checks each PDF caller's access with it.
+
+Optional settings (defaults in `app/config.py`, also in `.env.example`):
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ALLOWED_ORIGINS` | empty | Browser origins allowed to call the service (CORS), comma-separated exact origins, e.g. `https://app.example.com`. Empty sends no CORS headers: no web page can read the service's answers. The Android/iOS/desktop apps do not use CORS and need nothing here. `*` allows every origin — only for a web build served from origins you cannot list (auth is a bearer token, never a cookie, so even `*` lets no page act on a user's session). A malformed entry stops the service at start. |
+| `ENABLE_API_DOCS` | `false` | `/docs`, `/redoc`, `/openapi.json`. Leave off in production. |
+| `PDF_RENDER_TIMEOUT_SECONDS` | `100` | A render still running after this is killed (the app gives up at 120 s). |
+| `PDF_MAX_CONCURRENT_RENDERS` | `2` | Renders at once across all accounts; each is a process of ~100-200 MB, so keep it low on a 512 MB instance. |
+| `PDF_RENDER_QUEUE_SECONDS` | `15` | How long an export waits for a free render slot before 503 `pdf_busy`. |
 
 **6. Create Web Service.** Render clones the repo, builds the Docker image
 (expect several minutes the first time — installing the apt packages plus
@@ -189,7 +208,8 @@ Then a real PDF, once you have at least one plan in the database:
 ```bash
 curl -X POST https://nutriflow-pdf.onrender.com/generate-plan-pdf \
   -H "Content-Type: application/json" \
-  -d '{"plan_id": "<uuid-from-plans-table>"}' \
+  -H "Authorization: Bearer <a signed-in dietitian's access token>" \
+  -d '{"plan_id": "<uuid-of-one-of-their-plans>"}' \
   -o test-plan.pdf
 ```
 
@@ -264,9 +284,13 @@ Admin-only: `POST /admin/dietitians` (returns the temporary password once),
 account ends that account's sessions.
 
 PDF exports only load images from this project's public Storage
-(`app/fetch_policy.py`), and the database only accepts such https links
-for new images. Rate limits are per server instance (in memory). `POST /generate-plan-pdf` requires the caller's token
-(`PDF_REQUIRE_AUTH=true` by default). See `../nutri_flow/docs/accounts-plan.md`.
+buckets (`app/fetch_policy.py`: exact host, `recipe-images` or
+`dietitian-logo`, no dot segments or encoded separators, no redirects,
+JPEG/PNG/WebP bytes only), and the database only accepts such https links
+for new images. The buckets take images up to 2 MB, JPEG/PNG/WebP only
+(migration `20261119100000_storage_bucket_limits`); text and list columns
+and rows per day/plan are bounded (`20261119110000_input_limits`). Rate limits are per server instance (in memory). `POST /generate-plan-pdf` always requires the caller's token.
+See `../nutri_flow/docs/accounts-plan.md`.
 
 ## Tests
 

@@ -53,3 +53,22 @@ http.Response pagedRows(
   );
   return json(rows.sublist(start, end));
 }
+
+/// Signs [client] in as [uid] without a server round trip (the session's
+/// token is not a JWT, so it never counts as expired).
+Future<void> signInAs(SupabaseClient client, String uid) async {
+  await client.auth.recoverSession(
+    jsonEncode({
+      'access_token': 'token-$uid',
+      'token_type': 'bearer',
+      'refresh_token': 'refresh-$uid',
+      'user': {
+        'id': uid,
+        'aud': 'authenticated',
+        'app_metadata': <String, Object?>{},
+        'user_metadata': <String, Object?>{},
+        'created_at': '2026-01-01T00:00:00Z',
+      },
+    }),
+  );
+}

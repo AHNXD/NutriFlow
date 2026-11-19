@@ -4,7 +4,8 @@ admin API): create a dietitian, disable / enable, reset the password.
 Every route requires a signed-in admin (require_admin). The target must be
 a dietitian account: admins are not managed here. Temporary passwords are
 returned once, in the response body (Cache-Control: no-store), and never
-logged.
+logged. Every action that succeeded is recorded in admin_audit (who, what,
+on whom; never a password).
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from .. import gotrue
 from .. import supabase_rest as db
-from ..accounts import Account, require_admin
+from ..accounts import Account, audit, log_rate_limited, require_admin
 from ..errors import api_error, database_error
 from ..ratelimit import RateLimiter
 
@@ -48,6 +49,21 @@ def temporary_password(length: int = 14) -> str:
 
 def _error(status: int, code: str, message: str) -> HTTPException:
     return api_error(status, code, message)
+
+
+def _limit(admin: Account) -> None:
+    try:
+        admin_limiter.hit(admin.id)
+    except HTTPException:
+        log_rate_limited("admin", admin.id)
+        raise
+
+
+def _has_been_used(user: dict) -> bool:
+    """Whether an Auth user has been someone's: it has signed in, or has
+    MFA factors enrolled. A user the service made and lost track of has
+    neither (nobody ever knew its password)."""
+    return bool(user.get("last_sign_in_at")) or bool(user.get("factors"))
 
 
 class NewDietitian(BaseModel):
@@ -138,12 +154,20 @@ async def _take_over(body: NewDietitian, admin: Account, password: str) -> dict:
     create whose answer timed out after Auth made the user, or a cleanup
     that failed. That user becomes the new dietitian. The accounts row is
     claimed first (its id and unique email decide a race between two
-    creates), and only then does the user get a fresh password."""
+    creates), and only then does the user get a fresh password, a
+    confirmed email, and no session left from before.
+
+    A user that has ever signed in or enrolled MFA is someone's (a public
+    sign-up, say): it is never adopted, so whoever registered it cannot
+    keep a way into the new dietitian's account."""
     try:
         user = await gotrue.admin_find_user_by_email(body.email)
     except gotrue.AuthError as e:
         raise _auth_failed(e) from None
     if user is None:
+        raise _email_taken()
+    if _has_been_used(user):
+        logger.warning("admin: refused to take over sign-in user %s: it has signed in or has MFA", user["id"])
         raise _email_taken()
     try:
         row = await db.insert("accounts", _new_account(user["id"], body, admin))
@@ -153,18 +177,24 @@ async def _take_over(body: NewDietitian, admin: Account, password: str) -> dict:
             raise _email_taken() from None
         raise database_error(e) from None
     try:
-        await gotrue.admin_update_user(user["id"], password=password)
+        await gotrue.admin_set_password(user["id"], password, email_confirm=True)
+    except db.SupabaseRestError as e:
+        logger.warning("admin: took over sign-in user %s but could not set its password", user["id"])
+        raise database_error(e) from None
     except gotrue.AuthError as e:
         # The account exists and is listed; a password reset from the app
         # finishes it.
         logger.warning("admin: took over sign-in user %s but could not set its password", user["id"])
         raise _auth_failed(e) from None
+    await audit(admin.id, "dietitian_taken_over", user["id"])
+    # A session opened before the take-over (a sign-in racing it) ends now.
+    await _db(db.rpc("revoke_user_sessions", {"uid": user["id"]}))
     return _created(row, password)
 
 
 @router.post("/dietitians", status_code=201)
 async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_admin)) -> dict:
-    admin_limiter.hit(admin.id)
+    _limit(admin)
     if await _db(db.select_one("accounts", {"email": f"eq.{body.email}", "select": "id"})):
         raise _error(409, "email_taken", "هذا البريد مسجّل لحساب آخر")
     password = temporary_password()
@@ -184,16 +214,18 @@ async def create_dietitian(body: NewDietitian, admin: Account = Depends(require_
             # Left behind; the next create with this email takes it over.
             logger.warning("admin: could not remove sign-in user %s after a failed create", user["id"])
         raise _error(502, "create_failed", "تعذّر إنشاء الحساب") from None
+    await audit(admin.id, "dietitian_created", user["id"])
     return _created(row, password)
 
 
 @router.post("/dietitians/{account_id}/disable")
 async def disable_dietitian(account_id: str, admin: Account = Depends(require_admin)) -> dict:
-    admin_limiter.hit(admin.id)
+    _limit(admin)
     account_id = await _dietitian(account_id)
     # The flag first: the request gate refuses the account from the next
     # call on. The ban then stops its refresh token, ending its sessions.
     await _db(db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": True}))
+    await audit(admin.id, "dietitian_disabled", account_id)
     try:
         await gotrue.admin_update_user(account_id, ban_duration=_BAN)
     except gotrue.AuthError as e:
@@ -204,25 +236,30 @@ async def disable_dietitian(account_id: str, admin: Account = Depends(require_ad
 
 @router.post("/dietitians/{account_id}/enable")
 async def enable_dietitian(account_id: str, admin: Account = Depends(require_admin)) -> dict:
-    admin_limiter.hit(admin.id)
+    _limit(admin)
     account_id = await _dietitian(account_id)
     try:
         await gotrue.admin_update_user(account_id, ban_duration="none")
     except gotrue.AuthError as e:
         raise _auth_failed(e) from None
     await _db(db.update("accounts", {"id": f"eq.{account_id}"}, {"disabled": False}))
+    await audit(admin.id, "dietitian_enabled", account_id)
     return {"ok": True}
 
 
 @router.post("/dietitians/{account_id}/reset-password")
 async def reset_password(account_id: str, admin: Account = Depends(require_admin)) -> dict:
-    admin_limiter.hit(admin.id)
+    _limit(admin)
     account_id = await _dietitian(account_id)
     password = temporary_password()
     try:
-        await gotrue.admin_update_user(account_id, password=password)
+        await gotrue.admin_set_password(account_id, password)
+    except db.SupabaseRestError as e:
+        raise database_error(e) from None
     except gotrue.AuthError as e:
         raise _auth_failed(e) from None
+    # The password has changed whatever happens next.
+    await audit(admin.id, "password_reset", account_id)
     await _db(db.update("accounts", {"id": f"eq.{account_id}"}, {"must_change_password": True}))
     # Sessions opened with the old password end now.
     await _db(db.rpc("revoke_user_sessions", {"uid": account_id}))

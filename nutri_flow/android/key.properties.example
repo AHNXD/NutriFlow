@@ -1,0 +1,19 @@
+# Release signing for the Android app. Copy this file to
+# android/key.properties (git-ignored, never commit it) and fill it in.
+# Debug builds do not need it; a release build (flutter build apk --release,
+# flutter build appbundle) stops with a message when it is missing.
+#
+# Create the upload keystore once, outside the repository, and back it up
+# (losing it means Play support has to reset the upload key):
+#
+#   keytool -genkeypair -v -keystore ~/keys/nutriflow-upload.jks \
+#     -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias upload
+#
+# With Play App Signing (the default for new apps) this is the upload key;
+# Google holds the app signing key.
+
+# Path to the keystore: absolute, or relative to this android/ folder.
+storeFile=/Users/you/keys/nutriflow-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

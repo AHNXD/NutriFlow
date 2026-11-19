@@ -1,0 +1,3 @@
+/* Permission prompts (image_picker). Keep in step with Info.plist. */
+"NSCameraUsageDescription" = "يستخدم NutriFlow الكاميرا فقط عندما تختار التقاط صورة لوصفة أو لشعار عيادتك.";
+"NSPhotoLibraryUsageDescription" = "يفتح NutriFlow صورك فقط لإضافة صورة وصفة أو شعار عيادتك الذي تختاره.";

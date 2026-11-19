@@ -47,3 +47,20 @@ grant all on storage.objects to anon, authenticated, service_role;
 -- Supabase Auth's session tables (the columns revoke_user_sessions uses).
 create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null);
 create table if not exists auth.refresh_tokens (id bigserial primary key, user_id varchar(255), token varchar(255));
+
+-- Supabase Auth's database role (GoTrue connects as it, for the admin API
+-- and for /user alike) and the column it keeps the password hash in.
+alter table auth.users add column if not exists encrypted_password varchar(255);
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
+alter table auth.users add column if not exists email_confirmed_at timestamptz;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then
+    create role supabase_auth_admin nologin noinherit;
+  end if;
+end $$;
+grant usage on schema auth to supabase_auth_admin;
+grant all on auth.users, auth.sessions, auth.refresh_tokens to supabase_auth_admin;
+
+-- Supabase Storage's per-bucket upload limits (storage.buckets columns).
+alter table storage.buckets add column if not exists file_size_limit bigint;
+alter table storage.buckets add column if not exists allowed_mime_types text[];

@@ -1,9 +1,8 @@
-import 'dart:io' show Platform;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb; // adaptive-ok
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
+import 'package:nutri_flow/data/repositories/image_upload.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -24,17 +23,27 @@ const _logoName = 'logo.png';
 /// past rather than left behind as an orphan in the bucket.
 const _legacyLogoPath = 'logo.jpg';
 
-bool get _compressionSupported =>
-    kIsWeb || // adaptive-ok: plugin support, not layout
-    Platform.isAndroid || // adaptive-ok
-    Platform.isIOS || // adaptive-ok
-    Platform.isMacOS; // adaptive-ok
+/// A logo as PNG, at most 800 px on its short side.
+Future<Uint8List> _compressLogo(Uint8List bytes) =>
+    FlutterImageCompress.compressWithList(
+      bytes,
+      minWidth: 800,
+      minHeight: 800,
+      // Ignored for PNG (it is lossless) but harmless to pass.
+      quality: 85,
+      format: CompressFormat.png,
+    );
 
 /// Single-row profile (name + clinic logo) embedded in every exported PDF —
 /// see schema.sql's `dietitian_profile` table comment.
 class DietitianProfileRepository {
-  DietitianProfileRepository(this._client);
+  /// [compress] is for tests; the app re-encodes logos where the codec
+  /// exists (see [imageCompressionSupported]).
+  DietitianProfileRepository(this._client, {ImageCompressor? compress})
+    : _compress =
+          compress ?? (imageCompressionSupported ? _compressLogo : null);
   final SupabaseClient _client;
+  final ImageCompressor? _compress;
 
   Future<DietitianProfile?> fetch() async {
     final rows = await _client.from('dietitian_profile').select().limit(1);
@@ -73,6 +82,13 @@ class DietitianProfileRepository {
     return DietitianProfile.fromMap(row);
   }
 
+  /// Compresses (where supported) and uploads [bytes] as the clinic logo,
+  /// returning a fresh public URL.
+  ///
+  /// Throws [ImageUploadFailure] for a logo over [maxImageUploadBytes]
+  /// after compression, or bytes that are not a JPEG, PNG or WebP image:
+  /// nothing is uploaded then, and the content type sent is always the
+  /// image type the bytes are.
   Future<String> uploadLogo(Uint8List bytes) async {
     // Checked first: nothing is compressed for an upload that cannot go.
     final uid = _client.auth.currentUser?.id;
@@ -80,34 +96,31 @@ class DietitianProfileRepository {
     if (uid == null) throw const AuthException('not signed in');
 
     var toUpload = bytes;
-    if (_compressionSupported) {
+    if (_compress case final compress?) {
       try {
-        toUpload = await FlutterImageCompress.compressWithList(
-          bytes,
-          minWidth: 800,
-          minHeight: 800,
-          // Ignored for PNG (it is lossless) but harmless to pass.
-          quality: 85,
-          format: CompressFormat.png,
-        );
+        toUpload = await compress(bytes);
       } on Exception catch (e) {
         // A codec failure (the plugin's PlatformException, an image it
-        // cannot read) falls back to the original bytes.
+        // cannot read) falls back to the original bytes, which must then
+        // pass the same size and type check.
         debugLog('logo compression failed, uploading original: $e');
       }
     }
+    final image = checkImageUpload(toUpload);
 
     final logoPath = '$uid/$_logoName';
-    await _client.storage
-        .from(_bucket)
-        .uploadBinary(
-          logoPath,
-          toUpload,
-          fileOptions: const FileOptions(
-            contentType: 'image/png',
-            upsert: true,
+    await refusalsAsImageFailure(
+      () => _client.storage
+          .from(_bucket)
+          .uploadBinary(
+            logoPath,
+            image.bytes,
+            fileOptions: FileOptions(
+              contentType: image.contentType,
+              upsert: true,
+            ),
           ),
-        );
+    );
 
     // Best effort: a profile saved before the PNG switch still has a
     // logo.jpg sitting in the bucket that nothing points at any more.

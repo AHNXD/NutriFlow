@@ -5246,6 +5246,14 @@
   "@widgetsErrorFoodNoLongerShared": {
     "description": "Error: a public food was made private, deleted or hidden since the list loaded."
   },
+  "widgetsErrorImageTooLarge": "This image is over 2 MB, even after compressing it. Choose a smaller image.",
+  "@widgetsErrorImageTooLarge": {
+    "description": "Error: a recipe photo or clinic logo is over the 2 MB upload limit after compression."
+  },
+  "widgetsErrorNotAnImage": "This file is not a JPEG, PNG or WebP image. Choose another image.",
+  "@widgetsErrorNotAnImage": {
+    "description": "Error: the picked file for a recipe photo or clinic logo is not a supported image."
+  },
   "widgetsProfilePhotosFailed": "Could not open your photos. Check the app's photo access, then try again.",
   "@widgetsProfilePhotosFailed": {
     "description": "Snackbar when the photo library cannot be opened."
@@ -5402,5 +5410,13 @@
   "widgetsSteps": "Steps",
   "@widgetsSteps": {
     "description": "Section heading."
+  },
+  "corePdfExportTooLarge": "This plan is too large to turn into a PDF. Shorten long notes or remove some meals, then try again.",
+  "@corePdfExportTooLarge": {
+    "description": "Why a plan PDF could not be made."
+  },
+  "corePdfExportAlreadyExporting": "A PDF of yours is still being made. Wait for it to finish, then try again.",
+  "@corePdfExportAlreadyExporting": {
+    "description": "Why a plan PDF could not be made."
   }
 }

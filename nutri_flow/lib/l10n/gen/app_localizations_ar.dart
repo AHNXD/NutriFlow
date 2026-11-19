@@ -3819,6 +3819,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يعد هذا الصنف مشتركًا: أوقف صاحبه مشاركته أو أخفاه المسؤول.';
 
   @override
+  String get widgetsErrorImageTooLarge =>
+      'حجم الصورة أكبر من 2 ميغابايت حتى بعد ضغطها. اختر صورة أصغر.';
+
+  @override
+  String get widgetsErrorNotAnImage =>
+      'هذا الملف ليس صورة بصيغة JPEG أو PNG أو WebP. اختر صورة أخرى.';
+
+  @override
   String get widgetsProfilePhotosFailed =>
       'تعذّر فتح الصور. تحقّق من إذن الوصول إلى الصور ثم أعد المحاولة.';
 
@@ -3924,4 +3932,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetsSteps => 'الخطوات';
+
+  @override
+  String get corePdfExportTooLarge =>
+      'هذه الخطة أكبر من أن تُحوَّل إلى ملف PDF. اختصر الملاحظات الطويلة أو احذف بعض الوجبات ثم أعد المحاولة.';
+
+  @override
+  String get corePdfExportAlreadyExporting =>
+      'ما زال ملف PDF آخر لك قيد الإنشاء. انتظر حتى ينتهي ثم أعد المحاولة.';
 }

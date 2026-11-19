@@ -1014,6 +1014,8 @@
   "widgetsErrorTimeout": "استغرق الخادم وقتًا طويلًا في الرد.",
   "widgetsErrorServer": "حدث خطأ في الخادم. البيانات المحفوظة لم تتأثر.",
   "widgetsErrorFoodNoLongerShared": "لم يعد هذا الصنف مشتركًا: أوقف صاحبه مشاركته أو أخفاه المسؤول.",
+  "widgetsErrorImageTooLarge": "حجم الصورة أكبر من 2 ميغابايت حتى بعد ضغطها. اختر صورة أصغر.",
+  "widgetsErrorNotAnImage": "هذا الملف ليس صورة بصيغة JPEG أو PNG أو WebP. اختر صورة أخرى.",
   "widgetsProfilePhotosFailed": "تعذّر فتح الصور. تحقّق من إذن الوصول إلى الصور ثم أعد المحاولة.",
   "widgetsProfileEmailInvalid": "بريد غير صالح.",
   "widgetsProfileSaved": "حُفظ ملف العيادة.",
@@ -1044,5 +1046,7 @@
   "widgetsSubRecipeSubtitle": "يظهر تحت المكوّن في ملف الخطة.",
   "widgetsSubRecipeSave": "حفظ التحضير",
   "widgetsIngredients": "المكوّنات",
-  "widgetsSteps": "الخطوات"
+  "widgetsSteps": "الخطوات",
+  "corePdfExportTooLarge": "هذه الخطة أكبر من أن تُحوَّل إلى ملف PDF. اختصر الملاحظات الطويلة أو احذف بعض الوجبات ثم أعد المحاولة.",
+  "corePdfExportAlreadyExporting": "ما زال ملف PDF آخر لك قيد الإنشاء. انتظر حتى ينتهي ثم أعد المحاولة."
 }
