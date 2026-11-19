@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb; // adaptive-ok
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/data/repositories/whole_list.dart';
@@ -16,7 +16,10 @@ const _bucket = 'recipe-images';
 /// bytes rather than crash — the spec's storage budget concern (§4) is a
 /// nice-to-have, not a hard requirement, and this app targets desktop too.
 bool get _compressionSupported =>
-    kIsWeb || Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+    kIsWeb || // adaptive-ok: plugin support, not layout
+    Platform.isAndroid || // adaptive-ok
+    Platform.isIOS || // adaptive-ok
+    Platform.isMacOS; // adaptive-ok
 
 class RecipeRepository {
   RecipeRepository(this._client);

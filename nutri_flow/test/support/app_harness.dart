@@ -61,18 +61,19 @@ void setLook(
   double textScale = 1,
   bool reduceMotion = false,
 }) {
-  final d = tester.platformDispatcher;
-  d.platformBrightnessTestValue = brightness;
-  d.textScaleFactorTestValue = textScale;
+  final d = tester.platformDispatcher
+    ..platformBrightnessTestValue = brightness
+    ..textScaleFactorTestValue = textScale;
   if (reduceMotion) {
     d.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,
     );
   }
   addTearDown(() {
-    d.clearPlatformBrightnessTestValue();
-    d.clearTextScaleFactorTestValue();
-    d.clearAccessibilityFeaturesTestValue();
+    d
+      ..clearPlatformBrightnessTestValue()
+      ..clearTextScaleFactorTestValue()
+      ..clearAccessibilityFeaturesTestValue();
   });
 }
 

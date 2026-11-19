@@ -114,28 +114,22 @@ class InkRootPage extends StatelessWidget {
                   top: InkSpace.s4,
                   bottom: InkSpace.s5,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (eyebrow != null)
-                            Text(
-                              eyebrow!,
-                              style: t.captionStrong.copyWith(
-                                color: c.inkMuted,
-                              ),
-                            ),
-                          Semantics(
-                            header: true,
-                            child: Text(title, style: t.title),
-                          ),
-                        ],
+                child: _TitleRow(
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (eyebrow != null)
+                        Text(
+                          eyebrow!,
+                          style: t.captionStrong.copyWith(color: c.inkMuted),
+                        ),
+                      Semantics(
+                        header: true,
+                        child: Text(title, style: t.title),
                       ),
-                    ),
-                    ...actions,
-                  ],
+                    ],
+                  ),
+                  actions: actions,
                 ),
               ),
             ),
@@ -156,6 +150,45 @@ class InkRootPage extends StatelessWidget {
       );
     }
     return ColoredBox(color: c.canvas, child: scroll);
+  }
+}
+
+/// The title with its actions at the end. With large text, actions wider
+/// than an icon go under the title instead of squeezing it to a sliver.
+class _TitleRow extends StatelessWidget {
+  const _TitleRow({required this.title, required this.actions});
+
+  final Widget title;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconsOnly = actions.every((a) => a is InkIconButton);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stack = !iconsOnly && (largeText(context) || box.maxWidth < 340);
+        if (!stack) {
+          return Row(
+            children: [
+              Expanded(child: title),
+              ...actions,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            title,
+            const SizedBox(height: InkSpace.s3),
+            Wrap(
+              spacing: InkSpace.s2,
+              runSpacing: InkSpace.s2,
+              children: actions,
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 

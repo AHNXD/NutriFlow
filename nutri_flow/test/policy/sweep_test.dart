@@ -20,23 +20,17 @@ void main() {
       inkApp(home: const PlanBuilderScreen(planId: samplePlanId)),
     );
     await settleInk(tester);
-    // Scrolls down until [target] is built (a `.first` finder throws while
-    // nothing matches, so scrollUntilVisible cannot take it).
-    bool built() {
-      try {
-        return target.evaluate().isNotEmpty;
-      } on StateError {
-        return false;
-      }
-    }
+    // Scrolls down until [target] is built. [target] matches every
+    // candidate; only the first one is used, once something matches.
+    bool built() => target.evaluate().isNotEmpty;
 
     for (var i = 0; i < 20 && !built(); i++) {
       await tester.drag(_vertical, const Offset(0, -200));
       await tester.pump();
     }
-    await tester.ensureVisible(target);
+    await tester.ensureVisible(target.first);
     await settleInk(tester);
-    await tester.tap(target, warnIfMissed: false);
+    await tester.tap(target.first, warnIfMissed: false);
     await settleInk(tester);
   }
 
@@ -70,7 +64,7 @@ void main() {
     testWidgets('sheets: meal + extras ($look)', (tester) async {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);
-      await openFromBuilder(tester, find.text('إضافة').first);
+      await openFromBuilder(tester, find.text('إضافة'));
       expect(tester.takeException(), isNull);
       await capture(tester, 'sweep-meal-$look');
       expect(find.byType(InkSheetScaffold), findsOneWidget);

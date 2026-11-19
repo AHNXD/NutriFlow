@@ -224,6 +224,14 @@ class AdminOverview {
   final int expired;
   final int never;
   final int disabled;
+
+  /// No dietitian account exists at all.
+  bool get isEmpty =>
+      active == 0 &&
+      expiring == 0 &&
+      expired == 0 &&
+      never == 0 &&
+      disabled == 0;
 }
 
 /// A food other dietitians can see, for moderation.

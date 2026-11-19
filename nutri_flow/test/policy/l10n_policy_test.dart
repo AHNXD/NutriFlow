@@ -83,7 +83,7 @@ void main() {
     final en = _arb('en');
     final arabicInEnglish = [
       for (final key in _messages(en))
-        if (RegExp(r'[؀-ۿ]').hasMatch(en[key]! as String) &&
+        if (RegExp('[\u0600-\u06FF]').hasMatch(en[key]! as String) &&
             key != 'languageArabic')
           key,
     ];

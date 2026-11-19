@@ -19,8 +19,8 @@ const sampleAdmin = Account(
   role: AccountRole.admin,
 );
 
-/// Sign-in without a server. Starts signed in as [account] unless
-/// [signedIn] is false; [password] is what signs in.
+/// Sign-in without a server. Starts signed in as `account` unless
+/// `signedIn` is false; `password` is what signs in.
 class FakeAuthService implements AuthService {
   FakeAuthService({
     this.account = sampleDietitian,

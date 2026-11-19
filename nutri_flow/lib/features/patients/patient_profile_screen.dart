@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -191,9 +192,8 @@ class _Profile extends ConsumerWidget {
           child: InkWidth(
             padded: false,
             child: SizedBox(
-              height:
-                  168 *
-                  MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8),
+              // Grows with the text so large text never clips the cards.
+              height: MediaQuery.textScalerOf(context).scale(168),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsetsDirectional.symmetric(
@@ -293,21 +293,30 @@ class _Measurements extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+                // The change since the first weighing sits at the end, or
+                // under the weight when both do not fit on one line.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: InkSpace.s3,
                   children: [
-                    Text(
-                      Format.num(last.weightKg!),
-                      textDirection: TextDirection.ltr,
-                      style: t.title,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          Format.num(last.weightKg!),
+                          textDirection: TextDirection.ltr,
+                          style: t.title,
+                        ),
+                        const SizedBox(width: InkSpace.s1),
+                        Text(
+                          l10n.unitKg,
+                          style: t.caption.copyWith(color: c.inkMuted),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: InkSpace.s1),
-                    Text(
-                      l10n.unitKg,
-                      style: t.caption.copyWith(color: c.inkMuted),
-                    ),
-                    const Spacer(),
                     if (delta != null && weights.length > 1)
                       Text(
                         l10n.patientsWeightChangeSince(
@@ -555,7 +564,7 @@ class _Header extends SliverPersistentHeaderDelegate {
   @override
   double get minExtent => topInset + 64;
   @override
-  double get maxExtent => topInset + 64 + 150 * textScale.clamp(1.0, 2.0);
+  double get maxExtent => topInset + 64 + 150 * math.max(1, textScale);
 
   @override
   bool shouldRebuild(_Header old) =>

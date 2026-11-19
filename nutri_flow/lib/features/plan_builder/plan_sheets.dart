@@ -179,7 +179,8 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
     final t = context.type;
     final c = context.ink;
     final l10n = AppLocalizations.of(context);
-    final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
+    final detail = ref.watch(planDetailProvider(widget.planId));
+    final plan = detail.valueOrNull;
     if (plan != null) _chosen ??= {...plan.drinkIds};
     final drinks = ref.watch(helperDrinkListProvider);
     // A drink deleted from the bank since cannot be unticked here (it is
@@ -198,7 +199,15 @@ class _DrinksSheetState extends ConsumerState<_DrinksSheet> {
             : () => launchInk(context, () => _save(chosen)),
       ),
       children: [
-        if (chosen == null)
+        // Without the plan there is nothing to tick: said, with a retry,
+        // rather than a placeholder that never resolves.
+        if (chosen == null && detail.hasError)
+          InkErrorInline(
+            title: l10n.planBuilderOpenFailed,
+            error: detail.error!,
+            onRetry: () => ref.invalidate(planDetailProvider(widget.planId)),
+          )
+        else if (chosen == null)
           const Skeleton(height: 120)
         else
           switch (drinks) {
@@ -256,8 +265,10 @@ class _SupplementsSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
-    final plan = ref.watch(planDetailProvider(planId)).valueOrNull;
-    final bank = ref.watch(supplementListProvider).valueOrNull ?? const [];
+    final detail = ref.watch(planDetailProvider(planId));
+    final plan = detail.valueOrNull;
+    final bankAsync = ref.watch(supplementListProvider);
+    final bank = bankAsync.valueOrNull ?? const [];
     final list = plan?.supplements ?? const <PlanSupplement>[];
     String nameOf(PlanSupplement s) =>
         bank.where((b) => b.id == s.supplementId).firstOrNull?.name ??
@@ -270,13 +281,38 @@ class _SupplementsSheet extends ConsumerWidget {
         label: l10n.planBuilderAddSupplementTitle,
         icon: InkIcons.plus,
         expand: true,
-        onPressed: () =>
-            launchInk(context, () => _editSupplement(context, planId: planId)),
+        // Nothing to add to until the plan has loaded.
+        onPressed: plan == null
+            ? null
+            : () => launchInk(
+                context,
+                () => _editSupplement(context, planId: planId),
+              ),
       ),
       children: [
-        if (list.isEmpty)
+        // Loading or failed is not "no supplements".
+        if (plan == null && detail.hasError)
+          InkErrorInline(
+            title: l10n.planBuilderOpenFailed,
+            error: detail.error!,
+            onRetry: () => ref.invalidate(planDetailProvider(planId)),
+          )
+        else if (plan == null)
+          const Skeleton(height: 120)
+        else if (list.isEmpty)
           Text(l10n.planBuilderNoSupplements, style: t.section)
-        else
+        else ...[
+          // The names come from the bank: a bank that failed to load
+          // is said, not shown as rows of "Supplement".
+          if (bankAsync.hasError && !bankAsync.hasValue)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: InkSpace.s3),
+              child: InkErrorInline(
+                title: l10n.planBuilderSupplementsLoadFailed,
+                error: bankAsync.error!,
+                onRetry: () => ref.invalidate(supplementListProvider),
+              ),
+            ),
           InkGroup(
             children: [
               for (final s in list)
@@ -314,6 +350,7 @@ class _SupplementsSheet extends ConsumerWidget {
                 ),
             ],
           ),
+        ],
       ],
     );
   }
@@ -536,7 +573,8 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
     final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
-    final plan = ref.watch(planDetailProvider(widget.planId)).valueOrNull;
+    final detail = ref.watch(planDetailProvider(widget.planId));
+    final plan = detail.valueOrNull;
     if (plan != null) _chosen ??= {...plan.foodListIds};
     final chosen = _chosen ?? const <String>{};
     final all = ref.watch(foodListProvider);
@@ -611,6 +649,12 @@ class _FoodListsSheetState extends ConsumerState<_FoodListsSheet> {
             title: l10n.planBuilderListsLoadFailed,
             error: all.error!,
             onRetry: () => ref.invalidate(foodListProvider),
+          )
+        else if (_chosen == null && detail.hasError)
+          InkErrorInline(
+            title: l10n.planBuilderOpenFailed,
+            error: detail.error!,
+            onRetry: () => ref.invalidate(planDetailProvider(widget.planId)),
           )
         else if (!ready)
           const Skeleton(height: 160)

@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb; // adaptive-ok
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/services/debug_log.dart';
@@ -25,7 +25,10 @@ const _logoName = 'logo.png';
 const _legacyLogoPath = 'logo.jpg';
 
 bool get _compressionSupported =>
-    kIsWeb || Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+    kIsWeb || // adaptive-ok: plugin support, not layout
+    Platform.isAndroid || // adaptive-ok
+    Platform.isIOS || // adaptive-ok
+    Platform.isMacOS; // adaptive-ok
 
 /// Single-row profile (name + clinic logo) embedded in every exported PDF —
 /// see schema.sql's `dietitian_profile` table comment.

@@ -68,11 +68,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         style: t.body.copyWith(color: c.inkMuted),
                       ),
                       const SizedBox(height: InkSpace.s8),
-                      ProfileForm(
-                        key: _form,
-                        autofocus: true,
-                        onChanged: () => setState(() {}),
-                      ),
+                      ProfileForm(key: _form, onChanged: () => setState(() {})),
                     ],
                   ),
                 ),

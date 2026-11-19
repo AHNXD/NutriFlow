@@ -90,7 +90,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               InkField(
                 label: l10n.newPasswordLabel,
                 controller: _password,
-                autofocus: true,
                 obscureText: _hidden,
                 helper: l10n.passwordRules,
                 keyboardType: TextInputType.visiblePassword,

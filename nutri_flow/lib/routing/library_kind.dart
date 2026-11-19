@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 
@@ -46,19 +45,4 @@ enum LibraryKind {
     messages => l10n.routingLibraryMessagesLine,
     foodLists => l10n.routingLibraryFoodListsLine,
   };
-
-  // Transitional: the Arabic text the fields used to hold, for callers not
-  // yet moved to the methods above. Remove once nothing uses them.
-  static final AppLocalizations _arabic = lookupAppLocalizations(
-    const Locale('ar'),
-  );
-
-  @Deprecated('Use label(l10n): this is Arabic in every language.')
-  String get title => label(_arabic);
-
-  @Deprecated('Use itemNoun(l10n): this is Arabic in every language.')
-  String get noun => itemNoun(_arabic);
-
-  @Deprecated('Use description(l10n): this is Arabic in every language.')
-  String get line => description(_arabic);
 }

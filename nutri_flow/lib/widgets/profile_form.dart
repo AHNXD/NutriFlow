@@ -143,6 +143,9 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
         onRetry: () => ref.invalidate(dietitianProfileProvider),
       );
     }
+    // Until the saved profile arrives the fields stay closed: anything
+    // typed now would be overwritten when it lands.
+    if (!profile.hasValue) return const DelayedReveal(child: _FormSkeleton());
     final hasLogo = !_cleared && (_picked != null || _logoUrl != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,7 +186,7 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
                               ),
                       )
                     : Text(
-                        Format.initial(_name.text.isEmpty ? 'N' : _name.text),
+                        Format.initial(_name.text),
                         style: t.title.copyWith(color: c.onBrandAccent),
                       ),
               ),
@@ -265,6 +268,35 @@ class ProfileFormState extends ConsumerState<ProfileForm> {
           validator: (v) =>
               v.trim().length > 300 ? l10n.widgetsProfileAddressTooLong : null,
         ),
+      ],
+    );
+  }
+}
+
+/// The form's shape while the saved profile loads: logo, name, contact.
+class _FormSkeleton extends StatelessWidget {
+  const _FormSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Skeleton(width: 88, height: 88, radius: InkSpace.cardRadius),
+            SizedBox(width: InkSpace.s4),
+            Expanded(child: Skeleton(height: 36, radius: InkSpace.pillRadius)),
+          ],
+        ),
+        SizedBox(height: InkSpace.s5),
+        Skeleton(width: 120, height: 12),
+        SizedBox(height: InkSpace.s2),
+        Skeleton(height: 52),
+        SizedBox(height: InkSpace.s5),
+        Skeleton(height: 52),
+        SizedBox(height: InkSpace.s4),
+        Skeleton(height: 52),
       ],
     );
   }

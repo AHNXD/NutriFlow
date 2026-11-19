@@ -91,7 +91,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               InkField(
                 label: l10n.emailLabel,
                 controller: _email,
-                autofocus: true,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.none,

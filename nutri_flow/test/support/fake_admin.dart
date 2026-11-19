@@ -1,10 +1,22 @@
-import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/services/admin_service.dart';
+
+import 'fake_data.dart' show FakeBehaviour;
 
 /// The admin area without a server.
 class FakeAdminService implements AdminService {
-  FakeAdminService() {
+  /// [behaviour] makes every read slow, hanging or failing; with
+  /// [empty] there are no dietitians, packages, shared foods or history.
+  FakeAdminService({
+    this.behaviour = const FakeBehaviour(),
+    this.empty = false,
+  }) {
+    if (empty) {
+      packageRows.clear();
+      foods.clear();
+      return;
+    }
     final now = DateTime.now();
     dietitianRows.addAll([
       DietitianSummary(
@@ -39,6 +51,9 @@ class FakeAdminService implements AdminService {
     ]);
   }
 
+  final FakeBehaviour behaviour;
+  final bool empty;
+
   final dietitianRows = <DietitianSummary>[];
   final packageRows = <Package>[
     const Package(id: 'p1', name: 'شهري', durationDays: 30, price: 25),
@@ -54,7 +69,12 @@ class FakeAdminService implements AdminService {
   bool failCreateWithTaken = false;
 
   @override
-  Future<AdminOverview> overview() async => AdminOverview(
+  Future<AdminOverview> overview() async {
+    await behaviour.gate();
+    return _overview();
+  }
+
+  AdminOverview _overview() => AdminOverview(
     active: dietitianRows
         .where(
           (d) =>
@@ -78,6 +98,7 @@ class FakeAdminService implements AdminService {
     int page = 0,
     int pageSize = 50,
   }) async {
+    await behaviour.gate();
     calls.add('list:$search:${standing?.name}');
     final rows = [
       for (final d in dietitianRows)
@@ -134,16 +155,20 @@ class FakeAdminService implements AdminService {
   }
 
   @override
-  Future<List<Subscription>> history(String dietitianId) async => [
-    Subscription(
-      id: 's1',
-      startsAt: DateTime(2026),
-      endsAt: DateTime(2026, 2),
-      packageName: 'شهري',
-      price: 25,
-      currency: 'USD',
-    ),
-  ];
+  Future<List<Subscription>> history(String dietitianId) async {
+    await behaviour.gate();
+    return [
+      if (!empty)
+        Subscription(
+          id: 's1',
+          startsAt: DateTime(2026),
+          endsAt: DateTime(2026, 2),
+          packageName: 'شهري',
+          price: 25,
+          currency: 'USD',
+        ),
+    ];
+  }
 
   @override
   Future<Subscription> activate(String dietitianId, String packageId) async {
@@ -159,7 +184,10 @@ class FakeAdminService implements AdminService {
   }
 
   @override
-  Future<List<Package>> packages() async => List.of(packageRows);
+  Future<List<Package>> packages() async {
+    await behaviour.gate();
+    return List.of(packageRows);
+  }
 
   @override
   Future<Package> savePackage(Package p) async {
@@ -192,6 +220,7 @@ class FakeAdminService implements AdminService {
     int page = 0,
     int pageSize = 100,
   }) async {
+    await behaviour.gate();
     final matches = [
       for (final f in foods)
         if (query.isEmpty || f.name.contains(query)) f,

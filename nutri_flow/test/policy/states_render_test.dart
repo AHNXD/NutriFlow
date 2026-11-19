@@ -1,6 +1,3 @@
-import 'package:flutter/widgets.dart' show Locale;
-import 'package:nutri_flow/l10n/gen/app_localizations.dart';
-import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
@@ -9,6 +6,8 @@ import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
 import 'package:nutri_flow/features/settings/settings_screen.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 
@@ -17,7 +16,7 @@ import '../support/screenshot.dart' show decodeImages;
 
 /// The remaining screens across the review matrix (all right to left).
 /// Expected dates follow the fixtures, which follow today.
-final _ar = lookupAppLocalizations(const Locale('ar'));
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
 void main() {
   setUpAll(loadInkFonts);
@@ -167,7 +166,7 @@ void main() {
         find.text(
           kind == LibraryKind.foodLists
               ? 'إضافة إلى مسموح'
-              : 'إضافة ${kind.noun}',
+              : 'إضافة ${kind.itemNoun(_ar)}',
         ),
       );
       await settleInk(tester);

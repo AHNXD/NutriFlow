@@ -31,8 +31,9 @@ Future<void> capture(WidgetTester tester, String name) async {
       Offset.zero & (view.size * tester.view.devicePixelRatio),
     );
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final file = File('$shotDir/$name.png')..createSync(recursive: true);
-    file.writeAsBytesSync(bytes!.buffer.asUint8List());
+    File('$shotDir/$name.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(bytes!.buffer.asUint8List());
     image.dispose();
   });
 }

@@ -27,6 +27,9 @@ ALLOW_STRIP='s/Colors\.transparent//g; s/Duration\.zero//g'
 fail=0
 while IFS= read -r -d '' f; do
   case "$f" in */theme/*) continue ;; esac
+  # Not UI: network timeouts and retry waits in these layers are not
+  # aesthetic values (motion, colour, shape live in theme/).
+  case "$f" in */services/*|*/data/*|*/core/*|*/config/*) continue ;; esac
   if printf '%s\n' "$f" | grep -qE "$GEN_RE"; then continue; fi
 
   # sed preserves line count, so grep -n line numbers still match the source file.

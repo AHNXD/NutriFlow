@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/core/models/patient.dart';
@@ -687,9 +688,15 @@ class _ResultTile extends StatelessWidget {
             RingSegment(split.carbPercent / total, c.carbs),
             RingSegment(split.fatPercent / total, c.fat),
           ];
-    final ringSize = (MediaQuery.sizeOf(context).width * 0.62).clamp(
-      200.0,
-      280.0,
+    // With large text the figure in the ring is twice as big: the ring
+    // takes the tile's whole width and its caption moves under it.
+    final big = largeText(context);
+    final ringSize = (MediaQuery.sizeOf(context).width * (big ? 1 : 0.62))
+        .clamp(200.0, big ? 360.0 : 280.0);
+    final caption = Text(
+      r == null ? l10n.calculatorEnterBody : l10n.unitKcalPerDay,
+      textAlign: TextAlign.center,
+      style: t.caption.copyWith(color: c.onBrandMuted),
     );
     final figures = r == null
         ? const <(String, String)>[]
@@ -716,39 +723,38 @@ class _ResultTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          LiveRing(
-            segments: segments,
-            track: c.onBrand.withValues(alpha: 0.14),
-            stroke: 18,
-            size: ringSize,
-            semanticLabel: r == null
-                ? l10n.calculatorRingEmptySemantic
-                : l10n.calculatorRingSemantic(
-                    r.target.round(),
-                    Format.num(split.proteinPercent),
-                    Format.num(split.carbPercent),
-                    Format.num(split.fatPercent),
-                  ),
-            child: ExcludeSemantics(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (r == null)
-                    Text('—', style: t.hero.copyWith(color: c.onBrandMuted))
-                  else
-                    CountUp(
-                      value: r.target,
-                      style: t.hero.copyWith(color: c.onBrandAccent),
+          LayoutBuilder(
+            builder: (context, box) => LiveRing(
+              segments: segments,
+              track: c.onBrand.withValues(alpha: 0.14),
+              stroke: 18,
+              size: math.min(ringSize, box.maxWidth),
+              semanticLabel: r == null
+                  ? l10n.calculatorRingEmptySemantic
+                  : l10n.calculatorRingSemantic(
+                      r.target.round(),
+                      Format.num(split.proteinPercent),
+                      Format.num(split.carbPercent),
+                      Format.num(split.fatPercent),
                     ),
-                  Text(
-                    r == null ? l10n.calculatorEnterBody : l10n.unitKcalPerDay,
-                    textAlign: TextAlign.center,
-                    style: t.caption.copyWith(color: c.onBrandMuted),
-                  ),
-                ],
+              child: ExcludeSemantics(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (r == null)
+                      Text('—', style: t.hero.copyWith(color: c.onBrandMuted))
+                    else
+                      CountUp(
+                        value: r.target,
+                        style: t.hero.copyWith(color: c.onBrandAccent),
+                      ),
+                    if (!big) caption,
+                  ],
+                ),
               ),
             ),
           ),
+          if (big) ...[const SizedBox(height: InkSpace.s2), caption],
           if (r != null) ...[
             const SizedBox(height: InkSpace.s5),
             Row(
@@ -832,26 +838,33 @@ class _MacroEditor extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               runSpacing: InkSpace.s1,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                // The grams go under the name when both do not fit.
+                Wrap(
+                  spacing: InkSpace.s3,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: m.fill(c),
-                        shape: BoxShape.circle,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: m.fill(c),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: InkSpace.s2),
+                        Flexible(
+                          child: Text(m.label(l10n), style: t.bodyStrong),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: InkSpace.s2),
-                    Text(m.label(l10n), style: t.bodyStrong),
-                    if (target != null) ...[
-                      const SizedBox(width: InkSpace.s3),
+                    if (target != null)
                       Text(
                         l10n.calculatorGrams(grams(m)),
                         style: t.number.copyWith(color: m.text(c)),
                       ),
-                    ],
                   ],
                 ),
                 _PercentNudger(
@@ -1207,10 +1220,11 @@ class _UseBar extends StatelessWidget {
                   spacing: InkSpace.s4,
                   runSpacing: InkSpace.s2,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+                    // The unit follows the figure, or goes under it when
+                    // both do not fit (large text on a small phone).
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: InkSpace.s2,
                       children: [
                         if (result == null)
                           Text(
@@ -1223,8 +1237,10 @@ class _UseBar extends StatelessWidget {
                             style: t.hero.copyWith(color: c.accent),
                             semanticsSuffix: ' ${l10n.unitKcalPerDay}',
                           ),
-                        const SizedBox(width: InkSpace.s2),
-                        Flexible(
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            bottom: InkSpace.s2,
+                          ),
                           child: Text(
                             l10n.unitKcalPerDay,
                             style: t.caption.copyWith(color: c.onInverseMuted),

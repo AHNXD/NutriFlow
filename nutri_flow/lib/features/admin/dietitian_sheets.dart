@@ -152,7 +152,8 @@ class _NewDietitianFormState extends ConsumerState<_NewDietitianForm> {
                   label: l10n.adminFullName,
                   controller: _name,
                   required: true,
-                  autofocus: true,
+                  autofocus:
+                      true, // focus-ok: a sheet the user opened to type this
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.name],

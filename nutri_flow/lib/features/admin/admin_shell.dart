@@ -189,9 +189,6 @@ class _AdminBottomBar extends StatelessWidget {
                             tab.label(l10n),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            textScaler: MediaQuery.textScalerOf(
-                              context,
-                            ).clamp(maxScaleFactor: 1.3),
                             style:
                                 (tab == current ? t.captionStrong : t.caption)
                                     .copyWith(

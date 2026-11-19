@@ -477,7 +477,8 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final detail = ref.watch(planDetailProvider(widget.planId));
     return Scaffold(
       body: switch (detail) {
-        AsyncValue(:final value?) => _loaded(context, value),
+        // valueOrNull, not value: on an AsyncError `value` rethrows.
+        AsyncValue(valueOrNull: final value?) => _loaded(context, value),
         AsyncError(:final error) => SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1474,44 +1475,65 @@ class _SlotBlockState extends State<_SlotBlock> {
                           InkSpace.s3,
                           0,
                         ),
-                        child: Row(
-                          children: [
-                            if (widget.block != null)
-                              _BlockHandle(block: widget.block!, label: name),
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(name, style: t.section),
-                              ),
-                            ),
-                            if (widget.onBlockMenu != null)
-                              InkIconButton(
-                                icon: InkIcons.more,
-                                tooltip: l10n.planBuilderOptionsFor(name),
-                                onPressed: widget.onBlockMenu,
-                              ),
-                            if (widget.onAddFood != null) ...[
-                              InkIconButton(
-                                icon: InkIcons.apple,
-                                tooltip: l10n.planBuilderAddFoodTo(name),
-                                onPressed: widget.onAddFood,
-                              ),
-                              const SizedBox(width: InkSpace.s1),
-                            ],
-                            Semantics(
-                              label: l10n.planBuilderAddMealOf(name),
-                              excludeSemantics: true,
-                              child: Tooltip(
-                                message: l10n.planBuilderAddMealOf(name),
-                                child: InkButton.secondary(
-                                  label: l10n.actionAdd,
-                                  icon: InkIcons.plus,
-                                  compact: true,
-                                  onPressed: widget.onAdd,
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final heading = [
+                              if (widget.block != null)
+                                _BlockHandle(block: widget.block!, label: name),
+                              Expanded(
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(name, style: t.section),
                                 ),
                               ),
-                            ),
-                          ],
+                            ];
+                            final actions = [
+                              if (widget.onBlockMenu != null)
+                                InkIconButton(
+                                  icon: InkIcons.more,
+                                  tooltip: l10n.planBuilderOptionsFor(name),
+                                  onPressed: widget.onBlockMenu,
+                                ),
+                              if (widget.onAddFood != null) ...[
+                                InkIconButton(
+                                  icon: InkIcons.apple,
+                                  tooltip: l10n.planBuilderAddFoodTo(name),
+                                  onPressed: widget.onAddFood,
+                                ),
+                                const SizedBox(width: InkSpace.s1),
+                              ],
+                              Semantics(
+                                label: l10n.planBuilderAddMealOf(name),
+                                excludeSemantics: true,
+                                child: Tooltip(
+                                  message: l10n.planBuilderAddMealOf(name),
+                                  child: InkButton.secondary(
+                                    label: l10n.actionAdd,
+                                    icon: InkIcons.plus,
+                                    compact: true,
+                                    onPressed: widget.onAdd,
+                                  ),
+                                ),
+                              ),
+                            ];
+                            // Narrow (a small phone) or large text: the
+                            // actions get their own line under the name,
+                            // which keeps the whole width.
+                            if (box.maxWidth >= 260 && !largeText(context)) {
+                              return Row(children: [...heading, ...actions]);
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(children: heading),
+                                Wrap(
+                                  alignment: WrapAlignment.end,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: actions,
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                       if (!filled)
@@ -1874,39 +1896,49 @@ class _BuilderSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const InkTopBar(),
-            InkWidth(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: InkSpace.s2),
-                  const Skeleton(width: 80, height: 12),
-                  const SizedBox(height: InkSpace.s2),
-                  const Skeleton(width: 200, height: 30),
-                  const SizedBox(height: InkSpace.s6),
-                  Row(
+            // The placeholder is as tall as a phone; on a short screen
+            // its end is cut off, never overflowing.
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: InkWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const SizedBox(height: InkSpace.s2),
+                      const Skeleton(width: 80, height: 12),
+                      const SizedBox(height: InkSpace.s2),
+                      const Skeleton(width: 200, height: 30),
+                      const SizedBox(height: InkSpace.s6),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++) ...[
+                            const Expanded(
+                              child: Skeleton(
+                                height: 56,
+                                radius: InkSpace.cardRadius,
+                              ),
+                            ),
+                            const SizedBox(width: InkSpace.s2),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: InkSpace.s5),
+                      const Skeleton(height: 44, radius: InkSpace.pillRadius),
+                      const SizedBox(height: InkSpace.s5),
                       for (var i = 0; i < 3; i++) ...[
-                        const Expanded(
+                        const Padding(
+                          padding: EdgeInsetsDirectional.only(start: 36),
                           child: Skeleton(
-                            height: 56,
+                            height: 96,
                             radius: InkSpace.cardRadius,
                           ),
                         ),
-                        const SizedBox(width: InkSpace.s2),
+                        const SizedBox(height: InkSpace.s3),
                       ],
                     ],
                   ),
-                  const SizedBox(height: InkSpace.s5),
-                  const Skeleton(height: 44, radius: InkSpace.pillRadius),
-                  const SizedBox(height: InkSpace.s5),
-                  for (var i = 0; i < 3; i++) ...[
-                    const Padding(
-                      padding: EdgeInsetsDirectional.only(start: 36),
-                      child: Skeleton(height: 96, radius: InkSpace.cardRadius),
-                    ),
-                    const SizedBox(height: InkSpace.s3),
-                  ],
-                ],
+                ),
               ),
             ),
           ],
@@ -2101,7 +2133,7 @@ class _RenameSheetState extends State<_RenameSheet> {
           child: InkField(
             label: l10n.labelName,
             controller: _name,
-            autofocus: true,
+            autofocus: true, // focus-ok: a sheet the user opened to type this
             hint: l10n.planBuilderRenameHint,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),

@@ -204,9 +204,6 @@ class _NavItem extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.3),
                   style: (active ? t.captionStrong : t.caption).copyWith(
                     color: color,
                     height: 1.2,

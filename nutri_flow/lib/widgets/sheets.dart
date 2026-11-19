@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/ink_l10n.dart';
+import 'package:nutri_flow/widgets/page.dart';
 
 /// Opens a Fresh Ink sheet: springs up (instant under reduced motion),
 /// drag handle, radius 28. Forms and pickers all open this way.
@@ -67,52 +68,59 @@ class InkSheetScaffold extends StatelessWidget {
     final t = context.type;
     final c = context.ink;
     final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final header = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text(title, style: t.title)),
+              if (subtitle != null)
+                Text(subtitle!, style: t.body.copyWith(color: c.inkMuted)),
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+    // With large text (or a short screen) a pinned title can take the
+    // whole sheet: it then scrolls with the content, and only the action
+    // stays pinned.
+    final pinHeader =
+        !largeText(context) && MediaQuery.sizeOf(context).height >= 480;
     return Padding(
       padding: EdgeInsetsDirectional.only(bottom: inset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              InkSpace.gutter,
-              0,
-              InkSpace.s3,
-              InkSpace.s3,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(title, style: t.title),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          style: t.body.copyWith(color: c.inkMuted),
-                        ),
-                    ],
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
+          if (pinHeader)
+            Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(
                 InkSpace.gutter,
-                InkSpace.s2,
+                0,
+                InkSpace.s3,
+                InkSpace.s3,
+              ),
+              child: header,
+            ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                InkSpace.gutter,
+                pinHeader ? InkSpace.s2 : 0,
                 InkSpace.gutter,
                 InkSpace.s6,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+                children: [
+                  if (!pinHeader) ...[
+                    header,
+                    const SizedBox(height: InkSpace.s5),
+                  ],
+                  ...children,
+                ],
               ),
             ),
           ),

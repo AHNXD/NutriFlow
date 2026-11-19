@@ -3,6 +3,9 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/ink_icon.dart';
+import 'package:nutri_flow/widgets/page.dart';
 
 /// [hero] is brand with the system's one gradient; use it for the single
 /// hero tile of a screen. [brand] is the same colour, solid.
@@ -219,6 +222,14 @@ class InkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    // With large text a trailing wider than an icon (a badge, a figure,
+    // a pair of actions) goes under the title: beside it, it would leave
+    // the title a sliver or run off the row.
+    final stacked =
+        trailing != null &&
+        largeText(context) &&
+        trailing is! InkIcon &&
+        trailing is! InkIconButton;
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -240,10 +251,14 @@ class InkRow extends StatelessWidget {
                       subtitle!,
                       style: t.caption.copyWith(color: c.inkMuted),
                     ),
+                  if (stacked) ...[
+                    const SizedBox(height: InkSpace.s2),
+                    trailing!,
+                  ],
                 ],
               ),
             ),
-            if (trailing != null) ...[
+            if (trailing != null && !stacked) ...[
               const SizedBox(width: InkSpace.s3),
               trailing!,
             ],

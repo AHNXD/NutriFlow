@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/providers/session_providers.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
+import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
@@ -45,6 +48,14 @@ class AdminOverviewScreen extends ConsumerWidget {
                 ),
               _ when !overview.hasValue => const DelayedReveal(
                 child: Skeleton(height: 240),
+              ),
+              // No account at all: say so, with the way to make one,
+              // rather than a page of zeros.
+              _ when overview.requireValue.isEmpty => InkEmpty(
+                line: l10n.adminDietitiansEmpty,
+                actionLabel: l10n.adminDietitiansCreateFirst,
+                actionIcon: InkIcons.userPlus,
+                onAction: () => unawaited(showNewDietitianSheet(context)),
               ),
               _ => _Figures(o: overview.requireValue),
             },

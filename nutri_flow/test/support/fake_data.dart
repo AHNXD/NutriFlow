@@ -3,6 +3,7 @@
 // a network or a real database. Each fake can be made slow (to show loading
 // states) or failing (to show error states).
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -100,7 +101,41 @@ class FakeBehaviour {
     this.noTips = false,
     this.noMessages = false,
     this.noProfile = false,
+    this.hang = false,
+    this.noPatients = false,
+    this.noPlans = false,
+    this.noPublicFoods = false,
   });
+
+  /// Every bank, list and record starts empty: the first-use state of
+  /// every screen at once.
+  static const nothing = FakeBehaviour(
+    empty: true,
+    noRecipes: true,
+    noDrinks: true,
+    noExchangeFoods: true,
+    noSupplements: true,
+    noFoodList: true,
+    noTips: true,
+    noMessages: true,
+    noProfile: true,
+    noPatients: true,
+    noPlans: true,
+    noPublicFoods: true,
+  );
+
+  /// Every read (and the PDF) never answers: the loading state, held for
+  /// as long as the test looks. No timer is left pending.
+  final bool hang;
+
+  /// No patient records yet.
+  final bool noPatients;
+
+  /// No plans yet.
+  final bool noPlans;
+
+  /// No other dietitian has shared a food.
+  final bool noPublicFoods;
 
   /// No dietitian profile has been saved yet (first use of the settings).
   final bool noProfile;
@@ -145,6 +180,7 @@ class FakeBehaviour {
   final bool empty;
 
   Future<void> gate() async {
+    if (hang) await Completer<void>().future;
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (fail) throw const _FakeOffline();
   }
@@ -357,6 +393,7 @@ class FakePlanRepository extends PlanRepository {
         patientId: 'pt-layla',
       ),
     ];
+    if (behaviour.noPlans) _plans = [];
     for (var d = 1; d <= 7; d++) {
       final id = 'day-$d';
       _days.add(
@@ -968,13 +1005,13 @@ class FakeExchangeFoodRepository extends ExchangeFoodRepository {
     await behaviour.gate();
     searches.add('${scope.name}:${by.name}:$query');
     final rows = [
-      for (final f in publicItems)
-        if ((query.isEmpty ||
-                (by == FoodSearchBy.food ? f.name : f.ownerName ?? '').contains(
-                  query,
-                )) &&
-            (group == null || f.allocations.any((a) => a.group == group)))
-          f,
+      if (!behaviour.noPublicFoods)
+        for (final f in publicItems)
+          if ((query.isEmpty ||
+                  (by == FoodSearchBy.food ? f.name : f.ownerName ?? '')
+                      .contains(query)) &&
+              (group == null || f.allocations.any((a) => a.group == group)))
+            f,
     ];
     return FoodPage(rows, rows.length);
   }
@@ -1127,6 +1164,7 @@ class FakePdfExportService extends PdfExportService {
     String? accessToken,
   }) async {
     lastPlanId = planId;
+    if (behaviour.hang) await Completer<void>().future;
     if (behaviour.pdfLatency > Duration.zero) {
       await Future<void>.delayed(behaviour.pdfLatency);
     }
@@ -1147,23 +1185,29 @@ class FakePatientRepository extends PatientRepository {
   late final List<Plan> _samplePlans = FakePlanRepository(behaviour).plans;
   var _next = 1;
 
-  final _patients = <Patient>[
-    Patient(
-      id: 'pt-sara',
-      fullName: 'سارة أحمد',
-      sex: PatientSex.female,
-      birthDate: DateTime(1991, 3, 2),
-      heightCm: 165,
-      goal: PatientGoal.lose,
-      notes: 'تفضّل الوجبات السريعة التحضير.',
-    ),
-    const Patient(
-      id: 'pt-mohammed',
-      fullName: 'محمد خالد',
-      sex: PatientSex.male,
-      goal: PatientGoal.gain,
-    ),
-    const Patient(id: 'pt-layla', fullName: 'ليلى حسن', sex: PatientSex.female),
+  late final _patients = <Patient>[
+    if (!behaviour.noPatients) ...[
+      Patient(
+        id: 'pt-sara',
+        fullName: 'سارة أحمد',
+        sex: PatientSex.female,
+        birthDate: DateTime(1991, 3, 2),
+        heightCm: 165,
+        goal: PatientGoal.lose,
+        notes: 'تفضّل الوجبات السريعة التحضير.',
+      ),
+      const Patient(
+        id: 'pt-mohammed',
+        fullName: 'محمد خالد',
+        sex: PatientSex.male,
+        goal: PatientGoal.gain,
+      ),
+      const Patient(
+        id: 'pt-layla',
+        fullName: 'ليلى حسن',
+        sex: PatientSex.female,
+      ),
+    ],
   ];
 
   final _measurements = <PatientMeasurement>[

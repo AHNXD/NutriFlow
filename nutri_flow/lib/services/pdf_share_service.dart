@@ -46,7 +46,7 @@ class PdfShareService {
   PdfShareService({
     Future<Directory> Function()? temporaryDirectory,
     ShareCall? share,
-    bool isWeb = kIsWeb,
+    bool isWeb = kIsWeb, // adaptive-ok: web shares a download, not a file
   }) : _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
        _share = share ?? SharePlus.instance.share,
        _isWeb = isWeb;
