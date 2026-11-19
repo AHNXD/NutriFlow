@@ -135,3 +135,7 @@ step.
   not restart Docker Desktop (would restart the owner's `n8n`), did not
   install Postgres system-wide; the backend DB suite re-run is left as a
   blocking item for Step 7 after the owner restarts Docker.
+- **Docker Desktop restart refused by the environment** (attempted after
+  confirming the owner's `n8n` container has restart policy `always`). The
+  backend DB suite and the image build stay blocked until the owner restarts
+  Docker Desktop.

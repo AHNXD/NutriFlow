@@ -41,7 +41,7 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 2 Organize project | done | `55fe83c` |
 | 3 Bugs and code quality | done | `3761dc7` … `fcdc744` |
 | 4 Security audit | done | `66da434`, report in `docs/security-audit.md` |
-| 5 Logo and brand (fresh subagent) | not started | |
+| 5 Logo and brand (fresh subagent) | running | |
 | 6 Release readiness (fresh subagent) | not started | |
 | 7 Final verification (fresh subagent) | not started | |
 
@@ -69,7 +69,7 @@ pip-audit clean.
 - [x] 4b Every finding fixed in code with a failing-then-passing test, two
   partly (L8 audit trail, L7 web) — `66da434`
 - [x] 4c docs/security-audit.md: each check, result, fix, owner's manual list
-- [ ] 4d Write docs/release-handoff.md, then Steps 5-7 in fresh subagents
+- [x] 4d docs/release-handoff.md written; Steps 5-7 now run in fresh subagents
 
 ## Next
 
