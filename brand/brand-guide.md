@@ -42,9 +42,11 @@ neither is an apple, a leaf, cutlery or a heart.
 
 What the variants mean:
 
-- **light**: for light backgrounds (paper `#F4F6FB` or white).
-- **dark**: for dark backgrounds (canvas `#0C101A` or darker).
-- **mono**: one colour, ink `#0B1020`. Use it for faxes, stamps, one-colour
+- **light**: for light backgrounds (paper `#F3F7F5` or white). The whole
+  mark, dot included, is Forest.
+- **dark**: for dark backgrounds (night `#0B1110` or darker): a near-white
+  mark with the green dot.
+- **mono**: one colour, ink `#0B1210`. Use it for faxes, stamps, one-colour
   print and embossing.
 - **mono-reverse**: one colour, white. Use it on photos or on any
   saturated colour.
@@ -54,48 +56,83 @@ files render the same everywhere without the font installed.
 
 ## Colour
 
-The logo uses the app's palette and nothing else. The values come from
-`nutri_flow/tool/gen_ink_palettes.py` (`SEEDS`). The same seeds generate
+There is no blue anywhere in the brand. The identity is one green and one
+companion:
+
+- **Green `#2FD8A0`** is the brand's primary colour. It is the colour the
+  app's theme has always used (its `accent` slot), and its value never
+  changes.
+- **Forest `#1A7053`** is its companion: the green's own hue (160°), deeper.
+  The green is only 1.7:1 on paper, so on light backgrounds Forest carries
+  the brand.
+
+**Single source.** Every colour comes from one file,
+`nutri_flow/tool/palette_seeds.json` (green, companion, paper, ink, the four
+macro colours, danger). `nutri_flow/tool/gen_ink_palettes.py` turns it into
 the app palette (`lib/theme/ink_palettes.dart`) and the PDF palette
-(`NutriFlow-backend/app/pdf_palettes.py`).
-`nutri_flow/test/theme/brand_test.dart` fails if the logo files and the
-palette ever disagree.
+(`NutriFlow-backend/app/pdf_palettes.py`); `tools/build_brand.py` imports the
+same generator, so the logo files, app icons, launch screens, the web
+manifest and the PDF mark use exactly the palette's values.
+`nutri_flow/test/theme/brand_test.dart` fails if any of them disagree with
+the seed file, and it fails on any blue in a logo, icon or concept file.
 
 | Role | Hex | Palette slot | Where it goes |
 |---|---|---|---|
-| Brand blue | `#2452E0` | `brand` (light `primary`) | the mark on light backgrounds; the app tile; primary actions in light mode |
-| Mint | `#2FD8A0` | `accent` (dark `primary`) | the dot on dark backgrounds and on the blue tile; primary actions in dark mode |
-| Ink | `#0B1020` | light `ink` | the wordmark on light; the mono logo |
-| Paper ink | `#F7F9FC` | dark `ink` | the mark and the wordmark on dark |
-| White | `#FFFFFF` | `onBrand` | the mark on the blue tile; mono-reverse |
-| Paper | `#F4F6FB` | light `canvas` | light backgrounds and the light launch screen |
-| Night | `#0C101A` | dark `canvas` | dark backgrounds and the dark launch screen |
+| Green | `#2FD8A0` | `accent` (dark `primary`) | the dot on dark backgrounds and on the Forest tile; primary actions in dark mode (ink text); the secondary (accent) fill in light mode (ink text) |
+| Forest | `#1A7053` | `companion`, `brand` (light `primary`) | the whole mark on light backgrounds; the app icon and launch tile; brand tiles; primary actions in light mode (white text); the PDF header band; secondary fills in dark mode (white text) |
+| Ink | `#0B1210` | light `ink` | the wordmark on light; the mono logo; text on the green |
+| Paper ink | `#F7F9F8` | dark `ink` | the mark and the wordmark on dark |
+| White | `#FFFFFF` | `onCompanion` | the mark on the Forest tile and the PDF band; text on Forest; mono-reverse |
+| Paper | `#F3F7F5` | light `canvas` | light backgrounds and the light launch screen |
+| Night | `#0B1110` | dark `canvas` | dark backgrounds and the dark launch screen |
 
-Contrast (WCAG ratio) of the pairs the logo uses:
+The neutrals (paper, ink, night and every surface, line and muted text
+derived from them) are slightly green-tinted greys, hue about 150–170°.
+They replaced the blue-tinted greys of the first palette at the same
+lightness: each surface keeps its old contrast step, so every text pair
+kept its ratio within 0.03.
 
-| Pair | Ratio |
-|---|---|
-| Brand blue on paper / on white | 5.78 / 6.25 |
-| Paper ink on night | 18.02 |
-| Mint on night | 10.37 |
-| White on brand blue | 6.25 |
-| Mint on brand blue | 3.41 |
-| Ink on paper | 17.51 |
+Contrast (WCAG ratio) of the pairs the brand uses:
+
+| Pair | Ratio | Use |
+|---|---|---|
+| Forest on paper / on white | 5.57 / 6.02 | the light logo |
+| White on Forest | 6.02 | buttons, tiles, the PDF header |
+| Ink on the green | 10.33 | dark-mode primary buttons, light-mode accent fills |
+| Green on night | 10.39 | the dark logo's dot, dark-mode actions |
+| Paper ink on night | 18.02 | the dark logo |
+| Ink on paper | 17.54 | the wordmark on light |
+| Green on Forest | 3.28 | the dot on the app icon and the PDF band (graphics only, never text) |
+| Forest on night | 3.16 | dark-mode secondary fills (with white text, 6.02) |
+| Green on paper | 1.70 | never used |
 
 Rules:
 
-- **No mint on light backgrounds.** Mint is only 1.7:1 on paper, so on
-  light backgrounds the whole mark is brand blue. The app follows the same
-  rule: its light-mode primary is blue and its dark-mode primary is mint.
-- **No brand blue on dark backgrounds.** It is only 3.0:1 on night, which
-  is too weak for a mark. Use the dark variant: paper ink with a mint dot.
-- **Keep accent colour to about a tenth of a screen** (60-30-10). Brand
-  blue goes on the primary action, the active item and the logo, never on
+- **No green on light backgrounds.** The green is only 1.7:1 on paper, so
+  on light backgrounds the whole mark, dot included, is Forest, and the
+  green never carries text there. The app follows the same rule: its
+  light-mode primary is Forest with white text, and the green appears in
+  light mode only as a fill with ink text.
+- **No Forest mark on dark backgrounds.** It is only 3.2:1 on night, which
+  is too weak for a mark. Use the dark variant: paper ink with the green
+  dot. In dark mode the green is the primary action (ink text) and Forest
+  is a secondary fill (white text).
+- **Green on Forest is for graphics only** (3.28:1): the dot on the app
+  icon and on the PDF header. Numbers on Forest use the lighter green
+  `onBrandAccent` (`#A2EED5`, 4.51:1).
+- **Keep accent colour to about a tenth of a screen** (60-30-10). The brand
+  pair goes on the primary action, the active item and the logo, never on
   large background fills. The exception is the brand tile and the brand
   PDF cover, which are deliberate brand moments.
 - The macro colours (protein `#F0654A`, carbs `#F2B233`, fat `#E8508F`,
   fiber `#8DBF3A`) and danger `#D8432F` are data and status colours. They
-  never appear in the logo.
+  never appear in the logo. They stay clearly apart from the brand pair
+  (CIEDE2000 at least 20, the closest being fiber against the green;
+  `test/theme/ink_palettes_test.dart` keeps every macro at least 30 CIE76
+  units from the green, Forest and each other).
+- The PDF's per-plan colour themes (emerald, ocean, sunset and so on) are a
+  document colour the dietitian picks, not the identity. The brand PDF
+  layout (Fresh Ink) ignores them and always uses the brand pair.
 
 ## Type
 
@@ -146,7 +183,7 @@ The app works on a 4-point scale (`InkSpace`): 4, 8, 12, 16, 20, 24, 32,
 Do not:
 
 - stretch, squash, rotate, skew or mirror the mark;
-- recolour it outside the table above, put the mint dot on a light
+- recolour it outside the table above, put the green dot on a light
   background, or use two-tone colour on a photo (use mono-reverse);
 - outline it, or add a shadow, glow, gradient, bevel or blur behind it;
 - set the names in another typeface, retype them, or change their order
@@ -159,14 +196,14 @@ Do not:
 
 | Place | What | Source |
 |---|---|---|
-| Android launcher | adaptive icon: brand blue background, white mark with mint dot, monochrome layer for themed icons; legacy PNGs | `nutri_flow/assets/icon/` via `flutter_launcher_icons` |
-| iOS launcher | full-bleed square tile, no alpha | same |
+| Android launcher | adaptive icon: Forest background, white mark with the green dot, monochrome layer for themed icons; legacy PNGs | `nutri_flow/assets/icon/` via `flutter_launcher_icons` |
+| iOS launcher | full-bleed Forest square tile, no alpha | same |
 | macOS, Windows, web | rounded tile on the macOS grid; `.ico`; favicon and PWA icons | same |
-| Launch screens | page colour per light/dark mode with the rounded tile in the centre; Android 12+ system splash with the mark on a blue circle | `android/.../res/drawable*/launch_background.xml`, `values*-v31/styles.xml`, `ios/Runner/Base.lproj/LaunchScreen.storyboard` |
+| Launch screens | page colour per light/dark mode with the rounded tile in the centre; Android 12+ system splash with the mark on a Forest circle | `android/.../res/drawable*/launch_background.xml`, `values*-v31/styles.xml`, `ios/Runner/Base.lproj/LaunchScreen.storyboard` |
 | First Flutter frame | the same tile while the session loads, so the launch screen hands over seamlessly | `lib/features/auth/session_gate.dart` |
 | Sign-in, change password, first-run, setup | horizontal lockup (mark first in English, `-rtl` in Arabic) | `lib/widgets/brand.dart` |
 | Admin sidebar | small lockup | same |
-| PDF cover, no clinic logo | the mark in the clinic badge: brand blue in the brand layout (Fresh Ink), the design's main colour in the other layouts | `NutriFlow-backend/app/templates/brand_mark.html` |
+| PDF cover, no clinic logo | the brand layout (Fresh Ink): white mark with the green dot straight on the Forest header band; the other layouts: the mark in the clinic badge in the plan theme's main colour | `NutriFlow-backend/app/templates/brand_mark.html` |
 | Display name | "NutriFlow" on Android, iOS, macOS, web, Linux and Windows | platform configs |
 
 ## Rebuilding and switching concept
@@ -182,6 +219,19 @@ cd nutri_flow && dart run flutter_launcher_icons
 `--chosen wave` or `--chosen closing-ring` switches the concept. The script
 then rewrites `logo/`, `icon/`, `png/`, `concepts/` and every place the
 app and the PDF draw from (`lib/theme/brand_art.dart`,
-`assets/icon/*.png`, the launch images and `brand_mark.html`). After
-switching, run `flutter test test/theme/brand_test.dart` and the backend
+`assets/icon/*.png`, the launch images and `brand_mark.html`) and the
+platform colours (Android `colors.xml` / `splash_colors.xml`, the iOS
+`LaunchBackground` colour and storyboard, the `flutter_launcher_icons`
+colours in `pubspec.yaml`, `web/manifest.json`). After switching, run
+`flutter test test/theme/brand_test.dart` and the backend
 `tests/test_pdf_palette.py`.
+
+To change a colour: edit `nutri_flow/tool/palette_seeds.json`, then
+
+```sh
+cd nutri_flow
+python3 tool/gen_ink_palettes.py > lib/theme/ink_palettes.dart
+python3 tool/gen_ink_palettes.py --python > ../NutriFlow-backend/app/pdf_palettes.py
+cd .. && DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib python brand/tools/build_brand.py --chosen nun
+cd nutri_flow && dart run flutter_launcher_icons
+```

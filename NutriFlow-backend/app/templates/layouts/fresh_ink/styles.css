@@ -1,6 +1,7 @@
 /* Fresh Ink — the app's own design system on paper.
-   Fixed palette (it ignores the plan's theme): forest var(--fi-brand), lime
-   var(--fi-accent) only on forest, ink var(--fi-ink), muted var(--fi-muted), hairline var(--fi-hair),
+   Fixed palette (it ignores the plan's theme), from app/pdf_palettes.py:
+   the companion, Forest, var(--fi-brand); the green lifted to 4.5:1 on it,
+   var(--fi-accent), only on the companion; ink var(--fi-ink), muted var(--fi-muted), hairline var(--fi-hair),
    macros protein var(--fi-protein) · carbs var(--fi-carbs) · fat var(--fi-fat) · fiber var(--fi-fiber).
    Display and every number: Alexandria. Body: IBM Plex Sans Arabic.
    WeasyPrint rules from shared.css apply: physical sides only (right =
@@ -43,6 +44,10 @@ body.layout-fresh_ink {
   text-align: center; overflow: hidden;
 }
 .fi-logo img { width: 56px; height: 56px; object-fit: contain; }
+/* The NutriFlow mark (no clinic logo): white with the green dot, straight
+   on the companion band, so no white badge behind it. */
+.fi-logo.fi-logo-mark { background: transparent; border-radius: 0; }
+.fi-logo.fi-logo-mark .nf-brand-mark { width: 88%; height: 88%; margin: 6%; }
 .fi-logo span {
   font-family: "Alexandria"; font-weight: 800; font-size: 26px;
   color: var(--fi-brand); line-height: 56px;

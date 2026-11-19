@@ -2,5 +2,5 @@
 <!-- The app's dark canvas (lib/theme/ink_palettes.dart), behind the
      launch screen. -->
 <resources>
-    <color name="splash_background">#0C101A</color>
+    <color name="splash_background">#0B1110</color>
 </resources>

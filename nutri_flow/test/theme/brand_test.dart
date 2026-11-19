@@ -1,7 +1,9 @@
 // The logo and the app share one set of colours, and the brand files, the
-// app's copy of the art and the platform launch assets stay in step.
+// app's copy of the art and the platform launch assets stay in step with
+// the single colour source, tool/palette_seeds.json.
 // brand/ lives at the repository root, next to nutri_flow/.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -31,15 +33,66 @@ String _geometry(String svg) => svg
 final InkColors _light = inkColorsFor(Brightness.light);
 final InkColors _dark = inkColorsFor(Brightness.dark);
 
+/// The single colour source.
+final Map<String, String> _seeds = {
+  for (final e in (jsonDecode(_read('tool/palette_seeds.json')) as Map).entries)
+    if (!(e.key as String).startsWith('/'))
+      e.key as String: (e.value as String).toUpperCase(),
+};
+
+/// True for a colour in the blue range (HSL hue 181–300°) with a visible
+/// tint: the old identity's blue and blue-greys.
+bool _isBlue(String hex) {
+  final c = Color(int.parse('FF${hex.substring(1)}', radix: 16));
+  final channels = [c.r, c.g, c.b];
+  final spread =
+      (channels.reduce((a, b) => a > b ? a : b) -
+          channels.reduce((a, b) => a < b ? a : b)) *
+      255;
+  final hue = HSLColor.fromColor(c).hue;
+  return spread >= 1.5 && hue > 180 && hue <= 300;
+}
+
 void main() {
+  group('the palette follows the single source', () {
+    test('the green keeps its value and is the dark primary', () {
+      expect(_seeds['green'], '#2FD8A0');
+      for (final c in [_light, _dark]) {
+        expect(brandHex(c.accent), _seeds['green']);
+      }
+      expect(_dark.primary, _dark.accent);
+    });
+
+    test('the companion: brand tiles, light primary, white on it', () {
+      for (final c in [_light, _dark]) {
+        expect(brandHex(c.companion), _seeds['companion']);
+        expect(c.brand, c.companion);
+        expect(brandHex(c.onCompanion), '#FFFFFF');
+      }
+      expect(_light.primary, _light.companion);
+    });
+
+    test('paper and ink seed the light canvas and text', () {
+      expect(brandHex(_light.canvas), _seeds['paper']);
+      expect(brandHex(_light.ink), _seeds['ink']);
+    });
+
+    test('the macro and danger seeds are the fills', () {
+      expect(brandHex(_light.protein), _seeds['protein']);
+      expect(brandHex(_light.carbs), _seeds['carbs']);
+      expect(brandHex(_light.fat), _seeds['fat']);
+      expect(brandHex(_light.fiber), _seeds['fiber']);
+    });
+  });
+
   group('brand files use the palette colours', () {
-    test('mark on light: brand blue only', () {
+    test('mark on light: the companion only, dot included', () {
       expect(_fills(_read('../brand/logo/mark-light.svg')), {
-        brandHex(_light.brand),
+        brandHex(_light.companion),
       });
     });
 
-    test('mark on dark: near-white ink and the mint accent', () {
+    test('mark on dark: near-white ink and the green dot', () {
       expect(_fills(_read('../brand/logo/mark-dark.svg')), {
         brandHex(_dark.ink),
         brandHex(_dark.accent),
@@ -58,7 +111,7 @@ void main() {
     test('lockups: the mark colours and the ink of each mode', () {
       for (final f in ['horizontal', 'horizontal-rtl', 'stacked']) {
         expect(_fills(_read('../brand/logo/lockup-$f-light.svg')), {
-          brandHex(_light.brand),
+          brandHex(_light.companion),
           brandHex(_light.ink),
         }, reason: f);
         expect(_fills(_read('../brand/logo/lockup-$f-dark.svg')), {
@@ -68,20 +121,79 @@ void main() {
       }
     });
 
-    test('app icon: the brand tile, white mark, mint dot', () {
-      expect(_fills(_read('../brand/icon/app-icon.svg')), {
-        brandHex(_light.brand),
-        brandHex(_light.onBrand),
+    test('wordmarks: the ink of each mode; one colour for mono', () {
+      for (final w in ['wordmark', 'wordmark-en', 'wordmark-ar']) {
+        expect(_fills(_read('../brand/logo/$w-light.svg')), {
+          brandHex(_light.ink),
+        }, reason: w);
+        expect(_fills(_read('../brand/logo/$w-dark.svg')), {
+          brandHex(_dark.ink),
+        }, reason: w);
+        expect(_fills(_read('../brand/logo/$w-mono-reverse.svg')), {
+          '#FFFFFF',
+        }, reason: w);
+      }
+    });
+
+    test('app icon: the companion tile, white mark, green dot', () {
+      final tile = {
+        brandHex(_light.companion),
+        brandHex(_light.onCompanion),
+        brandHex(_light.accent),
+      };
+      expect(_fills(_read('../brand/icon/app-icon.svg')), tile);
+      expect(_fills(_read('../brand/icon/app-icon-rounded.svg')), tile);
+      expect(_fills(_read('../brand/icon/adaptive-foreground.svg')), {
+        brandHex(_light.onCompanion),
         brandHex(_light.accent),
       });
-      // The adaptive icon's background colour is the same brand blue.
+      // The adaptive icon's background colour is the same companion.
       expect(
         _read('android/app/src/main/res/values/colors.xml'),
         contains(
           '<color name="ic_launcher_background">'
-          '${brandHex(_light.brand)}</color>',
+          '${brandHex(_light.companion)}</color>',
         ),
       );
+      final pubspec = _read('pubspec.yaml');
+      expect(
+        pubspec,
+        contains('adaptive_icon_background: "${brandHex(_light.companion)}"'),
+      );
+      expect(pubspec, contains('theme_color: "${brandHex(_light.companion)}"'));
+      expect(
+        pubspec,
+        contains('background_color: "${brandHex(_light.canvas)}"'),
+      );
+      final manifest = _read('web/manifest.json');
+      expect(
+        manifest,
+        contains('"theme_color": "${brandHex(_light.companion)}"'),
+      );
+      expect(
+        manifest,
+        contains('"background_color": "${brandHex(_light.canvas)}"'),
+      );
+    });
+
+    test('no blue in any logo, icon or concept file', () {
+      final files = [
+        for (final dir in [
+          '../brand/logo',
+          '../brand/icon',
+          '../brand/concepts',
+        ])
+          ...Directory(dir)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.svg')),
+      ];
+      expect(files, isNotEmpty);
+      for (final f in files) {
+        for (final colour in _fills(f.readAsStringSync())) {
+          expect(_isBlue(colour), isFalse, reason: '${f.path}: $colour');
+        }
+      }
     });
   });
 
@@ -160,6 +272,13 @@ void main() {
       final board = _read('ios/Runner/Base.lproj/LaunchScreen.storyboard');
       expect(board, contains('name="LaunchBackground"'));
       expect(board, contains('image="LaunchImage"'));
+      // Interface Builder's copy of the light colour.
+      final m = RegExp(
+        r'<namedColor name="LaunchBackground">\s*<color '
+        'red="([0-9.]+)" green="([0-9.]+)" blue="([0-9.]+)"',
+      ).firstMatch(board)!;
+      int byte(int i) => (double.parse(m.group(i)!) * 255).round();
+      expect(Color.fromARGB(255, byte(1), byte(2), byte(3)), _light.canvas);
     });
   });
 

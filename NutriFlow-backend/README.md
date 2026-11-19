@@ -147,7 +147,8 @@ A plan's export has two independent settings on `plans`:
 Any design renders in any palette. Both catalogs are mirrored in the app
 (`nutri_flow/lib/theme/pdf_layouts.dart`, `pdf_theme.dart`) and the ids
 must match. `app/pdf_palettes.py` is generated from the app's palette
-(`nutri_flow/tool/gen_ink_palettes.py --python`); do not edit it by hand.
+(`nutri_flow/tool/gen_ink_palettes.py --python`, seeds in
+`nutri_flow/tool/palette_seeds.json`); do not edit it by hand.
 
 Each design is a directory `app/templates/layouts/<id>/` with `cover.html`,
 `day.html`, `notes.html` and `styles.css`; adding one is a new directory

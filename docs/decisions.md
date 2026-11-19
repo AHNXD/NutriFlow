@@ -164,9 +164,11 @@ step.
   as reading like a loading spinner, refresh icon or donut chart, and wave
   as a Latin-only "nu" monogram that loses its accent idea in one colour.
   Defects it noted, and what was done:
-  - Mint dot only 1.7:1 on the light page: on light backgrounds the whole
-    mark is brand blue. Mint appears only on dark backgrounds and on the
-    blue tile, the same rule the app's light/dark primaries follow.
+  - Accent dot only 1.7:1 on the light page: on light backgrounds the
+    whole mark is the brand colour. The accent appears only on dark
+    backgrounds and on the brand tile, the same rule the app's light/dark
+    primaries follow. (Colours since corrected: see "Brand colour
+    correction" below.)
   - Pixel snapping: arms are 8 units, which is 4 px at 24 px, and the
     diamond's corners sit on the pixel grid.
   - Pen-like heavier cup bottom: done (9.5 against 8).
@@ -176,9 +178,9 @@ step.
     should run a trademark search before launch (open issue).
   The other two concepts are kept in `brand/concepts/`; switching is
   `brand/tools/build_brand.py --chosen <id>`.
-- **Colours unchanged:** the logo uses exactly the palette's brand colours
-  (brand `#2452E0`, accent `#2FD8A0`, ink `#0B1020`, dark ink `#F7F9FC`,
-  onBrand white). The seeds in `tool/gen_ink_palettes.py` did not change, so
+- **Colours unchanged:** the logo used exactly the palette's brand colours
+  of the time (brand, accent `#2FD8A0`, ink, dark ink, onBrand white;
+  superseded by "Brand colour correction" below). The seeds in `tool/gen_ink_palettes.py` did not change, so
   nothing was regenerated. The app draws the logo from
   `lib/theme/brand_art.dart` (generated SVG with colour placeholders),
   filled in from the palette slots at run time. `test/theme/brand_test.dart`
@@ -189,8 +191,9 @@ step.
   more), the app's hero style went from 800 to 700, line height from 1.05
   to 1.1 and tracking from -1.2 to -0.8 (about -0.02 em). App weights are
   now 400/600/700.
-- **App icon:** iOS gets a full-bleed blue square with no alpha. Android
-  gets an adaptive icon (blue background, white mark with mint dot, a white
+- **App icon:** iOS gets a full-bleed brand-colour square with no alpha.
+  Android gets an adaptive icon (brand background, white mark with the
+  accent dot, a white
   monochrome layer for Android 13 themed icons; the foreground is sized for
   the 16% inset that `flutter_launcher_icons` adds). macOS gets the rounded
   tile on Apple's 824/1024 grid. Web and Windows were regenerated too. All
@@ -199,15 +202,15 @@ step.
 - **Splash:** no splash package; the native launch screens were edited by
   hand. Light and dark page colours are the app canvases, with the rounded
   tile (96 dp/pt) in the centre. Android 12+ uses the system splash with the
-  mark on a blue circle. The first Flutter frame (session loading) shows the
+  mark on a brand-colour circle. The first Flutter frame (session loading) shows the
   same tile, so the hand-over is seamless.
 - **App bars:** the app has no Material app bars (root pages use large
   titles). The logo goes where the name used to be printed: the sign-in /
   change-password page, first-run onboarding, the setup screen and the admin
   sidebar header. The licence page keeps the plain name.
 - **PDF header default:** when a dietitian has no logo, every cover layout
-  prints the NutriFlow mark in its clinic badge, not the initials: brand
-  blue in Fresh Ink (the brand layout), and the plan theme's primary colour
+  prints the NutriFlow mark in its clinic badge, not the initials: the
+  brand colour in Fresh Ink (the brand layout), and the plan theme's primary colour
   in the five other layouts, so it fits each of the eight themes. The PDF
   stays Arabic.
 - **Old brand removed:** `appIcon.jpeg`, `logo.jpeg`, `logo_no_background.jpeg`
@@ -350,3 +353,90 @@ step.
   project's own `ruff check` is clean. Dependency upgrades shown by
   `flutter pub outdated` (Riverpod 3, share_plus 13, secure storage 11) are
   major versions and were left for after the release.
+
+## Brand colour correction (2026-11-19)
+
+The owner's decision: no blue anywhere in the brand. The primary brand
+colour is the green the theme already used, `#2FD8A0` (unchanged), with one
+companion, **Forest `#1A7053`** (option A of `brand/color-options.png`:
+the green's own hue, 160°, deeper; white on it 6.02:1, it on paper 5.57:1,
+it against the green 3.28:1).
+
+- **Single source:** `nutri_flow/tool/palette_seeds.json` holds every seed
+  (green, companion, paper, ink, the four macros, danger). How each
+  consumer reads it:
+  - `nutri_flow/tool/gen_ink_palettes.py` loads it (`load_seeds()`) and
+    generates `lib/theme/ink_palettes.dart` and
+    `NutriFlow-backend/app/pdf_palettes.py`;
+  - `brand/tools/build_brand.py` imports the generator and takes the logo
+    colours from `derive()`'s slots (so the files use the palette's exact
+    values, derived ones included), and writes the platform colours too:
+    Android `colors.xml` / `splash_colors.xml` (light and night), the iOS
+    `LaunchBackground` colour set and the storyboard's copy, the
+    `flutter_launcher_icons` colours in `pubspec.yaml`, `web/manifest.json`;
+  - the app draws the logo from `lib/theme/brand_art.dart` filled in from
+    the palette at run time (`lib/theme/brand.dart`);
+  - the PDF reads `pdf_palettes.py` (Fresh Ink layout and its mark).
+  JSON rather than a Dart or Python constant, so both languages and the
+  Dart test (`test/theme/brand_test.dart`) read the same file without
+  importing each other.
+- **Role mapping** (new `InkColors.companion` / `onCompanion` slots, also
+  in the PDF palette with `accent`):
+  - light: `primary` = companion with white text; `brand` (hero tiles,
+    brand cards) = companion; `progress` = companion; the green (`accent`)
+    is the secondary/accent fill with ink text; the logo is all companion
+    (dot included); the app icon, launch tile and PDF band are companion
+    with a white mark and the green dot.
+  - dark: `primary` = the green with ink text (10.33:1); `brand` = companion
+    as a secondary fill with white text; `progress` = the green; the logo is
+    the light-ink mark with the green dot.
+  - Numbers on the companion (`onBrandAccent`) are the green lifted to
+    4.51:1, `#A2EED5`. The generator now asserts that the green itself is
+    never moved by the solver.
+- **Neutrals re-tinted** from blue-grey to slightly green-tinted grey (hue
+  about 150–170°, HSL saturation 0.2–0.25 at most; no slot in the blue
+  range, which `ink_palettes_test.dart` now checks). Paper and ink were
+  chosen at hue 160° with the same WCAG luminance as before; the derived
+  steps are now defined as the old palette's contrast steps (`STEPS` in
+  the generator) instead of HSL lightness, because at the same HSL
+  lightness a green is brighter than a blue. Every text pair kept its
+  ratio within 0.03. New values (the old blue ones are deliberately not
+  repeated here, so a search for them finds nothing; see
+  `lib/theme/ink_palettes.dart` at e0b78e9):
+  - light: canvas `#F3F7F5`, surface `#FCFDFC`, sunken/disabled
+    `#E0EBE5`, hairline `#C5D9CF`, ink/inverse/shadow/scrim/selected
+    `#0B1210`, inkMuted/onDisabled `#636967`, onInverse/onSelected
+    `#F7F9F8`, onInverseMuted `#A4A8A7`, pressed `#140B1210`.
+  - dark: canvas `#0B1110`, surface `#101A18`, sunken/disabled `#162420`,
+    hairline `#233631`, ink/onInverse/selected `#F7F9F8`,
+    inkMuted/onDisabled `#868A89`, inverse `#21332E`, onInverseMuted
+    `#ACB4B1`, shadow/scrim `#030404`, pressed `#1AF3F7F5`.
+  - brand (both modes): brand/companion `#1A7053`, brandDeep `#155B44`,
+    onBrand/onCompanion `#FFFFFF`, onBrandMuted `#D3E4DE`, onBrandAccent
+    `#A2EED5`; accent `#2FD8A0` with onAccent `#0B1210`. Macro fills,
+    macro text variants and danger did not change.
+- **Macros:** distance to the new pair (CIEDE2000 / CIE76 / hue gap):
+  protein vs green 66.3 / 111.0 / 150°, vs Forest 58.0 / 92.4 / 150°;
+  carbs vs green 41.0 / 85.6 / 120°, vs Forest 47.8 / 82.6 / 120°;
+  fat vs green 80.1 / 121.4 / 175°, vs Forest 67.1 / 97.9 / 175°;
+  fiber vs green 20.2 / 47.0 / 78°, vs Forest 34.0 / 58.1 / 77°.
+  The closest pair, fiber against the green, is well above a just-visible
+  difference and above the palette test's floor (CIE76 30), and the green
+  is not one of the macro data series. **Verdict: no macro re-tuned.**
+  (For comparison, fat against the old blue was 36.4 CIEDE2000.)
+- **PDF:** Fresh Ink's cover band is the companion; with no clinic logo the
+  mark sits straight on the band, white with the green dot (no white
+  badge). A clinic logo keeps its white badge. The other five layouts
+  print the mark in the plan theme's primary colour, as before; the
+  default theme is emerald (green), so no default is blue.
+- **Kept, not identity:** the PDF's per-plan colour themes
+  (`lib/theme/pdf_theme.dart` ↔ `app/themes.py`) are a colour the
+  dietitian picks for a document. They still include `ocean` (`#0284C7`,
+  `#38BDF8`, dark `#075985`, soft `#F0F9FF`, tint `#E0F2FE`), `orchid`
+  (`#4F46E5`, `#A855F7`, `#3730A3`, …) and the cool grey `charcoal`
+  (`#3F4A5A`, `#7A889B`, `#1E2733`, …). The `noir` layout's own design
+  greys are cool too. None is a default (theme default `emerald`, layout
+  default `aurora`).
+- **`brand/color-options.png`** (the comparison sheet the owner chose
+  from) is left untracked: it shows the rejected options and the old
+  neutrals.

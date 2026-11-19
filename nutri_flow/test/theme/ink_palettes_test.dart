@@ -37,9 +37,16 @@ double _deltaE(Color a, Color b) {
   );
 }
 
+/// HSL hue in degrees and saturation of [c].
+(double, double) _hueSat(Color c) {
+  final hsl = HSLColor.fromColor(c);
+  return (hsl.hue, hsl.saturation);
+}
+
 /// Every text/background pair, in both modes, at WCAG
-/// AA (4.5:1); and the four macro colours clearly apart from each other
-/// and from Brand and Accent.
+/// AA (4.5:1); the four macro colours clearly apart from each other and
+/// from the brand pair (the green and its companion); and no blue left in
+/// the neutrals.
 void main() {
   {
     for (final b in Brightness.values) {
@@ -57,6 +64,7 @@ void main() {
         'onBrandMuted/brand': (c.onBrandMuted, c.brand),
         'onBrandAccent/brand': (c.onBrandAccent, c.brand),
         'onBrandAccent/brandDeep': (c.onBrandAccent, c.brandDeep),
+        'onCompanion/companion': (c.onCompanion, c.companion),
         'onPrimary/primary': (c.onPrimary, c.primary),
         'onAccent/accent': (c.onAccent, c.accent),
         'onInverse/inverse': (c.onInverse, c.inverse),
@@ -91,7 +99,12 @@ void main() {
           'fat': c.fat,
           'fiber': c.fiber,
         };
-        final against = {...data, 'brand': c.brand, 'accent': c.accent};
+        final against = {
+          ...data,
+          'brand': c.brand,
+          'companion': c.companion,
+          'accent': c.accent,
+        };
         for (final (an, a) in data.entries.map((e) => (e.key, e.value))) {
           for (final (bn, bc) in against.entries.map((e) => (e.key, e.value))) {
             if (an == bn) continue;
@@ -102,6 +115,52 @@ void main() {
             );
           }
         }
+      });
+
+      test('$name neutrals carry no blue', () {
+        final neutrals = {
+          'canvas': c.canvas,
+          'surface': c.surface,
+          'sunken': c.sunken,
+          'hairline': c.hairline,
+          'ink': c.ink,
+          'inkMuted': c.inkMuted,
+          'inverse': c.inverse,
+          'onInverse': c.onInverse,
+          'onInverseMuted': c.onInverseMuted,
+          'shadow': c.shadow,
+          'selected': c.selected,
+          'onSelected': c.onSelected,
+          'disabled': c.disabled,
+          'onDisabled': c.onDisabled,
+        };
+        for (final MapEntry(key: slot, value: colour) in neutrals.entries) {
+          final channels = [colour.r, colour.g, colour.b];
+          final spread =
+              (channels.reduce(math.max) - channels.reduce(math.min)) * 255;
+          // A one-step difference is rounding, not a tint.
+          if (spread < 1.5) continue;
+          final (hue, _) = _hueSat(colour);
+          // Green-grey (hue up to cyan, 180°) or warm; never 181–300°.
+          expect(
+            hue <= 180 || hue > 300,
+            isTrue,
+            reason: '$slot hue ${hue.round()}°',
+          );
+        }
+      });
+
+      test('$name the brand pair: green primary, companion on light', () {
+        if (b == Brightness.light) {
+          // The companion carries the logo on paper.
+          expect(_ratio(c.companion, c.canvas), greaterThanOrEqualTo(4.5));
+          expect(_ratio(c.companion, c.surface), greaterThanOrEqualTo(4.5));
+          expect(c.primary, c.companion);
+          expect(c.onPrimary, c.onCompanion);
+        } else {
+          expect(c.primary, c.accent);
+        }
+        expect(c.brand, c.companion);
       });
 
       test('$name dark background is never pure black', () {

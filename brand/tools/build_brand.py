@@ -3,8 +3,10 @@
 The marks are written by hand (see MARKS). The wordmarks are the app's own
 display face, Alexandria at weight 600, turned into outlines here so the
 files render the same everywhere without the font installed. Colours are
-the app palette's brand seeds (nutri_flow/tool/gen_ink_palettes.py SEEDS)
-and two derived palette slots; nothing else.
+read from the single colour source, nutri_flow/tool/palette_seeds.json,
+through the app palette's own generator (nutri_flow/tool/gen_ink_palettes.py
+`derive()`), so every file uses exactly the palette slots' values; nothing
+else.
 
     # any virtualenv, nothing system-wide
     pip install fonttools uharfbuzz cairosvg pillow
@@ -22,6 +24,9 @@ Writes:
     nutri_flow/android/app/src/main/res/drawable-*/splash_logo.png
     nutri_flow/ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png
     NutriFlow-backend/app/templates/brand_mark.html (PDF default header)
+    the platform colours: Android values*/colors.xml + splash_colors.xml,
+    the iOS LaunchBackground colour set and LaunchScreen.storyboard, the
+    flutter_launcher_icons colours in pubspec.yaml, web/manifest.json
 """
 
 from __future__ import annotations
@@ -46,27 +51,37 @@ NAME_EN = "NutriFlow"
 NAME_AR = "نيوتري فلو"
 WEIGHT = 600
 
-# ---- colours: the palette's own values (gen_ink_palettes.py) -------------
-BRAND_BLUE = "#2452E0"  # SEEDS brand; light `primary`, the brand tile
-MINT = "#2FD8A0"  # SEEDS accent; dark `primary`, `selectedMark`
-INK = "#0B1020"  # SEEDS ink; light text
-PAPER_INK = "#F7F9FC"  # dark `ink` (light text on dark)
-WHITE = "#FFFFFF"  # `onBrand`
-PAPER = "#F4F6FB"  # SEEDS paper; light canvas
-NIGHT = "#0C101A"  # dark canvas
+# ---- colours: the palette's own values -----------------------------------
+# The single source is nutri_flow/tool/palette_seeds.json; the generator's
+# derive() turns it into the light and dark palettes the app and the PDF
+# use, and the logo takes its colours from the same slots.
+sys.path.insert(0, str(APP / "tool"))
+import gen_ink_palettes as _palette  # noqa: E402
+
+_LIGHT, _DARK = _palette.derive(_palette.SEEDS)
+COMPANION = _LIGHT["companion"]  # Forest; light `primary`, the brand tile
+GREEN = _LIGHT["accent"]  # the brand green; dark `primary`, the dot
+INK = _LIGHT["ink"]  # light text, the mono logo
+PAPER_INK = _DARK["ink"]  # light text on dark
+WHITE = _LIGHT["onCompanion"]  # on the companion; mono-reverse
+PAPER = _LIGHT["canvas"]  # light canvas
+NIGHT = _DARK["canvas"]  # dark canvas
+DANGER = _LIGHT["danger"]  # the misuse sheet's strike-through
+assert _palette.SEEDS["green"] == GREEN and _palette.SEEDS["companion"] == COMPANION
 
 # role -> colour, per variant. `main` carries the shape; `second` the one
 # accent element; `text` the wordmark.
 VARIANTS = {
-    # Mint is 1.7:1 on the light canvas: on light grounds the whole mark is
-    # brand blue (the app's light `primary`); mint appears where the app
-    # uses it, on dark grounds and on the brand-blue tile.
-    "light": dict(main=BRAND_BLUE, second=BRAND_BLUE, text=INK),
-    "dark": dict(main=PAPER_INK, second=MINT, text=PAPER_INK),
+    # The green is 1.7:1 on the light canvas: on light grounds the whole
+    # mark, dot included, is the companion (the app's light `primary`); the
+    # green appears where the app uses it, on dark grounds and on the
+    # companion tile.
+    "light": dict(main=COMPANION, second=COMPANION, text=INK),
+    "dark": dict(main=PAPER_INK, second=GREEN, text=PAPER_INK),
     "mono": dict(main=INK, second=INK, text=INK),
     "mono-reverse": dict(main=WHITE, second=WHITE, text=WHITE),
 }
-TILE = dict(bg=BRAND_BLUE, main=WHITE, second=MINT)
+TILE = dict(bg=COMPANION, main=WHITE, second=GREEN)
 # For the app: the colours are filled in at run time from the palette slots
 # with the same values (lib/theme/brand.dart).
 TEMPLATE = dict(bg="{bg}", main="{main}", second="{second}", text="{text}")
@@ -450,6 +465,11 @@ def judge_renders(b: Builder, out: Path) -> None:
             box.save(out / f"{concept}-lockup-horizontal-{v}.png")
 
 
+def _rgb255(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
 def misuse_sheet(concept: str) -> bytes:
     """Six ways not to use the mark, for brand-guide.md."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -460,10 +480,10 @@ def misuse_sheet(concept: str) -> bytes:
         ("Stretched", f'<g transform="translate(-4.5 6) scale(1.2 0.75)">{m.format(**light)}</g>'),
         ("Rotated", f'<g transform="rotate(-18 24 24)">{m.format(**light)}</g>'),
         ("Off-palette colours", m.format(main="#F2780C", second="#8E44AD")),
-        ("Mint on a light page", m.format(main=BRAND_BLUE, second=MINT)),
+        ("Green dot on a light page", m.format(main=COMPANION, second=GREEN)),
         (
             "Outlined",
-            m.format(main="none", second="none").replace("<path ", f'<path stroke="{BRAND_BLUE}" stroke-width="1.5" '),
+            m.format(main="none", second="none").replace("<path ", f'<path stroke="{COMPANION}" stroke-width="1.5" '),
         ),
         ("Effects (shadow, glow)", None),
     ]
@@ -478,7 +498,7 @@ def misuse_sheet(concept: str) -> bytes:
         if body is None:
             art = Image.open(io.BytesIO(png(svg_doc(48, 48, mark_group(concept, light), NAME_EN), inner, inner)))
             shadow = Image.new("RGBA", art.size, (0, 0, 0, 0))
-            shadow.paste((11, 16, 32, 150), (0, 0), art.split()[3])
+            shadow.paste((*_rgb255(INK), 150), (0, 0), art.split()[3])
             shadow = shadow.filter(ImageFilter.GaussianBlur(6))
             tile.alpha_composite(shadow, (pad + 10, pad + 14))
             tile.alpha_composite(art.convert("RGBA"), (pad, pad))
@@ -486,9 +506,9 @@ def misuse_sheet(concept: str) -> bytes:
             art = Image.open(io.BytesIO(png(svg_doc(48, 48, body, NAME_EN), inner, inner))).convert("RGBA")
             tile.alpha_composite(art, (pad, pad))
         d = ImageDraw.Draw(tile)
-        d.line((14, 14, cell - 34, cell - 34), fill="#D73E2A", width=4)
+        d.line((14, 14, cell - 34, cell - 34), fill=DANGER, width=4)
         sheet.paste(tile.convert("RGB"), (x + 10, y + 10))
-        draw.text((x + 14, y + cell + 6), "Don't: " + label, fill="#0B1020", font=font)
+        draw.text((x + 14, y + cell + 6), "Don't: " + label, fill=INK, font=font)
     out = io.BytesIO()
     sheet.save(out, "PNG")
     return out.getvalue()
@@ -605,6 +625,49 @@ def write_pdf_mark(concept: str) -> None:
     write(ROOT / "NutriFlow-backend" / "app" / "templates" / "brand_mark.html", text)
 
 
+def _sub(path: Path, pattern: str, repl: str, count: int = 1) -> None:
+    """Replaces exactly `count` matches of `pattern` in `path`."""
+    text = path.read_text(encoding="utf-8")
+    new, n = re.subn(pattern, repl, text)
+    if n != count:
+        sys.exit(f"{path}: expected {count} match(es) of {pattern!r}, found {n}")
+    path.write_text(new, encoding="utf-8")
+
+
+def write_platform_colours() -> None:
+    """The native launch screens, the adaptive icon background and the web
+    manifest take the palette's values too (test/theme/brand_test.dart)."""
+    res = APP / "android" / "app" / "src" / "main" / "res"
+    _sub(res / "values" / "colors.xml", r'(name="ic_launcher_background">)#[0-9A-Fa-f]{6}', rf"\g<1>{COMPANION}")
+    _sub(res / "values" / "splash_colors.xml", r'(name="splash_background">)#[0-9A-Fa-f]{6}', rf"\g<1>{PAPER}")
+    _sub(res / "values-night" / "splash_colors.xml", r'(name="splash_background">)#[0-9A-Fa-f]{6}', rf"\g<1>{NIGHT}")
+
+    def comps(h: str) -> str:
+        r, g, b = _rgb255(h)
+        return f'"alpha" : "1.000", "blue" : "0x{b:02X}", "green" : "0x{g:02X}", "red" : "0x{r:02X}"'
+
+    colorset = APP / "ios" / "Runner" / "Assets.xcassets" / "LaunchBackground.colorset" / "Contents.json"
+    text = colorset.read_text(encoding="utf-8")
+    parts = re.split(r'("alpha" : "1\.000", "blue" : "0x[0-9A-F]{2}", "green" : "0x[0-9A-F]{2}", "red" : "0x[0-9A-F]{2}")', text)
+    assert len(parts) == 5, "LaunchBackground: expected a light and a dark colour"
+    parts[1], parts[3] = comps(PAPER), comps(NIGHT)
+    colorset.write_text("".join(parts), encoding="utf-8")
+    # The storyboard's copy of the light colour (Interface Builder's preview).
+    r, g, b = (v / 255 for v in _rgb255(PAPER))
+    _sub(
+        APP / "ios" / "Runner" / "Base.lproj" / "LaunchScreen.storyboard",
+        r'(<namedColor name="LaunchBackground">\s*<color )red="[0-9.]+" green="[0-9.]+" blue="[0-9.]+"',
+        rf'\g<1>red="{r:.17g}" green="{g:.17g}" blue="{b:.17g}"',
+    )
+    pubspec = APP / "pubspec.yaml"
+    _sub(pubspec, r'(adaptive_icon_background: )"#[0-9A-Fa-f]{6}"', rf'\g<1>"{COMPANION}"')
+    _sub(pubspec, r'(\n    background_color: )"#[0-9A-Fa-f]{6}"', rf'\g<1>"{PAPER}"')
+    _sub(pubspec, r'(\n    theme_color: )"#[0-9A-Fa-f]{6}"', rf'\g<1>"{COMPANION}"')
+    manifest = APP / "web" / "manifest.json"
+    _sub(manifest, r'("background_color": )"#[0-9A-Fa-f]{6}"', rf'\g<1>"{PAPER}"')
+    _sub(manifest, r'("theme_color": )"#[0-9A-Fa-f]{6}"', rf'\g<1>"{COMPANION}"')
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--chosen", default="nun", choices=list(MARKS))
@@ -646,6 +709,7 @@ def main() -> None:
     write_app_assets(b, args.chosen)
     write_app_art(b, args.chosen)
     write_pdf_mark(args.chosen)
+    write_platform_colours()
     print(f"built: chosen={args.chosen}", file=sys.stderr)
 
 

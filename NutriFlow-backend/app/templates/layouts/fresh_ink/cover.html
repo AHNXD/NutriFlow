@@ -1,12 +1,13 @@
 {% from "brand_mark.html" import brand_mark %}
 {# No logo of their own: the NutriFlow mark (brand_mark.html, generated
-   from brand/), in this design's main colour. #}
+   from brand/) straight on the companion (Forest) band: white mark, green
+   dot, as on the app icon. A clinic logo keeps its white badge. #}
 {# Fresh Ink cover: forest sheet, clinic header, the patient in large type,
    a summary block of facts as Latin numerals, and the daily needs ring in
    macro colours when the plan carries calculator targets. #}
 <style>
   :root {
-    --fi-brand: {{ pdf_palette.brand }};
+    --fi-brand: {{ pdf_palette.brand }}; {# = the companion (Forest) #}
     --fi-brand-deep: {{ pdf_palette.brandDeep }};
     --fi-on-brand: {{ pdf_palette.onBrand }};
     --fi-on-brand-muted: {{ pdf_palette.onBrandMuted }};
@@ -48,11 +49,11 @@
 <div class="page cover">
   <table class="fi-cover-head"><tr>
     <td class="fi-clinic">
-      <div class="fi-logo">
+      <div class="fi-logo{% if not dietitian.logo_url %} fi-logo-mark{% endif %}">
         {% if dietitian.logo_url %}
         <img src="{{ dietitian.logo_url }}" />
         {% else %}
-        {{ brand_mark(pdf_palette.brand, pdf_palette.brand) }}
+        {{ brand_mark(pdf_palette.onCompanion, pdf_palette.accent) }}
         {% endif %}
       </div>
     </td>

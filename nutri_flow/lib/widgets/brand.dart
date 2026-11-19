@@ -34,7 +34,7 @@ class BrandLockup extends StatelessWidget {
   }
 }
 
-/// The app tile (brand blue, white mark, mint dot): what the launch screen
+/// The app tile (Forest, white mark, green dot): what the launch screen
 /// shows, so the hand-over from the native launch screen is seamless.
 class BrandTile extends StatelessWidget {
   const BrandTile({super.key, this.size = BrandSize.tile});

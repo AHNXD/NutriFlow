@@ -1,0 +1,12 @@
+{
+  "//": "THE single source of the NutriFlow colours. Read by tool/gen_ink_palettes.py (app palette lib/theme/ink_palettes.dart and PDF palette NutriFlow-backend/app/pdf_palettes.py) and by brand/tools/build_brand.py (logo, icons, launch screens, PDF mark); checked by test/theme/brand_test.dart. Change a value here, then regenerate (see brand/brand-guide.md); never edit the outputs by hand.",
+  "green": "#2FD8A0",
+  "companion": "#1A7053",
+  "paper": "#F3F7F5",
+  "ink": "#0B1210",
+  "protein": "#F0654A",
+  "carbs": "#F2B233",
+  "fat": "#E8508F",
+  "fiber": "#8DBF3A",
+  "danger": "#D8432F"
+}

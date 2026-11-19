@@ -151,8 +151,8 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
   with HarfBuzz). Rendered at 24/48/512 px, colour and one colour, light
   and dark (cairosvg in a scratch venv).
 - [x] 5b Independent judge subagent: nun 27/30, wave 21, closing-ring 20;
-  **chosen: nun**. Its refinements applied (all-blue mark on light, since
-  mint is 1.7:1 there; pixel-snapped arms and diamond; heavier cup bottom;
+  **chosen: nun**. Its refinements applied (one-colour mark on light, since
+  the accent is 1.7:1 there; pixel-snapped arms and diamond; heavier cup bottom;
   RTL lockup). Others kept in `brand/concepts/`.
 - [x] 5c `brand/`: logo (mark, wordmarks, horizontal + RTL + stacked
   lockups × light/dark/mono/mono-reverse), icon sources, PNG exports,

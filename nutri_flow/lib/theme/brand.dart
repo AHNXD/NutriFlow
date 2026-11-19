@@ -8,18 +8,20 @@ import 'package:nutri_flow/theme/ink_tokens.dart';
 /// from the palette slots that hold the same values as the brand files,
 /// so the logo can never drift from the palette (test/theme/brand_test.dart).
 ///
-/// - Light: the whole mark in `brand`; mint is too faint on a light page.
-/// - Dark: the mark in `ink` (near white), the dot in `accent` (mint).
-/// - Tile: `onBrand` mark and `accent` dot on `brand`.
+/// - Light: the whole mark, dot included, in `companion` (Forest); the
+///   green is too faint on a light page (1.7:1).
+/// - Dark: the mark in `ink` (near white), the dot in `accent` (the green).
+/// - Tile: `onCompanion` (white) mark and `accent` (green) dot on
+///   `companion`.
 abstract final class BrandColours {
   static Map<String, Color> logo(InkColors c, Brightness brightness) =>
       brightness == Brightness.light
-      ? {'main': c.brand, 'second': c.brand, 'text': c.ink}
+      ? {'main': c.companion, 'second': c.companion, 'text': c.ink}
       : {'main': c.ink, 'second': c.accent, 'text': c.ink};
 
   static Map<String, Color> tile(InkColors c) => {
-    'bg': c.brand,
-    'main': c.onBrand,
+    'bg': c.companion,
+    'main': c.onCompanion,
     'second': c.accent,
   };
 }

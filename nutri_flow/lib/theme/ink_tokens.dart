@@ -22,6 +22,8 @@ class InkColors extends ThemeExtension<InkColors> {
     required this.onBrand,
     required this.onBrandMuted,
     required this.onBrandAccent,
+    required this.companion,
+    required this.onCompanion,
     required this.accent,
     required this.onAccent,
     required this.primary,
@@ -63,7 +65,7 @@ class InkColors extends ThemeExtension<InkColors> {
   final Color ink;
   final Color inkMuted;
 
-  /// Hero tiles and (light) primary buttons.
+  /// Hero tiles and brand cards: the companion (Forest) in both modes.
   final Color brand;
 
   /// Foot of the hero tile's one permitted gradient.
@@ -75,15 +77,28 @@ class InkColors extends ThemeExtension<InkColors> {
   /// the brand, otherwise [onBrand].
   final Color onBrandAccent;
 
-  /// The accent. Only ever placed on [brand], [inverse] or a dark [surface].
+  /// The brand's companion colour, Forest (tool/palette_seeds.json), the
+  /// same value in both modes. It carries the brand on light grounds,
+  /// where the green is too faint (1.7:1 on paper): the logo, light-mode
+  /// primary buttons, brand tiles, the app icon and the PDF header. In dark
+  /// mode it is a secondary fill.
+  final Color companion;
+
+  /// Text and the logo mark on [companion] (white).
+  final Color onCompanion;
+
+  /// The brand green, the brand's primary colour, never moved by the
+  /// generator. Never text or the logo on a light ground: in light mode a
+  /// secondary fill with [onAccent] (ink) text, or a detail on [brand],
+  /// [inverse] or a dark [surface]; in dark mode the primary action.
   final Color accent;
   final Color onAccent;
 
-  /// Primary button fill: brand on paper, accent on ink.
+  /// Primary button fill: the companion on paper, the green on night.
   final Color primary;
   final Color onPrimary;
 
-  /// Progress fills on [surface]: brand in light, accent in dark.
+  /// Progress fills on [surface]: the companion in light, the green in dark.
   final Color progress;
 
   /// The always-dark floating chrome (nav, totals bar, snackbars).
@@ -144,6 +159,8 @@ class InkColors extends ThemeExtension<InkColors> {
     onBrand: onBrand,
     onBrandMuted: onBrandMuted,
     onBrandAccent: onBrandAccent,
+    companion: companion,
+    onCompanion: onCompanion,
     accent: accent,
     onAccent: onAccent,
     primary: primary,
@@ -189,6 +206,8 @@ class InkColors extends ThemeExtension<InkColors> {
       onBrand: l(onBrand, other.onBrand),
       onBrandMuted: l(onBrandMuted, other.onBrandMuted),
       onBrandAccent: l(onBrandAccent, other.onBrandAccent),
+      companion: l(companion, other.companion),
+      onCompanion: l(onCompanion, other.onCompanion),
       accent: l(accent, other.accent),
       onAccent: l(onAccent, other.onAccent),
       primary: l(primary, other.primary),

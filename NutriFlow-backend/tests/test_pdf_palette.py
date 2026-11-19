@@ -36,13 +36,27 @@ def test_no_forest_or_lime_left():
     assert "#1E4B3C" not in html and "#C6F25B" not in html
 
 
+def test_the_brand_band_is_the_companion_and_the_green_is_unchanged():
+    """The single source (nutri_flow/tool/palette_seeds.json): the cover band
+    is the companion, Forest; the brand green keeps its exact value."""
+    import json
+    from pathlib import Path
+
+    seeds = json.loads((Path(__file__).resolve().parents[2] / "nutri_flow" / "tool" / "palette_seeds.json").read_text())
+    assert PALETTE["companion"] == PALETTE["brand"] == seeds["companion"].upper()
+    assert PALETTE["accent"] == seeds["green"].upper()
+    assert PALETTE["onCompanion"] == "#FFFFFF"
+
+
 def test_without_a_clinic_logo_the_cover_shows_the_nutriflow_mark():
-    """The default PDF header is the brand mark in the palette's brand blue
-    (brand_mark.html, generated from brand/ by brand/tools/build_brand.py)."""
+    """The default PDF header is the brand mark straight on the companion
+    band: white mark, green dot (brand_mark.html, generated from brand/ by
+    brand/tools/build_brand.py)."""
     html = render_plan_html(dict(BASE))
-    head = html.split('class="fi-logo"', 1)[1].split("</div>", 1)[0]
+    head = html.split('class="fi-logo fi-logo-mark"', 1)[1].split("</div>", 1)[0]
     assert 'class="nf-brand-mark"' in head
-    assert f'fill="{PALETTE["brand"]}"' in head
+    assert f'fill="{PALETTE["onCompanion"]}"' in head
+    assert f'fill="{PALETTE["accent"]}"' in head
 
 
 def test_every_layout_falls_back_to_the_mark_not_initials():

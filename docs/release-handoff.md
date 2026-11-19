@@ -79,17 +79,20 @@ run, 197 DB tests skip until the owner restarts Docker Desktop.
 
 - App name: **NutriFlow** on every platform (Step 5).
 - Ids: Android `com.techtoc.nutriflow`; iOS `com.TechToc.nutriFlow`.
-- Palette in use ("ocean", the only one): seeds in
-  `nutri_flow/tool/gen_ink_palettes.py` (`SEEDS`):
-  brand `#2452E0`, accent `#2FD8A0`, paper `#F4F6FB`, ink `#0B1020`;
-  macros protein `#F0654A`, carbs `#F2B233`, fat `#E8508F`, fiber
-  `#8DBF3A`; danger `#D8432F`. Derived light/dark colours (every text pair
+- Palette in use (the only one; corrected 2026-11-19, no blue anywhere):
+  the single colour source is `nutri_flow/tool/palette_seeds.json`:
+  green `#2FD8A0` (the brand's primary colour, palette slot `accent`),
+  companion Forest `#1A7053` (slots `companion`/`brand`; light `primary`),
+  paper `#F3F7F5`, ink `#0B1210` (green-tinted greys); macros protein
+  `#F0654A`, carbs `#F2B233`, fat `#E8508F`, fiber `#8DBF3A`; danger
+  `#D8432F`. `brand/tools/build_brand.py` reads the same seeds through the
+  generator (see `brand/brand-guide.md`, "Colour"). Derived light/dark colours (every text pair
   solved to ≥ 4.5:1) are generated into `nutri_flow/lib/theme/ink_palettes.dart`
   and the PDF copy `NutriFlow-backend/app/pdf_palettes.py`:
   `python3 tool/gen_ink_palettes.py > lib/theme/ink_palettes.dart` and
   `python3 tool/gen_ink_palettes.py --python > ../NutriFlow-backend/app/pdf_palettes.py`.
   `test/theme/ink_palettes_test.dart` re-checks contrast. Never hand-edit
-  the generated files; change the seeds and regenerate.
+  the generated files; change the seed file and regenerate.
 - The PDF also has its own per-plan colour themes (`lib/theme/pdf_theme.dart`
   ↔ `NutriFlow-backend/app/themes.py`) and layouts (`fresh_ink` = the app's
   brand layout, plus aurora/editorial/minimal/bloom/noir). Keep them; the
