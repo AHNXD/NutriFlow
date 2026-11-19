@@ -43,7 +43,15 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 4 Security audit | done | `66da434`, report in `docs/security-audit.md` |
 | 5 Logo and brand (fresh subagent) | done | `d0493a1`, guide in `brand/brand-guide.md` |
 | 6 Release readiness (fresh subagent) | done | `7a920d0`, `2e467ca` |
-| 7 Final verification (fresh subagent) | running | |
+| 7 Final verification (fresh subagent) | done | (see last commit), report in `docs/cleanup-final.md` |
+
+### Step 7 sub-tasks
+
+- [x] 7a Skill loaded (superpowers:verification-before-completion); every check re-run fresh on the final tree.
+- [x] 7b Flutter: `flutter analyze` No issues found; `flutter test` 2,072 passed (0 failed, 0 skipped); check scripts exit 0 except the advisory `check-widget-composition.sh` (known GlobalKey / DateTime.now rules); `flutter pub outdated`: no advisories.
+- [x] 7c Backend: 238 passed, 197 DB tests skipped; ruff check and format clean; pip-audit clean (runtime and dev). **DB tests NOT RUN**: Docker's VM still read-only; a scratch Postgres from the pgserver wheel was refused by the environment.
+- [x] 7d `flutter build macos --release` built (`NutriFlow.app`, `com.TechToc.nutriFlow` 1.0.0 (1)); not launched; build folder deleted.
+- [x] 7e Comparison with the baseline and the final report in `docs/cleanup-final.md`; Step 7 notes in `docs/decisions.md`; stale counts in `docs/release-handoff.md` corrected; leftover throwaway signing key in the scratch folder deleted.
 
 ### Step 6 sub-tasks
 
@@ -120,9 +128,11 @@ pip-audit clean.
 
 ## Next
 
-1. Step 7 (final verification) in a fresh subagent: commits, analyzer, tests,
-   and the open issues below.
-2. After Step 7: final report at the top of this file, then stop.
+1. All seven steps are done. The final report is in `docs/cleanup-final.md`
+   (and at the top of this file).
+2. Owner: restart Docker Desktop, then run the backend DB suite and
+   `docker build` (see the BLOCKING item below); then the manual list in
+   `docs/security-audit.md`.
 
 ## Open issues / notes for later steps
 
@@ -155,7 +165,7 @@ pip-audit clean.
   emulator (Android 12+ path) in Step 6; the pre-12 layer-list and the iOS
   storyboard are still checked only by compiling.
 
-- **BLOCKING for Step 7: Docker's VM disk is read-only** (still so in Step 6: `docker start nutriflow-test-pg` fails with "read-only file system"). The Mac's disk
+- **BLOCKING (owner): Docker's VM disk is read-only** (still so in Steps 6 and 7: `docker start nutriflow-test-pg` fails with "read-only file system"). The Mac's disk
   filled during Step 4 (15 GB free again after removing scratch copies and
   `nutri_flow/build`), and Docker Desktop's VM went read-only: no container
   starts, so the backend DB tests (197) and `docker build` cannot run.
@@ -190,4 +200,4 @@ pip-audit clean.
 
 | Repo | Branch | Last commit |
 |---|---|---|
-| NutriFlow (app + backend + supabase) | release-prep | `2e467ca` (Step 6) |
+| NutriFlow (app + backend + supabase) | release-prep | (pending) |

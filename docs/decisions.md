@@ -326,3 +326,27 @@ step.
   merged manifest asks for `INTERNET` plus AndroidX's own signature-level
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (not a user-visible
   permission). The real upload key stays the owner's job.
+
+## Step 7 — final verification
+
+- **Every check re-run fresh** on the final tree; results and the
+  comparison with the baseline are in `docs/cleanup-final.md`. Nothing
+  failed, so no code was changed in Step 7.
+- **Database tests still not run.** `docker start nutriflow-test-pg` still
+  fails ("read-only file system"); Docker Desktop was not restarted (owner's
+  rule). A throwaway Postgres from the `pgserver` wheel's binaries, in the
+  scratch folder, was tried as a substitute and refused by the
+  environment's permission check, so it was dropped (the wheel was removed
+  again). The 197 DB tests and the 9 new migrations stay unverified on the
+  final tree.
+- **Corrections to earlier notes:** the throwaway Android signing key from
+  Step 6 (`throwaway.jks`) was still in the scratch folder (outside the
+  repository, never committed), although Step 6 says it was deleted; it is
+  deleted now. `docs/release-handoff.md` gave 235 non-DB backend tests and
+  "~2,050" Flutter tests; corrected to the counts measured now (238, 2,072).
+- **Not changed:** ruff's default rule set (no project config, as in the
+  baseline) reports 7 B008 (FastAPI's `Depends` idiom, allowed in the
+  project config) and 1 RET501 (style, not in the project's rule set); the
+  project's own `ruff check` is clean. Dependency upgrades shown by
+  `flutter pub outdated` (Riverpod 3, share_plus 13, secure storage 11) are
+  major versions and were left for after the release.

@@ -39,7 +39,7 @@ state: `docs/security-audit.md`.
 ```sh
 cd /Users/ahn/Documents/App/NutriFlow/nutri_flow
 flutter analyze      # must print "No issues found!" (very_good_analysis, pinned)
-flutter test         # ~2,050 tests, all must pass (~4 min; policy tests included)
+flutter test         # 2,072 tests, all must pass (~4 min; policy tests included)
 bash tool/check_raw_values.sh; bash tool/check_i18n_bans.sh; bash tool/check_forms.sh
 bash tool/check_adaptive.sh;   bash tool/check_font_bundling.sh   # all exit 0
 # tool/check-widget-composition.sh is advisory (known GlobalKey/DateTime.now hits)
@@ -60,7 +60,7 @@ Database tests need a local throwaway Postgres (never a hosted one):
 `NUTRIFLOW_TEST_DATABASE_URL=postgresql://postgres:localtest@127.0.0.1:55432/postgres`
 with the container `nutriflow-test-pg` (`docker start nutriflow-test-pg`).
 **Currently blocked:** Docker's VM went read-only when the Mac's disk filled
-(see open issues in `docs/release-progress.md`); 235 non-DB backend tests
+(see open issues in `docs/release-progress.md`); 238 non-DB backend tests
 run, 197 DB tests skip until the owner restarts Docker Desktop.
 
 ## Running the app
