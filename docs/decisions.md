@@ -460,3 +460,57 @@ it against the green 3.28:1).
   times on this network (files.pythonhosted.org). The Dockerfile now sets
   PIP_DEFAULT_TIMEOUT=120 and PIP_RETRIES=10; Render builds the image in its
   own network.
+
+## Production rollout (2026-11-19)
+
+The owner asked for the final Supabase and Render steps and chose: use the
+Supabase dashboard in Chrome, deploy Render by pushing `main`, apply the
+Auth hardening. The never-print/never-commit-secrets rule still held;
+`nutri_flow/env/prod.json` was not read.
+
+- **Order:** database first, then the backend straight after, because the
+  password guard refuses password changes that lack a ticket from the new
+  backend. The gap was a few minutes; all data is demo data.
+- **Backup:** before any change, every public table was copied into the
+  schema `backup_20261119` (21 tables). The API roles cannot read it (grants
+  revoked). Drop it once the release looks good:
+  `drop schema backup_20261119 cascade;`
+- **Migrations:** a read-only detection query showed which migrations were
+  already in production. The 9 missing ones were pasted one at a time, in
+  filename order, into the SQL editor. Each paste was checked against the
+  file's character count. All 9 ran with "Success", and a verification
+  query afterwards reported all 9 as applied. The storage buckets
+  show 2 MB with the three image types; `pgrst.db_pre_request` is set on
+  `authenticator`.
+- **Render:** `main` fast-forwarded to `cb19f06` and pushed. Auto-deploy is
+  off on the service, so a manual deploy of `cb19f06` was started; it is
+  Live. The environment was already clean: no `PDF_REQUIRE_AUTH`, no
+  `ENABLE_API_DOCS`, no `ALLOWED_ORIGINS`. Read-only smoke test:
+  `/health` 200; `/docs` and `/openapi.json` 404; PDF, admin and account
+  routes without a token 401; HSTS, CSP, nosniff and DENY headers present.
+- **Auth, applied:** secure password change (recently signed in) and
+  "require current password" on. This does not affect the app, because
+  every password change goes through the backend's service-role call,
+  which checks the current password itself. The minimum password length
+  went from 6 to 10, the backend's own rule.
+- **Auth, already set:** public sign-ups off, anonymous sign-ins off,
+  confirm email on, secure email change on, access-token expiry 900 s,
+  refresh-token rotation on with a 10 s reuse interval. Rate limits are at
+  the defaults (30 per 5 minutes for verify/OTP, 150 for token refresh).
+- **Auth, deliberately not set:**
+  - Required character classes: left at none. `temporary_password()`
+    guarantees only letters and digits, and the backend's `check_strength`
+    is the single place that judges strength. A Supabase character rule
+    could reject the admin's own temporary passwords.
+  - Leaked-password protection: refused by Supabase ("available on Pro
+    Plans and up"), so it is off.
+  - Session time-box and inactivity timeout: Pro only.
+  - Magic link / OTP left on. Sign-ups are off, so it only reaches existing
+    accounts, and the app does not use it. Turning it off is a reasonable
+    extra step for the owner.
+  - The Site URL is the default `http://localhost:3000` with no redirect
+    URLs. The app sends no email links, so nothing breaks today. Set it to
+    the real domain when one exists.
+- **Not done in production:** checking that `PUT /auth/v1/user` with a
+  user token is refused, and a real PDF export. Both need a signed-in
+  account, so the owner does them once, from the app.

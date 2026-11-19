@@ -2,6 +2,8 @@
 
 ## Final report — all seven steps done (2026-11-19)
 
+**Production rollout (2026-11-19):** backup schema `backup_20261119`; the 9 new migrations applied to the hosted Supabase (verified); `main` pushed at `cb19f06` and deployed on Render (Live; smoke test: health 200, docs 404, no token 401); Auth: minimum password length 10, secure password change and current-password check on (sign-ups off, 900 s tokens and refresh rotation were already set); leaked-password protection and session limits need the Pro plan. Details in `docs/decisions.md` "Production rollout".
+
 **Brand colour correction (2026-11-19, after Step 7):** no blue anywhere — green `#2FD8A0` (unchanged) + companion Forest `#1A7053`, neutrals re-tinted to green-greys at the same lightness, single colour source `nutri_flow/tool/palette_seeds.json`; logos, icons, splash, PDF header and brand guide regenerated; analyze clean, 2,084 Flutter tests and 239 backend non-DB tests pass (197 DB tests skipped, Docker read-only) — commit 68ae5ac, details in `docs/decisions.md` "Brand colour correction".
 
 Branch `release-prep` (from tag `pre-cleanup`). One repository holds the
@@ -68,11 +70,12 @@ Backend — 238 passed without a database, ruff clean, pip-audit clean.
   screenshot (no screen-recording permission); no real phones.
 - iOS stays on CocoaPods until a `flutter build ios` on a good connection
   completes Flutter's Swift Package Manager move.
-- Owner's manual tasks: Supabase Auth settings and the new migrations
-  (staging first), storage bucket limits, Render environment, upload
+- Owner's manual tasks still open (Supabase migrations, bucket limits, Auth
+  settings and Render are done, see the rollout line above): upload
   keystore and Play App Signing, Apple signing, store paperwork, a
-  trademark search for the mark (may resemble noon.com's) — full list in
-  `docs/security-audit.md` and `docs/cleanup-final.md`.
+  trademark search for the mark (may resemble noon.com's), one real sign-in
+  and PDF export from the app, dropping `backup_20261119` later — full list
+  in `docs/security-audit.md` and `docs/cleanup-final.md`.
 - Left open in code: forms do not show the new server limits; no
   per-account row limits; PDF-route refusals not in the audit log, no
   audit screen; aurora PDF badge (pre-existing); advisory
@@ -210,9 +213,9 @@ pip-audit clean.
 
 1. All seven steps are done. The final report is in `docs/cleanup-final.md`
    (and at the top of this file).
-2. Owner: restart Docker Desktop, then run the backend DB suite and
-   `docker build` (see the BLOCKING item below); then the manual list in
-   `docs/security-audit.md`.
+2. Production rollout done (2026-11-19): migrations, Render deploy, Auth
+   settings. Owner: the items still open in `docs/security-audit.md`,
+   "What the owner must do by hand".
 
 ## Open issues / notes for later steps
 
@@ -245,14 +248,11 @@ pip-audit clean.
   emulator (Android 12+ path) in Step 6; the pre-12 layer-list and the iOS
   storyboard are still checked only by compiling.
 
-- **BLOCKING (owner): Docker's VM disk is read-only** (still so in Steps 6 and 7: `docker start nutriflow-test-pg` fails with "read-only file system"). The Mac's disk
-  filled during Step 4 (15 GB free again after removing scratch copies and
-  `nutri_flow/build`), and Docker Desktop's VM went read-only: no container
-  starts, so the backend DB tests (197) and `docker build` cannot run.
-  Fix: restart Docker Desktop (Quit, reopen). Not done automatically because
-  it would also restart the owner's `n8n` container. After the restart:
-  `docker start nutriflow-test-pg` (or recreate it, it is throwaway) and run
-  the full backend suite; build the backend image once.
+- **Resolved (2026-11-19): Docker's VM disk was read-only.** The owner
+  restarted Docker Desktop; the full backend suite with the local
+  throwaway Postgres now passes (437 passed). The local `docker build`
+  still timed out on pip downloads on this network; Render built the
+  image instead (Dockerfile now sets longer pip timeouts and retries).
 - Security follow-ups left open in code: see "Left open in code" in
   `docs/security-audit.md` (form max lengths, per-account row counts, PDF
   route refusal logging, no audit screen).
@@ -280,4 +280,4 @@ pip-audit clean.
 
 | Repo | Branch | Last commit |
 |---|---|---|
-| NutriFlow (app + backend + supabase) | release-prep | `9ef6eda` (Step 7) |
+| NutriFlow (app + backend + supabase) | release-prep (= main) | see `git log -1`; production runs `cb19f06` |

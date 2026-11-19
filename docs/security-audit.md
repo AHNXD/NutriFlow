@@ -86,6 +86,15 @@ and low findings are fixed in code; two are partly fixed (noted below).
 
 ## What the owner must do by hand
 
+**Status 2026-11-19 (production rollout, see `docs/decisions.md`):** items
+1–3, 6, 8, 9 and 10 are done. In item 4 the minimum length is 10, and
+character classes are left at none on purpose (the backend judges
+strength). Leaked-password protection needs the Pro plan. Item 5: the
+rate limits are at the defaults; the Site URL is still
+`http://localhost:3000`, so set it when a domain exists. Item 7 needs a
+signed-in check from the app. Item 11: Render built and runs the image;
+still do one real PDF export. Items 12–14 are still open.
+
 Supabase dashboard (Authentication):
 
 1. Disable public sign-ups (accounts are created by the admin only).
