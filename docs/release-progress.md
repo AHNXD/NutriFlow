@@ -40,7 +40,7 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 1 Remove old UI | done | `830121a` |
 | 2 Organize project | done | `55fe83c` |
 | 3 Bugs and code quality | done | `3761dc7` … `fcdc744` |
-| 4 Security audit | in progress | |
+| 4 Security audit | done | `66da434`, report in `docs/security-audit.md` |
 | 5 Logo and brand (fresh subagent) | not started | |
 | 6 Release readiness (fresh subagent) | not started | |
 | 7 Final verification (fresh subagent) | not started | |
@@ -54,8 +54,11 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 - [x] 3j Screen-state matrix test (1,426 cases: loading/empty/error/content × light/dark × ar/en × 320x568 + 390x844 × text 1.0/2.0) and overflow + missing-state fixes (`fcdc744`)
 - [x] 3k Analyzer at zero issues (errors, warnings and infos); project check scripts pass except advisory widget-composition rules (`fcdc744`)
 
-Numbers at `fcdc744`: Flutter 2,016 tests passing, `flutter analyze` no issues;
-backend 280 tests passing, ruff clean.
+Numbers at `66da434`: Flutter 2,050 tests passing, `flutter analyze` no issues;
+backend 432 tests passing in the last full run with a database (by the
+security agent, before the disk filled); on the final tree 235 non-DB tests
+pass and the 197 DB tests could not run (see open issues). ruff clean;
+pip-audit clean.
 
 ### Step 4 sub-tasks
 
@@ -63,25 +66,31 @@ backend 280 tests passing, ruff clean.
   0 critical, 0 high, 5 medium, 9 low, 4 info. Tenant isolation and
   server-side subscription expiry proven by probes. Findings (with the
   fix plan) in docs/security-audit-findings.md.
-- [ ] 4b Fix every finding — running as three agents with disjoint files
-  (db-pdf: M2 M3 M4 L2 L3 L4 L9 + CORS; auth: M1 L1 L8; app: M5 M3-app L5 L6 L7).
-  If interrupted: check flutter analyze + both test suites, then relaunch the
-  unfinished jobs from docs/security-audit-findings.md.
-- [ ] 4c Write docs/security-audit.md (each check, result, fix, manual to-dos)
-- [ ] 4d Commit, update this file, write docs/release-handoff.md
+- [x] 4b Every finding fixed in code with a failing-then-passing test, two
+  partly (L8 audit trail, L7 web) — `66da434`
+- [x] 4c docs/security-audit.md: each check, result, fix, owner's manual list
+- [ ] 4d Write docs/release-handoff.md, then Steps 5-7 in fresh subagents
 
 ## Next
 
-1. Step 4 security audit (in this context): security-and-hardening skill,
-   then an independent `agent-protocols:security-auditor` agent; fix what it
-   finds; write `docs/security-audit.md`. Secret scan of code + history is
-   already done (notes below).
-2. Write `docs/release-handoff.md`, then run Steps 5, 6, 7 each in its own
+1. Write `docs/release-handoff.md`, then run Steps 5, 6, 7 each in its own
    fresh general-purpose subagent, one after the other, checking commits,
    analyzer and tests between them.
-3. After Step 7: final report at the top of this file, then stop.
+2. After Step 7: final report at the top of this file, then stop.
 
 ## Open issues / notes for later steps
+
+- **BLOCKING for Step 7: Docker's VM disk is read-only.** The Mac's disk
+  filled during Step 4 (15 GB free again after removing scratch copies and
+  `nutri_flow/build`), and Docker Desktop's VM went read-only: no container
+  starts, so the backend DB tests (197) and `docker build` cannot run.
+  Fix: restart Docker Desktop (Quit, reopen). Not done automatically because
+  it would also restart the owner's `n8n` container. After the restart:
+  `docker start nutriflow-test-pg` (or recreate it, it is throwaway) and run
+  the full backend suite; build the backend image once.
+- Security follow-ups left open in code: see "Left open in code" in
+  `docs/security-audit.md` (form max lengths, per-account row counts, PDF
+  route refusal logging, no audit screen).
 
 - Secret scan (done early, for Step 4): no service-role key, JWT, private
   key or DB password was ever committed. `nutri_flow/env/prod.json` is
@@ -109,4 +118,4 @@ backend 280 tests passing, ruff clean.
 
 | Repo | Branch | Last commit |
 |---|---|---|
-| NutriFlow (app + backend + supabase) | release-prep | `fcdc744` |
+| NutriFlow (app + backend + supabase) | release-prep | `66da434` (code), docs after it |

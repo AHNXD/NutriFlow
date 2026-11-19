@@ -110,3 +110,28 @@ step.
   checks for the image-compression plugin are annotated `adaptive-ok`.
   `check-widget-composition.sh` stays advisory: its GlobalKey and
   DateTime.now() rules would need a broad refactor (Form API, clock seam).
+
+## Step 4 — security
+
+- **Independent review first, fixes after:** the auditor agent saw only the
+  owner's checklist and the code; its findings were then fixed by three
+  agents with disjoint files, each fix proven by a test that failed before.
+- **CORS:** default is no CORS at all (empty `ALLOWED_ORIGINS`): native
+  clients do not need it and web is not a supported release target; `*` or
+  exact origins must be set explicitly.
+- **Password changes only through the backend** (database trigger + ticket).
+  Side effect accepted: Supabase password-recovery / invite / magic links can
+  no longer set a password; the admin reset is the recovery path.
+- **Input limits:** 200 characters for names, 4,000 for notes, 32,000 for
+  jsonb as text; 40 dishes / 60 foods / 40 blocks per day; 50 drinks or
+  supplements and 300 list items per plan. Added NOT VALID then validated
+  where existing rows fit, so the migration never fails on old data.
+- **PDF renders** run in a child process with a timeout (100 s default,
+  under the app's 120 s) and bounded concurrency.
+- **Android app id** `com.techtoc.nutriflow` (iOS keeps
+  `com.TechToc.nutriFlow`; the stores do not require them to match).
+- **Disk full during the audit:** removed only regenerable artifacts created
+  by this work (scratch copies, browser profiles, `nutri_flow/build`). Did
+  not restart Docker Desktop (would restart the owner's `n8n`), did not
+  install Postgres system-wide; the backend DB suite re-run is left as a
+  blocking item for Step 7 after the owner restarts Docker.
