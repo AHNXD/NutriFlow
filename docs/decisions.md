@@ -139,3 +139,81 @@ step.
   confirming the owner's `n8n` container has restart policy `always`). The
   backend DB suite and the image build stay blocked until the owner restarts
   Docker Desktop.
+
+## Step 5 — logo and brand
+
+- **Name:** NutriFlow; the Arabic wordmark is the transliteration
+  "نيوتري فلو" (no Arabic name existed). The OS display name is "NutriFlow"
+  everywhere (Android label, iOS `CFBundleDisplayName`/`CFBundleName`, which
+  were "Nutri Flow"; macOS `PRODUCT_NAME`, which was `nutri_flow`, so the app
+  bundle is now `NutriFlow.app`, with the scheme and test host updated; web
+  manifest; Linux window title). It is not localized, so the store and the
+  home screen read the same. In the app, the logo's screen-reader label is
+  localized (`brandName`).
+- **Three concepts** were made as hand-written SVG on a 48 grid: *nun* (the
+  Arabic letter ن as a bowl with a diamond dot), *wave* (one stroke writing
+  "nu") and *closing-ring* (a ring that a dot completes). The wordmark is the
+  same for all three.
+- **Independent judge** (a fresh general-purpose subagent that did not
+  design them) saw only the owner's criteria and the renders (24/48/512 px,
+  colour and one colour, light and dark, lockups, app icon). Scores out of
+  30: nun 27, wave 21, closing-ring 20. **Chosen: nun.** Its reasons: the
+  only mark that comes from the Arabic side of an Arabic-first app; it still
+  reads as a bowl and portion in Latin contexts; it has the strongest
+  one-colour form and stays clear at 24 px. The judge rejected closing-ring
+  as reading like a loading spinner, refresh icon or donut chart, and wave
+  as a Latin-only "nu" monogram that loses its accent idea in one colour.
+  Defects it noted, and what was done:
+  - Mint dot only 1.7:1 on the light page: on light backgrounds the whole
+    mark is brand blue. Mint appears only on dark backgrounds and on the
+    blue tile, the same rule the app's light/dark primaries follow.
+  - Pixel snapping: arms are 8 units, which is 4 px at 24 px, and the
+    diamond's corners sit on the pixel grid.
+  - Pen-like heavier cup bottom: done (9.5 against 8).
+  - Mark on the right in Arabic layouts: done (`-rtl` lockup, Arabic name
+    first).
+  - Possible likeness to noon.com in the Gulf: **not checked**. The owner
+    should run a trademark search before launch (open issue).
+  The other two concepts are kept in `brand/concepts/`; switching is
+  `brand/tools/build_brand.py --chosen <id>`.
+- **Colours unchanged:** the logo uses exactly the palette's brand colours
+  (brand `#2452E0`, accent `#2FD8A0`, ink `#0B1020`, dark ink `#F7F9FC`,
+  onBrand white). The seeds in `tool/gen_ink_palettes.py` did not change, so
+  nothing was regenerated. The app draws the logo from
+  `lib/theme/brand_art.dart` (generated SVG with colour placeholders),
+  filled in from the palette slots at run time. `test/theme/brand_test.dart`
+  checks that the brand files, the app's copy and the palette agree.
+- **Type:** the wordmark is Alexandria 600, outlined by the build script
+  (HarfBuzz shaping, so the Arabic joins correctly). Following the
+  typography skill (at most 3 weights, none above 700, line height 1.1 or
+  more), the app's hero style went from 800 to 700, line height from 1.05
+  to 1.1 and tracking from -1.2 to -0.8 (about -0.02 em). App weights are
+  now 400/600/700.
+- **App icon:** iOS gets a full-bleed blue square with no alpha. Android
+  gets an adaptive icon (blue background, white mark with mint dot, a white
+  monochrome layer for Android 13 themed icons; the foreground is sized for
+  the 16% inset that `flutter_launcher_icons` adds). macOS gets the rounded
+  tile on Apple's 824/1024 grid. Web and Windows were regenerated too. All
+  PNGs are rendered from the chosen SVG by `brand/tools/build_brand.py`
+  (cairosvg in a scratch virtualenv; nothing installed system-wide).
+- **Splash:** no splash package; the native launch screens were edited by
+  hand. Light and dark page colours are the app canvases, with the rounded
+  tile (96 dp/pt) in the centre. Android 12+ uses the system splash with the
+  mark on a blue circle. The first Flutter frame (session loading) shows the
+  same tile, so the hand-over is seamless.
+- **App bars:** the app has no Material app bars (root pages use large
+  titles). The logo goes where the name used to be printed: the sign-in /
+  change-password page, first-run onboarding, the setup screen and the admin
+  sidebar header. The licence page keeps the plain name.
+- **PDF header default:** when a dietitian has no logo, every cover layout
+  prints the NutriFlow mark in its clinic badge, not the initials: brand
+  blue in Fresh Ink (the brand layout), and the plan theme's primary colour
+  in the five other layouts, so it fits each of the eight themes. The PDF
+  stays Arabic.
+- **Old brand removed:** `appIcon.jpeg`, `logo.jpeg`, `logo_no_background.jpeg`
+  at the repo root were deleted, and `assets/icon/app_icon.png` was replaced.
+  The backend preview tool's stand-in clinic logo now uses
+  `brand/png/mark-light-512.png`.
+- **Pre-existing, not fixed:** the aurora PDF layout does not show its
+  clinic badge (seen in a render without a logo; the cover rendered from
+  the pre-Step-5 templates is the same). Left as an open issue for Step 6.

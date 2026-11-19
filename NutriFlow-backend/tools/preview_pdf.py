@@ -53,7 +53,8 @@ def _logo(override: str | None = None) -> str | None:
     transparent = OUT_DIR / "transparent-logo.png"
     if transparent.exists():
         return transparent.as_uri()
-    logo = REPO_ROOT / "logo_no_background.jpeg"
+    # Stand-in clinic logo: any transparent PNG will do; this one ships.
+    logo = REPO_ROOT / "brand" / "png" / "mark-light-512.png"
     return logo.as_uri() if logo.exists() else None
 
 

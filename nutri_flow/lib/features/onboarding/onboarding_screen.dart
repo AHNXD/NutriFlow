@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/brand.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/profile_form.dart';
@@ -50,11 +51,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: InkSpace.s12),
-                      Text(
-                        'NutriFlow',
-                        style: t.number.copyWith(color: c.inkMuted),
-                      ),
-                      const SizedBox(height: InkSpace.s3),
+                      const BrandLockup(),
+                      const SizedBox(height: InkSpace.s6),
                       Semantics(
                         header: true,
                         child: Text(

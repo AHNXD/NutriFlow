@@ -7,8 +7,10 @@ import 'package:nutri_flow/features/admin/overview_screen.dart';
 import 'package:nutri_flow/features/admin/packages_screen.dart';
 import 'package:nutri_flow/features/admin/shared_foods_screen.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
+import 'package:nutri_flow/theme/brand.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/brand.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
@@ -229,14 +231,14 @@ class _AdminRail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
+              const Padding(
+                padding: EdgeInsetsDirectional.symmetric(
                   horizontal: InkSpace.s3,
                   vertical: InkSpace.s4,
                 ),
-                child: Text(
-                  'NutriFlow',
-                  style: t.number.copyWith(color: c.inkMuted),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: BrandLockup(height: BrandSize.lockupSmall),
                 ),
               ),
               for (final tab in AdminTab.values)

@@ -9,6 +9,9 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get brandName => 'نيوتري فلو';
+
+  @override
   String get appearanceTitle => 'المظهر';
 
   @override

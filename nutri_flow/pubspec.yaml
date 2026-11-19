@@ -37,15 +37,27 @@ dev_dependencies:
   very_good_analysis: ^11.0.0
 
 flutter_launcher_icons:
+  # Generated from brand/ by brand/tools/build_brand.py; do not edit the
+  # PNGs by hand. Run `dart run flutter_launcher_icons` after rebuilding.
   image_path: "assets/icon/app_icon.png"
   android: true
   ios: true
+  # iOS rejects an app icon with an alpha channel.
+  remove_alpha_ios: true
+  # Adaptive icon: the brand blue behind the mark, which sits inside the
+  # 66 dp safe zone; monochrome for Android 13 themed icons.
+  adaptive_icon_background: "#2452E0"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/app_icon_monochrome.png"
   macos:
     generate: true
+    image_path: "assets/icon/app_icon_macos.png"
   windows:
     generate: true
   web:
     generate: true
+    background_color: "#F4F6FB"
+    theme_color: "#2452E0"
 
 flutter:
   # Generates lib/l10n/gen/ from lib/l10n/*.arb (see l10n.yaml).

@@ -1,3 +1,6 @@
+{% from "brand_mark.html" import brand_mark %}
+{# No logo of their own: the NutriFlow mark (brand_mark.html, generated
+   from brand/), in this design's main colour. #}
 {# Fresh Ink cover: forest sheet, clinic header, the patient in large type,
    a summary block of facts as Latin numerals, and the daily needs ring in
    macro colours when the plan carries calculator targets. #}
@@ -49,7 +52,7 @@
         {% if dietitian.logo_url %}
         <img src="{{ dietitian.logo_url }}" />
         {% else %}
-        <span>{{ (dietitian.name or plan.dietitian_name or "NF")[:1] }}</span>
+        {{ brand_mark(pdf_palette.brand, pdf_palette.brand) }}
         {% endif %}
       </div>
     </td>

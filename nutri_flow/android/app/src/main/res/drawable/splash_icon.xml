@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ splash icon: the adaptive icon's foreground with the same
+     16% inset as mipmap-anydpi-v26/ic_launcher.xml, so the mark sits in the
+     splash circle exactly as it sits in the launcher icon. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_foreground"
+    android:inset="16%" />

@@ -248,3 +248,12 @@ img {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* The NutriFlow mark standing in for a missing clinic logo
+   (brand_mark.html): 60% of the badge, centred in block and flex badges. */
+.nf-brand-mark {
+  display: block;
+  width: 60%;
+  height: 60%;
+  margin: 20%;
+}

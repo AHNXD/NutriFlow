@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's dark canvas (lib/theme/ink_palettes.dart), behind the
+     launch screen. -->
+<resources>
+    <color name="splash_background">#0C101A</color>
+</resources>

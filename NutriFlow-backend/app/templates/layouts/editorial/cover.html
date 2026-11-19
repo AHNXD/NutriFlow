@@ -1,10 +1,13 @@
+{% from "brand_mark.html" import brand_mark %}
+{# No logo of their own: the NutriFlow mark (brand_mark.html, generated
+   from brand/), in this design's main colour. #}
 <div class="page cover">
   <div class="cover-inner">
     <div class="cover-logo">
       {% if dietitian.logo_url %}
       <img src="{{ dietitian.logo_url }}" />
       {% else %}
-      <span class="fallback-mark">{{ (dietitian.name or "NF")[:2] }}</span>
+      {{ brand_mark(theme.primary, theme.primary) }}
       {% endif %}
     </div>
 

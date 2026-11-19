@@ -9,6 +9,7 @@ import 'package:nutri_flow/features/auth/subscription_expired_screen.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/auth_service.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/brand.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/page.dart';
 import 'package:nutri_flow/widgets/states.dart';
@@ -56,15 +57,25 @@ class SessionGate extends ConsumerWidget {
   }
 }
 
+/// While the saved session is read at launch: the app tile where the
+/// native launch screen had it, so the hand-over is seamless; a spinner
+/// below it only if the wait runs long.
 class _Waiting extends StatelessWidget {
   const _Waiting();
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: DelayedReveal(
-        child: CircularProgressIndicator(color: context.ink.inkMuted),
-      ),
+    body: Stack(
+      alignment: Alignment.center,
+      children: [
+        const BrandTile(),
+        Align(
+          alignment: const Alignment(0, 0.5),
+          child: DelayedReveal(
+            child: CircularProgressIndicator(color: context.ink.inkMuted),
+          ),
+        ),
+      ],
     ),
   );
 }

@@ -98,6 +98,12 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// The app's name, read by screen readers for the NutriFlow logo. Arabic: the name written in Arabic letters, as in the logo.
+  ///
+  /// In en, this message translates to:
+  /// **'NutriFlow'**
+  String get brandName;
+
   /// Settings section heading for light/dark mode.
   ///
   /// In en, this message translates to:

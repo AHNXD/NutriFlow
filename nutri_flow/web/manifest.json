@@ -1,11 +1,11 @@
 {
-    "name": "nutri_flow",
-    "short_name": "nutri_flow",
+    "name": "NutriFlow",
+    "short_name": "NutriFlow",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F6FB",
+    "theme_color": "#2452E0",
+    "description": "Weekly meal plans, a nutrition calculator and PDF plans for dietitians.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
