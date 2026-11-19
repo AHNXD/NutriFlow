@@ -2,6 +2,8 @@
 
 ## Final report — all seven steps done (2026-11-19)
 
+**Brand colour correction (2026-11-19, after Step 7):** no blue anywhere — green `#2FD8A0` (unchanged) + companion Forest `#1A7053`, neutrals re-tinted to green-greys at the same lightness, single colour source `nutri_flow/tool/palette_seeds.json`; logos, icons, splash, PDF header and brand guide regenerated; analyze clean, 2,084 Flutter tests and 239 backend non-DB tests pass (197 DB tests skipped, Docker read-only) — commit 68ae5ac, details in `docs/decisions.md` "Brand colour correction".
+
 Branch `release-prep` (from tag `pre-cleanup`). One repository holds the
 app, the backend and the database, so "both repos" is this one. The full
 report with the comparison against `docs/cleanup-baseline.md` is in
