@@ -57,6 +57,14 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 Numbers at `fcdc744`: Flutter 2,016 tests passing, `flutter analyze` no issues;
 backend 280 tests passing, ruff clean.
 
+### Step 4 sub-tasks
+
+- [ ] 4a Independent audit by the agent-protocols:security-auditor agent
+  (read-only, owner's full checklist, local-Postgres probes allowed) — running
+- [ ] 4b Fix every finding (each with a test), dependency updates that are safe
+- [ ] 4c Write docs/security-audit.md (each check, result, fix, manual to-dos)
+- [ ] 4d Commit, update this file, write docs/release-handoff.md
+
 ## Next
 
 1. Step 4 security audit (in this context): security-and-hardening skill,
