@@ -59,9 +59,14 @@ backend 280 tests passing, ruff clean.
 
 ### Step 4 sub-tasks
 
-- [ ] 4a Independent audit by the agent-protocols:security-auditor agent
-  (read-only, owner's full checklist, local-Postgres probes allowed) — running
-- [ ] 4b Fix every finding (each with a test), dependency updates that are safe
+- [x] 4a Independent audit by the agent-protocols:security-auditor agent:
+  0 critical, 0 high, 5 medium, 9 low, 4 info. Tenant isolation and
+  server-side subscription expiry proven by probes. Findings (with the
+  fix plan) in docs/security-audit-findings.md.
+- [ ] 4b Fix every finding — running as three agents with disjoint files
+  (db-pdf: M2 M3 M4 L2 L3 L4 L9 + CORS; auth: M1 L1 L8; app: M5 M3-app L5 L6 L7).
+  If interrupted: check flutter analyze + both test suites, then relaunch the
+  unfinished jobs from docs/security-audit-findings.md.
 - [ ] 4c Write docs/security-audit.md (each check, result, fix, manual to-dos)
 - [ ] 4d Commit, update this file, write docs/release-handoff.md
 
