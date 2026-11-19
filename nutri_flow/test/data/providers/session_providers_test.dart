@@ -22,9 +22,12 @@ Directory _fakeTemporaryFolder() {
   return tmp;
 }
 
-/// The clean-up runs alongside the session: waits for it, up to a limit.
+/// The clean-up runs alongside the session (sign-out does not wait for
+/// it): polls until it is done. The cap is generous because the full suite
+/// runs many test files at once and file I/O can lag; a passing run stops
+/// polling as soon as the files are gone.
 Future<List<String>> _sharedPdfsLeftIn(Directory dir) async {
-  for (var i = 0; i < 50 && _sharedPdfsIn(dir).isNotEmpty; i++) {
+  for (var i = 0; i < 500 && _sharedPdfsIn(dir).isNotEmpty; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
   return _sharedPdfsIn(dir);

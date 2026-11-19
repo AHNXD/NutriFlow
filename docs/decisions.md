@@ -440,3 +440,23 @@ it against the green 3.28:1).
 - **`brand/color-options.png`** (the comparison sheet the owner chose
   from) is left untracked: it shows the rejected options and the old
   neutrals.
+
+### Brand colour correction — review follow-ups (2026-11-19)
+
+- Independent reviewers checked the recolour (blue hunt over text and every
+  raster image; visual/contrast review). Fixed: Forest used as an icon colour
+  on dark surfaces (2.95:1) now uses `primary`, with a guard test
+  (`test/theme/brand_usage_test.dart`); the brand PDF's page numbers and
+  generic greys use the palette's green-greys; the noir layout's blue-greys
+  re-tinted at the same luminance (#151917, #242a28); the blue band in the
+  mock PDF test fixture recoloured; brand-guide figures corrected.
+- `brand/color-options.png` (the A/B/C decision sheet, which shows the old
+  neutrals) moved to `docs/archive/brand-color-options-2026-11-19.png` as the
+  record of the decision, so `brand/` holds no old-identity colour.
+- Left as is: in dark mode, accent-kind buttons are the green like primary
+  buttons (the preview showed Forest for the secondary); the brand preview's
+  caption shows the Arabic letter as a box (caption font, pre-existing).
+- The backend Docker image could not be built here: pip timed out three
+  times on this network (files.pythonhosted.org). The Dockerfile now sets
+  PIP_DEFAULT_TIMEOUT=120 and PIP_RETRIES=10; Render builds the image in its
+  own network.

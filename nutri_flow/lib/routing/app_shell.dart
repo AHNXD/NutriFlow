@@ -373,6 +373,7 @@ class _CreateGrid extends StatelessWidget {
                           child: InkIcon(
                             icon,
                             size: InkSpace.iconSmall,
+                            // Fill pair: brand on onBrandAccent, 4.5:1.
                             color: i < 2 ? c.brand : c.ink,
                           ),
                         ),

@@ -75,3 +75,19 @@ def test_with_a_clinic_logo_the_mark_is_not_printed():
     ctx["dietitian"] = {"name": "ع", "logo_url": "data:image/png;base64,iVBORw0KGgo="}
     html = render_plan_html(ctx)
     assert 'class="nf-brand-mark"' not in html
+
+
+def test_page_numbers_and_shared_greys_take_the_palette_neutrals():
+    """shared.css prints page numbers in a cool blue-grey (#9CA3AF, 2.5:1)
+    and defines blue-grey --muted/--faint/--border. The brand document
+    overrides all of them with the palette's green-tinted neutrals."""
+    import re
+
+    html = render_plan_html(dict(BASE))
+    # Fresh Ink's own @page content block comes after shared.css's.
+    last = html.rsplit("@bottom-center", 1)[1].split("}", 1)[0]
+    assert re.search(rf"color:\s*{PALETTE['inkMuted']}\s*;", last)
+    root = html.split("--fi-brand:", 1)[1].split("}", 1)[0]
+    assert f"--muted: {PALETTE['inkMuted']};" in root
+    assert f"--faint: {PALETTE['inkMuted']};" in root
+    assert f"--border: {PALETTE['hairline']};" in root

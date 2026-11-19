@@ -22,11 +22,22 @@
     --fi-fiber: {{ pdf_palette.fiber }};
     --fi-good: {{ pdf_palette.fiberText }};
     --fi-danger: {{ pdf_palette.dangerText }};
+    {# shared.css's generic greys (--muted, --faint, --border) are cool
+       blue-greys; on the brand document they take the palette's
+       green-tinted neutrals instead. #}
+    --muted: {{ pdf_palette.inkMuted }};
+    --faint: {{ pdf_palette.inkMuted }};
+    --border: {{ pdf_palette.hairline }};
   }
   {# The dietitian's name and contact in every content page's footer.
      This is a CSS string inside <style>, where an HTML entity would print
      literally: the value is CSS-escaped in pdf_renderer, hence |safe. #}
   @page content {
+    {# The page number: shared.css prints it in a cool blue-grey at
+       2.5:1; here it is the palette's muted ink (green-grey, 5.4:1+). #}
+    @bottom-center {
+      color: {{ pdf_palette.inkMuted }};
+    }
     @bottom-right {
       content: "{{ page_footer_css|safe }}";
       font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;

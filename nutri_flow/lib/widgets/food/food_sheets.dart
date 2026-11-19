@@ -130,7 +130,7 @@ class SaveFoodButton extends StatelessWidget {
     return InkIconButton(
       icon: saved ? InkIcons.bookmarkCheck : InkIcons.bookmark,
       tooltip: saved ? l10n.foodSavedInMyBank : l10n.foodSaveToMyBank,
-      color: saved ? c.brand : c.ink,
+      color: saved ? c.primary : c.ink,
       onPressed: saved ? null : onSave,
     );
   }

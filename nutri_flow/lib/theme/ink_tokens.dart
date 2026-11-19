@@ -66,6 +66,9 @@ class InkColors extends ThemeExtension<InkColors> {
   final Color inkMuted;
 
   /// Hero tiles and brand cards: the companion (Forest) in both modes.
+  /// A fill only: never an icon or text colour on [canvas] or [surface]
+  /// (2.95:1 on the dark surface). A brand-coloured mark on a surface is
+  /// [primary]. test/theme/brand_usage_test.dart enforces this.
   final Color brand;
 
   /// Foot of the hero tile's one permitted gradient.
@@ -81,7 +84,8 @@ class InkColors extends ThemeExtension<InkColors> {
   /// same value in both modes. It carries the brand on light grounds,
   /// where the green is too faint (1.7:1 on paper): the logo, light-mode
   /// primary buttons, brand tiles, the app icon and the PDF header. In dark
-  /// mode it is a secondary fill.
+  /// mode it is a secondary fill. Like [brand], a fill only, never a
+  /// foreground on [canvas] or [surface].
   final Color companion;
 
   /// Text and the logo mark on [companion] (white).

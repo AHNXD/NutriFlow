@@ -28,6 +28,8 @@ RUN groupadd --system --gid 10001 app \
 WORKDIR /srv
 
 COPY requirements.txt .
+# Slow or flaky networks: wait longer for each download and retry it.
+ENV PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Owned by root and read-only to the service: it cannot rewrite its code.

@@ -495,7 +495,7 @@ class _HistoryRow extends StatelessWidget {
     return InkRow(
       leading: InkIcon(
         running ? InkIcons.success : InkIcons.calendar,
-        color: running ? context.ink.brand : context.ink.inkMuted,
+        color: running ? context.ink.primary : context.ink.inkMuted,
       ),
       title: s.packageName ?? '—',
       subtitle: l10n.subscriptionPeriod(

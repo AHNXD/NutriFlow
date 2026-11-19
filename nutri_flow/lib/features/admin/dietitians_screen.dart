@@ -543,7 +543,7 @@ class _DietitianDetailState extends ConsumerState<DietitianDetail> {
                         : s.upcomingAt(now)
                         ? InkIcons.hourglass
                         : InkIcons.calendar,
-                    color: s.runningAt(now) ? c.brand : c.inkMuted,
+                    color: s.runningAt(now) ? c.primary : c.inkMuted,
                   ),
                   title: [
                     s.packageName ?? '—',

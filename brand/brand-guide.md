@@ -87,10 +87,10 @@ the seed file, and it fails on any blue in a logo, icon or concept file.
 | Night | `#0B1110` | dark `canvas` | dark backgrounds and the dark launch screen |
 
 The neutrals (paper, ink, night and every surface, line and muted text
-derived from them) are slightly green-tinted greys, hue about 150–170°.
+derived from them) are slightly green-tinted greys, hue 120–180° (near-neutral).
 They replaced the blue-tinted greys of the first palette at the same
 lightness: each surface keeps its old contrast step, so every text pair
-kept its ratio within 0.03.
+kept its ratio within 0.07 (none went down).
 
 Contrast (WCAG ratio) of the pairs the brand uses:
 
