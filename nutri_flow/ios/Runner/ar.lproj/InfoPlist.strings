@@ -1,3 +1,5 @@
-/* Permission prompts (image_picker). Keep in step with Info.plist. */
-"NSCameraUsageDescription" = "يستخدم NutriFlow الكاميرا فقط عندما تختار التقاط صورة لوصفة أو لشعار عيادتك.";
+/* Permission prompts (image_picker). Keep in step with Info.plist.
+   The app never opens the camera (gallery only), but image_picker links
+   camera code, so App Store validation needs the camera key; its text says so. */
+"NSCameraUsageDescription" = "لا يستخدم NutriFlow الكاميرا. تُختار صور الوصفات وشعار عيادتك من مكتبة الصور.";
 "NSPhotoLibraryUsageDescription" = "يفتح NutriFlow صورك فقط لإضافة صورة وصفة أو شعار عيادتك الذي تختاره.";

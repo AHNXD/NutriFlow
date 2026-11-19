@@ -45,6 +45,15 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 6 Release readiness (fresh subagent) | running | |
 | 7 Final verification (fresh subagent) | not started | |
 
+### Step 6 sub-tasks (in progress)
+
+- [x] 6a Skills loaded (mobile-release-check, flutter release-and-store-shipping); `mobile_check.py`: 1 high (false positive: the signing passwords are read from key.properties, not written in Gradle), 1 low (R8 not explicit: now explicit).
+- [x] 6b Android toolchain moved to Flutter 3.47's template versions: Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0 (+ `android.newDsl=false`, `android.builtInKotlin=false`), so Java 25 works. Build result: pending.
+- [x] 6c Ids: macOS bundle id was still `com.example.nutriFlow` → `com.TechToc.nutriFlow`; test-target and Linux ids too. Permissions checked against the code (see decisions); iOS camera text made honest. Policy tests added.
+- [x] 6d Public food bank empty state gets an action; first-run walk test added (`test/features/onboarding/first_run_test.dart`).
+- [x] 6e READMEs rewritten (root, app, backend); `nutri_flow/docs/` removed (accounts plan kept as `docs/accounts.md`).
+- [ ] 6f Release builds (macOS launched, Android APK with a throwaway key, iOS no-codesign), analyze, full tests, commit.
+
 ### Step 5 sub-tasks
 
 - [x] 5a Three hand-written SVG concepts on a 48 grid (nun ن bowl, wave

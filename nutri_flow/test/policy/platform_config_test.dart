@@ -51,6 +51,22 @@ void main() {
       expect(_read('android/.gitignore'), contains('key.properties'));
     });
 
+    test('asks only for the network: every other permission is unused', () {
+      // image_picker uses the system photo picker (no storage permission);
+      // the camera is never opened. A plugin that adds one shows up in the
+      // merged manifest (build/app/intermediates/merged_manifests).
+      final manifest = _read('android/app/src/main/AndroidManifest.xml');
+      final permissions = RegExp(
+        r'<uses-permission\s+android:name="([^"]+)"',
+      ).allMatches(manifest).map((m) => m.group(1)).toSet();
+      expect(permissions, {'android.permission.INTERNET'});
+    });
+
+    test('release builds shrink code and resources (R8)', () {
+      expect(gradle, contains('isMinifyEnabled = true'));
+      expect(gradle, contains('isShrinkResources = true'));
+    });
+
     test('app data is not backed up or moved to another device', () {
       final manifest = _read('android/app/src/main/AndroidManifest.xml');
       expect(manifest, contains('android:allowBackup="false"'));
@@ -82,6 +98,15 @@ void main() {
   group('iOS', () {
     const keys = ['NSPhotoLibraryUsageDescription', 'NSCameraUsageDescription'];
 
+    test('the camera text does not claim a use the app does not make', () {
+      // The app picks from the gallery only. image_picker links camera
+      // code, so App Store validation needs the key; it says so.
+      expect(
+        _read('ios/Runner/en.lproj/InfoPlist.strings'),
+        contains('does not use the camera'),
+      );
+    });
+
     test('says why it asks for photos and the camera, in both languages', () {
       final plist = _read('ios/Runner/Info.plist');
       for (final key in keys) {
@@ -104,6 +129,41 @@ void main() {
       expect(project, contains('path = en.lproj/InfoPlist.strings;'));
       expect(project, contains('InfoPlist.strings in Resources */,'));
     });
+  });
+
+  group('macOS', () {
+    test('ships under its own bundle id', () {
+      expect(
+        _read('macos/Runner/Configs/AppInfo.xcconfig'),
+        contains('PRODUCT_BUNDLE_IDENTIFIER = com.TechToc.nutriFlow\n'),
+      );
+    });
+
+    test('the release sandbox allows only what the app uses', () {
+      // Network: Supabase and the PDF service. Read-only, user-selected
+      // files: the image picker's open panel. Nothing else.
+      final keys = RegExp('<key>([^<]+)</key>')
+          .allMatches(_read('macos/Runner/Release.entitlements'))
+          .map((m) => m.group(1))
+          .toSet();
+      expect(keys, {
+        'com.apple.security.app-sandbox',
+        'com.apple.security.network.client',
+        'com.apple.security.files.user-selected.read-only',
+      });
+    });
+  });
+
+  test('no platform still carries a template id', () {
+    for (final path in [
+      'android/app/build.gradle.kts',
+      'ios/Runner.xcodeproj/project.pbxproj',
+      'macos/Runner.xcodeproj/project.pbxproj',
+      'macos/Runner/Configs/AppInfo.xcconfig',
+      'linux/CMakeLists.txt',
+    ]) {
+      expect(_read(path), isNot(contains('com.example')), reason: path);
+    }
   });
 
   group('web', () {

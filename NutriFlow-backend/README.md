@@ -1,304 +1,188 @@
-# NutriFlow — PDF service
+# NutriFlow backend (FastAPI)
 
-FastAPI service that turns one `plans` row (plus its days/meals/drinks/
-supplements) into a formatted, RTL, Arabic PDF — see
-`../nutrition-planner-spec.md` §6 for the full design brief.
+The server side of NutriFlow. It does what the app must not do with its own
+(publishable) key:
+
+- renders a plan as an Arabic, right-to-left PDF (WeasyPrint, Jinja2);
+- creates dietitian accounts and resets, disables or enables them (admin);
+- changes a user's password and clears a forced change.
+
+Everything else (patients, plans, foods, libraries, subscriptions) the app
+reads and writes directly in Supabase, under row-level security. The
+service talks to Supabase over REST with the **service-role key**, so it
+runs on a server only, never in the app.
+
+Python 3.12. Lint and format with ruff (`pyproject.toml`). Errors are
+always `{"detail": {"code": ..., "message": ...}}`.
 
 ## Endpoints
 
-- `POST /generate-plan-pdf` — body `{"plan_id": "<uuid>"}`, returns the PDF as
-  `application/pdf`. Always needs `Authorization: Bearer <Supabase access
-  token>` (401 without one — there is no setting that turns this off; an
-  old `PDF_REQUIRE_AUTH` value is ignored). The plan is looked up as that
-  caller (RLS decides; 404 if they cannot see it). Needs `SUPABASE_ANON_KEY`
-  for the check. Limits: 20 exports a minute per token and per account,
-  one export at a time per account (429 `export_in_progress`), a plan past
-  the size limits is refused before rendering (413 `plan_too_large`, see
-  `app/plan_limits.py`), and the render runs in a child process that is
-  killed after `PDF_RENDER_TIMEOUT_SECONDS` (504 `pdf_render_timeout`).
-- `GET /health` (and `GET /`) — used by the n8n keep-alive ping (spec §2, §7).
-- `/docs`, `/redoc`, `/openapi.json` — off unless `ENABLE_API_DOCS=true`
-  (local development only).
+| Route | Who | What |
+|---|---|---|
+| `POST /generate-plan-pdf` | the plan's dietitian | Body `{"plan_id": "<uuid>"}`, returns `application/pdf`. Always needs `Authorization: Bearer <Supabase access token>`; the plan is read **as the caller** (RLS decides; 404 when they cannot see it, 402 when their subscription has ended). Limits: 20 exports a minute per token and per account, one at a time per account (429 `export_in_progress`), plans past the size limits refused before rendering (413 `plan_too_large`, `app/plan_limits.py`), renders killed after `PDF_RENDER_TIMEOUT_SECONDS` (504 `pdf_render_timeout`). |
+| `POST /admin/dietitians` | admin | Creates a dietitian; returns the temporary password once. |
+| `POST /admin/dietitians/{id}/disable`, `/enable`, `/reset-password` | admin | A reset or disable ends that account's sessions. |
+| `POST /account/password` | signed-in user | Sets a new password and clears the forced change (rate limited; refuses the temporary password; an ordinary change needs `current_password`; other sessions end). |
+| `GET /health`, `GET /` | anyone | `{"status": "ok"}`, for keep-alive pings. |
+| `/docs`, `/redoc`, `/openapi.json` | | Off unless `ENABLE_API_DOCS=true` (local development only). |
 
-## Local setup
+PDF exports fetch images only from the project's own public Storage
+buckets (`app/fetch_policy.py`: exact host, `recipe-images` or
+`dietitian-logo`, no redirects, JPEG/PNG/WebP bytes only). Rate limits are
+per server instance (in memory).
 
-WeasyPrint needs a few OS-level libraries (Pango/Cairo/GDK-Pixbuf) that pip
-can't install for you:
+## Environment variables
 
-```bash
-# macOS
-brew install pango gdk-pixbuf libffi
+Read by `app/config.py` from the environment or a local `.env` file
+(git-ignored; start from `.env.example`).
 
-# Debian/Ubuntu
+| Variable | Default | What it is |
+|---|---|---|
+| `SUPABASE_URL` | required | The project URL, `https://<project>.supabase.co`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | required | The **secret** / service-role key (Supabase dashboard → Project Settings → API Keys). Bypasses RLS: only on the server, never in the app or in git. |
+| `SUPABASE_ANON_KEY` | required for PDFs | The publishable key (the one the app uses). The PDF route checks the caller's access with it. |
+| `ALLOWED_ORIGINS` | empty | Browser origins allowed to call the service (CORS), comma-separated exact origins such as `https://app.example.com`. Empty sends no CORS headers; the Android/iOS/desktop apps do not need any. `*` only for a web build served from origins you cannot list. A malformed entry stops the service at start. |
+| `ENABLE_API_DOCS` | `false` | Serves `/docs`, `/redoc`, `/openapi.json`. Leave off in production. |
+| `PDF_RENDER_TIMEOUT_SECONDS` | `100` | A render still running after this is killed (the app gives up at 120 s). |
+| `PDF_MAX_CONCURRENT_RENDERS` | `2` | Renders at once across all accounts; each is a process of 100-200 MB. |
+| `PDF_RENDER_QUEUE_SECONDS` | `15` | How long an export waits for a render slot before 503 `pdf_busy`. |
+| `PORT` | `8000` | Port in the Docker image. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | | Only for `python -m app.cli create-admin`; set them in the shell for that one command, not in `.env`. |
+
+## Run locally
+
+WeasyPrint needs Pango, Cairo and GDK-Pixbuf from the operating system:
+
+```sh
+brew install pango gdk-pixbuf libffi            # macOS
 sudo apt-get install libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 \
-  libgdk-pixbuf2.0-0 libffi-dev shared-mime-info
+  libharfbuzz-subset0 libgdk-pixbuf2.0-0 libffi-dev shared-mime-info   # Debian/Ubuntu
 ```
 
 Then:
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
+```sh
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-cp .env.example .env   # fill in SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
-                        # (Project Settings → API in the Supabase dashboard —
-                        # this is the SERVICE ROLE key, not the anon key)
-
+cp .env.example .env        # fill in the three SUPABASE_* values of a dev project
 uvicorn app.main:app --reload
+curl http://127.0.0.1:8000/health
 ```
 
-**Apple Silicon macOS note:** even after `brew install`, Python's `ctypes` may
-not find the Homebrew libs on its own (`OSError: cannot load library
-'libgobject-2.0-0'`). If that happens, run uvicorn with:
+On Apple Silicon, if Python cannot find the Homebrew libraries
+(`OSError: cannot load library 'libgobject-2.0-0'`), prefix the command
+with `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`. With a python.org
+interpreter, if image fetches fail with `CERTIFICATE_VERIFY_FAILED`, prefix
+it with `SSL_CERT_FILE="$(python -c 'import certifi; print(certifi.where())')"`.
 
-```bash
-DYLD_FALLBACK_LIBRARY_PATH="/opt/homebrew/lib" uvicorn app.main:app --reload
+### Database
+
+`../supabase/schema.sql` builds the base schema; every file in
+`../supabase/migrations/` is applied after it, in filename order (owners
+and RLS, patients, accounts, subscriptions, food visibility, meal order,
+storage and input limits, security fixes). Re-running `schema.sql` later
+is safe. Always try migrations on a dev database first.
+
+In the Supabase dashboard of the project: turn sign-ups off, set the
+access-token expiry to 900 s, keep refresh-token rotation on (see
+`../docs/security-audit.md` for the full manual checklist).
+
+### The first admin
+
+Accounts are created by people, never by sign-up. The very first one, an
+admin, comes from the command line (`app/cli.py`), with the service's own
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`:
+
+```sh
+ADMIN_EMAIL=owner@example.com ADMIN_PASSWORD='12 to 72 bytes' ADMIN_NAME='Clinic owner' \
+  python -m app.cli create-admin
+# admin created: <uuid>
 ```
 
-**"SSL: CERTIFICATE_VERIFY_FAILED" when a recipe/logo image is fetched:**
-python.org's macOS installer doesn't register Python with the system CA
-store, so WeasyPrint's own image fetch (not `httpx`, which uses `certifi`
-regardless) can't verify HTTPS certs. Fix by pointing Python at `certifi`'s
-bundle:
+It refuses an email that already has an account and never prints the
+password. That admin then signs in to the app and creates packages,
+dietitians and their subscriptions. A database that holds rows from before
+accounts existed can hand them to a dietitian (foods go to the admin's
+shared bank):
 
-```bash
-SSL_CERT_FILE="$(python -c 'import certifi; print(certifi.where())')" uvicorn app.main:app --reload
-```
-
-This only affects local runs on a python.org-installed interpreter — Render's
-container doesn't have this problem.
-
-Try it once you have at least one plan in the database:
-
-```bash
-curl -X POST http://127.0.0.1:8000/generate-plan-pdf \
-  -H "Content-Type: application/json" \
-  -d '{"plan_id": "<uuid-from-plans-table>"}' \
-  -o test-plan.pdf
-```
-
-## Fonts
-
-`app/fonts/Cairo-Variable.ttf` (SIL OFL 1.1, see `app/fonts/OFL.txt`) is
-bundled so PDF generation never depends on network access, per spec §6.
-
-## PDF designs and palettes
-
-A plan's export is described by two independent columns on `plans`:
-
-| Column | Meaning | Catalog |
-|---|---|---|
-| `pdf_layout` | the **design** — page composition, typography, how a meal is drawn | `app/layouts.py` |
-| `theme` | the **palette** — five CSS custom properties | `app/themes.py` |
-
-Any design renders in any palette, so five designs × eight palettes = 40
-combinations. Both catalogs are mirrored on the Flutter side
-(`nutri_flow/lib/theme/pdf_layouts.dart` and `pdf_themes.dart`) and the ids
-must stay identical, since the id is what's stored and sent.
-
-Each design is a directory under `app/templates/layouts/<id>/` holding
-`cover.html`, `day.html`, `notes.html` and `styles.css`. `plan.html`
-dispatches to it by id, so **adding a sixth design is a new directory plus
-one entry in `layouts.py`** — nothing else in the pipeline counts them.
-Shared page geometry, the meal grid and the header scaffold live in
-`app/templates/shared.css`.
-
-**Read the comment block at the top of `shared.css` before touching any
-stylesheet.** WeasyPrint silently drops a surprising set of modern CSS —
-all logical properties (`padding-inline-start`, `inset-inline-start`,
-`inline-size`), `box-shadow`, `text-shadow`, flex `gap`, `background-size`
-on gradients, and any gradient containing the `transparent` keyword. None
-of these warn; the page just renders wrong. The document is always
-`dir="rtl"`, so write physical properties (inline-start = `right`).
-
-### Previewing without a database
-
-`tools/preview_pdf.py` renders a realistic sample plan through the real
-renderer — no Supabase, no plan id:
-
-```bash
-python tools/make_sample_photos.py            # once: placeholder meal photos
-python tools/preview_pdf.py                   # every design, default palette
-python tools/preview_pdf.py --layout noir --theme sand
-python tools/preview_pdf.py --all-themes      # the whole matrix
-```
-
-PDFs land in `/tmp/nutriflow-previews/`. On macOS, `tools/rasterize.sh
-<pdf>` splits one into per-page PNGs for eyeballing or diffing. The sample
-plan deliberately includes a day with a single meal, a meal with no photo
-and a meal with no tip, since those are the paths that break layouts.
-
-## Deploying to Render (free tier)
-
-Render builds this service from the `Dockerfile` in this folder — that's
-what pulls in WeasyPrint's system libraries (Pango/Cairo/GDK-Pixbuf), which
-a plain "Python" buildpack can't install. Deploys come from a connected Git
-repo, so the code needs to be on GitHub/GitLab/Bitbucket first.
-
-**1. Push the code, if you haven't.** NutriFlow-backend lives inside the
-same repo as the Flutter app (a monorepo) — that's fine, Render lets you
-point a service at a subfolder (step 4 below).
-
-```bash
-git push origin main
-```
-
-**2. Create a Render account and connect GitHub.** Go to
-[render.com](https://render.com), sign up (GitHub login is easiest — it
-handles the connection for you), and if asked, grant Render access to
-either all repos or just this one (`AHNXD/NutriFlow`).
-
-**3. Start a new Web Service.** From the Render dashboard: **New +** (top
-right) → **Web Service**. Pick the `NutriFlow` repo from the list — if it's
-not there, click "Configure account" to adjust which repos Render can see.
-
-**4. Configure the service:**
-
-| Field | Value |
-|---|---|
-| Name | `nutriflow-pdf` (or anything — this becomes part of the URL) |
-| Root Directory | `NutriFlow-backend` — **important**: without this, Render tries to build from the repo root and won't find the Dockerfile |
-| Region | whichever is closest to you/the dietitian |
-| Branch | `main` |
-| Language/Runtime | **Docker** — Render should auto-detect the `Dockerfile` once Root Directory is set correctly; if it instead offers a "Python 3" runtime, switch it to Docker manually |
-| Instance Type | **Free** |
-
-**5. Add environment variables.** Still on the same creation screen, under
-"Environment Variables" (or Advanced → Add Environment Variable), add:
-
-- `SUPABASE_URL` — your project URL.
-- `SUPABASE_SERVICE_ROLE_KEY` — from the Supabase dashboard: **Project
-  Settings → API Keys**. Grab the **service_role** key (shown as `secret`
-  / `sb_secret_...` on newer Supabase projects, or listed under "Legacy API
-  keys" as `service_role` on older ones). This is *not* the same key the
-  Flutter app uses — it bypasses RLS entirely, so it only ever belongs
-  here, never in the app or in git.
-- `SUPABASE_ANON_KEY` — the public anon / publishable key (the one the app
-  uses). The service checks each PDF caller's access with it.
-
-Optional settings (defaults in `app/config.py`, also in `.env.example`):
-
-| Variable | Default | What it does |
-|---|---|---|
-| `ALLOWED_ORIGINS` | empty | Browser origins allowed to call the service (CORS), comma-separated exact origins, e.g. `https://app.example.com`. Empty sends no CORS headers: no web page can read the service's answers. The Android/iOS/desktop apps do not use CORS and need nothing here. `*` allows every origin — only for a web build served from origins you cannot list (auth is a bearer token, never a cookie, so even `*` lets no page act on a user's session). A malformed entry stops the service at start. |
-| `ENABLE_API_DOCS` | `false` | `/docs`, `/redoc`, `/openapi.json`. Leave off in production. |
-| `PDF_RENDER_TIMEOUT_SECONDS` | `100` | A render still running after this is killed (the app gives up at 120 s). |
-| `PDF_MAX_CONCURRENT_RENDERS` | `2` | Renders at once across all accounts; each is a process of ~100-200 MB, so keep it low on a 512 MB instance. |
-| `PDF_RENDER_QUEUE_SECONDS` | `15` | How long an export waits for a free render slot before 503 `pdf_busy`. |
-
-**6. Create Web Service.** Render clones the repo, builds the Docker image
-(expect several minutes the first time — installing the apt packages plus
-`pip install -r requirements.txt` isn't instant), and deploys it. Watch
-progress in the **Logs** tab; a successful deploy ends with something like
-`Uvicorn running on http://0.0.0.0:$PORT`. You don't need to set `PORT`
-yourself — Render injects it and the Dockerfile's `CMD` already reads it.
-
-**7. Verify it's actually up.** Render gives you a URL shaped like
-`https://nutriflow-pdf.onrender.com`. Test the health check first (fast,
-no Supabase round-trip):
-
-```bash
-curl https://nutriflow-pdf.onrender.com/health
-# {"status":"ok"}
-```
-
-Then a real PDF, once you have at least one plan in the database:
-
-```bash
-curl -X POST https://nutriflow-pdf.onrender.com/generate-plan-pdf \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <a signed-in dietitian's access token>" \
-  -d '{"plan_id": "<uuid-of-one-of-their-plans>"}' \
-  -o test-plan.pdf
-```
-
-**8. Point the Flutter app at it.** Add `--dart-define=PDF_SERVICE_URL=https://nutriflow-pdf.onrender.com`
-to however you run/build the app (see `../nutri_flow/README.md`).
-
-**9. Know the free-tier trade-offs** (two separate things, easy to conflate):
-
-- **Render**: a free Web Service spins down after ~15 minutes with no
-  incoming requests, and the *next* request pays a cold-start cost (often
-  30-60s) while it spins back up. There's no free-tier way around this
-  short of upgrading to a paid instance — an occasional keep-alive ping
-  does not prevent it, since 15 minutes is a short window to keep pinging
-  against. In practice this just means: the first PDF export after a
-  while feels slow, subsequent ones are fast. Worth telling the dietitian
-  this up front so it doesn't look broken.
-- **Supabase**: a free project pauses after **7 days** of no API activity
-  (different mechanism, different timescale). *This* is what the n8n
-  keep-alive workflow in spec §2/§7 is actually for — an HTTP Request node
-  hitting this service's `/health` (or any Supabase REST endpoint) every
-  24-48h keeps the Supabase project active. It won't do anything for
-  Render's 15-minute spin-down.
-
-**10. Redeploys.** Render auto-deploys on every push to `main` by default
-(toggle under the service's Settings if you'd rather deploy manually).
-
-## Status
-
-Templates render a complete plan (cover → one page per day → instructions →
-allowed/forbidden → supplements & drinks → closing page) in five designs and
-eight palettes — all 40 combinations verified locally end-to-end with
-WeasyPrint against synthetic data, including the empty-section, no-photo and
-single-meal paths. RTL Arabic text and the bundled Cairo font both render
-correctly.
-
-Known limit: a day with roughly seven or more meals still overflows onto a
-continuation page that carries no header. Each design is tuned so a typical
-five-to-six-meal day clears one sheet.
-
-## Schema migrations
-
-`../supabase/schema.sql` builds the base schema; `../supabase/migrations/`
-holds additive, re-runnable migrations applied after it in name order
-(owners and RLS for plans, patients, plan targets, measurements, clinic
-contact, accounts, subscriptions, food visibility, meal order, security
-fixes). Apply them to a dev database first. Re-running `schema.sql` after
-them is safe: its permissive v1 policies are skipped once the `accounts`
-table exists.
-
-## Accounts and the first admin
-
-Sign-in is Supabase Auth (email + password; bcrypt; short-lived access
-tokens with rotating refresh tokens). In the Supabase dashboard of a
-**dev** project: disable sign-ups, set the access-token expiry to 900 s,
-keep refresh-token rotation on. Then, in this order:
-
-```bash
-# 1. apply ../supabase/migrations (dev database)
-# 2. the first admin — values come from your shell, never a file in git
-ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_NAME=... python -m app.cli create-admin
-# 3. the admin creates the first dietitian in the app (Admin → Dietitians)
-# 4. hand existing rows to their owners: foods → the admin (shared bank),
-#    plans, patients and libraries → that dietitian
+```sh
 python -m app.cli assign-existing-data --dietitian-id <uuid>
 ```
 
-Admin-only: `POST /admin/dietitians` (returns the temporary password once),
-`/admin/dietitians/{id}/disable` · `/enable` · `/reset-password`.
-`POST /account/password` sets a new password and clears the forced change
-(rate limited; refuses the temporary password; an ordinary change needs
-`current_password`; other sessions end). A password reset or disabling an
-account ends that account's sessions.
-
-PDF exports only load images from this project's public Storage
-buckets (`app/fetch_policy.py`: exact host, `recipe-images` or
-`dietitian-logo`, no dot segments or encoded separators, no redirects,
-JPEG/PNG/WebP bytes only), and the database only accepts such https links
-for new images. The buckets take images up to 2 MB, JPEG/PNG/WebP only
-(migration `20261119100000_storage_bucket_limits`); text and list columns
-and rows per day/plan are bounded (`20261119110000_input_limits`). Rate limits are per server instance (in memory). `POST /generate-plan-pdf` always requires the caller's token.
-See `../nutri_flow/docs/accounts-plan.md`.
+Accounts, roles, subscriptions and the request gate are described in
+[`../docs/accounts.md`](../docs/accounts.md).
 
 ## Tests
 
-```bash
+```sh
 pip install -r requirements-dev.txt
-DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib pytest
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib pytest -q     # the prefix is for macOS only
+ruff check app tests tools && ruff format --check app tests tools
+pip-audit -r requirements.txt
 ```
 
-The database tests (schema, migrations, RLS) need a local Postgres: install
-`pgserver` (embedded; Python <= 3.13) or set `NUTRIFLOW_TEST_DATABASE_URL`
-to a local/dev server. Without one they are skipped.
+The database tests (schema, migrations, RLS, every RPC) need a local
+throwaway Postgres; without one they are skipped. Either install
+`pgserver` (embedded; Python 3.13 or older) or point
+`NUTRIFLOW_TEST_DATABASE_URL` at a local server, for example:
+
+```sh
+docker run -d --name nutriflow-test-pg -e POSTGRES_PASSWORD=localtest \
+  -p 127.0.0.1:55432:5432 postgres:16-alpine
+NUTRIFLOW_TEST_DATABASE_URL=postgresql://postgres:localtest@127.0.0.1:55432/postgres pytest -q
+```
+
+Never point it at a shared or production database: each test creates and
+drops databases.
+
+## PDF designs and palettes
+
+A plan's export has two independent settings on `plans`:
+
+| Column | Meaning | Catalog |
+|---|---|---|
+| `pdf_layout` | the design: page composition, typography, how a meal is drawn | `app/layouts.py` (6: `fresh_ink`, the app's brand design, plus `aurora`, `editorial`, `minimal`, `bloom`, `noir`) |
+| `theme` | the palette | `app/themes.py` (8) |
+
+Any design renders in any palette. Both catalogs are mirrored in the app
+(`nutri_flow/lib/theme/pdf_layouts.dart`, `pdf_theme.dart`) and the ids
+must match. `app/pdf_palettes.py` is generated from the app's palette
+(`nutri_flow/tool/gen_ink_palettes.py --python`); do not edit it by hand.
+
+Each design is a directory `app/templates/layouts/<id>/` with `cover.html`,
+`day.html`, `notes.html` and `styles.css`; adding one is a new directory
+plus an entry in `layouts.py`. Shared geometry is in
+`app/templates/shared.css`. **Read the comment at the top of `shared.css`
+before touching a stylesheet:** WeasyPrint silently drops logical
+properties, `box-shadow`, flex `gap` and more. The document is always
+`dir="rtl"`. Fonts are bundled in `app/fonts/` (Cairo, Alexandria, IBM
+Plex Sans Arabic, all SIL OFL), so rendering never needs the network.
+
+Preview without a database:
+
+```sh
+python tools/make_sample_photos.py          # once: placeholder meal photos
+python tools/preview_pdf.py                 # every design, default palette
+python tools/preview_pdf.py --layout noir --theme sand
+python tools/preview_pdf.py --all-themes
+```
+
+PDFs land in `/tmp/nutriflow-previews/`; on macOS `tools/rasterize.sh
+<pdf>` splits one into page PNGs.
+
+## Release build (Docker)
+
+```sh
+docker build -t nutriflow-backend .
+docker run --rm -p 8000:8000 --env-file .env nutriflow-backend
+```
+
+The image (`Dockerfile`) is Python 3.12 on Debian 12 with WeasyPrint's
+system libraries, runs as an unprivileged user with read-only code, and
+listens on `$PORT`. Any container host works (it was set up for Render's
+free tier: root directory `NutriFlow-backend`, runtime Docker, the
+variables above). Deploying is the owner's job. On a free Render instance
+the service sleeps after about 15 minutes idle, so the next export waits
+30-60 s; a free Supabase project pauses after 7 days without API activity
+(`/health` does not touch Supabase, so it does not prevent that; a
+scheduled request to the project's REST API does).

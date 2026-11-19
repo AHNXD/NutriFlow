@@ -2,8 +2,9 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // Kotlin: android.builtInKotlin=false (gradle.properties), so the Flutter
+    // Gradle plugin applies kotlin-android itself, as in Flutter's template.
+    // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -44,10 +45,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         // The Play Store identity: it can never change once published.
         // (The iOS bundle id is com.TechToc.nutriFlow; the stores do not
@@ -78,6 +75,12 @@ android {
             // fails (below) rather than produce an APK signed with it.
             signingConfig =
                 if (releaseSigningProblem == null) signingConfigs.getByName("release") else null
+            // R8 code shrinking and resource shrinking (Flutter's default,
+            // stated here so it is not lost by accident). Dart code is
+            // obfuscated separately: flutter build ... --obfuscate
+            // --split-debug-info=<dir> (see nutri_flow/README.md).
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }
@@ -97,6 +100,12 @@ gradle.taskGraph.whenReady {
                 "it in with the upload keystore (see the comments in that file). Release " +
                 "builds are never signed with the debug key.",
         )
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

@@ -1,147 +1,169 @@
-# NutriFlow (mobile + desktop app)
+# NutriFlow app (Flutter)
 
-Flutter client for NutriFlow — see `../nutrition-planner-spec.md` for the
-full product/technical spec this app implements.
+The dietitian's app: patients, weekly plans, the food bank and libraries
+(recipes, drinks, supplements, tips, messages, allowed/avoid lists), the
+energy and exchange calculator, and PDF export. Admins get an admin area in
+the same app (dietitians, packages and subscriptions, shared foods).
 
-## What's here
+Arabic (default, right to left) and English, chosen in Settings. Exported
+PDFs are always Arabic. Platforms: Android, iOS, macOS, Windows and web.
 
-- **بنك الأكلات / النصائح / المشروبات / المكملات / المسموح-الممنوع** — full
-  CRUD banks backed by Supabase (`lib/features/food_bank`, `lib/features/library`).
-- **خطط المريضات** — create a plan, then build it day-by-day: pick a bank
-  recipe (optionally overriding quantities for that patient) or write a meal
-  by hand, plus attach helper drinks and supplements to the plan
-  (`lib/features/plan_builder`).
-- **تصدير PDF** — wired up to call the FastAPI service in
-  `../NutriFlow-backend` and share the result via `share_plus`.
+Layout and code conventions: [`../docs/architecture.md`](../docs/architecture.md).
 
-State is managed with Riverpod (`lib/data/providers`); data access lives in
-`lib/data/repositories`; `lib/core/models` mirrors `../supabase/schema.sql`.
+## Configuration (build time)
 
-## Running it
+The app has no runtime configuration file: three values are compiled in
+with `--dart-define` (read in `lib/config/env.dart`).
 
-1. Create a Supabase project (free tier) and run `../supabase/schema.sql`
-   against it (SQL Editor, paste + run).
-2. Get the project URL and anon/publishable key from
-   Project Settings → API.
-3. Run with those injected at compile time — nothing is hardcoded or
-   committed:
+| Name | Required | What it is |
+|---|---|---|
+| `SUPABASE_URL` | yes | The Supabase project URL, `https://<project>.supabase.co`. Plain `http` is accepted only for `localhost`, `127.0.0.1` or `10.0.2.2`, and only in debug builds. |
+| `SUPABASE_ANON_KEY` | yes | The project's **publishable** key (`sb_publishable_...`, or the legacy anon JWT). A secret or service-role key is refused: it would bypass row-level security for anyone who unpacks the app. |
+| `PDF_SERVICE_URL` | for PDF export | Base URL of `NutriFlow-backend`. Without it, the PDF screen says export is not set up. Also used for admin actions and password changes. |
 
-   ```bash
-   flutter run \
-     --dart-define=SUPABASE_URL=https://<project>.supabase.co \
-     --dart-define=SUPABASE_ANON_KEY=<publishable-anon-key> \
-     --dart-define=PDF_SERVICE_URL=https://nutriflow-pdf.onrender.com
-   ```
+If either Supabase value is missing or refused, the app opens on its
+**setup screen** and contacts nothing (this is also what `flutter test`
+and an unconfigured release build show).
 
-   Don't put real values directly in this file or commit them anywhere —
-   see the `dart_define.txt` approach right below. RLS in
-   `supabase/schema.sql` is permissive for v1, so this key currently grants
-   full read/write access to the whole database to anyone who has it.
-
-   `PDF_SERVICE_URL` is optional while developing — the PDF export button
-   will just show a "not configured yet" message without it.
-
-   Prefer not to retype that every time? Put the same flags (one per line,
-   `--dart-define=KEY=VALUE`) in a local `dart_define.txt` (already
-   gitignored) and run `flutter run $(cat dart_define.txt)`, or use your
-   IDE's run-configuration args field.
-
-4. `flutter test` and `flutter analyze` both run without any of the above —
-   the app degrades to a "setup required" screen instead of crashing when
-   unconfigured, which is also what the default test asserts.
-
-## Building for release
-
-Same `--dart-define` flags apply to `flutter build apk`, `flutter build
-macos`, `flutter build windows`, etc.
-
-## Building a release APK for a tester
-
-Config is compiled in at build time. Keep the values in a gitignored file
-rather than typing them per build:
+Keep the values in a git-ignored JSON file under `env/` (the whole folder
+is ignored), never in the repository:
 
 ```json
-// env/prod.json   (env/ is gitignored — it holds the anon key)
+// env/dev.json
 {
-  "SUPABASE_URL": "https://<project>.supabase.co",
+  "SUPABASE_URL": "https://<dev-project>.supabase.co",
   "SUPABASE_ANON_KEY": "sb_publishable_...",
-  "PDF_SERVICE_URL": "https://nutriflow-pdf.onrender.com"
+  "PDF_SERVICE_URL": "http://127.0.0.1:8000"
 }
 ```
 
-```bash
-flutter build apk --release --dart-define-from-file=env/prod.json
-# -> build/app/outputs/flutter-apk/app-release.apk
+## Run locally
+
+```sh
+flutter pub get
+flutter run -d macos --dart-define-from-file=env/dev.json   # or -d chrome, an emulator, a device
+flutter run -d macos                                         # no config: the setup screen
 ```
 
-Send that one file (universal APK — installs on any phone; don't use
-`--split-per-abi` unless you know the tester's CPU). What the tester sees:
+The database and the backend come first (see the root
+[`README.md`](../README.md) and [`../NutriFlow-backend/README.md`](../NutriFlow-backend/README.md)).
+The first account is an admin created with the backend's
+`python -m app.cli create-admin`. Signed in as that admin: create a
+package (Packages), create a dietitian (Dietitians; the temporary password
+is shown once) and activate a subscription for them. The dietitian
+changes the temporary password at first sign-in, then lands on the
+first-run screen (clinic name, which every PDF carries; "Later" skips it).
 
-- Android blocks sideloading by default. Opening the APK prompts to allow
-  installs from whichever app it arrived in (WhatsApp / Drive / Files), then
-  Play Protect warns about an unknown developer — "install anyway".
-- **The first PDF export takes 30–60 seconds.** The PDF service is on
-  Render's free tier and spins down after ~15 minutes idle; the first
-  request pays the cold start. Later exports are fast. Warn the tester or
-  they will think the app hung.
-- A free Supabase project pauses after 7 days with no activity, which shows
-  up as every screen failing to load. Opening the dashboard resumes it.
+## Tests and checks
 
-Release builds are currently signed with the local **debug** key (see the
-TODO in `android/app/build.gradle.kts`). That installs and runs fine for
-testing, with two caveats: a build made on a different machine has a
-different signature, so the tester would have to uninstall before
-installing it; and Google Play will not accept it, nor will it accept the
-`com.example.nutri_flow` application id. Both are only worth fixing when
-you actually publish.
-
-## Building the Windows desktop release
-
-Flutter cannot cross-compile Windows — `flutter build windows` on macOS or
-Linux stops with *"build windows" only supported on Windows hosts*. There
-are two ways to get a build:
-
-**On a Windows PC.** Install Flutter plus Visual Studio 2022 with the
-*Desktop development with C++* workload, then the same command as every
-other target:
-
-```bash
-flutter build windows --release --dart-define-from-file=env/prod.json
+```sh
+flutter analyze      # must print "No issues found!" (very_good_analysis, pinned)
+flutter test         # unit, widget and policy tests; no network, no configuration needed
 ```
 
-**Without a Windows PC**, use `.github/workflows/windows-release.yml`:
-Actions tab -> *Windows release* -> *Run workflow*. It analyzes, tests and
-builds on a `windows-latest` runner and uploads a `NutriFlow-windows`
-artifact. Add these repository secrets first (Settings -> Secrets and
-variables -> Actions) — the workflow fails with a clear message if the
-first two are missing, rather than shipping a build that opens on the
-"setup required" screen:
+`test/policy/` holds the cross-cutting checks: every user-facing string is
+localized in both languages (`l10n_policy_test.dart`), every screen renders
+loading / empty / error / content in light and dark, Arabic and English,
+on a small phone and at 2x text without overflow (`screen_matrix_test.dart`),
+and the platform release settings stay put (`platform_config_test.dart`).
+`test/features/onboarding/first_run_test.dart` walks a brand-new
+dietitian's first session. Fakes for every repository and service are in
+`test/support/`.
 
-| Secret | Value |
-| --- | --- |
-| `SUPABASE_URL` | `https://<project>.supabase.co` |
-| `SUPABASE_ANON_KEY` | `sb_publishable_...` |
-| `PDF_SERVICE_URL` | the deployed PDF service |
+Project check scripts (exit 0 when clean):
 
-### Shipping it
+```sh
+bash tool/check_raw_values.sh     # colours, durations, radii only in lib/theme/
+bash tool/check_i18n_bans.sh
+bash tool/check_forms.sh
+bash tool/check_adaptive.sh
+bash tool/check_font_bundling.sh
+bash tool/check-widget-composition.sh   # advisory
+```
 
-The build output is a **folder**, not a standalone executable —
-`NutriFlow.exe` needs the DLLs and the `data` directory next to it. Send
-the whole `NutriFlow` folder (the artifact zip already contains it, with a
-short Arabic `اقرأني.txt` for the tester). What the tester sees:
+Screenshots from widget tests: `flutter test test/policy --dart-define=SHOT_DIR=/tmp/nf-shots`.
 
-- SmartScreen warns *"Windows protected your PC"* because the binary is not
-  code-signed — *More info* -> *Run anyway*.
-- The first PDF export takes 30–60 seconds while the Render service wakes.
-- A window of 1280x820 opens, which is above the 1024 px breakpoint, so the
-  navigation rail layout is what they get on launch.
+## Release builds
 
-## Known gaps (see roadmap in the spec, step 6 onward)
+Version: `version: x.y.z+N` in `pubspec.yaml` is the only source
+(`x.y.z` = Android `versionName` / iOS `CFBundleShortVersionString`,
+`N` = `versionCode` / `CFBundleVersion`). Raise `N` for every store upload;
+a number once uploaded can never be reused.
 
-- No dedicated "Plan Preview" screen yet — the day builder itself doubles as
-  the editable preview; a true print-preview would mean embedding the PDF
-  service's own rendering, which is next once that template is visually
-  finalized.
-- Image compression (`flutter_image_compress`) only has native codecs on
-  Android/iOS/macOS/Web; on Windows/Linux desktop builds it uploads the
-  original image instead of failing (see `lib/data/repositories/recipe_repository.dart`).
+Every release build takes the configuration file and Dart obfuscation.
+Keep the symbol files of each build, outside the repository and backed up:
+they are the only way to read that build's crash stack traces
+(`flutter symbolize -i <trace> -d <symbols dir>/app.android-arm64.symbols`).
+
+```sh
+V=1.0.0+1                               # the pubspec version
+SYMBOLS=~/nutriflow-symbols/$V          # outside the repo
+FLAGS="--release --dart-define-from-file=env/prod.json --obfuscate --split-debug-info=$SYMBOLS"
+```
+
+| Platform | Command | Output |
+|---|---|---|
+| Android (Play) | `flutter build appbundle $FLAGS` | `build/app/outputs/bundle/release/app-release.aab` |
+| Android (testers) | `flutter build apk $FLAGS` | `build/app/outputs/flutter-apk/app-release.apk` |
+| iOS | `flutter build ipa $FLAGS` | `build/ios/ipa/` (signed with the Xcode team) |
+| macOS | `flutter build macos $FLAGS` | `build/macos/Build/Products/Release/NutriFlow.app` |
+| Windows | `flutter build windows $FLAGS` (on Windows, or the GitHub Actions workflow below) | `build/windows/x64/runner/Release/` |
+| Web | `flutter build web --release --dart-define-from-file=env/prod.json` | `build/web/` |
+
+### Android signing
+
+Ids: application id `com.techtoc.nutriflow` (fixed for the life of the Play
+listing). Release builds are signed from `android/key.properties`, which is
+git-ignored; without it a release build **stops** with a message (it is
+never signed with the debug key). To set it up once:
+
+1. Create the upload keystore outside the repository and back it up:
+   `keytool -genkeypair -v -keystore ~/keys/nutriflow-upload.jks -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias upload`
+2. Copy `android/key.properties.example` to `android/key.properties` and
+   fill in the path and passwords.
+3. Enrol the app in Play App Signing (the default for new apps): Google
+   holds the app signing key, and a lost upload key can be reset.
+
+Release builds run R8 code and resource shrinking. Toolchain: Gradle 9.3.1,
+Android Gradle plugin 9.1, Kotlin 2.4 (Flutter 3.47's template versions;
+they run on JDK 17 to 25). Permissions: `INTERNET` only (photos come from
+the system photo picker).
+
+### iOS and macOS
+
+Bundle id `com.TechToc.nutriFlow` on both. Signing uses the Xcode team set
+in the project (automatic signing); `flutter build ipa` needs that team's
+certificates on the machine. Without them, `flutter build ios --release
+--no-codesign` checks that the app compiles. Permission texts (photo
+library; camera, which the app never opens but the image picker library
+needs declared) are in `ios/Runner/*.lproj/InfoPlist.strings`, Arabic and
+English. The macOS release sandbox allows outgoing network and reading a
+file the user picks, nothing else.
+
+### Windows
+
+Flutter cannot cross-compile Windows. On a Windows PC with Visual Studio
+2022 (Desktop development with C++), run the command in the table. Without
+one, run `.github/workflows/windows-release.yml` from the Actions tab
+("Windows release" → "Run workflow"); it needs the repository secrets
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `PDF_SERVICE_URL`, and uploads a
+`NutriFlow-windows` artifact. The output is a folder (`NutriFlow.exe` needs
+the DLLs and `data/` next to it); it is not code-signed, so SmartScreen
+warns on first launch.
+
+### Before a store submission
+
+Not in the repository, and the owner's to do: a privacy policy URL, the
+Play Data safety form and App Store privacy labels (the app sends account
+email, patient and plan data to the clinic's own Supabase project and the
+PDF service; no analytics, ads or crash reporting SDKs), screenshots, and
+a reviewer demo account (sign-in is required).
+
+## Notes
+
+- Image compression (`flutter_image_compress`) has native codecs on
+  Android, iOS, macOS and web only; on Windows the original image is
+  uploaded if it is within the 2 MB limit (`lib/data/repositories/image_upload.dart`).
+- A free Supabase project pauses after 7 days without activity, and a
+  free Render instance of the PDF service sleeps after 15 minutes (the
+  first export then takes 30-60 s).

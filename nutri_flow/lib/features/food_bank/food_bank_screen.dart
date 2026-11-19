@@ -312,7 +312,13 @@ class _FoodBankScreenState extends ConsumerState<FoodBankScreen> {
               ),
             _ when all.isEmpty && _tab == FoodTab.public && _group == null =>
               SliverToBoxAdapter(
-                child: InkEmpty(line: l10n.foodBankNothingShared),
+                // Nothing shared yet (a new clinic): offer the one thing
+                // that fills a bank, adding a food of one's own.
+                child: InkEmpty(
+                  line: l10n.foodBankNothingShared,
+                  actionLabel: l10n.foodBankAddFirst,
+                  onAction: () => unawaited(openNewFood(context)),
+                ),
               ),
             _ when all.isEmpty && _tab == FoodTab.mine => SliverToBoxAdapter(
               child: InkEmpty(

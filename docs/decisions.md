@@ -217,3 +217,85 @@ step.
 - **Pre-existing, not fixed:** the aurora PDF layout does not show its
   clinic badge (seen in a render without a logo; the cover rendered from
   the pre-Step-5 templates is the same). Left as an open issue for Step 6.
+
+## Step 6 — release readiness
+
+- **Android toolchain upgraded, not a second JDK.** Only Java 25 is on this
+  Mac and Gradle 8.14 rejects it; installing a JDK 17/21 system-wide was
+  not allowed. Flutter 3.47.5's own template now uses Gradle 9.3.1, AGP
+  9.1.0 and Kotlin 2.4.0 (`flutter_tools/lib/src/android/gradle_utils.dart`),
+  which run on Java 25, so the project moved to exactly those. AGP 9
+  defaults to its new DSL and to built-in Kotlin, which the Flutter Gradle
+  plugin does not support yet; `android.newDsl=false` and
+  `android.builtInKotlin=false` are set, as in Flutter's template, and the
+  app module no longer applies `kotlin-android` itself (the Flutter plugin
+  applies it) and uses `kotlin { compilerOptions }` instead of
+  `kotlinOptions`. Five plugins still apply the Kotlin Gradle plugin
+  (Flutter prints a warning); they need newer plugin releases before a
+  future Flutter makes that an error.
+- **R8 stated explicitly.** Flutter enables code and resource shrinking
+  for release by default; `isMinifyEnabled`/`isShrinkResources` are now
+  written in `build.gradle.kts` (and checked by `platform_config_test`)
+  so a template merge cannot drop them silently. `mobile_check.py`'s HIGH
+  "signing password written in the Gradle file" is a false positive: the
+  passwords are read from `key.properties` (git-ignored).
+- **Obfuscation:** every store build uses `--obfuscate
+  --split-debug-info=<dir outside the repo, one per version+build>`; the
+  symbols must be kept with the artifact (README). Not wired into a script:
+  there is no release pipeline in the repo, and the owner builds and signs.
+- **Ids:** the macOS bundle id was still the template's
+  `com.example.nutriFlow`; it is now `com.TechToc.nutriFlow`, the same as
+  iOS (one Apple identity; the Mac App Store refuses `com.example`). The
+  macOS copyright line no longer says `com.example`. The iOS/macOS test
+  targets and the Linux `APPLICATION_ID` (`com.techtoc.nutriflow`, the
+  Android id) were renamed too. `platform_config_test` fails if any
+  platform file still carries `com.example`. Changing the macOS id means a
+  developer Mac's saved session (sandbox container, keychain entry) is not
+  found once: sign in again.
+- **Permissions, checked against the code:**
+  - Android: `INTERNET` only (Supabase, PDF service). image_picker uses the
+    system photo picker, which needs no storage permission; no camera use.
+    Nothing to remove; a test now pins the set. The merged manifest is
+    checked from the release build (see release-progress).
+  - iOS: `NSPhotoLibraryUsageDescription` kept (gallery picking).
+    `NSCameraUsageDescription` **kept, reworded**: the app never opens the
+    camera (`ImageSource.gallery` in all three pickers), but
+    `image_picker_ios` calls `AVCaptureDevice requestAccessForMediaType:`,
+    and App Store upload validation rejects a binary that references a
+    privacy API without its purpose string (ITMS-90683). The old text
+    ("uses the camera when you choose to take a photo") claimed a use the
+    app does not make; it now says the camera is not used and photos come
+    from the library (Arabic and English).
+  - macOS release entitlements: sandbox, `network.client`,
+    `files.user-selected.read-only` (the picker's open panel). All used;
+    the debug-only `network.server` and `allow-jit` stay in
+    `DebugProfile.entitlements` for the Flutter tool. Pinned by a test.
+  - No privacy manifest of the app's own: the Runner code calls no
+    required-reason API; the plugins and the Flutter engine ship their
+    own `PrivacyInfo.xcprivacy`.
+- **First run:** the walk test (`test/features/onboarding/first_run_test.dart`,
+  Arabic and English) found one empty state without an action: the public
+  food bank of a new clinic ("No one has shared any foods yet") now offers
+  "Add your first food". The libraries' empty states keep their single
+  line, because the screen's own add button sits right under it (an action
+  in the empty state too would show two identical buttons).
+- **READMEs rewritten from the code:** root (what the parts are, local
+  run, first admin, tests, release pointers), app (the three
+  `--dart-define` names from `lib/config/env.dart`, run, tests and policy
+  checks, release builds per platform with signing and obfuscation), and
+  backend (endpoints, every variable in `app/config.py`, local run,
+  database, `create-admin`, tests, PDF designs, Docker). Removed as stale:
+  the spec-roadmap checklist, the exchange-system status list, the "debug
+  key / com.example" release notes, `PDF_REQUIRE_AUTH`, the five-design /
+  forty-combination count (there are six designs), the long Render
+  click-through (deploying is the owner's job; a short note remains) and
+  the claim that pinging `/health` keeps Supabase awake (it does not touch
+  Supabase).
+- **`nutri_flow/docs/` removed.** `backend-gaps.md`, `product-review.md`
+  and `design-review-2026-11-12.md` described the app before accounts and
+  before the cleanup (paths such as `lib/ui/`, "no sign-in", "RLS
+  `allow_all_v1`"); everything they asked for is done or recorded in
+  `docs/decisions.md` and `docs/security-audit.md`, and git history keeps
+  them (tag `pre-cleanup`). `accounts-plan.md` still described the current
+  model accurately, so it moved to `docs/accounts.md` as a reference (the
+  "today" table, branch notes and the superseded security section dropped).
