@@ -42,7 +42,7 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib /tmp/nf-venv/bin/python -m pytest -
 | 3 Bugs and code quality | done | `3761dc7` … `fcdc744` |
 | 4 Security audit | done | `66da434`, report in `docs/security-audit.md` |
 | 5 Logo and brand (fresh subagent) | done | `d0493a1`, guide in `brand/brand-guide.md` |
-| 6 Release readiness (fresh subagent) | not started | |
+| 6 Release readiness (fresh subagent) | running | |
 | 7 Final verification (fresh subagent) | not started | |
 
 ### Step 5 sub-tasks
