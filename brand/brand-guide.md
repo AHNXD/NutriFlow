@@ -171,9 +171,12 @@ The app works on a 4-point scale (`InkSpace`): 4, 8, 12, 16, 20, 24, 32,
   you can (it is tested at 24 px). The horizontal lockup is at least 24 px
   tall; below that, use the mark alone. The app tile is at least 29 pt
   (the smallest iOS settings icon).
-- In the app, the lockup is 40 px tall on the sign-in, first-run and setup
-  screens and 32 px in the admin sidebar. It is a picture: it keeps its
-  size at any text scale, and screen readers hear "NutriFlow" (or
+- In the app, the lockup is 40 px tall on the sign-in, change password,
+  subscription ended and setup screens, and 32 px at the top of every
+  main screen's header and in the admin sidebar. Pushed screens have no
+  room for the lockup beside the back button and actions at the smallest
+  phone width with large text, so they show the mark alone at 24 px. Logos are pictures: they keep
+  their size at any text scale, and screen readers hear "NutriFlow" (or
   "نيوتري فلو" in Arabic).
 
 ## Misuse
@@ -201,8 +204,11 @@ Do not:
 | macOS, Windows, web | rounded tile on the macOS grid; `.ico`; favicon and PWA icons | same |
 | Launch screens | page colour per light/dark mode with the rounded tile in the centre; Android 12+ system splash with the mark on a Forest circle | `android/.../res/drawable*/launch_background.xml`, `values*-v31/styles.xml`, `ios/Runner/Base.lproj/LaunchScreen.storyboard` |
 | First Flutter frame | the same tile while the session loads, so the launch screen hands over seamlessly | `lib/features/auth/session_gate.dart` |
-| Sign-in, change password, first-run, setup | horizontal lockup (mark first in English, `-rtl` in Arabic) | `lib/widgets/brand.dart` |
-| Admin sidebar | small lockup | same |
+| Sign-in, change password, subscription ended, setup | 40 px horizontal lockup (mark first in English, `-rtl` in Arabic) | `lib/widgets/brand.dart` |
+| Main screens (home, patients, plans, food bank; the admin overview, dietitians, packages and shared foods on phones) | 32 px horizontal lockup at the top of the header, at the start edge, above the title (`-rtl` in Arabic; light or dark variant with the theme) | `InkRootPage` in `lib/widgets/page.dart` |
+| Admin sidebar | small lockup (32 px); the pages beside it do not repeat it (`BrandScope`) | `lib/features/admin/admin_shell.dart` |
+| Pushed screens (settings, calculator, library, PDF preview, plan builder, dietitian detail) | the mark alone, 24 px, beside the back button (light or dark variant with the theme); never right before a title in the bar, where the mark (the letter nun) would read as part of the first word | `InkTopBar` in `lib/widgets/page.dart`, `BrandMark` in `lib/widgets/brand.dart` |
+| Patient profile | the mono-reverse (white) mark, 24 px, beside the back button on the Forest header band while the header is open; it fades out before the patient's name shows in the collapsed bar | `lib/features/patients/patient_profile_screen.dart` |
 | PDF cover, no clinic logo | the brand layout (Fresh Ink): white mark with the green dot straight on the Forest header band; the other layouts: the mark in the clinic badge in the plan theme's main colour | `NutriFlow-backend/app/templates/brand_mark.html` |
 | Display name | "NutriFlow" on Android, iOS, macOS, web, Linux and Windows | platform configs |
 

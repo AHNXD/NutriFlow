@@ -8,14 +8,22 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/features/admin/admin_shell.dart';
+import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/brand.dart';
 import 'package:nutri_flow/theme/brand_art.dart';
+import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_palettes.dart';
 import 'package:nutri_flow/theme/ink_theme.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/brand.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
+import 'package:nutri_flow/widgets/page.dart';
+
+import '../support/app_harness.dart';
 
 String _read(String path) => File(path).readAsStringSync();
 
@@ -204,6 +212,8 @@ void main() {
       for (final (art, file, colours) in [
         (BrandArt.mark, 'mark-light', light),
         (BrandArt.mark, 'mark-dark', dark),
+        (BrandArt.mark, 'mark-mono-reverse', BrandColours.reverse(_light)),
+        (BrandArt.mark, 'mark-mono-reverse', BrandColours.reverse(_dark)),
         (BrandArt.lockup, 'lockup-horizontal-light', light),
         (BrandArt.lockup, 'lockup-horizontal-dark', dark),
         (BrandArt.lockupRtl, 'lockup-horizontal-rtl-light', light),
@@ -363,7 +373,266 @@ void main() {
             expect(find.bySemanticsLabel(name), findsNWidgets(2));
           },
         );
+
+        testWidgets('mark: ${brightness.name} ${locale.languageCode}', (
+          tester,
+        ) async {
+          await pump(
+            tester,
+            const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [BrandMark(), BrandMark(reverse: true)],
+            ),
+            brightness: brightness,
+            locale: locale,
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final marks = find.byType(BrandMark);
+          for (final m in marks.evaluate()) {
+            // A picture: 24 x 24 whatever the text scale.
+            expect(
+              tester.getSize(find.byWidget(m.widget)),
+              const Size.square(BrandSize.mark),
+            );
+          }
+          final c = brightness == Brightness.light ? _light : _dark;
+          expect(
+            _svgIn(tester, marks.first),
+            fillBrandArt(BrandArt.mark, BrandColours.logo(c, brightness)),
+          );
+          // Never mirrored: the same art in both directions, drawn
+          // without following the text direction and with no flip.
+          expect(_svgIn(tester, marks.first), contains(_markPath));
+          for (final m in marks.evaluate()) {
+            final mark = find.byWidget(m.widget);
+            final svg = find.descendant(
+              of: mark,
+              matching: find.byType(SvgPicture),
+            );
+            expect(tester.widget<SvgPicture>(svg).matchTextDirection, isFalse);
+            expect(
+              find.descendant(of: mark, matching: find.byType(Transform)),
+              findsNothing,
+            );
+          }
+          expect(
+            _svgIn(tester, marks.last),
+            fillBrandArt(BrandArt.mark, BrandColours.reverse(c)),
+          );
+          expect(find.bySemanticsLabel(name), findsNWidgets(2));
+        });
+
+        testWidgets(
+          'root page header: ${brightness.name} ${locale.languageCode}',
+          (tester) async {
+            setWindow(tester, const Size(320, 568));
+            await pump(
+              tester,
+              InkRootPage(
+                title: 'Title',
+                eyebrow: 'Eyebrow',
+                actions: [
+                  InkIconButton(
+                    icon: InkIcons.settings,
+                    tooltip: 'Settings',
+                    onPressed: () {},
+                  ),
+                ],
+                slivers: const [],
+              ),
+              brightness: brightness,
+              locale: locale,
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            final lockup = find.byType(BrandLockup);
+            expect(lockup, findsOneWidget);
+            // Fixed size: it does not follow the doubled text.
+            expect(
+              tester.getSize(lockup),
+              const Size(
+                BrandSize.header * BrandArt.lockupAspect,
+                BrandSize.header,
+              ),
+            );
+            final rtl = locale.languageCode == 'ar';
+            final c = brightness == Brightness.light ? _light : _dark;
+            expect(
+              _svgIn(tester, lockup),
+              fillBrandArt(
+                rtl ? BrandArt.lockupRtl : BrandArt.lockup,
+                BrandColours.logo(c, brightness),
+              ),
+            );
+            // At the start edge, above the eyebrow and the title.
+            final box = tester.getRect(lockup);
+            final screen = tester.getRect(find.byType(InkRootPage));
+            expect(
+              rtl ? screen.right - box.right : box.left - screen.left,
+              InkSpace.gutter,
+            );
+            expect(
+              box.bottom,
+              lessThan(tester.getTopLeft(find.text('Eyebrow')).dy),
+            );
+            expect(find.bySemanticsLabel(name), findsOneWidget);
+          },
+        );
       }
     }
+
+    testWidgets('a shell that shows the logo hides the page copies', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const BrandScope(
+          shown: true,
+          child: Column(
+            children: [
+              InkTopBar(),
+              Expanded(
+                child: InkRootPage(title: 'Title', slivers: []),
+              ),
+            ],
+          ),
+        ),
+        brightness: Brightness.light,
+        locale: const Locale('en'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BrandLockup), findsNothing);
+      expect(find.byType(BrandMark), findsNothing);
+      expect(find.text('Title'), findsOneWidget);
+    });
+
+    testWidgets('a pushed page shows the mark beside the back button', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const Column(children: [InkTopBar(), InkTopBar(brand: false)]),
+        brightness: Brightness.dark,
+        locale: const Locale('ar'),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final mark = find.byType(BrandMark);
+      expect(mark, findsOneWidget);
+      expect(tester.getSize(mark), const Size.square(BrandSize.mark));
+      // In Arabic the back button is on the right; the mark follows it.
+      final back = tester.getRect(find.byType(InkBackButton).first);
+      expect(tester.getRect(mark).right, lessThan(back.left));
+    });
+
+    testWidgets('a top bar with its own title leaves the mark out', (
+      tester,
+    ) async {
+      // The mark is the letter nun: beside a title it would read as part
+      // of the first word.
+      await pump(
+        tester,
+        const InkTopBar(title: 'سارة أحمد'),
+        brightness: Brightness.light,
+        locale: const Locale('ar'),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BrandMark), findsNothing);
+      expect(find.text('سارة أحمد'), findsOneWidget);
+    });
+
+    testWidgets('patient profile: the band mark gives way to the name', (
+      tester,
+    ) async {
+      setWindow(tester, phone);
+      setLook(tester);
+      await tester.pumpWidget(
+        inkApp(home: const PatientProfileScreen(patientId: 'pt-sara')),
+      );
+      await settleInk(tester);
+      final mark = find.byType(BrandMark);
+      // Open: the white mark beside the back button.
+      expect(mark, findsOneWidget);
+      expect(
+        _svgIn(tester, mark),
+        fillBrandArt(BrandArt.mark, BrandColours.reverse(_light)),
+      );
+      // Collapsed: the small name takes the row, and the mark (the letter
+      // nun) is gone so the two never read as one word.
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -400),
+      );
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      expect(mark, findsNothing);
+      final back = tester.getRect(find.byType(InkBackButton).first);
+      final name = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(PositionedDirectional).first,
+              matching: find.text('سارة أحمد'),
+            )
+            .first,
+      );
+      // In Arabic the small name sits right after the back button.
+      expect(back.left - name.right, lessThanOrEqualTo(InkSpace.s2 + 1));
+    });
+
+    testWidgets('admin: the wide layout shows the lockup once, in the rail', (
+      tester,
+    ) async {
+      setWindow(tester, tablet);
+      await tester.pumpWidget(
+        inkApp(
+          home: const AdminShell(),
+          auth: FakeAuthService(account: sampleAdmin),
+          admin: FakeAdminService(),
+        ),
+      );
+      await settleInk(tester);
+      expect(find.byType(BrandLockup), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(BrandLockup),
+          matching: find.byType(InkRootPage),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('admin: the compact layout shows it in the page header', (
+      tester,
+    ) async {
+      setWindow(tester, phone);
+      await tester.pumpWidget(
+        inkApp(
+          home: const AdminShell(),
+          auth: FakeAuthService(account: sampleAdmin),
+          admin: FakeAdminService(),
+        ),
+      );
+      await settleInk(tester);
+      expect(
+        find.descendant(
+          of: find.byType(InkRootPage),
+          matching: find.byType(BrandLockup),
+        ),
+        findsOneWidget,
+      );
+    });
   });
+}
+
+/// The diamond dot's outline, the same in every direction.
+const _markPath = 'M23.1 4.9Q24 4 24.9 4.9';
+
+/// The SVG source the [SvgPicture] under [of] draws.
+String _svgIn(WidgetTester tester, Finder of) {
+  final picture = tester.widget<SvgPicture>(
+    find.descendant(of: of, matching: find.byType(SvgPicture)),
+  );
+  return (picture.bytesLoader as SvgStringLoader).provideSvg(null);
 }

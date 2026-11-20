@@ -17,6 +17,7 @@ import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/brand.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/charts/line.dart';
@@ -579,6 +580,10 @@ class _Header extends SliverPersistentHeaderDelegate {
     final t = context.type;
     final range = maxExtent - minExtent;
     final open = range <= 0 ? 1.0 : (1 - shrink / range).clamp(0.0, 1.0);
+    // The band mark shows in the open half of the collapse, the small
+    // name in the closed half; the big name covers the hand-over.
+    final markShown = (open * 2 - 1).clamp(0.0, 1.0);
+    final smallNameShown = (1 - open * 2).clamp(0.0, 1.0);
     final sinceLast = patient.lastSeen == null
         ? null
         : DateTime.now().difference(patient.lastSeen!).inDays;
@@ -611,9 +616,30 @@ class _Header extends SliverPersistentHeaderDelegate {
                       background: c.onBrand.withValues(alpha: 0.12),
                     ),
                     const SizedBox(width: InkSpace.s2),
+                    // On the brand band: the mono-reverse (white) mark,
+                    // while the header is open. The mark is the letter
+                    // nun, so it fades and its slot closes before the
+                    // small name below starts to show: the two never
+                    // read as one word.
+                    if (markShown > 0)
+                      ClipRect(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          widthFactor: markShown,
+                          child: Opacity(
+                            opacity: markShown,
+                            child: const Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                end: InkSpace.s2,
+                              ),
+                              child: BrandMark(reverse: true),
+                            ),
+                          ),
+                        ),
+                      ),
                     Expanded(
                       child: Opacity(
-                        opacity: 1 - open,
+                        opacity: smallNameShown,
                         child: Text(
                           patient.name,
                           maxLines: 1,

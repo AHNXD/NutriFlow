@@ -13,11 +13,18 @@ import 'package:nutri_flow/theme/ink_tokens.dart';
 /// - Dark: the mark in `ink` (near white), the dot in `accent` (the green).
 /// - Tile: `onCompanion` (white) mark and `accent` (green) dot on
 ///   `companion`.
+/// - Reverse: the whole mark in `onBrand` (white), the brand guide's
+///   mono-reverse, for the mark on the brand band.
 abstract final class BrandColours {
   static Map<String, Color> logo(InkColors c, Brightness brightness) =>
       brightness == Brightness.light
       ? {'main': c.companion, 'second': c.companion, 'text': c.ink}
       : {'main': c.ink, 'second': c.accent, 'text': c.ink};
+
+  static Map<String, Color> reverse(InkColors c) => {
+    'main': c.onBrand,
+    'second': c.onBrand,
+  };
 
   static Map<String, Color> tile(InkColors c) => {
     'bg': c.companion,
@@ -33,6 +40,14 @@ abstract final class BrandSize {
 
   /// The lockup in the admin sidebar.
   static const lockupSmall = 32.0;
+
+  /// The lockup at the top of a root page's header (the brand minimum for
+  /// a lockup is 24).
+  static const header = 32.0;
+
+  /// The mark alone, beside the back button on a pushed page: the brand
+  /// guide's preferred minimum for the mark.
+  static const mark = 24.0;
 
   /// The app tile while the app starts (the native launch image's size).
   static const tile = 96.0;

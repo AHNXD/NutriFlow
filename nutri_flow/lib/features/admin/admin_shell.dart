@@ -94,12 +94,17 @@ class _AdminShellState extends ConsumerState<AdminShell> {
         select: _select,
         child: Scaffold(
           body: wide
-              ? Row(
-                  children: [
-                    _AdminRail(current: _tab, onSelect: _select),
-                    VerticalDivider(width: 1, color: context.ink.hairline),
-                    Expanded(child: pages),
-                  ],
+              // The rail shows the lockup; the pages beside it do not
+              // repeat it.
+              ? BrandScope(
+                  shown: true,
+                  child: Row(
+                    children: [
+                      _AdminRail(current: _tab, onSelect: _select),
+                      VerticalDivider(width: 1, color: context.ink.hairline),
+                      Expanded(child: pages),
+                    ],
+                  ),
                 )
               : Stack(
                   children: [

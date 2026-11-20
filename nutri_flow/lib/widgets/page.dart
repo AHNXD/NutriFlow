@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:nutri_flow/theme/brand.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
+import 'package:nutri_flow/widgets/brand.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 
 /// Material 3 window size classes, the one breakpoint vocabulary.
@@ -76,8 +78,9 @@ class SliverInkWidth extends StatelessWidget {
   }
 }
 
-/// A root screen's frame: big title, optional trailing actions, slivers,
-/// and room at the bottom for the floating nav. Pull to refresh.
+/// A root screen's frame: the logo (unless a [BrandScope] around the page
+/// already shows it), big title, optional trailing actions, slivers, and
+/// room at the bottom for the floating nav. Pull to refresh.
 class InkRootPage extends StatelessWidget {
   const InkRootPage({
     required this.title,
@@ -102,6 +105,18 @@ class InkRootPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.type;
     final c = context.ink;
+    final brand = !BrandScope.shownAbove(context);
+    final titleRow = _TitleRow(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (eyebrow != null)
+            Text(eyebrow!, style: t.captionStrong.copyWith(color: c.inkMuted)),
+          Semantics(header: true, child: Text(title, style: t.title)),
+        ],
+      ),
+      actions: actions,
+    );
     Widget scroll = CustomScrollView(
       slivers: [
         SliverSafeArea(
@@ -114,23 +129,21 @@ class InkRootPage extends StatelessWidget {
                   top: InkSpace.s4,
                   bottom: InkSpace.s5,
                 ),
-                child: _TitleRow(
-                  title: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (eyebrow != null)
-                        Text(
-                          eyebrow!,
-                          style: t.captionStrong.copyWith(color: c.inkMuted),
-                        ),
-                      Semantics(
-                        header: true,
-                        child: Text(title, style: t.title),
-                      ),
-                    ],
-                  ),
-                  actions: actions,
-                ),
+                child: brand
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // A fixed-size picture at the start edge; the
+                          // gap below is more than the brand's clear space.
+                          const Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: BrandLockup(height: BrandSize.header),
+                          ),
+                          const SizedBox(height: InkSpace.s3),
+                          titleRow,
+                        ],
+                      )
+                    : titleRow,
               ),
             ),
           ),
@@ -192,11 +205,24 @@ class _TitleRow extends StatelessWidget {
   }
 }
 
-/// A pushed page's top row: back, then optional actions at the end.
+/// A pushed page's top row: back, the brand mark (unless [brand] is off,
+/// the bar has its own [title], or a [BrandScope] around the page already
+/// shows the logo), then optional actions at the end. The mark is the
+/// letter nun, so it never sits right before a title: the two would read
+/// as one word.
 class InkTopBar extends StatelessWidget {
-  const InkTopBar({super.key, this.actions = const [], this.title});
+  const InkTopBar({
+    super.key,
+    this.actions = const [],
+    this.title,
+    this.brand = true,
+  });
 
   final List<Widget> actions;
+
+  /// Shows the brand mark beside the back button (when there is no
+  /// [title]).
+  final bool brand;
 
   /// A small title shown in the bar (for pages whose big title scrolls).
   final String? title;
@@ -212,6 +238,10 @@ class InkTopBar extends StatelessWidget {
         children: [
           const InkBackButton(),
           const SizedBox(width: InkSpace.s2),
+          if (brand && title == null && !BrandScope.shownAbove(context)) ...[
+            const BrandMark(),
+            const SizedBox(width: InkSpace.s2),
+          ],
           Expanded(
             child: title == null
                 ? const SizedBox.shrink()

@@ -643,3 +643,45 @@ Details:
   before anyone uses group portions. An older app build reads a group
   portion's empty name as "" and drops its group, so its copy-day and Undo
   of such a row are refused by the database.
+
+### Item 3 — the app logo inside the app
+
+- **Drawn from the generated vector art** (`lib/theme/brand_art.dart`,
+  built from `brand/logo/*.svg` by `brand/tools/build_brand.py`) with
+  flutter_svg, so it is sharp at every size and pixel density. The 512 px
+  PNGs are never used in the app. No art was regenerated: the existing mark
+  and lockups, plus a white "reverse" colouring that is checked against
+  `brand/logo/mark-mono-reverse.svg`, cover every case.
+- **Main screens (home, patients, plans, food bank, admin pages)** show the
+  horizontal lockup, mark plus "NutriFlow" over "نيوتري فلو", at 32 px at
+  the top of the shared header (`InkRootPage`). That one place covers every
+  main screen. Arabic uses the right-to-left lockup (Arabic name first,
+  mark on the right). The mark is never mirrored. The light theme uses
+  Forest; dark uses the near-white mark with the green dot. It is a
+  fixed-size picture (it does not grow with the text size), and screen
+  readers hear the app name once.
+- **"App bars where a title is shown":** the app has no Material app bars.
+  Pushed screens have a top bar (back button and actions) and print their
+  title below it. At 320 pt with 2× text the full lockup does not fit next
+  to the back button and actions, and the brand guide says to use the mark
+  alone below a 24 px lockup. So those top bars show the **mark** (24 px)
+  beside the back button.
+- **No duplicates:** the wide admin layout already shows the lockup in its
+  side rail, so its pages don't repeat it (`BrandScope`). The compact
+  layout shows it in the page header.
+- **Patient profile:** its header sits on the Forest band, so it shows the
+  white mark, and only while the header is open. Collapsed, the mark next
+  to the patient's Arabic name read as the letter ن joined to the name
+  (found in review), so it gives way to the name. For the same reason the
+  mark is never placed right before a title in a top bar.
+- **Login:** the sign-in screen (and change-password, subscription-ended
+  and setup) already showed the 40 px lockup. It was checked in light,
+  dark, Arabic and English and left as it was.
+- **Screenshots on demand:** `test/theme/brand_screens_snapshot_test.dart`
+  renders the main screens in light/dark × Arabic/English at phone size and
+  at 320 pt with 2× text. It is skipped unless `NF_SNAPSHOTS=1`
+  (with `NF_SNAPSHOT_DIR`), so a normal `flutter test` stays fast.
+- **Seen in the screenshots, not changed (outside this item):** at 320 pt
+  with 2× text the bottom navigation labels are cut short, and a few large
+  titles break mid-word (sign-in, calculator). The PDF preview share
+  button clips a glyph in Arabic dark at 2×.
