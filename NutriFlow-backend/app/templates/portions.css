@@ -1,0 +1,211 @@
+/* A portions or mixed day (partials/day_blocks.html), shared by every
+   layout. Only the structure and a neutral look live here, in the plan's
+   theme colours; each layout restyles the pv-* classes in its own
+   layouts/<id>/portions.css. Included only for those two styles, so a
+   recipes plan's document is exactly what it was.
+
+   WeasyPrint rules from shared.css apply: tables for rows (no flex), no
+   flex gap, no shadows, physical sides only (right = start in RTL). */
+
+/* Above a layout's decorations (editorial's ghost numeral), as its own
+   meal list is. */
+.pv {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- the day's totals strip ---- */
+.pv-totals {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px 12px 8px 12px;
+  margin-bottom: 14px;
+  break-inside: avoid;
+}
+.pv-totals-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.pv-totals-row {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pv-total {
+  text-align: center;
+  vertical-align: top;
+  padding: 2px 2px 0 2px;
+  border-left: 1px solid var(--border);
+}
+.pv-total:last-child {
+  border-left: 0;
+}
+.pv-total-num {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--dark);
+}
+.pv-total-label {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* ---- a meal (block) ---- */
+.pv-block {
+  margin-bottom: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.pv-block-head {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 3px;
+  break-after: avoid;
+}
+.pv-block-head td {
+  vertical-align: middle;
+}
+.pv-badge-cell {
+  width: 1px;
+  white-space: nowrap;
+  padding-left: 8px;
+}
+.pv-badge {
+  display: inline-block;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  padding: 0 5px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 24px;
+  text-align: center;
+}
+.pv-block-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dark);
+}
+.pv-block-sum {
+  text-align: left;
+  font-size: 10px;
+  color: var(--muted);
+}
+.pv-sum-item {
+  display: inline-block;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+/* ---- one portion (or, in a portions plan, a compact dish) ---- */
+.pv-line {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  break-inside: avoid;
+}
+.pv-line td {
+  vertical-align: top;
+  padding: 3px 0;
+}
+.pv-amount {
+  width: 24%;
+  padding-left: 10px !important;
+  font-weight: 700;
+  color: var(--dark);
+}
+.pv-name {
+  font-weight: 600;
+}
+.pv-detail {
+  margin-right: 8px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.pv-note {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.pv-kcal {
+  width: 62px;
+  text-align: left;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pv-dish-mark {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ---- a dish card (a mixed plan) ---- */
+.pv-dish {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 11px;
+  margin: 4px 0 6px 0;
+  break-inside: avoid;
+}
+.pv-dish-row {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pv-dish-row td {
+  vertical-align: top;
+}
+.pv-dish-photo {
+  width: 86px;
+  padding-left: 10px;
+}
+.pv-dish-photo img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.pv-dish-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dark);
+  margin-bottom: 2px;
+}
+.pv-ings {
+  margin: 0;
+  padding: 0 14px 0 0;
+  font-size: 11px;
+}
+.pv-ings li {
+  margin: 0;
+}
+.pv-sub {
+  font-size: 10px;
+  color: var(--muted);
+}
+.pv-steps-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.pv-steps {
+  margin: 0;
+  padding: 0 16px 0 0;
+  font-size: 10.5px;
+}
+.pv-tip {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--dark);
+}

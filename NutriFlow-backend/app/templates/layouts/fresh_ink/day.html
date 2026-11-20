@@ -28,7 +28,7 @@
   </div>
   {% endif %}
 
-  {% if day.meal_views %}
+  {% if plan_style and plan_style != "recipes" %}{% include "partials/day_blocks.html" %}{% elif day.meal_views %}
   <table class="fi-meals">
     <thead>
       <tr><th class="c-slot">الوجبة</th><th class="c-name">الصنف والمكوّنات</th><th class="c-steps">التحضير</th></tr>

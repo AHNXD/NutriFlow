@@ -8,6 +8,7 @@ import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/data/providers/paged_list.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
@@ -293,6 +294,13 @@ class PlanDetailNotifier
 
   Future<void> updatePdfLayout(String layout) async {
     final updated = await _repository.updatePdfLayout(_planId, layout);
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(plan: updated));
+  }
+
+  Future<void> updatePlanStyle(PlanStyle style) async {
+    final updated = await _repository.updatePlanStyle(_planId, style);
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncData(current.copyWith(plan: updated));
@@ -603,6 +611,21 @@ class PlanDetailNotifier
     final saved = await _repository.createFoodItem(item);
     _updateDay(item.planDayId, (d) => d.copyWith(foods: [...d.foods, saved]));
     await _learnBlock(item.planDayId, saved.dayMealId);
+    return saved;
+  }
+
+  /// Saves a portion changed in place (its count, note or place).
+  Future<MealFoodItem> updateFood(MealFoodItem item) async {
+    final saved = await _repository.updateFoodItem(item);
+    _updateDay(
+      item.planDayId,
+      (d) => d.copyWith(
+        foods: [
+          for (final f in d.foods)
+            if (f.id == saved.id) saved else f,
+        ],
+      ),
+    );
     return saved;
   }
 

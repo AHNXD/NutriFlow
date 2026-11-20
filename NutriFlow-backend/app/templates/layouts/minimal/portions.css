@@ -1,0 +1,9 @@
+/* Minimal on a portions or mixed day: no fills, a short rule per meal,
+   quiet labels. */
+.layout-minimal .pv-totals { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 4px 0 8px 0; }
+.layout-minimal .pv-total { border-left: 0; }
+.layout-minimal .pv-total-num { font-weight: 600; color: var(--ink); }
+.layout-minimal .pv-block { border-bottom: 0; border-top: 2px solid var(--primary); padding-top: 6px; }
+.layout-minimal .pv-badge { background: none; color: var(--muted); min-width: 0; padding: 0; font-weight: 700; }
+.layout-minimal .pv-block-label { font-weight: 600; color: var(--ink); }
+.layout-minimal .pv-dish { border-radius: 0; border-color: var(--border); }

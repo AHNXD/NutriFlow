@@ -1,3 +1,5 @@
+import 'package:nutri_flow/core/models/plan_style.dart';
+
 /// The PDF design new plans start in: the app's own brand layout (see
 /// `NutriFlow-backend/app/layouts.py`).
 const freshInkLayoutId = 'fresh_ink';
@@ -21,6 +23,7 @@ class Plan {
     this.targetProteinG,
     this.targetCarbG,
     this.targetFatG,
+    this.style = PlanStyle.recipes,
   });
 
   factory Plan.fromMap(Map<String, dynamic> map) => Plan(
@@ -43,6 +46,7 @@ class Plan {
     targetProteinG: (map['target_protein_g'] as num?)?.toInt(),
     targetCarbG: (map['target_carb_g'] as num?)?.toInt(),
     targetFatG: (map['target_fat_g'] as num?)?.toInt(),
+    style: PlanStyle.fromValue(map['plan_style'] as String?),
   );
   final String id;
   final String patientName;
@@ -82,6 +86,11 @@ class Plan {
   final int? targetCarbG;
   final int? targetFatG;
 
+  /// What the builder adds by default and how the PDF lays out a day
+  /// (migration 20261120110000_plan_style). Never limits what the plan
+  /// may hold.
+  final PlanStyle style;
+
   bool get hasTargets => targetKcal != null;
 
   Map<String, dynamic> toInsertMap() => {
@@ -102,5 +111,8 @@ class Plan {
     if (targetProteinG != null) 'target_protein_g': targetProteinG,
     if (targetCarbG != null) 'target_carb_g': targetCarbG,
     if (targetFatG != null) 'target_fat_g': targetFatG,
+    // The default is the column's own default: left out, a database
+    // before the plan_style migration still takes the plan.
+    if (style != PlanStyle.recipes) 'plan_style': style.value,
   };
 }

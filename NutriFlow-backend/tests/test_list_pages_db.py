@@ -156,7 +156,16 @@ def test_the_page_size_is_capped_in_sql(url):
 def test_the_whole_plan_row_comes_back(url, plans):
     with db.as_user(url, A) as c:
         row = c.execute("select to_jsonb(plan) from public.list_plans('', null, 0, 1)").fetchone()[0]
-    for column in ("id", "patient_name", "duration_days", "theme", "pdf_layout", "patient_id", "target_kcal"):
+    for column in (
+        "id",
+        "patient_name",
+        "duration_days",
+        "theme",
+        "pdf_layout",
+        "patient_id",
+        "target_kcal",
+        "plan_style",
+    ):
         assert column in row
 
 

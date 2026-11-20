@@ -3379,11 +3379,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String planBuilderAddFoodTo(String meal) {
-    return 'Add a food from the food bank to $meal';
-  }
-
-  @override
   String get planBuilderDropHere => 'Drop here';
 
   @override
@@ -3421,8 +3416,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String planBuilderPortions(String portions) {
-    return '$portions portions';
+  String planBuilderPortions(num count, String portions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$portions portions',
+      one: '$portions portion',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3995,4 +3996,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String adminProfileEditLead(String name) {
     return 'What $name\'s plans print: the cover, the signature and the footer.';
   }
+
+  @override
+  String get planStyleLabel => 'Plan style';
+
+  @override
+  String get planStyleRecipes => 'Recipes';
+
+  @override
+  String get planStylePortions => 'Portions';
+
+  @override
+  String get planStyleMixed => 'Mixed';
+
+  @override
+  String get planStyleRecipesHint =>
+      'Meals are dishes: recipes from your bank or written by hand.';
+
+  @override
+  String get planStylePortionsHint =>
+      'Meals are exchange portions: a number of servings from a food group, or a specific food.';
+
+  @override
+  String get planStyleMixedHint =>
+      'Meals hold dishes and portions together, in the order you add them.';
+
+  @override
+  String get planStyleSheetSubtitle =>
+      'Sets what Add puts in a meal and how the PDF lays out each day. Nothing already in the plan changes.';
+
+  @override
+  String planStyleSaved(String style) {
+    return 'Plan style: $style.';
+  }
+
+  @override
+  String planBuilderAddPortionTo(String meal) {
+    return 'Add a portion to $meal';
+  }
+
+  @override
+  String planBuilderAddDishTo(String meal) {
+    return 'Add a dish to $meal';
+  }
+
+  @override
+  String planBuilderAddKindTitle(String meal) {
+    return 'What to add to $meal';
+  }
+
+  @override
+  String get planBuilderKindDish => 'A dish';
+
+  @override
+  String get planBuilderKindDishHint =>
+      'A recipe from your bank, or one you write';
+
+  @override
+  String get planBuilderKindPortion => 'A portion';
+
+  @override
+  String get planBuilderKindPortionHint =>
+      'A number of servings from a food group, or a specific food';
+
+  @override
+  String planBuilderBlockExchanges(String list) {
+    return 'Exchanges: $list';
+  }
+
+  @override
+  String planBuilderDayExchanges(String list) {
+    return 'Day exchanges: $list';
+  }
+
+  @override
+  String planBuilderGroupOnly(String group) {
+    return 'Only $group';
+  }
+
+  @override
+  String planBuilderNoGroupFoods(String group) {
+    return 'No foods from $group here.';
+  }
+
+  @override
+  String portionSheetTitle(String meal) {
+    return 'A portion for $meal';
+  }
+
+  @override
+  String get portionSheetEditTitle => 'Edit portion';
+
+  @override
+  String get portionSheetGroup => 'Food group';
+
+  @override
+  String get portionSheetPickGroup =>
+      'Pick a food group, or choose a specific food below.';
+
+  @override
+  String get portionSheetNote => 'Note (optional)';
+
+  @override
+  String get portionSheetNoteHint => 'For example: bread, rice or pasta';
+
+  @override
+  String get portionSheetSpecificFood => 'Choose a specific food instead';
+
+  @override
+  String get portionSheetSaved => 'Portion saved.';
 }

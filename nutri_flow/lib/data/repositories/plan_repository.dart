@@ -3,6 +3,7 @@ import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/data/repositories/whole_list.dart';
@@ -130,6 +131,18 @@ class PlanRepository {
     return Plan.fromMap(row);
   }
 
+  /// What Add does in the builder and how the PDF lays out a day. Changes
+  /// nothing already in the plan.
+  Future<Plan> updatePlanStyle(String planId, PlanStyle style) async {
+    final row = await _client
+        .from('plans')
+        .update({'plan_style': style.value})
+        .eq('id', planId)
+        .select()
+        .single();
+    return Plan.fromMap(row);
+  }
+
   /// Empty text clears it, restoring the PDF's default closing message.
   Future<Plan> updateClosingMessage(String planId, String? message) async {
     final value = (message == null || message.trim().isEmpty)
@@ -187,8 +200,11 @@ class PlanRepository {
           .select(select)
           .eq('plan_id', planId)
           .order('day_number', ascending: true)
+          // Ties broken by id, as the PDF orders them (app/plan_repository.py).
           .order('sort_order', ascending: true, referencedTable: 'meals')
-          .order('sort_order', ascending: true, referencedTable: 'foods');
+          .order('id', ascending: true, referencedTable: 'meals')
+          .order('sort_order', ascending: true, referencedTable: 'foods')
+          .order('id', ascending: true, referencedTable: 'foods');
 
   static List<PlanDay> _daysWithContent(List<Map<String, dynamic>> rows) {
     final days = [
@@ -227,7 +243,8 @@ class PlanRepository {
         .select()
         .eq('plan_day_id', planDayId)
         // Same default applies here — meals were coming back reversed.
-        .order('sort_order', ascending: true);
+        .order('sort_order', ascending: true)
+        .order('id', ascending: true);
     return [for (final r in rows) PlanMeal.fromMap(r)];
   }
 
@@ -258,7 +275,8 @@ class PlanRepository {
         .from('meal_food_items')
         .select()
         .eq('plan_day_id', planDayId)
-        .order('sort_order', ascending: true);
+        .order('sort_order', ascending: true)
+        .order('id', ascending: true);
     return [for (final r in rows) MealFoodItem.fromMap(r)];
   }
 
@@ -266,6 +284,17 @@ class PlanRepository {
     final row = await _client
         .from('meal_food_items')
         .insert(item.toInsertMap())
+        .select()
+        .single();
+    return MealFoodItem.fromMap(row);
+  }
+
+  /// Saves a portion changed in place (its count, note or place).
+  Future<MealFoodItem> updateFoodItem(MealFoodItem item) async {
+    final row = await _client
+        .from('meal_food_items')
+        .update(item.toUpdateMap())
+        .eq('id', item.id)
         .select()
         .single();
     return MealFoodItem.fromMap(row);

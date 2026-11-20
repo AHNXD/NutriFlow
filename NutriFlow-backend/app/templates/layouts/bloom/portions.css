@@ -1,0 +1,8 @@
+/* Bloom on a portions or mixed day: white rounded panels on the tinted
+   sheet, pill labels. */
+.layout-bloom .pv-totals { background: #fff; border: 0; border-radius: 22px; padding: 9px 14px; }
+.layout-bloom .pv-total { border-left-color: var(--soft); }
+.layout-bloom .pv-block { background: #fff; border: 0; border-radius: 22px; padding: 10px 14px 8px 14px; }
+.layout-bloom .pv-badge { background: var(--soft); color: var(--dark); }
+.layout-bloom .pv-dish { border: 1px solid var(--soft); border-radius: 18px; }
+.layout-bloom .pv-dish-mark { border-color: var(--soft); background: var(--soft); color: var(--dark); }

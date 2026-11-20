@@ -136,7 +136,11 @@ void main() {
       inkApp(home: const PlanBuilderScreen(planId: samplePlanId)),
     );
     await settleInk(tester);
-    await tester.tap(find.byTooltip('صنف من بنك الأطعمة إلى فطور'));
+    // A recipes plan offers a portion beside Add; a specific food is one
+    // step on from the portion sheet.
+    await tester.tap(find.byTooltip('إضافة حصة إلى فطور'));
+    await settleInk(tester);
+    await tester.tap(find.text('اختر صنفًا محددًا بدلًا من ذلك'));
     await settleInk(tester);
     expect(find.text('صنف إلى فطور'), findsOneWidget);
 

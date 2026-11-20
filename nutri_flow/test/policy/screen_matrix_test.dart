@@ -5,10 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/app.dart';
 import 'package:nutri_flow/core/models/account.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
+import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/features/admin/admin_shell.dart';
 import 'package:nutri_flow/features/admin/dietitian_sheets.dart';
@@ -26,6 +29,7 @@ import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
+import 'package:nutri_flow/features/plan_builder/portion_sheet.dart';
 import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
 import 'package:nutri_flow/features/settings/change_password_sheet.dart';
 import 'package:nutri_flow/features/settings/settings_screen.dart';
@@ -39,7 +43,7 @@ import 'package:nutri_flow/widgets/food/food_sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 
 import '../support/app_harness.dart';
-import '../support/fake_data.dart' show sampleExchangeFoods;
+import '../support/fake_data.dart' show FakeBehaviour, sampleExchangeFoods;
 
 /// Every screen and sheet a dietitian or an admin can reach, in every
 /// state it can be in (loading, empty, error, content), across languages
@@ -531,6 +535,77 @@ final _cases = <_Case>[
     fakes: (s) => s == Shot.empty ? const FakeBehaviour(empty: true) : null,
     checks: {Shot.empty: _shows((l) => l.planBuilderStartFromTemplate)},
   ),
+  // A portions plan: group portions named by their group, block and day
+  // exchange totals, Add opening a portion.
+  _Case(
+    'plan builder portions',
+    home: () => const PlanBuilderScreen(planId: samplePlanId),
+    states: _contentOnly,
+    fakes: (_) => const FakeBehaviour(planStyle: PlanStyle.portions),
+    checks: {Shot.content: _shows((l) => l.planBuilderDayExchanges(''))},
+  ),
+  // A mixed plan: dishes and portions in one order; Add asks which kind.
+  _Case(
+    'plan builder mixed add',
+    home: () => const PlanBuilderScreen(planId: samplePlanId),
+    states: _contentOnly,
+    fakes: (_) => const FakeBehaviour(planStyle: PlanStyle.mixed),
+    prepare: (tester, l10n, state) async {
+      final add = find.byTooltip(
+        l10n.planBuilderAddMealOf(l10n.coreMealTypeBreakfast),
+      );
+      await _reveal(tester, add);
+      await _tap(tester, add);
+    },
+    checks: {Shot.content: _shows((l) => l.planBuilderKindPortionHint)},
+  ),
+  _Case(
+    'portion sheet',
+    open: (c) => unawaited(
+      showPortionSheet(
+        c,
+        planId: samplePlanId,
+        planDayId: 'day-1',
+        slot: MealType.breakfast,
+        sortOrder: 0,
+      ),
+    ),
+    states: _contentOnly,
+    // A group chosen: the calories and macros show too.
+    prepare: (tester, l10n, state) =>
+        _tap(tester, find.text(l10n.coreExchangeGroupVegetable)),
+    checks: {Shot.content: _shows((l) => l.portionSheetSpecificFood)},
+  ),
+  _Case(
+    'portion sheet edit',
+    open: (c) => unawaited(
+      showPortionSheet(
+        c,
+        planId: samplePlanId,
+        planDayId: 'day-1',
+        slot: MealType.breakfast,
+        sortOrder: 0,
+        existing: MealFoodItem.fromGroup(
+          ExchangeGroup.meat,
+          id: 'fg-edit',
+          planDayId: 'day-1',
+          mealType: MealType.breakfast,
+          portions: 2.5,
+          note: 'دجاج أو سمك أو بيض',
+        ),
+      ),
+    ),
+    states: _contentOnly,
+    checks: {Shot.content: _shows((l) => l.portionSheetEditTitle)},
+  ),
+  _Case(
+    'plan style sheet',
+    open: (c) => unawaited(showPlanStyleSheet(c, plan: _samplePlan)),
+    states: _contentOnly,
+    prepare: (tester, l10n, state) =>
+        _tap(tester, find.text(l10n.planStyleMixed)),
+    checks: {Shot.content: _shows((l) => l.planStyleMixedHint)},
+  ),
   _Case(
     'meal sheet',
     fakes: _banksWhenEmpty,
@@ -555,6 +630,21 @@ final _cases = <_Case>[
         planDayId: 'day-1',
         slot: MealType.breakfast,
         sortOrder: 0,
+      ),
+    ),
+  ),
+  // Opened from the portion sheet with a group chosen.
+  _Case(
+    'food picker by group',
+    fakes: _banksWhenEmpty,
+    open: (c) => unawaited(
+      showFoodPicker(
+        c,
+        planId: samplePlanId,
+        planDayId: 'day-1',
+        slot: MealType.breakfast,
+        sortOrder: 0,
+        group: ExchangeGroup.starch,
       ),
     ),
   ),

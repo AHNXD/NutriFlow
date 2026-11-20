@@ -3366,11 +3366,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String planBuilderAddFoodTo(String meal) {
-    return 'صنف من بنك الأطعمة إلى $meal';
-  }
-
-  @override
   String get planBuilderDropHere => 'أفلت هنا';
 
   @override
@@ -3411,8 +3406,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String planBuilderPortions(String portions) {
-    return '$portions حصة';
+  String planBuilderPortions(num count, String portions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$portions حصة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3961,4 +3961,112 @@ class AppLocalizationsAr extends AppLocalizations {
   String adminProfileEditLead(String name) {
     return 'ما تطبعه خطط $name: الغلاف والتوقيع والتذييل.';
   }
+
+  @override
+  String get planStyleLabel => 'نمط الخطة';
+
+  @override
+  String get planStyleRecipes => 'وصفات';
+
+  @override
+  String get planStylePortions => 'حصص';
+
+  @override
+  String get planStyleMixed => 'مختلطة';
+
+  @override
+  String get planStyleRecipesHint =>
+      'الوجبات أطباق: وصفات من بنكك أو مكتوبة بيدك.';
+
+  @override
+  String get planStylePortionsHint =>
+      'الوجبات حصص من البدائل: عدد من الحصص من مجموعة غذائية، أو صنف محدد.';
+
+  @override
+  String get planStyleMixedHint =>
+      'الوجبات تجمع الأطباق والحصص معًا، بالترتيب الذي تضيفها به.';
+
+  @override
+  String get planStyleSheetSubtitle =>
+      'يحدد ما يضيفه زر الإضافة إلى الوجبة وكيف يرتب ملف PDF كل يوم. لا يتغير شيء مما في الخطة.';
+
+  @override
+  String planStyleSaved(String style) {
+    return 'نمط الخطة: $style.';
+  }
+
+  @override
+  String planBuilderAddPortionTo(String meal) {
+    return 'إضافة حصة إلى $meal';
+  }
+
+  @override
+  String planBuilderAddDishTo(String meal) {
+    return 'إضافة طبق إلى $meal';
+  }
+
+  @override
+  String planBuilderAddKindTitle(String meal) {
+    return 'ماذا تضيف إلى $meal؟';
+  }
+
+  @override
+  String get planBuilderKindDish => 'طبق';
+
+  @override
+  String get planBuilderKindDishHint => 'وصفة من بنكك، أو طبق تكتبه بنفسك';
+
+  @override
+  String get planBuilderKindPortion => 'حصة';
+
+  @override
+  String get planBuilderKindPortionHint =>
+      'عدد من الحصص من مجموعة غذائية، أو صنف محدد';
+
+  @override
+  String planBuilderBlockExchanges(String list) {
+    return 'البدائل: $list';
+  }
+
+  @override
+  String planBuilderDayExchanges(String list) {
+    return 'بدائل اليوم: $list';
+  }
+
+  @override
+  String planBuilderGroupOnly(String group) {
+    return '$group فقط';
+  }
+
+  @override
+  String planBuilderNoGroupFoods(String group) {
+    return 'لا أصناف من $group هنا.';
+  }
+
+  @override
+  String portionSheetTitle(String meal) {
+    return 'حصة في $meal';
+  }
+
+  @override
+  String get portionSheetEditTitle => 'تعديل الحصة';
+
+  @override
+  String get portionSheetGroup => 'المجموعة الغذائية';
+
+  @override
+  String get portionSheetPickGroup =>
+      'اختر مجموعة غذائية، أو صنفًا محددًا في الأسفل.';
+
+  @override
+  String get portionSheetNote => 'ملاحظة (اختيارية)';
+
+  @override
+  String get portionSheetNoteHint => 'مثلًا: خبز أو أرز أو معكرونة';
+
+  @override
+  String get portionSheetSpecificFood => 'اختر صنفًا محددًا بدلًا من ذلك';
+
+  @override
+  String get portionSheetSaved => 'حُفظت الحصة.';
 }

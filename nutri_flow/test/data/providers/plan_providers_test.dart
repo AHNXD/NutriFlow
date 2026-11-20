@@ -8,6 +8,8 @@ import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/repositories/list_page.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
@@ -150,6 +152,48 @@ void main() {
       expect(first.blocks, hasLength(defaultDayMealTypes.length));
     },
   );
+
+  test('a style change is stored and shown', () async {
+    final repo = _Counting();
+    final c = _detail(repo);
+    await c.read(planDetailProvider(samplePlanId).future);
+
+    await c
+        .read(planDetailProvider(samplePlanId).notifier)
+        .updatePlanStyle(PlanStyle.portions);
+
+    expect(repo.plans.first.style, PlanStyle.portions);
+    expect(
+      c.read(planDetailProvider(samplePlanId)).requireValue.plan.style,
+      PlanStyle.portions,
+    );
+  });
+
+  test('a portion changed in place is stored and shown in its day', () async {
+    final repo = _Counting();
+    final c = _detail(repo);
+    await c.read(planDetailProvider(samplePlanId).future);
+    final notifier = c.read(planDetailProvider(samplePlanId).notifier);
+    final added = await notifier.addFood(
+      MealFoodItem.fromGroup(
+        ExchangeGroup.vegetable,
+        planDayId: 'day-2',
+        mealType: MealType.lunch,
+        portions: 1,
+      ),
+    );
+
+    await notifier.updateFood(added.withPortions(2));
+
+    expect(repo.foodItems.single.portions, 2);
+    final day = c
+        .read(planDetailProvider(samplePlanId))
+        .requireValue
+        .days
+        .firstWhere((d) => d.id == 'day-2');
+    expect(day.foods.single.portions, 2);
+    expect(day.foods.single.exchangeGroup, ExchangeGroup.vegetable);
+  });
 
   test('a block order that fails to save is put back', () async {
     final repo = _Counting()..failOrder = true;

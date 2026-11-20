@@ -27,6 +27,25 @@ MEAL_META: dict[str, tuple[str, str]] = {
     "snack": ("سناك", "سن"),
 }
 
+# The six exchange groups, in the order the app lists them, with the label
+# a printed plan uses. The values are the app's ExchangeGroup.value (and
+# meal_food_items.exchange_group); the labels equal the app's Arabic
+# coreExchangeGroup* strings (nutri_flow/lib/l10n/app_ar.arb), which
+# tests/test_plan_style_pdf.py checks.
+GROUP_META: dict[str, str] = {
+    "milk": "حليب",
+    "vegetable": "خضار",
+    "fruit": "فواكه",
+    "starch": "نشويات",
+    "meat": "بروتين",
+    "fat": "دهون",
+}
+
+# plans.plan_style (migration 20261120110000). "recipes" is the default and
+# prints exactly as plans did before styles existed.
+PLAN_STYLES = ("recipes", "portions", "mixed")
+DEFAULT_PLAN_STYLE = "recipes"
+
 
 def _ingredients(raw) -> list[dict]:
     """The ingredient objects in a stored list. A legacy or hand-edited row
@@ -103,23 +122,231 @@ def _meal_view(meal: dict) -> dict:
     }
 
 
+def _group(item: dict) -> str | None:
+    """The food group of a group portion ("2 starch exchanges", no specific
+    food), or None for a food. An unknown value reads as a food."""
+    group = item.get("exchange_group")
+    return group if group in GROUP_META else None
+
+
+def _name(item: dict) -> str:
+    """A portion's printed name: the food's, else its group's label."""
+    name = (item.get("name") or "").strip()
+    if name:
+        return name
+    group = _group(item)
+    return GROUP_META[group] if group else "—"
+
+
+def _note(item: dict) -> str | None:
+    note = item.get("note")
+    if not isinstance(note, str):
+        return None
+    return note.strip() or None
+
+
+def _num(value) -> float | None:
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return None
+    return n if math.isfinite(n) else None
+
+
+def _count_txt(n: float) -> str:
+    """0.5 → "0.5", 2.0 → "2", 1.333… → "1.33"."""
+    return f"{round(n, 2):g}"
+
+
 def _food_view(item: dict, label: str, badge: str) -> dict:
-    """A bank food in a meal, from the plan's own snapshot of it."""
+    """A bank food in a meal, from the plan's own snapshot of it. A group
+    portion prints its group as the name ("نشويات", "2 حصة")."""
     portions = item.get("portions") or 1
     portions_txt = f"{portions:g}"
     measure = (item.get("household_measure") or "").strip()
-    line = f"{portions_txt} × {measure}" if measure else f"{portions_txt} حصة"
+    group = _group(item)
+    if group and (item.get("name") or "").strip():
+        line = f"{portions_txt} حصة {GROUP_META[group]}"
+    elif measure and not group:
+        line = f"{portions_txt} × {measure}"
+    else:
+        line = f"{portions_txt} حصة"
     if item.get("kcal") is not None:
         line += f" · {round(item['kcal'])} سعرة"
+    lines = [line]
+    note = _note(item)
+    if note:
+        lines.append(note)
     return {
         "label": label,
         "badge": badge,
-        "name": item.get("name") or "—",
-        "ingredients": [{"line": line, "sub_ingredients": [], "sub_steps": [], "has_sub": False}],
+        "name": _name(item),
+        "ingredients": [{"line": t, "sub_ingredients": [], "sub_steps": [], "has_sub": False} for t in lines],
         "steps": [],
         "image_url": None,
         "tip": None,
     }
+
+
+def _exchanges(item: dict) -> dict[str, float]:
+    """A portion's exchanges per group (already × portions, as stored). A
+    group portion whose list is missing or empty counts as its group ×
+    portions. Rows that are not {group, count} with a known group and a
+    positive count are skipped."""
+    totals: dict[str, float] = {}
+    raw = item.get("exchanges")
+    for a in raw if isinstance(raw, list) else []:
+        if not isinstance(a, dict) or a.get("group") not in GROUP_META:
+            continue
+        n = _num(a.get("count"))
+        if n is not None and n > 0:
+            totals[a["group"]] = totals.get(a["group"], 0.0) + n
+    group = _group(item)
+    if not totals and group:
+        n = _num(item.get("portions"))
+        totals[group] = n if n is not None and n > 0 else 1.0
+    return totals
+
+
+def _exchange_list(totals: dict[str, float]) -> list[dict]:
+    """Non-zero groups in GROUP_META order, ready to print."""
+    return [
+        {"group": g, "label": label, "count": totals[g], "count_txt": _count_txt(totals[g])}
+        for g, label in GROUP_META.items()
+        if totals.get(g, 0) > 0.0049
+    ]
+
+
+def _add(into: dict[str, float], more: dict[str, float]) -> None:
+    for g, n in more.items():
+        into[g] = into.get(g, 0.0) + n
+
+
+def _portion_line(item: dict) -> dict:
+    """One portion as a line: "2 حصة نشويات" for a group portion, "2 × نصف
+    رغيف خبز عربي" for a food, with its kcal and, for a food, the exchanges
+    it counts as."""
+    portions = _num(item.get("portions"))
+    portions_txt = _count_txt(portions if portions is not None and portions > 0 else 1.0)
+    group = _group(item)
+    name = (item.get("name") or "").strip()
+    measure = (item.get("household_measure") or "").strip()
+    if group:
+        amount = f"{portions_txt} حصة"
+        what = name or GROUP_META[group]
+        detail = GROUP_META[group] if name else None
+    else:
+        amount = f"{portions_txt} × {measure}" if measure else f"{portions_txt} حصة"
+        what = name or "—"
+        exchanges = _exchange_list(_exchanges(item))
+        detail = " · ".join(f"{e['count_txt']} {e['label']}" for e in exchanges) or None
+    kcal = _num(item.get("kcal"))
+    return {
+        "kind": "portion",
+        "amount": amount,
+        "name": what,
+        "text": f"{amount} {what}",
+        "detail": detail,
+        "note": _note(item),
+        "kcal_txt": f"{round(kcal)} سعرة" if kcal is not None else None,
+        "is_group": bool(group),
+    }
+
+
+def _dish_item(meal: dict) -> dict:
+    view = _meal_view(meal)
+    return {
+        **view,
+        "kind": "dish",
+        # The compact form (a portions plan): the name, then the
+        # ingredients on one line.
+        "summary": " · ".join(i["line"] for i in view["ingredients"] if i["line"]),
+    }
+
+
+def _block_label(blocks: list[dict]) -> list[tuple[dict, str, str]]:
+    """Each block with its printed label and badge (as _day_meal_views
+    names them: a block's own title, else its type, numbered when the day
+    has several of that type)."""
+    totals: dict[str, int] = {}
+    for b in blocks:
+        totals[b.get("meal_type")] = totals.get(b.get("meal_type"), 0) + 1
+    seen: dict[str, int] = {}
+    out = []
+    for b in blocks:
+        kind = b.get("meal_type")
+        seen[kind] = seen.get(kind, 0) + 1
+        label, badge = MEAL_META.get(kind, (kind or "وجبة", "•"))
+        if (b.get("title") or "").strip():
+            label = b["title"].strip()
+        elif totals[kind] > 1:
+            label = f"{label} {seen[kind]}"
+        out.append((b, label, badge))
+    return out
+
+
+def _merged(meals: list[dict], foods: list[dict]) -> list[tuple[str, dict]]:
+    """A block's dishes and portions in one order: sort_order, then dishes
+    before portions, then id (the app's mergeBlockItems). Blocks from
+    before the shared order had each kind numbered from 0; migration
+    20261120110000_plan_style moved such a block's portions after its
+    dishes, so it prints as it always did."""
+    rows = [("dish", m) for m in meals] + [("portion", f) for f in foods]
+    return sorted(
+        rows,
+        key=lambda r: (_num(r[1].get("sort_order")) or 0, 0 if r[0] == "dish" else 1, str(r[1].get("id") or "")),
+    )
+
+
+def _block_views(day: dict) -> tuple[list[dict], list[dict]]:
+    """For a portions or mixed plan: the day's non-empty blocks, each with
+    its dishes and portions in one merged order and its exchange sum, and
+    the day's exchange totals. Without blocks (an older database) the
+    items are grouped by meal type."""
+    meals = day.get("meals") or []
+    foods = day.get("foods") or []
+    blocks = day.get("blocks")
+    if blocks is None:
+        types = [*MEAL_META, *sorted({r.get("meal_type") or "" for r in meals + foods} - set(MEAL_META))]
+        blocks = [{"id": t, "meal_type": t, "title": None} for t in types]
+        key = "meal_type"
+    else:
+        key = "day_meal_id"
+
+    day_totals: dict[str, float] = {}
+    views = []
+    for b, label, badge in _block_label(blocks):
+        rows = _merged([m for m in meals if m.get(key) == b["id"]], [f for f in foods if f.get(key) == b["id"]])
+        if not rows:
+            continue
+        sums: dict[str, float] = {}
+        items = []
+        for kind, row in rows:
+            if kind == "dish":
+                items.append(_dish_item(row))
+            else:
+                items.append(_portion_line(row))
+                _add(sums, _exchanges(row))
+        _add(day_totals, sums)
+        portions = [i for i in items if i["kind"] == "portion"]
+        views.append(
+            {
+                "label": label,
+                "badge": badge,
+                "entries": items,
+                "exchanges": _exchange_list(sums),
+                # A sum only says something new when the block has more than
+                # one portion, or a food whose groups its line does not name.
+                "show_exchanges": len(portions) > 1 or any(not p["is_group"] for p in portions),
+            }
+        )
+    return views, _exchange_list(day_totals)
+
+
+def _style(plan: dict) -> str:
+    """The plan's style; a missing or unknown value prints as recipes."""
+    style = plan.get("plan_style")
+    return style if style in PLAN_STYLES else DEFAULT_PLAN_STYLE
 
 
 def _day_meal_views(day: dict) -> list[dict]:
@@ -339,9 +566,12 @@ def _build_view_model(context: dict) -> dict:
     a deployment whose `plans` table predates either column.
     """
     plan = context.get("plan") or {}
+    style = _style(plan)
     days = context.get("days") or []
     for day in days:
         day["meal_views"] = _day_meal_views(day)
+        if style != DEFAULT_PLAN_STYLE:
+            day["block_views"], day["exchange_totals"] = _block_views(day)
 
     drinks = context.get("drinks") or []
     for drink in drinks:
@@ -363,6 +593,11 @@ def _build_view_model(context: dict) -> dict:
         "plan": _printed_plan(dietitian, plan),
         "dietitian": dietitian,
         "layout": get_layout(plan.get("pdf_layout")),
+        # How a day is laid out: "recipes" (meal cards, as before styles),
+        # "portions" (each meal as portion lines, an exchange sum per meal
+        # and the day's totals) or "mixed" (cards and lines in the meal's
+        # order, and the day's totals). Every layout prints all three.
+        "plan_style": style,
         "theme": get_theme(plan.get("theme")),
         "closing": _closing_view(plan),
         "pdf_palette": PALETTE,
@@ -384,7 +619,11 @@ def _build_view_model(context: dict) -> dict:
         "watermark": watermark,
         "stats": {
             "days": len(days),
-            "meals": sum(len(day["meal_views"]) for day in days),
+            # A recipes plan counts what it prints as cards; a portions or
+            # mixed plan counts its meals (blocks), not its lines.
+            "meals": sum(
+                len(day["meal_views"]) if style == DEFAULT_PLAN_STYLE else len(day["block_views"]) for day in days
+            ),
             "supplements": len(supplements),
             "drinks": len(drinks),
         },

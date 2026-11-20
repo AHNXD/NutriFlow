@@ -572,3 +572,74 @@ ask: every choice below was made here, with its reason.
 - **Rollout note (owner):** apply `20261120100000_profile_admin_only.sql`
   before deploying this app build. An older app build would get 403 when
   saving the profile, which is the intended effect.
+
+### Item 2 — plan structure: recipes and portions
+
+**Decision: one plan type, the owner's suggested default, built on what
+the code already had.** A plan is days → ordered meal blocks (`day_meals`),
+and each item in a block is either a **dish** (`plan_meals`: a recipe from
+the bank or a hand-written dish, with ingredients, steps and a photo) or a
+**portion** (`meal_food_items`: a number of exchange-list servings, either
+of a specific bank food or, new, of a food group alone, e.g. "2 starch").
+A plan **style** (`plans.plan_style`: `recipes` | `portions` | `mixed`) is
+chosen when the plan is created and can be changed later.
+
+Why:
+- **Two plan systems would duplicate everything for no gain.** The code
+  never had two: `plan_kind` was only ever a README TODO. Days, blocks,
+  ordering RPCs, copy-day, templates, sharing, caps, RLS and the PDF loader
+  all work on the one structure. A second system would mean two builders
+  and two PDF paths, and a dietitian could not mix a recipe breakfast with
+  portion-based lunches.
+- **The two item tables stay separate** (not merged into one "item" table).
+  A dish and a portion have different shapes (ingredients/steps/photo vs.
+  count/exchanges/kcal). Each table carries its own snapshot rules
+  (copy-on-delete of recipes, private-food link clearing), caps (40 dishes
+  and 60 foods per day), image and size rules, and RLS checks. Merging them
+  would mean rewriting and backfilling all of that, with no gain for the
+  user. The common parent (`day_meals`) already makes them "items of a meal".
+- **Style sets defaults, never limits.** It picks the block's primary Add
+  action in the builder: recipes opens the dish sheet, portions the new
+  portion sheet, and mixed asks which. It also picks how the PDF lays out
+  the day. Any plan can still hold both kinds, so changing a style never
+  hides or loses an item.
+
+Details:
+- **Group-only portions:** `meal_food_items.exchange_group` (the six
+  `ExchangeGroup` values) and `note` (≤ 200 characters). `name` is now
+  nullable, with `name or exchange_group` required. Such a row stores
+  `exchanges = [{group, count}]`, so every totals path is the same, and
+  its kcal comes from the exchange values at the skim-milk / lean-meat
+  assumption that bank foods already use. The group's name is never
+  stored: the app shows it in the reader's language, the PDF in Arabic.
+  "Choose a specific food instead" opens the food bank filtered to that
+  group. Portion counts can now be edited after adding (0.5–20 everywhere).
+- **One shared order per block:** a new dish or portion goes after the
+  last item of either kind, and readers sort by (order, dish first, id).
+  The app now breaks ties by id too, as the PDF does.
+- **PDF:** a recipes-style plan prints byte-for-byte as before (tested
+  against the previous output in all six layouts). A portions plan prints
+  each meal as portion lines, with a per-meal exchange sum and a per-day
+  totals strip. A mixed plan interleaves full dish cards and portion lines
+  in block order, plus the totals strip. All six layouts support both.
+- **Migration (`20261120110000_plan_style.sql`), lossless:** each existing
+  plan's style is derived from what it holds. Foods and no dishes give
+  portions, both give mixed, and anything else gives recipes. Re-running
+  it never overwrites a chosen style, and `updated_at` is left untouched.
+  One deliberate row change: in plans that become mixed, each block's
+  portions get order numbers after its last dish, so those blocks still
+  read dishes-then-portions exactly as they did. Nothing else in the item
+  tables changes. Older rows that break later size rules (NOT VALID checks)
+  cannot make the migration fail; the rules are lifted around the backfill
+  and restored as they were.
+- **Kept as is:** a plan created from a template keeps the style the
+  dietitian just chose rather than copying the template's. Portions are not
+  draggable (dishes already were; not part of the request). A recipes→mixed
+  switch can reorder a block, because mixed shows the shared stored order.
+- **Not done (follow-up):** per-plan exchange targets carried over from
+  the calculator's exchange solution, so a portions plan could show
+  "4 of 6 starch". The calculator computes them but no plan stores them yet.
+- **Rollout note (owner):** apply the migration, then ship this app build
+  before anyone uses group portions. An older app build reads a group
+  portion's empty name as "" and drops its group, so its copy-day and Undo
+  of such a row are refused by the database.

@@ -4580,15 +4580,6 @@
       }
     }
   },
-  "planBuilderAddFoodTo": "Add a food from the food bank to {meal}",
-  "@planBuilderAddFoodTo": {
-    "description": "Tooltip.",
-    "placeholders": {
-      "meal": {
-        "type": "String"
-      }
-    }
-  },
   "planBuilderDropHere": "Drop here",
   "@planBuilderDropHere": {
     "description": "Shown while dragging over a target."
@@ -4645,10 +4636,13 @@
       }
     }
   },
-  "planBuilderPortions": "{portions} portions",
+  "planBuilderPortions": "{count, plural, =1{{portions} portion} other{{portions} portions}}",
   "@planBuilderPortions": {
-    "description": "Portions of a bank food; portions is a formatted number.",
+    "description": "Portions of a food or a food group in a meal; count picks the plural form, portions is the same number formatted ('1', '2.5').",
     "placeholders": {
+      "count": {
+        "type": "num"
+      },
       "portions": {
         "type": "String"
       }
@@ -5451,5 +5445,162 @@
         "type": "String"
       }
     }
+  },
+  "planStyleLabel": "Plan style",
+  "@planStyleLabel": {
+    "description": "Heading for the plan's style (recipes, portions or mixed) in the new-plan sheet, the plan's settings strip and the style sheet's title."
+  },
+  "planStyleRecipes": "Recipes",
+  "@planStyleRecipes": {
+    "description": "Plan style: meals are dishes (recipes or hand-written). A short segment label."
+  },
+  "planStylePortions": "Portions",
+  "@planStylePortions": {
+    "description": "Plan style: meals are exchange-list portions. A short segment label."
+  },
+  "planStyleMixed": "Mixed",
+  "@planStyleMixed": {
+    "description": "Plan style: meals mix dishes and portions. A short segment label."
+  },
+  "planStyleRecipesHint": "Meals are dishes: recipes from your bank or written by hand.",
+  "@planStyleRecipesHint": {
+    "description": "One-line explanation under the style switch when Recipes is chosen."
+  },
+  "planStylePortionsHint": "Meals are exchange portions: a number of servings from a food group, or a specific food.",
+  "@planStylePortionsHint": {
+    "description": "One-line explanation under the style switch when Portions is chosen."
+  },
+  "planStyleMixedHint": "Meals hold dishes and portions together, in the order you add them.",
+  "@planStyleMixedHint": {
+    "description": "One-line explanation under the style switch when Mixed is chosen."
+  },
+  "planStyleSheetSubtitle": "Sets what Add puts in a meal and how the PDF lays out each day. Nothing already in the plan changes.",
+  "@planStyleSheetSubtitle": {
+    "description": "Subtitle of the sheet that changes an existing plan's style."
+  },
+  "planStyleSaved": "Plan style: {style}.",
+  "@planStyleSaved": {
+    "description": "Snackbar after the plan's style is changed; style is the style's name (Recipes, Portions or Mixed).",
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAddPortionTo": "Add a portion to {meal}",
+  "@planBuilderAddPortionTo": {
+    "description": "Tooltip of a meal block's button that adds a portion (a food group count or a specific food); meal is the meal's name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAddDishTo": "Add a dish to {meal}",
+  "@planBuilderAddDishTo": {
+    "description": "Tooltip of a meal block's button that adds a dish (a recipe or a hand-written meal); meal is the meal's name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderAddKindTitle": "What to add to {meal}",
+  "@planBuilderAddKindTitle": {
+    "description": "Title of the small sheet in a mixed plan that asks whether to add a dish or a portion; meal is the meal's name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderKindDish": "A dish",
+  "@planBuilderKindDish": {
+    "description": "Choice in the add sheet: add a dish."
+  },
+  "planBuilderKindDishHint": "A recipe from your bank, or one you write",
+  "@planBuilderKindDishHint": {
+    "description": "Line under 'A dish' in the add sheet."
+  },
+  "planBuilderKindPortion": "A portion",
+  "@planBuilderKindPortion": {
+    "description": "Choice in the add sheet: add a portion."
+  },
+  "planBuilderKindPortionHint": "A number of servings from a food group, or a specific food",
+  "@planBuilderKindPortionHint": {
+    "description": "Line under 'A portion' in the add sheet."
+  },
+  "planBuilderBlockExchanges": "Exchanges: {list}",
+  "@planBuilderBlockExchanges": {
+    "description": "Line at the end of a meal block in a portions or mixed plan; list is like '2 Starch · 1 Protein'.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderDayExchanges": "Day exchanges: {list}",
+  "@planBuilderDayExchanges": {
+    "description": "Day totals in the bar at the bottom of the builder in a portions or mixed plan; list is like '2 Milk · 6 Starch · 5 Protein'.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderGroupOnly": "Only {group}",
+  "@planBuilderGroupOnly": {
+    "description": "Selected chip in the food picker when it is limited to one food group; tap to show every food. group is the group's name.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuilderNoGroupFoods": "No foods from {group} here.",
+  "@planBuilderNoGroupFoods": {
+    "description": "Empty state in the food picker limited to one food group; group is the group's name.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "portionSheetTitle": "A portion for {meal}",
+  "@portionSheetTitle": {
+    "description": "Title of the sheet that adds a portion; meal is the meal's name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "portionSheetEditTitle": "Edit portion",
+  "@portionSheetEditTitle": {
+    "description": "Title of the sheet that edits a portion already in a meal."
+  },
+  "portionSheetGroup": "Food group",
+  "@portionSheetGroup": {
+    "description": "Label above the six food groups in the portion sheet."
+  },
+  "portionSheetPickGroup": "Pick a food group, or choose a specific food below.",
+  "@portionSheetPickGroup": {
+    "description": "Hint in the portion sheet while no food group is chosen."
+  },
+  "portionSheetNote": "Note (optional)",
+  "@portionSheetNote": {
+    "description": "Label of the portion's optional note for the patient."
+  },
+  "portionSheetNoteHint": "For example: bread, rice or pasta",
+  "@portionSheetNoteHint": {
+    "description": "Hint in the portion note field."
+  },
+  "portionSheetSpecificFood": "Choose a specific food instead",
+  "@portionSheetSpecificFood": {
+    "description": "Button in the portion sheet that opens the food bank picker (limited to the chosen group)."
+  },
+  "portionSheetSaved": "Portion saved.",
+  "@portionSheetSaved": {
+    "description": "Snackbar after a portion is edited."
   }
 }

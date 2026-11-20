@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
@@ -308,6 +309,58 @@ void main() {
 
     expect(find.text('إنشاء الخطة'), findsOneWidget, reason: 'still open');
     expect(_storedPlans(container), hasLength(before));
+  });
+
+  group('the plan style', () {
+    Future<Plan> create(WidgetTester tester, {String? style}) async {
+      final (container, result) = await _openSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'عمر يوسف');
+      await settleInk(tester);
+      if (style != null) {
+        await tester.ensureVisible(find.text(style));
+        await tester.tap(find.text(style));
+        await settleInk(tester);
+      }
+      await tester.tap(find.text('إنشاء الخطة'));
+      await settleInk(tester);
+      final planId = await result;
+      return _storedPlans(container).singleWhere((p) => p.id == planId);
+    }
+
+    testWidgets('is recipes unless chosen', (tester) async {
+      final plan = await create(tester);
+      expect(plan.style, PlanStyle.recipes);
+    });
+
+    testWidgets('chosen is the one saved, and says what it means', (
+      tester,
+    ) async {
+      final (_, _) = await _openSheet(tester);
+      expect(
+        find.text('الوجبات أطباق: وصفات من بنكك أو مكتوبة بيدك.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('حصص'));
+      await tester.tap(find.text('حصص'));
+      await settleInk(tester);
+      expect(
+        find.text(
+          'الوجبات حصص من البدائل: '
+          'عدد من الحصص من مجموعة غذائية، أو صنف محدد.',
+        ),
+        findsOneWidget,
+      );
+      Navigator.of(tester.element(find.byType(TextField).first)).pop();
+      await settleInk(tester);
+
+      for (final (label, style) in [
+        ('حصص', PlanStyle.portions),
+        ('مختلطة', PlanStyle.mixed),
+      ]) {
+        final plan = await create(tester, style: label);
+        expect(plan.style, style, reason: label);
+      }
+    });
   });
 }
 

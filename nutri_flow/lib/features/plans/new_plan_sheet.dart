@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/plan_targets.dart';
 import 'package:nutri_flow/core/text/fold.dart';
 import 'package:nutri_flow/data/providers/dietitian_profile_providers.dart';
@@ -15,6 +16,7 @@ import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
+import 'package:nutri_flow/widgets/plan_style_picker.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
@@ -71,6 +73,9 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
   bool _otherDays = false;
   final _search = TextEditingController();
   bool _busy = false;
+
+  /// Recipes unless chosen otherwise: what every plan was before styles.
+  PlanStyle _style = PlanStyle.recipes;
 
   @override
   void initState() {
@@ -165,6 +170,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               fastingNotes: _fasting ? _text(_fastingNotes) : null,
               generalNotes: _text(_notes),
               pdfLayout: freshInkLayoutId,
+              style: _style,
             ),
           );
       createdId = created.id;
@@ -373,6 +379,11 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                 style: t.caption.copyWith(color: c.dangerText),
               ),
             ),
+          const SizedBox(height: InkSpace.s6),
+          PlanStylePicker(
+            value: _style,
+            onChanged: (s) => setState(() => _style = s),
+          ),
           const SizedBox(height: InkSpace.s6),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

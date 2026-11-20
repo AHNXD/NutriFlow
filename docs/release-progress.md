@@ -12,9 +12,9 @@ passed, 1 skipped (with the database).
 
 | Item | Status | Commit | Notes |
 |---|---|---|---|
-| 1 Profile admin-only | done | (this commit; see `git log`) | DB guard (403), admin RLS + audit, admin-only logo bucket, clinic_name/photo_url, admin profile sheet with photo+logo upload, read-only card + Change password in Settings, onboarding removed. Backend 500 passed, 1 skipped; Flutter 2,126 passed; analyze clean |
-| 2 Plan structure | next | | |
-| 3 Logo in the app | | | |
+| 1 Profile admin-only | done | `1b13281` | DB guard (403), admin RLS + audit, admin-only logo bucket, clinic_name/photo_url, admin profile sheet with photo+logo upload, read-only card + Change password in Settings, onboarding removed. Backend 500 passed, 1 skipped; Flutter 2,126 passed; analyze clean |
+| 2 Plan structure | done | (this commit; see `git log`) | One plan type: dishes + portions (new: group-only portions) under meal blocks; `plans.plan_style` recipes/portions/mixed set at creation, sets builder default and PDF day layout; lossless derived migration; recipes PDFs byte-identical. Backend 563 passed; Flutter 2,289 passed; analyze clean |
+| 3 Logo in the app | next | | |
 | 4 Support contact + PDF footer | | | |
 | 5 Choose PDF design first | | | |
 | 6 PDF templates polish + samples | | | |

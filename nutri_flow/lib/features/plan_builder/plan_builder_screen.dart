@@ -3,20 +3,24 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/block_items.dart';
 import 'package:nutri_flow/core/models/day_meal.dart';
+import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/plan_timing.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
+import 'package:nutri_flow/core/nutrition/exchange_totals.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
 import 'package:nutri_flow/data/providers/recipe_providers.dart';
-import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/plan_sheets.dart';
+import 'package:nutri_flow/features/plan_builder/portion_sheet.dart';
 import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/app_labels.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
@@ -28,6 +32,7 @@ import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
+import 'package:nutri_flow/widgets/food/exchange_groups.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/list_editors.dart';
 import 'package:nutri_flow/widgets/page.dart';
@@ -55,6 +60,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   /// Moves shown before the server confirms them, by meal id.
   final Map<String, PlanMeal> _pending = {};
 
+  /// Portions renumbered by a move, shown before the server confirms
+  /// them, by item id.
+  final Map<String, MealFoodItem> _pendingFoods = {};
+
   /// A day copy is running: its buttons wait, so a second tap cannot
   /// copy every meal twice.
   bool _copying = false;
@@ -63,11 +72,30 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   /// would each save an order missing the other's block).
   bool _addingSnack = false;
 
+  /// The day's exchange totals in the pinned bar (a portions or mixed
+  /// plan) wrap to as many lines as they need; the list's end keeps room
+  /// for them, measured after each frame.
+  final GlobalKey _exchangeLineKey = GlobalKey();
+  double _exchangeLineHeight = 0;
+
+  void _measureExchangeLine() {
+    if (!mounted) return;
+    final box = _exchangeLineKey.currentContext?.findRenderObject();
+    final h = box is RenderBox && box.hasSize ? box.size.height : 0.0;
+    if ((h - _exchangeLineHeight).abs() > 0.5) {
+      setState(() => _exchangeLineHeight = h);
+    }
+  }
+
   PlanDetailNotifier get _notifier =>
       ref.read(planDetailProvider(widget.planId).notifier);
 
   List<PlanMeal> _effective(PlanDay day) => [
     for (final m in day.meals) _pending[m.id] ?? m,
+  ];
+
+  List<MealFoodItem> _effectiveFoods(PlanDay day) => [
+    for (final f in day.foods) _pendingFoods[f.id] ?? f,
   ];
 
   /// The day's meals in order. Before the day_meals migration there are
@@ -114,7 +142,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   List<MealFoodItem> _blockFoods(PlanDay day, DayMeal block) {
     final indexed =
         [
-          for (final (i, f) in day.foods.indexed)
+          for (final (i, f) in _effectiveFoods(day).indexed)
             if (_inBlock(day, f.dayMealId, f.mealType, block)) (i, f),
         ]..sort((a, b) {
           final s = a.$2.sortOrder.compareTo(b.$2.sortOrder);
@@ -123,8 +151,20 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     return [for (final (_, f) in indexed) f];
   }
 
+  /// The plan's style, as loaded.
+  PlanStyle get _style =>
+      ref.read(planDetailProvider(widget.planId)).valueOrNull?.plan.style ??
+      PlanStyle.recipes;
+
+  /// Where a new dish or portion goes: after everything in the block.
+  int _nextOrder(PlanDay day, DayMeal block) =>
+      nextSortOrder(_blockMeals(day, block), _blockFoods(day, block));
+
   /// Puts [meal] into [block], before [beforeId] (or last), renumbers
-  /// that block, shows the result at once and saves the meals that changed.
+  /// that block, shows the result at once and saves the items that
+  /// changed. In a plan whose blocks list dishes and portions in one
+  /// order, the portions are renumbered with the dishes, so each keeps
+  /// its place around them.
   Future<void> _move(
     PlanDay day,
     PlanMeal meal,
@@ -134,26 +174,44 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final l10n = AppLocalizations.of(context);
     final slot = block.mealType;
     final blockId = _realId(block);
-    final target = [
-      for (final m in _blockMeals(day, block))
-        if (m.id != meal.id) m,
+    final merged = _style.mergesItems;
+    final target = <BlockItem>[
+      for (final item
+          in merged
+              ? mergeBlockItems(
+                  _blockMeals(day, block),
+                  _blockFoods(day, block),
+                )
+              : [for (final m in _blockMeals(day, block)) DishItem(m)])
+        if (item is! DishItem || item.meal.id != meal.id) item,
     ];
     var at = beforeId == null
         ? target.length
-        : target.indexWhere((m) => m.id == beforeId);
+        : target.indexWhere((x) => x is DishItem && x.meal.id == beforeId);
     if (at < 0) at = target.length;
-    target.insert(at, meal);
-    final changed = <PlanMeal>[
-      for (var i = 0; i < target.length; i++)
-        if (target[i].sortOrder != i ||
-            target[i].mealType != slot ||
-            target[i].dayMealId != blockId)
-          _withPlace(target[i], slot, i, blockId),
-    ];
-    if (changed.isEmpty) return;
+    target.insert(at, DishItem(meal));
+    final changed = <PlanMeal>[];
+    final changedFoods = <MealFoodItem>[];
+    for (final (i, item) in target.indexed) {
+      switch (item) {
+        case DishItem(meal: final m)
+            when m.sortOrder != i ||
+                m.mealType != slot ||
+                m.dayMealId != blockId:
+          changed.add(_withPlace(m, slot, i, blockId));
+        case PortionItem(food: final f) when f.sortOrder != i:
+          changedFoods.add(f.copyWith(sortOrder: i));
+        case DishItem() || PortionItem():
+          break;
+      }
+    }
+    if (changed.isEmpty && changedFoods.isEmpty) return;
     setState(() {
       for (final m in changed) {
         _pending[m.id] = m;
+      }
+      for (final f in changedFoods) {
+        _pendingFoods[f.id] = f;
       }
     });
     commitHaptic();
@@ -165,6 +223,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     try {
       for (final m in changed) {
         await _notifier.saveMeal(m);
+      }
+      for (final f in changedFoods) {
+        await _notifier.updateFood(f);
       }
     } on Exception catch (e, s) {
       debugLog('plan builder: move meal failed: $e\n$s');
@@ -178,6 +239,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         setState(() {
           for (final m in changed) {
             _pending.remove(m.id);
+          }
+          for (final f in changedFoods) {
+            _pendingFoods.remove(f.id);
           }
         });
       }
@@ -475,6 +539,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(planDetailProvider(widget.planId));
+    // The totals' height is known once laid out; a change (more groups,
+    // another text size) resizes the room for them on the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureExchangeLine());
     return Scaffold(
       body: switch (detail) {
         // valueOrNull, not value: on an AsyncError `value` rethrows.
@@ -636,13 +703,26 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       onTemplate: () =>
                           go(() => showTemplateSheet(context, target: state)),
                       onFirstMeal: () => go(
-                        () => showMealSheet(
-                          context,
-                          planId: plan.id,
-                          planDayId: day.id,
-                          dayNumber: day.dayNumber,
-                          slot: MealType.breakfast,
-                        ),
+                        () => switch (plan.style) {
+                          PlanStyle.recipes => showMealSheet(
+                            context,
+                            planId: plan.id,
+                            planDayId: day.id,
+                            dayNumber: day.dayNumber,
+                            slot: MealType.breakfast,
+                          ),
+                          PlanStyle.portions => _addPortion(
+                            day,
+                            blocks.first,
+                            labels[blocks.first.id],
+                          ),
+                          PlanStyle.mixed => _addChosen(
+                            day,
+                            blocks.first,
+                            labels[blocks.first.id] ??
+                                blocks.first.mealType.label(l10n),
+                          ),
+                        },
                       ),
                     )
                   else if (day.isEmpty && dayIndex > 0)
@@ -690,6 +770,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                     _SlotBlock(
                       key: ValueKey('${day.id}-${block.id}'),
                       slot: block.mealType,
+                      style: plan.style,
                       block: day.blocks.isEmpty ? null : block,
                       label: labels[block.id],
                       last: i == blocks.length - 1,
@@ -697,35 +778,34 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                       recipes: names,
                       recipesLoading: recipes.isLoading && !recipes.hasValue,
                       onAdd: () => go(
-                        () => showMealSheet(
-                          context,
-                          planId: plan.id,
-                          planDayId: day.id,
-                          dayNumber: day.dayNumber,
-                          slot: block.mealType,
-                          dayMealId: _realId(block),
-                          sortOrder: _blockMeals(day, block).length,
-                        ),
+                        () => switch (plan.style) {
+                          PlanStyle.recipes => _addDish(day, block),
+                          PlanStyle.portions => _addPortion(
+                            day,
+                            block,
+                            labels[block.id],
+                          ),
+                          PlanStyle.mixed => _addChosen(
+                            day,
+                            block,
+                            labels[block.id] ?? block.mealType.label(l10n),
+                          ),
+                        },
                       ),
                       foods: _blockFoods(day, block),
-                      onAddFood: () => go(
-                        () => showFoodPicker(
+                      onAddFood: () =>
+                          go(() => _addPortion(day, block, labels[block.id])),
+                      onAddDish: () => go(() => _addDish(day, block)),
+                      onEditFood: (f) => go(
+                        () => showPortionSheet(
                           context,
                           planId: plan.id,
                           planDayId: day.id,
-                          slot: block.mealType,
-                          dayMealId: _realId(block),
+                          slot: f.mealType,
+                          sortOrder: f.sortOrder,
+                          dayMealId: f.dayMealId,
                           label: labels[block.id],
-                          sortOrder: day.foods
-                              .where(
-                                (f) => _inBlock(
-                                  day,
-                                  f.dayMealId,
-                                  f.mealType,
-                                  block,
-                                ),
-                              )
-                              .length,
+                          existing: f,
                         ),
                       ),
                       onRemoveFood: (f) => go(() => _removeFood(f)),
@@ -756,9 +836,12 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
                           go(() => _moveBlock(day, b, blocks.length - 1)),
                     ),
                   // Room to scroll the last block clear of the pinned bar,
-                  // which grows with the text size.
+                  // which grows with the text size and the day's totals.
                   SizedBox(
-                    height: 96 + MediaQuery.textScalerOf(context).scale(48),
+                    height:
+                        96 +
+                        MediaQuery.textScalerOf(context).scale(48) +
+                        (plan.style.mergesItems ? _exchangeLineHeight : 0),
                   ),
                 ],
               ),
@@ -776,6 +859,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               child: _TotalsBar(
                 day: day,
                 meals: _effective(day),
+                exchangeLineKey: _exchangeLineKey,
+                exchanges: plan.style.mergesItems
+                    ? sumExchanges(day.foods.expand((f) => f.allocations))
+                    : null,
                 planEmpty: planEmpty,
                 onPdf: () => go(() => openPdf(context, plan.id)),
               ),
@@ -786,6 +873,66 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     );
   }
 
+  /// A dish for [block], at its end.
+  Future<bool> _addDish(PlanDay day, DayMeal block) => showMealSheet(
+    context,
+    planId: widget.planId,
+    planDayId: day.id,
+    dayNumber: day.dayNumber,
+    slot: block.mealType,
+    dayMealId: _realId(block),
+    sortOrder: _nextOrder(day, block),
+  );
+
+  /// A portion for [block], at its end.
+  Future<void> _addPortion(PlanDay day, DayMeal block, String? label) =>
+      showPortionSheet(
+        context,
+        planId: widget.planId,
+        planDayId: day.id,
+        slot: block.mealType,
+        dayMealId: _realId(block),
+        label: label,
+        sortOrder: _nextOrder(day, block),
+      );
+
+  /// In a mixed plan, Add asks which kind first. Closing that question
+  /// adds nothing.
+  Future<void> _addChosen(PlanDay day, DayMeal block, String label) async {
+    final l10n = AppLocalizations.of(context);
+    final kind = await showInkSheet<_ItemKind>(
+      context,
+      builder: (sheet) => InkSheetScaffold(
+        title: l10n.planBuilderAddKindTitle(label),
+        children: [
+          InkGroup(
+            children: [
+              InkRow(
+                leading: const InkIcon(InkIcons.meal),
+                title: l10n.planBuilderKindDish,
+                subtitle: l10n.planBuilderKindDishHint,
+                onTap: () => Navigator.of(sheet).pop(_ItemKind.dish),
+              ),
+              InkRow(
+                leading: const InkIcon(InkIcons.apple),
+                title: l10n.planBuilderKindPortion,
+                subtitle: l10n.planBuilderKindPortionHint,
+                onTap: () => Navigator.of(sheet).pop(_ItemKind.portion),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (kind == null || !mounted) return;
+    switch (kind) {
+      case _ItemKind.dish:
+        await _addDish(day, block);
+      case _ItemKind.portion:
+        await _addPortion(day, block, label);
+    }
+  }
+
   /// Removes a food from a meal; Undo puts the same snapshot back.
   Future<void> _removeFood(MealFoodItem f) async {
     // Taken now: Undo may be tapped after this screen is gone.
@@ -794,7 +941,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     await runInk(
       context,
       () => notifier.removeFood(f.planDayId, f.id),
-      success: l10n.planBuilderDeletedNamed(f.name),
+      success: l10n.planBuilderDeletedNamed(f.displayName(l10n)),
       failure: l10n.failedDelete,
       onUndo: () => notifier.addFood(f.copyWith(id: '')),
     );
@@ -937,6 +1084,9 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   }
 }
 
+/// What Add puts in a mixed plan's meal, as asked.
+enum _ItemKind { dish, portion }
+
 /// A meal's display name: hand-written name, the recipe's, or a word on
 /// why there is none.
 String mealName(
@@ -964,6 +1114,12 @@ class _ExtrasStrip extends ConsumerWidget {
     // Loaded early, so the drinks sheet opens with its list ready.
     ref.watch(helperDrinkListProvider);
     final entries = <(InkIcons, String, String, Future<void> Function())>[
+      (
+        InkIcons.layout,
+        l10n.planStyleLabel,
+        plan.style.label(l10n),
+        () => showPlanStyleSheet(context, plan: plan),
+      ),
       (
         InkIcons.drink,
         l10n.planBuilderDrinks,
@@ -1376,13 +1532,27 @@ class _SlotBlock extends StatefulWidget {
     required this.onDrop,
     required this.onMenu,
     super.key,
+    this.style = PlanStyle.recipes,
     this.foods = const [],
     this.onAddFood,
+    this.onAddDish,
+    this.onEditFood,
     this.onRemoveFood,
     this.block,
     this.label,
     this.onBlockMenu,
   });
+
+  /// Sets what [onAdd] adds, which other kind the header offers beside
+  /// it, and whether dishes and portions list in one order.
+  final PlanStyle style;
+
+  /// Adds a portion (offered beside Add in a recipes plan).
+  final VoidCallback? onAddFood;
+
+  /// Adds a dish (offered beside Add in a portions plan).
+  final VoidCallback? onAddDish;
+  final ValueChanged<MealFoodItem>? onEditFood;
 
   /// The stored block (null before the day_meals migration: no drag, no
   /// menu).
@@ -1390,7 +1560,6 @@ class _SlotBlock extends StatefulWidget {
   final String? label;
   final VoidCallback? onBlockMenu;
   final List<MealFoodItem> foods;
-  final VoidCallback? onAddFood;
   final ValueChanged<MealFoodItem>? onRemoveFood;
   final MealType slot;
   final bool last;
@@ -1409,6 +1578,15 @@ class _SlotBlock extends StatefulWidget {
 class _SlotBlockState extends State<_SlotBlock> {
   static const _rail = 28.0;
 
+  /// The block's dishes and portions in the order they print: one shared
+  /// order in a portions or mixed plan, dishes first in a recipes plan.
+  List<BlockItem> _items() => widget.style.mergesItems
+      ? mergeBlockItems(widget.meals, widget.foods)
+      : [
+          for (final m in widget.meals) DishItem(m),
+          for (final f in widget.foods) PortionItem(f),
+        ];
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1416,6 +1594,11 @@ class _SlotBlockState extends State<_SlotBlock> {
     final t = context.type;
     final filled = widget.meals.isNotEmpty || widget.foods.isNotEmpty;
     final name = widget.label ?? widget.slot.label(l10n);
+    final exchanges = sumExchanges(widget.foods.expand((f) => f.allocations));
+    // A sum only says something new with more than one portion, or a food
+    // whose groups its line does not name (the PDF's rule too).
+    final showExchanges =
+        widget.foods.length > 1 || widget.foods.any((f) => !f.isGroupPortion);
     return DragTarget<PlanMeal>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (d) => widget.onDrop(d.data, null),
@@ -1494,14 +1677,26 @@ class _SlotBlockState extends State<_SlotBlock> {
                                   tooltip: l10n.planBuilderOptionsFor(name),
                                   onPressed: widget.onBlockMenu,
                                 ),
-                              if (widget.onAddFood != null) ...[
-                                InkIconButton(
-                                  icon: InkIcons.apple,
-                                  tooltip: l10n.planBuilderAddFoodTo(name),
-                                  onPressed: widget.onAddFood,
-                                ),
+                              ?switch (widget.style) {
+                                PlanStyle.recipes
+                                    when widget.onAddFood != null =>
+                                  InkIconButton(
+                                    icon: InkIcons.apple,
+                                    tooltip: l10n.planBuilderAddPortionTo(name),
+                                    onPressed: widget.onAddFood,
+                                  ),
+                                PlanStyle.portions
+                                    when widget.onAddDish != null =>
+                                  InkIconButton(
+                                    icon: InkIcons.meal,
+                                    tooltip: l10n.planBuilderAddDishTo(name),
+                                    onPressed: widget.onAddDish,
+                                  ),
+                                // Mixed: Add itself asks which kind.
+                                _ => null,
+                              },
+                              if (widget.style != PlanStyle.mixed)
                                 const SizedBox(width: InkSpace.s1),
-                              ],
                               Semantics(
                                 label: l10n.planBuilderAddMealOf(name),
                                 excludeSemantics: true,
@@ -1556,29 +1751,50 @@ class _SlotBlockState extends State<_SlotBlock> {
                           ),
                         )
                       else
-                        for (final m in widget.meals)
-                          _MealRow(
-                            key: ValueKey(m.id),
-                            meal: m,
-                            name: mealName(
-                              m,
-                              widget.recipes,
-                              l10n,
-                              loading: widget.recipesLoading,
+                        for (final item in _items())
+                          switch (item) {
+                            DishItem(meal: final m) => _MealRow(
+                              key: ValueKey(m.id),
+                              meal: m,
+                              name: mealName(
+                                m,
+                                widget.recipes,
+                                l10n,
+                                loading: widget.recipesLoading,
+                              ),
+                              recipe: widget.recipes[m.recipeId],
+                              onOpen: () => widget.onOpen(m),
+                              onMenu: () => widget.onMenu(m),
+                              onDropBefore: (dragged) =>
+                                  widget.onDrop(dragged, m.id),
                             ),
-                            recipe: widget.recipes[m.recipeId],
-                            onOpen: () => widget.onOpen(m),
-                            onMenu: () => widget.onMenu(m),
-                            onDropBefore: (dragged) =>
-                                widget.onDrop(dragged, m.id),
+                            PortionItem(food: final f) => FoodItemRow(
+                              key: ValueKey('food-${f.id}'),
+                              item: f,
+                              onEdit: widget.onEditFood == null
+                                  ? null
+                                  : () => widget.onEditFood!(f),
+                              onRemove: widget.onRemoveFood == null
+                                  ? null
+                                  : () => widget.onRemoveFood!(f),
+                            ),
+                          },
+                      if (widget.style.mergesItems &&
+                          showExchanges &&
+                          exchanges.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            InkSpace.s4,
+                            InkSpace.s1,
+                            InkSpace.s4,
+                            0,
                           ),
-                      for (final f in widget.foods)
-                        FoodItemRow(
-                          key: ValueKey('food-${f.id}'),
-                          item: f,
-                          onRemove: widget.onRemoveFood == null
-                              ? null
-                              : () => widget.onRemoveFood!(f),
+                          child: Text(
+                            l10n.planBuilderBlockExchanges(
+                              exchangeList(exchanges, l10n),
+                            ),
+                            style: t.caption.copyWith(color: c.inkMuted),
+                          ),
                         ),
                       if (filled) const SizedBox(height: InkSpace.s2),
                     ],
@@ -1767,10 +1983,19 @@ class _TotalsBar extends StatelessWidget {
     required this.meals,
     required this.planEmpty,
     required this.onPdf,
+    this.exchanges,
+    this.exchangeLineKey,
   });
 
   final PlanDay day;
   final List<PlanMeal> meals;
+
+  /// On the day's exchange totals, so the screen can keep room for them.
+  final Key? exchangeLineKey;
+
+  /// The day's exchanges per group, in a portions or mixed plan (null in
+  /// a recipes plan, where they are not shown).
+  final List<ExchangeAllocation>? exchanges;
   final bool planEmpty;
   final VoidCallback onPdf;
 
@@ -1785,6 +2010,13 @@ class _TotalsBar extends StatelessWidget {
         meals.any((m) => m.mealType == s) ||
         day.foods.any((f) => f.mealType == s);
     final filled = slots.where(isFilled).length;
+    final totals = exchanges ?? const <ExchangeAllocation>[];
+    // Each group's amount stays on one line when the totals wrap.
+    final exchangeLine = totals.isEmpty
+        ? null
+        : l10n.planBuilderDayExchanges(
+            exchangeList(totals, l10n, keepItemsTogether: true),
+          );
     return FrostedBar(
       radius: InkSpace.tileRadius,
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -1793,92 +2025,128 @@ class _TotalsBar extends StatelessWidget {
         InkSpace.s3,
         InkSpace.s3,
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Semantics(
-              container: true,
-              label: l10n.planBuilderTotalsSemantics(
-                day.dayNumber,
-                filled,
-                slots.length,
-                meals.length,
-              ),
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  label: [
+                    l10n.planBuilderTotalsSemantics(
+                      day.dayNumber,
+                      filled,
+                      slots.length,
+                      meals.length,
+                    ),
+                    ?exchangeLine,
+                  ].join('. '),
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // "3/5" reads left to right whatever the page does.
                         Row(
-                          textDirection: TextDirection.ltr,
-                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            CountUp(
-                              value: filled.toDouble(),
-                              style: t.number.copyWith(color: c.accent),
-                            ),
-                            Text(
-                              '/${slots.length}',
+                            // "3/5" reads left to right whatever the page does.
+                            Row(
                               textDirection: TextDirection.ltr,
-                              style: t.numberSmall.copyWith(
-                                color: c.onInverseMuted,
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                CountUp(
+                                  value: filled.toDouble(),
+                                  style: t.number.copyWith(color: c.accent),
+                                ),
+                                Text(
+                                  '/${slots.length}',
+                                  textDirection: TextDirection.ltr,
+                                  style: t.numberSmall.copyWith(
+                                    color: c.onInverseMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(width: InkSpace.s2),
+                            Flexible(
+                              child: Text(
+                                l10n.planBuilderDayChip(day.dayNumber),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.captionStrong.copyWith(
+                                  color: c.onInverse,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(width: InkSpace.s2),
-                        Flexible(
-                          child: Text(
-                            l10n.planBuilderDayChip(day.dayNumber),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.captionStrong.copyWith(color: c.onInverse),
-                          ),
+                        const SizedBox(height: InkSpace.s2),
+                        Row(
+                          children: [
+                            for (final s in slots)
+                              Expanded(
+                                child: AnimatedContainer(
+                                  duration: context.motionFor(
+                                    context.motion.change,
+                                  ),
+                                  curve: context.motion.easeOut,
+                                  height: 6,
+                                  margin: const EdgeInsetsDirectional.only(
+                                    end: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: InkSpace.pillRadius,
+                                    color: isFilled(s)
+                                        ? c.accent
+                                        : c.onInverseMuted.withValues(
+                                            alpha: 0.25,
+                                          ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: InkSpace.s2),
-                    Row(
-                      children: [
-                        for (final s in slots)
-                          Expanded(
-                            child: AnimatedContainer(
-                              duration: context.motionFor(
-                                context.motion.change,
-                              ),
-                              curve: context.motion.easeOut,
-                              height: 6,
-                              margin: const EdgeInsetsDirectional.only(end: 3),
-                              decoration: BoxDecoration(
-                                borderRadius: InkSpace.pillRadius,
-                                color: isFilled(s)
-                                    ? c.accent
-                                    : c.onInverseMuted.withValues(alpha: 0.25),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: InkSpace.s3),
+              // On an empty plan the export is still there, but quiet.
+              InkButton(
+                label: 'PDF',
+                icon: InkIcons.file,
+                kind: planEmpty
+                    ? InkButtonKind.secondary
+                    : InkButtonKind.accent,
+                onPressed: onPdf,
+              ),
+            ],
+          ),
+          // The bar's full width, wrapping: six groups do not fit one
+          // line on a phone, and none may be cut off. Read with the label
+          // above.
+          if (exchangeLine != null)
+            KeyedSubtree(
+              key: exchangeLineKey,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  top: InkSpace.s2,
+                  end: InkSpace.s2,
+                ),
+                child: ExcludeSemantics(
+                  child: Text(
+                    exchangeLine,
+                    style: t.caption.copyWith(color: c.onInverse),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: InkSpace.s3),
-          // On an empty plan the export is still there, but quiet.
-          InkButton(
-            label: 'PDF',
-            icon: InkIcons.file,
-            kind: planEmpty ? InkButtonKind.secondary : InkButtonKind.accent,
-            onPressed: onPdf,
-          ),
         ],
       ),
     );
@@ -1948,13 +2216,20 @@ class _BuilderSkeleton extends StatelessWidget {
   }
 }
 
-/// A food from a bank inside a meal: its snapshot name, portions and
-/// calories, and remove (with Undo).
+/// A portion inside a meal: a bank food (its snapshot name) or a count of
+/// a food group (the group's name), with its portions, calories and note;
+/// tap to edit the count, remove (with Undo).
 class FoodItemRow extends StatelessWidget {
-  const FoodItemRow({required this.item, super.key, this.onRemove});
+  const FoodItemRow({
+    required this.item,
+    super.key,
+    this.onRemove,
+    this.onEdit,
+  });
 
   final MealFoodItem item;
   final VoidCallback? onRemove;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1963,9 +2238,12 @@ class FoodItemRow extends StatelessWidget {
     final c = context.ink;
     final portions = Format.num(item.portions);
     final measure = (item.householdMeasure ?? '').isEmpty
-        ? l10n.planBuilderPortions(portions)
+        ? l10n.planBuilderPortions(item.portions, portions)
         : '$portions × ${item.householdMeasure}';
+    final name = item.displayName(l10n);
+    final group = item.exchangeGroup;
     return InkRow(
+      onTap: onEdit,
       padding: const EdgeInsetsDirectional.fromSTEB(
         InkSpace.s4,
         InkSpace.s1,
@@ -1973,21 +2251,22 @@ class FoodItemRow extends StatelessWidget {
         InkSpace.s1,
       ),
       leading: InkIcon(
-        InkIcons.apple,
+        group == null ? InkIcons.apple : groupIcon(group),
         size: InkSpace.iconSmall,
-        color: c.inkMuted,
+        color: group == null ? c.inkMuted : groupColor(group, c),
       ),
-      title: item.name,
+      title: name,
       titleStyle: t.body,
       subtitle: [
         measure,
         if (item.kcal != null) l10n.planBuilderKcalValue(item.kcal!.round()),
+        if ((item.note ?? '').trim().isNotEmpty) item.note!.trim(),
       ].join(' · '),
       trailing: onRemove == null
           ? null
           : InkIconButton(
               icon: InkIcons.close,
-              tooltip: l10n.planBuilderRemoveNamed(item.name),
+              tooltip: l10n.planBuilderRemoveNamed(name),
               onPressed: onRemove,
             ),
     );

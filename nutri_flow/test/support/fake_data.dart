@@ -22,6 +22,7 @@ import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/core/models/recipe.dart';
 import 'package:nutri_flow/core/models/supplement.dart';
@@ -105,7 +106,12 @@ class FakeBehaviour {
     this.noPatients = false,
     this.noPlans = false,
     this.noPublicFoods = false,
+    this.planStyle = PlanStyle.recipes,
   });
+
+  /// The sample plan's style. Portions and mixed also give day 1 group
+  /// portions (portions: in place of its dishes).
+  final PlanStyle planStyle;
 
   /// Every bank, list and record starts empty: the first-use state of
   /// every screen at once.
@@ -393,6 +399,9 @@ class FakePlanRepository extends PlanRepository {
         patientId: 'pt-layla',
       ),
     ];
+    if (behaviour.planStyle != PlanStyle.recipes) {
+      _plans[0] = _copy(_plans[0], style: behaviour.planStyle);
+    }
     if (behaviour.noPlans) _plans = [];
     for (var d = 1; d <= 7; d++) {
       final id = 'day-$d';
@@ -428,6 +437,38 @@ class FakePlanRepository extends PlanRepository {
           ),
         );
       }
+    }
+    if (!behaviour.empty && behaviour.planStyle != PlanStyle.recipes) {
+      if (behaviour.planStyle == PlanStyle.portions) {
+        _meals.removeWhere((m) => m.planDayId == 'day-1');
+      }
+      foodItems.addAll([
+        MealFoodItem.fromGroup(
+          ExchangeGroup.starch,
+          id: 'fg1',
+          planDayId: 'day-1',
+          mealType: MealType.breakfast,
+          portions: 2,
+          sortOrder: 1,
+          note: 'خبز أو شوفان',
+        ),
+        MealFoodItem.fromGroup(
+          ExchangeGroup.milk,
+          id: 'fg2',
+          planDayId: 'day-1',
+          mealType: MealType.breakfast,
+          portions: 1,
+          sortOrder: 2,
+        ),
+        MealFoodItem.fromGroup(
+          ExchangeGroup.meat,
+          id: 'fg3',
+          planDayId: 'day-1',
+          mealType: MealType.lunch,
+          portions: 3,
+          sortOrder: 1,
+        ),
+      ]);
     }
     if (!behaviour.empty) {
       _drinkIds.addAll(['d1', 'd2']);
@@ -512,6 +553,7 @@ class FakePlanRepository extends PlanRepository {
       targetProteinG: plan.targetProteinG,
       targetCarbG: plan.targetCarbG,
       targetFatG: plan.targetFatG,
+      style: plan.style,
     );
     _plans.insert(0, created);
     return created;
@@ -533,6 +575,7 @@ class FakePlanRepository extends PlanRepository {
     bool? watermark,
     String? closing,
     bool clearClosing = false,
+    PlanStyle? style,
   }) => Plan(
     id: p.id,
     patientName: p.patientName,
@@ -551,7 +594,15 @@ class FakePlanRepository extends PlanRepository {
     targetProteinG: p.targetProteinG,
     targetCarbG: p.targetCarbG,
     targetFatG: p.targetFatG,
+    style: style ?? p.style,
   );
+
+  /// Replaces a stored plan (a test giving the sample plan a style).
+  void putPlan(Plan plan) => _replace(plan.id, (_) => plan);
+
+  @override
+  Future<Plan> updatePlanStyle(String planId, PlanStyle style) async =>
+      _replace(planId, (p) => _copy(p, style: style));
 
   @override
   Future<Plan> updateTheme(String planId, String theme) async =>
@@ -630,6 +681,13 @@ class FakePlanRepository extends PlanRepository {
   }
 
   @override
+  Future<MealFoodItem> updateFoodItem(MealFoodItem item) async {
+    final i = foodItems.indexWhere((f) => f.id == item.id);
+    if (i < 0) throw StateError('no such food item');
+    return foodItems[i] = item;
+  }
+
+  @override
   Future<void> deleteFoodItem(String id) async =>
       foodItems.removeWhere((f) => f.id == id);
 
@@ -648,6 +706,7 @@ class FakePlanRepository extends PlanRepository {
       customIngredients: meal.customIngredients,
       customSteps: meal.customSteps,
       customImageUrl: meal.customImageUrl,
+      sortOrder: meal.sortOrder,
       dayMealId: meal.dayMealId,
     );
     _meals.add(created);

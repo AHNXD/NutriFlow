@@ -1,0 +1,13 @@
+{# The day's exchanges per group (only the groups the day uses), as one
+   strip. Part of partials/day_blocks.html. #}
+<div class="pv-totals">
+  <div class="pv-totals-title">حصص اليوم</div>
+  <table class="pv-totals-row"><tr>
+    {% for e in day.exchange_totals %}
+    <td class="pv-total pv-g-{{ e.group }}">
+      <div class="pv-total-num">{{ e.count_txt }}</div>
+      <div class="pv-total-label">{{ e.label }}</div>
+    </td>
+    {% endfor %}
+  </tr></table>
+</div>

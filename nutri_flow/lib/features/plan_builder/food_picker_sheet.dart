@@ -21,11 +21,20 @@ import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
+/// The most portions one item in a meal may hold, when it is added here
+/// and when it is edited in the portion sheet (the database allows more;
+/// a meal never needs it).
+const maxItemPortions = 20.0;
+
 const _place = 'picker';
 
 /// Adds a food from either bank to one meal of a day, without leaving the
 /// builder: the same Public / My bank tabs, search and "Save to my bank"
 /// as the food bank; then how many portions.
+///
+/// With [group], the lists start limited to foods holding an exchange of
+/// that group (searched on the server for public foods); a chip lifts the
+/// limit.
 Future<void> showFoodPicker(
   BuildContext context, {
   required String planId,
@@ -34,18 +43,30 @@ Future<void> showFoodPicker(
   required int sortOrder,
   String? dayMealId,
   String? label,
-}) => showInkSheet<void>(
-  context,
-  fullHeight: true,
-  builder: (_) => _FoodPicker(
-    planId: planId,
-    planDayId: planDayId,
-    slot: slot,
-    sortOrder: sortOrder,
-    dayMealId: dayMealId,
-    label: label ?? slot.label(AppLocalizations.of(context)),
-  ),
-);
+  ExchangeGroup? group,
+}) {
+  // Set before the sheet is built: a provider cannot change while the
+  // tree builds, and the first search must already be the limited one.
+  final query = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(foodQueryProvider(_place).notifier);
+  if (query.state.group != group) {
+    query.state = query.state.copyWith(group: () => group);
+  }
+  return showInkSheet<void>(
+    context,
+    fullHeight: true,
+    builder: (_) => _FoodPicker(
+      planId: planId,
+      planDayId: planDayId,
+      slot: slot,
+      sortOrder: sortOrder,
+      dayMealId: dayMealId,
+      label: label ?? slot.label(AppLocalizations.of(context)),
+    ),
+  );
+}
 
 class _FoodPicker extends ConsumerStatefulWidget {
   const _FoodPicker({
@@ -94,9 +115,8 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
     _debounce?.cancel();
     _debounce = Timer(const InkMotion().change, () {
       final q = ref.read(foodQueryProvider(_place));
-      ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
+      ref.read(foodQueryProvider(_place).notifier).state = q.copyWith(
         text: text.trim(),
-        by: q.by,
       );
     });
   }
@@ -151,11 +171,14 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
     };
     final page = publicFoods?.valueOrNull;
     final all = async.valueOrNull ?? const <ExchangeFood>[];
+    final group = query.group;
     final shown = _tab == FoodTab.public
         ? all
         : [
             for (final f in all)
-              if (Fold.matches(f.name, _search.text)) f,
+              if (Fold.matches(f.name, _search.text) &&
+                  (group == null || f.allocations.any((a) => a.group == group)))
+                f,
           ];
     return InkSheetScaffold(
       title: l10n.planBuilderFoodPickerTitle(widget.label),
@@ -188,10 +211,20 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
             ],
             selected: query.by,
             onChanged: (by) =>
-                ref.read(foodQueryProvider(_place).notifier).state = FoodQuery(
-                  text: query.text,
-                  by: by,
-                ),
+                ref.read(foodQueryProvider(_place).notifier).state = query
+                    .copyWith(by: by),
+          ),
+        ],
+        if (group != null) ...[
+          const SizedBox(height: InkSpace.s3),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: InkChip(
+              label: l10n.planBuilderGroupOnly(group.label(l10n)),
+              selected: true,
+              onTap: () => ref.read(foodQueryProvider(_place).notifier).state =
+                  query.copyWith(group: () => null),
+            ),
           ),
         ],
         const SizedBox(height: InkSpace.s4),
@@ -209,6 +242,8 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
           _ when shown.isEmpty => InkEmpty(
             line: _search.text.trim().isNotEmpty
                 ? l10n.planBuilderNoResults(_search.text.trim())
+                : group != null
+                ? l10n.planBuilderNoGroupFoods(group.label(l10n))
                 : _tab == FoodTab.public
                 ? l10n.planBuilderNoPublicFoods
                 : l10n.planBuilderMyBankEmpty,
@@ -283,7 +318,7 @@ class _FoodPickerState extends ConsumerState<_FoodPicker> {
           value: _portions,
           step: 0.5,
           min: 0.5,
-          max: 10,
+          max: maxItemPortions,
           decimals: 1,
           onChanged: (v) => setState(() => _portions = v ?? 1),
         ),

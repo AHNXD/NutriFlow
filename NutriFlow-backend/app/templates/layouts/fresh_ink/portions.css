@@ -1,0 +1,26 @@
+/* Fresh Ink on a portions or mixed day: its fixed palette (not the plan's
+   theme), Alexandria for every number, the brand pill for each meal, the
+   macro colours on the day's totals. */
+.layout-fresh_ink .pv-totals { background: var(--fi-paper); border: 0; border-radius: 12px; }
+.layout-fresh_ink .pv-totals-title { font-family: "Alexandria"; font-weight: 600; color: var(--fi-muted); }
+.layout-fresh_ink .pv-total { border-left-color: var(--fi-hair); }
+.layout-fresh_ink .pv-total-num { font-family: "Alexandria"; font-weight: 800; color: var(--fi-brand); }
+.layout-fresh_ink .pv-total-label { color: var(--fi-muted); }
+.layout-fresh_ink .pv-block { border-bottom: 0; padding-bottom: 0; }
+.layout-fresh_ink .pv-badge-cell { display: none; }
+.layout-fresh_ink .pv-block-label span,
+.layout-fresh_ink .pv-block-label {
+  font-family: "Alexandria"; font-weight: 700; font-size: 12px; color: var(--fi-ink);
+}
+.layout-fresh_ink .pv-block-head { border-bottom: 1.5px solid var(--fi-ink); }
+.layout-fresh_ink .pv-amount { font-family: "Alexandria"; font-weight: 700; color: var(--fi-brand); }
+.layout-fresh_ink .pv-line td { border-bottom: 1px solid var(--fi-hair); padding: 5px 0; }
+.layout-fresh_ink .pv-detail,
+.layout-fresh_ink .pv-note,
+.layout-fresh_ink .pv-kcal,
+.layout-fresh_ink .pv-sub { color: var(--fi-muted); }
+.layout-fresh_ink .pv-kcal { font-family: "Alexandria"; }
+.layout-fresh_ink .pv-dish { border-color: var(--fi-hair); border-right: 3px solid var(--fi-brand); }
+.layout-fresh_ink .pv-dish-name { font-family: "Alexandria"; color: var(--fi-ink); }
+.layout-fresh_ink .pv-tip { color: var(--fi-good); }
+.layout-fresh_ink .pv-dish-mark { border-color: var(--fi-hair); color: var(--fi-muted); }

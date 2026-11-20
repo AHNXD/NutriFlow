@@ -5434,12 +5434,6 @@ abstract class AppLocalizations {
   /// **'Options for {name}'**
   String planBuilderOptionsFor(String name);
 
-  /// Tooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a food from the food bank to {meal}'**
-  String planBuilderAddFoodTo(String meal);
-
   /// Shown while dragging over a target.
   ///
   /// In en, this message translates to:
@@ -5488,11 +5482,11 @@ abstract class AppLocalizations {
   /// **'Day {day}'**
   String planBuilderDayChip(int day);
 
-  /// Portions of a bank food; portions is a formatted number.
+  /// Portions of a food or a food group in a meal; count picks the plural form, portions is the same number formatted ('1', '2.5').
   ///
   /// In en, this message translates to:
-  /// **'{portions} portions'**
-  String planBuilderPortions(String portions);
+  /// **'{count, plural, =1{{portions} portion} other{{portions} portions}}'**
+  String planBuilderPortions(num count, String portions);
 
   /// Button between meal blocks.
   ///
@@ -6453,6 +6447,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What {name}\'s plans print: the cover, the signature and the footer.'**
   String adminProfileEditLead(String name);
+
+  /// Heading for the plan's style (recipes, portions or mixed) in the new-plan sheet, the plan's settings strip and the style sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan style'**
+  String get planStyleLabel;
+
+  /// Plan style: meals are dishes (recipes or hand-written). A short segment label.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes'**
+  String get planStyleRecipes;
+
+  /// Plan style: meals are exchange-list portions. A short segment label.
+  ///
+  /// In en, this message translates to:
+  /// **'Portions'**
+  String get planStylePortions;
+
+  /// Plan style: meals mix dishes and portions. A short segment label.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get planStyleMixed;
+
+  /// One-line explanation under the style switch when Recipes is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals are dishes: recipes from your bank or written by hand.'**
+  String get planStyleRecipesHint;
+
+  /// One-line explanation under the style switch when Portions is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals are exchange portions: a number of servings from a food group, or a specific food.'**
+  String get planStylePortionsHint;
+
+  /// One-line explanation under the style switch when Mixed is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals hold dishes and portions together, in the order you add them.'**
+  String get planStyleMixedHint;
+
+  /// Subtitle of the sheet that changes an existing plan's style.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets what Add puts in a meal and how the PDF lays out each day. Nothing already in the plan changes.'**
+  String get planStyleSheetSubtitle;
+
+  /// Snackbar after the plan's style is changed; style is the style's name (Recipes, Portions or Mixed).
+  ///
+  /// In en, this message translates to:
+  /// **'Plan style: {style}.'**
+  String planStyleSaved(String style);
+
+  /// Tooltip of a meal block's button that adds a portion (a food group count or a specific food); meal is the meal's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a portion to {meal}'**
+  String planBuilderAddPortionTo(String meal);
+
+  /// Tooltip of a meal block's button that adds a dish (a recipe or a hand-written meal); meal is the meal's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a dish to {meal}'**
+  String planBuilderAddDishTo(String meal);
+
+  /// Title of the small sheet in a mixed plan that asks whether to add a dish or a portion; meal is the meal's name.
+  ///
+  /// In en, this message translates to:
+  /// **'What to add to {meal}'**
+  String planBuilderAddKindTitle(String meal);
+
+  /// Choice in the add sheet: add a dish.
+  ///
+  /// In en, this message translates to:
+  /// **'A dish'**
+  String get planBuilderKindDish;
+
+  /// Line under 'A dish' in the add sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe from your bank, or one you write'**
+  String get planBuilderKindDishHint;
+
+  /// Choice in the add sheet: add a portion.
+  ///
+  /// In en, this message translates to:
+  /// **'A portion'**
+  String get planBuilderKindPortion;
+
+  /// Line under 'A portion' in the add sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'A number of servings from a food group, or a specific food'**
+  String get planBuilderKindPortionHint;
+
+  /// Line at the end of a meal block in a portions or mixed plan; list is like '2 Starch · 1 Protein'.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanges: {list}'**
+  String planBuilderBlockExchanges(String list);
+
+  /// Day totals in the bar at the bottom of the builder in a portions or mixed plan; list is like '2 Milk · 6 Starch · 5 Protein'.
+  ///
+  /// In en, this message translates to:
+  /// **'Day exchanges: {list}'**
+  String planBuilderDayExchanges(String list);
+
+  /// Selected chip in the food picker when it is limited to one food group; tap to show every food. group is the group's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {group}'**
+  String planBuilderGroupOnly(String group);
+
+  /// Empty state in the food picker limited to one food group; group is the group's name.
+  ///
+  /// In en, this message translates to:
+  /// **'No foods from {group} here.'**
+  String planBuilderNoGroupFoods(String group);
+
+  /// Title of the sheet that adds a portion; meal is the meal's name.
+  ///
+  /// In en, this message translates to:
+  /// **'A portion for {meal}'**
+  String portionSheetTitle(String meal);
+
+  /// Title of the sheet that edits a portion already in a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit portion'**
+  String get portionSheetEditTitle;
+
+  /// Label above the six food groups in the portion sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Food group'**
+  String get portionSheetGroup;
+
+  /// Hint in the portion sheet while no food group is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a food group, or choose a specific food below.'**
+  String get portionSheetPickGroup;
+
+  /// Label of the portion's optional note for the patient.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get portionSheetNote;
+
+  /// Hint in the portion note field.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: bread, rice or pasta'**
+  String get portionSheetNoteHint;
+
+  /// Button in the portion sheet that opens the food bank picker (limited to the chosen group).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a specific food instead'**
+  String get portionSheetSpecificFood;
+
+  /// Snackbar after a portion is edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Portion saved.'**
+  String get portionSheetSaved;
 }
 
 class _AppLocalizationsDelegate

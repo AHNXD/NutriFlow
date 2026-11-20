@@ -58,11 +58,15 @@ def _with_db(url: str, name: str) -> str:
     return urlunsplit(parts._replace(path="/" + name))
 
 
-def fresh_db(before_migrations: str = "", accounts: tuple = ()) -> str:
+def fresh_db(before_migrations: str = "", accounts: tuple = (), *, seed_before: str = "", seed: str = "") -> str:
     """A new database with the schema applied. SQL in `before_migrations`
     runs after schema.sql and before the migrations (legacy rows).
+    `seed` runs just before the migration file named `seed_before` (rows
+    as an older database held them, using tables earlier migrations made).
     `accounts` is (id, role) pairs created afterwards as active accounts
     (password already changed)."""
+    if seed_before and seed_before not in {m.name for m in MIGRATIONS}:
+        raise ValueError(f"no migration named {seed_before}")
     import psycopg
 
     admin = _admin_url()
@@ -91,6 +95,8 @@ def fresh_db(before_migrations: str = "", accounts: tuple = ()) -> str:
         if before_migrations:
             conn.execute(before_migrations)
         for m in MIGRATIONS:
+            if seed and m.name == seed_before:
+                conn.execute(seed)
             conn.execute(m.read_text())
 
         for uid, role in accounts:

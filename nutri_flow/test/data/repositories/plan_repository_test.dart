@@ -1,8 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/plan.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
+import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/data/repositories/plan_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -71,7 +74,15 @@ void main() {
       );
       expect(select, contains('blocks:day_meals!day_meals_plan_day_id_fkey'));
       expect(url.queryParameters['order'], 'day_number.asc.nullslast');
-      expect(url.queryParameters['meals.order'], startsWith('sort_order.asc'));
+      // Ties broken by id, as the PDF does (app/plan_repository.py).
+      expect(
+        url.queryParameters['meals.order'],
+        'sort_order.asc.nullslast,id.asc.nullslast',
+      );
+      expect(
+        url.queryParameters['foods.order'],
+        'sort_order.asc.nullslast,id.asc.nullslast',
+      );
 
       expect([for (final d in days) d.id], ['d1', 'd2']);
       final first = days.first;
@@ -280,6 +291,59 @@ void main() {
         PlanRepository(fake.client).fetchBlocksForDay('d1'),
         throwsA(isA<PostgrestException>()),
       );
+    });
+  });
+
+  group('plan style and portions', () {
+    test('updatePlanStyle writes plan_style and reads the plan back', () async {
+      final fake = fakeSupabase(
+        (_) => json({
+          'id': 'p1',
+          'patient_name': 'سارة',
+          'dietitian_name': 'د',
+          'plan_style': 'mixed',
+        }),
+      );
+
+      final plan = await PlanRepository(
+        fake.client,
+      ).updatePlanStyle('p1', PlanStyle.mixed);
+
+      final r = fake.requests.single;
+      expect(r.method, 'PATCH');
+      expect(r.url.path, '/rest/v1/plans');
+      expect(r.url.queryParameters['id'], 'eq.p1');
+      expect(jsonDecode(r.body), {'plan_style': 'mixed'});
+      expect(plan.style, PlanStyle.mixed);
+    });
+
+    test('updateFoodItem saves the portion in place, a cleared note '
+        'included', () async {
+      final item = MealFoodItem.fromGroup(
+        ExchangeGroup.fruit,
+        id: 'fi1',
+        planDayId: 'd1',
+        mealType: MealType.snack,
+        portions: 1.5,
+        sortOrder: 3,
+      );
+      final fake = fakeSupabase(
+        (_) => json({...item.toInsertMap(), 'id': 'fi1', 'name': null}),
+      );
+
+      final saved = await PlanRepository(fake.client).updateFoodItem(item);
+
+      final r = fake.requests.single;
+      expect(r.method, 'PATCH');
+      expect(r.url.path, '/rest/v1/meal_food_items');
+      expect(r.url.queryParameters['id'], 'eq.fi1');
+      final body = jsonDecode(r.body) as Map<String, dynamic>;
+      expect(body['exchange_group'], 'fruit');
+      expect(body['portions'], 1.5);
+      expect(body.containsKey('note'), isTrue);
+      expect(body['note'], isNull);
+      expect(saved.exchangeGroup, ExchangeGroup.fruit);
+      expect(saved.name, isNull);
     });
   });
 

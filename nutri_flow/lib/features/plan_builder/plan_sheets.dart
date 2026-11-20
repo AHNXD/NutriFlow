@@ -4,6 +4,7 @@ import 'package:nutri_flow/core/models/food_list_item.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_meal.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/plan_supplement.dart';
 import 'package:nutri_flow/data/providers/drink_supplement_providers.dart';
 import 'package:nutri_flow/data/providers/food_list_providers.dart';
@@ -17,6 +18,7 @@ import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/controls.dart';
+import 'package:nutri_flow/widgets/plan_style_picker.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
@@ -858,6 +860,68 @@ class _ClosingSheetState extends ConsumerState<_ClosingSheet> {
             _ => const Skeleton(height: 80),
           },
         },
+      ],
+    );
+  }
+}
+
+/// Changes the plan's style: what Add does in each meal and how the PDF
+/// lays out a day. Nothing in the plan is changed by it.
+Future<void> showPlanStyleSheet(BuildContext context, {required Plan plan}) =>
+    showInkSheet<void>(context, builder: (_) => _PlanStyleSheet(plan: plan));
+
+class _PlanStyleSheet extends ConsumerStatefulWidget {
+  const _PlanStyleSheet({required this.plan});
+  final Plan plan;
+  @override
+  ConsumerState<_PlanStyleSheet> createState() => _PlanStyleSheetState();
+}
+
+class _PlanStyleSheetState extends ConsumerState<_PlanStyleSheet> {
+  late PlanStyle _style = widget.plan.style;
+  bool _busy = false;
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final nav = Navigator.of(context);
+    if (_style == widget.plan.style) {
+      nav.pop();
+      return;
+    }
+    setState(() => _busy = true);
+    final l10n = AppLocalizations.of(context);
+    final style = _style;
+    final ok = await runInk(
+      context,
+      () => ref
+          .read(planDetailProvider(widget.plan.id).notifier)
+          .updatePlanStyle(style),
+      success: l10n.planStyleSaved(style.label(l10n)),
+      failure: l10n.failedSave,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return InkSheetScaffold(
+      title: l10n.planStyleLabel,
+      subtitle: l10n.planStyleSheetSubtitle,
+      primary: InkButton(
+        label: l10n.actionSave,
+        expand: true,
+        busy: _busy,
+        onPressed: () => launchInk(context, _save),
+      ),
+      children: [
+        PlanStylePicker(
+          value: _style,
+          showLabel: false,
+          onChanged: (s) => setState(() => _style = s),
+        ),
       ],
     );
   }

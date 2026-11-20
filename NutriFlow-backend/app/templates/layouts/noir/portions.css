@@ -1,0 +1,9 @@
+/* Noir on a portions or mixed day: square framed boxes, dark labels,
+   the theme colour as the accent. */
+.layout-noir .pv-totals { border-radius: 0; border-color: var(--noir); }
+.layout-noir .pv-total-num { color: var(--noir); }
+.layout-noir .pv-badge { background: var(--noir); color: var(--primary); border-radius: 0; }
+.layout-noir .pv-block-label { color: var(--noir); }
+.layout-noir .pv-dish { border-radius: 0; }
+.layout-noir .pv-dish-name { color: var(--noir); }
+.layout-noir .pv-dish-mark { border-radius: 0; }

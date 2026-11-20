@@ -20,7 +20,7 @@
   <div class="motivational-banner">{{ day.motivational_text }}</div>
   {% endif %}
 
-  {% if day.meal_views %}
+  {% if plan_style and plan_style != "recipes" %}{% include "partials/day_blocks.html" %}{% elif day.meal_views %}
   <div class="meals-grid">
     {% for row in day.meal_views|batch(2) %}
     <div class="meal-row{% if day.meal_views|length == 1 %} single{% endif %}">

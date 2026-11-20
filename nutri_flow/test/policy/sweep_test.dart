@@ -69,7 +69,12 @@ void main() {
       await capture(tester, 'sweep-meal-$look');
       expect(find.byType(InkSheetScaffold), findsOneWidget);
       await closeSheet(tester);
-      for (final name in ['المكملات', 'المسموح والممنوع', 'رسالة الختام']) {
+      for (final name in [
+        'نمط الخطة',
+        'المكملات',
+        'المسموح والممنوع',
+        'رسالة الختام',
+      ]) {
         // Back to the top, where the extras strip is built.
         await tester.fling(
           find.byType(CustomScrollView).first,
@@ -86,6 +91,18 @@ void main() {
         expect(find.byType(InkSheetScaffold), findsOneWidget, reason: name);
         await closeSheet(tester);
       }
+    });
+
+    testWidgets('sheets: portion ($look)', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await openFromBuilder(tester, find.byTooltip(RegExp('^إضافة حصة إلى')));
+      expect(find.byType(InkSheetScaffold), findsOneWidget);
+      await tester.tap(find.text('نشويات'));
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-portion-$look');
+      await closeSheet(tester);
     });
 
     testWidgets('food sheets ($look)', (tester) async {

@@ -1,0 +1,8 @@
+/* Editorial on a portions or mixed day: hairline rules, no boxes, bold
+   type for the meal names. */
+.layout-editorial .pv-totals { border: 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--border); border-radius: 0; padding: 6px 0; }
+.layout-editorial .pv-total-num { font-weight: 900; color: var(--ink); }
+.layout-editorial .pv-badge { background: none; color: var(--primary); font-size: 12px; min-width: 0; padding: 0; }
+.layout-editorial .pv-block-label { font-size: 16px; font-weight: 800; color: var(--ink); }
+.layout-editorial .pv-dish { border: 0; border-right: 2px solid var(--primary); border-radius: 0; padding: 4px 10px 4px 0; }
+.layout-editorial .pv-dish-name { font-size: 14px; font-weight: 800; color: var(--ink); }

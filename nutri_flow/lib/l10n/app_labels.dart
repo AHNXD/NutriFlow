@@ -9,8 +9,10 @@ library;
 import 'package:nutri_flow/core/models/day_meal.dart';
 import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/models/food_list_item.dart';
+import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
 import 'package:nutri_flow/core/models/patient.dart';
+import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/tip.dart';
 import 'package:nutri_flow/core/nutrition/energy_calculator.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
@@ -161,6 +163,44 @@ extension ExchangeGroupLabel on ExchangeGroup {
     ExchangeGroup.fat => l10n.coreExchangeGroupFat,
   };
 }
+
+extension PlanStyleLabel on PlanStyle {
+  String label(AppLocalizations l10n) => switch (this) {
+    PlanStyle.recipes => l10n.planStyleRecipes,
+    PlanStyle.portions => l10n.planStylePortions,
+    PlanStyle.mixed => l10n.planStyleMixed,
+  };
+
+  /// One line on what the style means.
+  String hint(AppLocalizations l10n) => switch (this) {
+    PlanStyle.recipes => l10n.planStyleRecipesHint,
+    PlanStyle.portions => l10n.planStylePortionsHint,
+    PlanStyle.mixed => l10n.planStyleMixedHint,
+  };
+}
+
+extension MealFoodItemLabel on MealFoodItem {
+  /// What a portion is called: the food's copied name, or (a portion of
+  /// a group with no food chosen) the group's name in the app's language.
+  String displayName(AppLocalizations l10n) {
+    final n = name?.trim();
+    if (n != null && n.isNotEmpty) return n;
+    return exchangeGroup?.label(l10n) ?? l10n.planBuilderMealFallback;
+  }
+}
+
+/// "2 Starch · 1 Protein" for exchange totals. With [keepItemsTogether],
+/// a line that wraps breaks only between groups, never inside "2 Starch".
+String exchangeList(
+  Iterable<ExchangeAllocation> totals,
+  AppLocalizations l10n, {
+  bool keepItemsTogether = false,
+}) => totals
+    .map((a) {
+      final label = a.label(l10n);
+      return keepItemsTogether ? label.replaceAll(' ', '\u00a0') : label;
+    })
+    .join(' · ');
 
 extension ExchangeAllocationLabel on ExchangeAllocation {
   /// "2 Protein" / "2 بروتين".

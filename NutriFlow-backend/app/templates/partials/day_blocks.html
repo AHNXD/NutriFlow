@@ -1,0 +1,72 @@
+{# A portions or mixed day (plan_style is not "recipes"), shared by every
+   layout: the day's exchange totals, then each meal (block) with its
+   portions and dishes in the meal's own order. A portion is one line
+   ("2 حصة نشويات", "2 × نصف رغيف خبز عربي"); a dish is a compact line in
+   a portions plan and a card in a mixed one. The structure is styled in
+   portions.css and each layout's look in layouts/<id>/portions.css
+   (classes pv-*). #}
+<div class="pv pv-{{ plan_style }}">
+  {% if day.exchange_totals %}{% include "partials/exchange_totals.html" %}{% endif %}
+  {% for block in day.block_views %}
+  <div class="pv-block">
+    <table class="pv-block-head"><tr>
+      <td class="pv-badge-cell"><span class="pv-badge">{{ block.badge }}</span></td>
+      <td class="pv-block-label">{{ block.label }}</td>
+      {% if block.show_exchanges and block.exchanges %}
+      <td class="pv-block-sum">{% for e in block.exchanges %}<span class="pv-sum-item">{{ e.count_txt }} {{ e.label }}</span>{% endfor %}</td>
+      {% endif %}
+    </tr></table>
+    {% for item in block.entries %}
+    {% if item.kind == "portion" %}
+    <table class="pv-line"><tr>
+      <td class="pv-amount">{{ item.amount }}</td>
+      <td class="pv-what">
+        <span class="pv-name">{{ item.name }}</span>{% if item.detail %}<span class="pv-detail">{{ item.detail }}</span>{% endif %}
+        {% if item.note %}<div class="pv-note">{{ item.note }}</div>{% endif %}
+      </td>
+      <td class="pv-kcal">{{ item.kcal_txt or "" }}</td>
+    </tr></table>
+    {% elif plan_style == "portions" %}
+    <table class="pv-line pv-dish-line"><tr>
+      <td class="pv-amount"><span class="pv-dish-mark">طبق</span></td>
+      <td class="pv-what">
+        <span class="pv-name">{{ item.name }}</span>
+        {% if item.summary %}<div class="pv-note">{{ item.summary }}</div>{% endif %}
+      </td>
+      <td class="pv-kcal"></td>
+    </tr></table>
+    {% else %}
+    <div class="pv-dish">
+      <table class="pv-dish-row"><tr>
+        {% if item.image_url %}<td class="pv-dish-photo"><img src="{{ item.image_url }}" /></td>{% endif %}
+        <td class="pv-dish-body">
+          <div class="pv-dish-name">{{ item.name }}</div>
+          {% if item.ingredients %}
+          <ul class="pv-ings">
+            {% for ing in item.ingredients %}
+            <li>{{ ing.line }}
+              {% if ing.has_sub %}
+              <div class="pv-sub">
+                {% if ing.sub_ingredients %}{{ ing.sub_ingredients|join(" · ") }}{% endif %}
+                {% if ing.sub_steps %}<br />{{ ing.sub_steps|join(" ← ") }}{% endif %}
+              </div>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% if item.steps %}
+          <div class="pv-steps-label">طريقة التحضير</div>
+          <ol class="pv-steps">{% for step in item.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+          {% endif %}
+          {% if item.tip %}<div class="pv-tip"><strong>نصيحة:</strong> {{ item.tip }}</div>{% endif %}
+        </td>
+      </tr></table>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="no-content pv-empty">لم تُضَف وجبات لهذا اليوم بعد.</p>
+  {% endfor %}
+</div>

@@ -1,0 +1,8 @@
+/* Aurora on a portions or mixed day: soft tinted strip, gradient badges,
+   rounded cards with a coloured cap (as its meal cards). */
+.layout-aurora .pv-totals { background: var(--soft); border-color: var(--tint); border-radius: 16px; }
+.layout-aurora .pv-total-num { color: var(--primary); }
+.layout-aurora .pv-badge { background: linear-gradient(140deg, var(--primary), var(--secondary)); }
+.layout-aurora .pv-block { border-bottom-color: var(--tint); }
+.layout-aurora .pv-dish { border-radius: 16px; border-top: 3px solid var(--secondary); }
+.layout-aurora .pv-tip { background: var(--soft); border-right: 3px solid var(--secondary); padding: 4px 8px; border-radius: 6px; }
