@@ -547,6 +547,9 @@ class FakePlanRepository extends PlanRepository {
       fastingHours: plan.fastingHours,
       fastingNotes: plan.fastingNotes,
       generalNotes: plan.generalNotes,
+      theme: plan.theme,
+      pdfLayout: plan.pdfLayout,
+      logoWatermark: plan.logoWatermark,
       createdAt: fixtureToday,
       patientId: plan.patientId,
       targetKcal: plan.targetKcal,
@@ -604,13 +607,29 @@ class FakePlanRepository extends PlanRepository {
   Future<Plan> updatePlanStyle(String planId, PlanStyle style) async =>
       _replace(planId, (p) => _copy(p, style: style));
 
-  @override
-  Future<Plan> updateTheme(String planId, String theme) async =>
-      _replace(planId, (p) => _copy(p, theme: theme));
+  /// Every PDF style write, in order (tests check Generate saves once).
+  final pdfStyleWrites =
+      <({String planId, String layout, String theme, bool watermark})>[];
 
   @override
-  Future<Plan> updatePdfLayout(String planId, String layout) async =>
-      _replace(planId, (p) => _copy(p, layout: layout));
+  Future<Plan> updatePdfStyle(
+    String planId, {
+    required String layout,
+    required String theme,
+    required bool logoWatermark,
+  }) async {
+    await behaviour.gate();
+    pdfStyleWrites.add((
+      planId: planId,
+      layout: layout,
+      theme: theme,
+      watermark: logoWatermark,
+    ));
+    return _replace(
+      planId,
+      (p) => _copy(p, theme: theme, layout: layout, watermark: logoWatermark),
+    );
+  }
 
   @override
   Future<Plan> updateClosingMessage(String planId, String? message) async =>
@@ -618,10 +637,6 @@ class FakePlanRepository extends PlanRepository {
         planId,
         (p) => _copy(p, closing: message, clearClosing: message == null),
       );
-
-  @override
-  Future<Plan> updateLogoWatermark(String planId, bool enabled) async =>
-      _replace(planId, (p) => _copy(p, watermark: enabled));
 
   @override
   Future<List<PlanDay>> fetchPlanDays(String planId) async {
@@ -1197,12 +1212,16 @@ class FakePdfExportService extends PdfExportService {
   /// The plan of the last request (tests check what was sent).
   String? lastPlanId;
 
+  /// How many PDFs were asked for.
+  int calls = 0;
+
   @override
   Future<Uint8List> generatePlanPdf(
     String planId, {
     String? accessToken,
   }) async {
     lastPlanId = planId;
+    calls++;
     if (behaviour.hang) await Completer<void>().future;
     if (behaviour.pdfLatency > Duration.zero) {
       await Future<void>.delayed(behaviour.pdfLatency);

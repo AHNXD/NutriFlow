@@ -169,7 +169,6 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               fastingHours: hours,
               fastingNotes: _fasting ? _text(_fastingNotes) : null,
               generalNotes: _text(_notes),
-              pdfLayout: freshInkLayoutId,
               style: _style,
             ),
           );

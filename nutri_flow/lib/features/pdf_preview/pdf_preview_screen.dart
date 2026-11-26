@@ -2,41 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_export_sheet.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_layout.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_providers.dart';
 import 'package:nutri_flow/l10n/app_failures.dart';
-import 'package:nutri_flow/l10n/app_labels.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/debug_log.dart';
 import 'package:nutri_flow/services/pdf_export_service.dart';
 import 'package:nutri_flow/services/pdf_share_service.dart';
 import 'package:nutri_flow/theme/ink_icons.dart';
 import 'package:nutri_flow/theme/ink_tokens.dart';
-import 'package:nutri_flow/theme/pdf_theme.dart';
 import 'package:nutri_flow/widgets/buttons.dart';
-import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
-import 'package:nutri_flow/widgets/surfaces.dart';
-
-/// The designs v2 offers: its own first, then the existing five.
-const _freshInk = PdfLayout(id: freshInkLayoutId);
-const List<PdfLayout> _designs = [_freshInk, ...PdfLayouts.all];
-
-/// Palettes offered for the older designs. Fresh Ink has a fixed palette.
-/// "orchid" is not offered: the design system has no purple. A plan that
-/// already uses it keeps it.
-final List<PdfTheme> _palettes = [
-  for (final t in PdfThemes.all)
-    if (t.id != 'orchid') t,
-];
 
 /// Pattern: Detail / Record. The plan's PDF exactly as it will be sent,
-/// page by page, with Share as the primary action at the bottom and the
-/// document's design in a sheet.
+/// page by page, with Share as the primary action at the bottom. Design
+/// reopens the export sheet; its Generate builds the file again.
 class PdfPreviewScreen extends ConsumerWidget {
   const PdfPreviewScreen({required this.planId, super.key});
 
@@ -51,13 +34,16 @@ class PdfPreviewScreen extends ConsumerWidget {
   ) =>
       unawaited(_share(context, ref.read(pdfShareServiceProvider), data, name));
 
-  void _openStyle(BuildContext context) => unawaited(
-    showInkSheet<void>(
-      context,
-      fullHeight: true,
-      builder: (_) => _StyleSheet(planId: planId),
-    ),
-  );
+  /// The preview is taken before the sheet opens: the new design must
+  /// reach the pages on screen. Closing the sheet changes nothing.
+  void _openDesign(BuildContext context, WidgetRef ref) {
+    final preview = ref.read(pdfPreviewProvider(planId).notifier);
+    launchInk(context, () async {
+      final generate = await showPdfExportSheet(context, planId: planId);
+      if (generate) preview.regenerate();
+      return null;
+    });
+  }
 
   /// A failed share is a local failure (no file access, no share sheet):
   /// said as such, never as the server's.
@@ -110,7 +96,7 @@ class PdfPreviewScreen extends ConsumerWidget {
     final failed = preview.hasError && !preview.isLoading;
     final data = failed ? null : preview.valueOrNull;
     final updating = preview.isLoading && data != null;
-    final design = _designs
+    final design = PdfLayouts.all
         .where((d) => d.id == plan?.pdfLayout)
         .firstOrNull
         ?.label(l10n);
@@ -241,7 +227,7 @@ class PdfPreviewScreen extends ConsumerWidget {
                         icon: InkIcons.palette,
                         onPressed: plan == null
                             ? null
-                            : () => _openStyle(context),
+                            : () => _openDesign(context, ref),
                       ),
                       const SizedBox(width: InkSpace.s3),
                       Expanded(
@@ -365,192 +351,6 @@ class _Preparing extends StatelessWidget {
         const AspectRatio(
           aspectRatio: 210 / 297,
           child: Skeleton(radius: InkSpace.cardRadius),
-        ),
-      ],
-    );
-  }
-}
-
-/// Design, palette and watermark. Each change saves at once and rebuilds
-/// the preview; the old pages stay visible meanwhile.
-class _StyleSheet extends ConsumerWidget {
-  const _StyleSheet({required this.planId});
-
-  final String planId;
-
-  /// Saves one change, then rebuilds the preview. The preview is taken
-  /// before the save: the sheet may be closed by the time it lands, and
-  /// the new design must still reach the pages on screen.
-  void _apply(
-    BuildContext context,
-    WidgetRef ref,
-    Future<void> Function() save,
-  ) {
-    final preview = ref.read(pdfPreviewProvider(planId).notifier);
-    unawaited(_saveThenRegenerate(context, preview, save));
-  }
-
-  /// runInk reports a failed save; a failed render becomes the preview's
-  /// error state, with its own retry. Neither throws.
-  static Future<void> _saveThenRegenerate(
-    BuildContext context,
-    PdfPreviewNotifier preview,
-    Future<void> Function() save,
-  ) async {
-    final ok = await runInk(
-      context,
-      save,
-      failure: AppLocalizations.of(context).pdfDesignSaveFailed,
-    );
-    if (ok) preview.regenerate();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final t = context.type;
-    final c = context.ink;
-    final plan = ref.watch(planDetailProvider(planId)).valueOrNull?.plan;
-    if (plan == null) return const SizedBox.shrink();
-    final n = ref.read(planDetailProvider(planId).notifier);
-    final fresh = plan.pdfLayout == freshInkLayoutId;
-    return InkSheetScaffold(
-      title: l10n.pdfStyleTitle,
-      primary: InkButton(
-        label: l10n.pdfDone,
-        expand: true,
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-      children: [
-        Text(l10n.pdfDesign, style: t.section),
-        const SizedBox(height: InkSpace.s3),
-        for (final d in _designs) ...[
-          InkTile.card(
-            tone: d.id == plan.pdfLayout
-                ? InkTileTone.selected
-                : InkTileTone.sunken,
-            padding: const EdgeInsetsDirectional.all(InkSpace.s3),
-            onTap: d.id == plan.pdfLayout
-                ? null
-                : () => _apply(context, ref, () => n.updatePdfLayout(d.id)),
-            semanticLabel: [
-              d.label(l10n),
-              d.description(l10n),
-              if (d.id == plan.pdfLayout) l10n.pdfSelected,
-            ].join('. '),
-            child: ExcludeSemantics(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          d.label(l10n),
-                          style: t.bodyStrong.copyWith(
-                            color: d.id == plan.pdfLayout
-                                ? c.onSelected
-                                : c.ink,
-                          ),
-                        ),
-                        Text(
-                          d.description(l10n),
-                          style: t.caption.copyWith(
-                            color: d.id == plan.pdfLayout
-                                ? c.onSelected.withValues(alpha: 0.75)
-                                : c.inkMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (d.id == plan.pdfLayout)
-                    InkIcon(InkIcons.check, color: c.onSelected),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: InkSpace.s2),
-        ],
-        const SizedBox(height: InkSpace.s4),
-        Text(l10n.pdfColours, style: t.section),
-        const SizedBox(height: InkSpace.s2),
-        if (fresh)
-          Text(
-            l10n.pdfFreshInkFixedColours,
-            style: t.body.copyWith(color: c.inkMuted),
-          )
-        else ...[
-          Wrap(
-            spacing: InkSpace.s3,
-            runSpacing: InkSpace.s3,
-            children: [
-              for (final p in _palettes)
-                Semantics(
-                  button: true,
-                  selected: p.id == plan.theme,
-                  label: p.label(l10n),
-                  excludeSemantics: true,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: p.id == plan.theme
-                        ? null
-                        : () => _apply(context, ref, () => n.updateTheme(p.id)),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: p.primary,
-                            border: Border.all(
-                              color: p.id == plan.theme ? c.ink : c.hairline,
-                              width: p.id == plan.theme ? 3 : 1,
-                            ),
-                          ),
-                          child: p.id == plan.theme
-                              ? Center(
-                                  child: InkIcon(
-                                    InkIcons.check,
-                                    color: c.onBrand,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: InkSpace.s1),
-                        Text(
-                          p.label(l10n),
-                          style: (p.id == plan.theme
-                              ? t.captionStrong
-                              : t.caption),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (!_palettes.any((p) => p.id == plan.theme))
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
-              child: Text(
-                l10n.pdfCurrentColour(PdfThemes.byId(plan.theme).label(l10n)),
-                style: t.caption.copyWith(color: c.inkMuted),
-              ),
-            ),
-        ],
-        const SizedBox(height: InkSpace.s4),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: plan.logoWatermark,
-          onChanged: (v) =>
-              _apply(context, ref, () => n.updateLogoWatermark(v)),
-          title: Text(l10n.pdfWatermark, style: t.bodyStrong),
-          subtitle: Text(
-            l10n.pdfWatermarkSubtitle,
-            style: t.caption.copyWith(color: c.inkMuted),
-          ),
         ),
       ],
     );

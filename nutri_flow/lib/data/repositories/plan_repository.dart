@@ -109,22 +109,21 @@ class PlanRepository {
     return Plan.fromMap(row);
   }
 
-  Future<Plan> updateTheme(String planId, String theme) async {
+  /// The export sheet's choice, saved in one write: a PDF generated right
+  /// after it never mixes a new design with an old colour.
+  Future<Plan> updatePdfStyle(
+    String planId, {
+    required String layout,
+    required String theme,
+    required bool logoWatermark,
+  }) async {
     final row = await _client
         .from('plans')
-        .update({'theme': theme})
-        .eq('id', planId)
-        .select()
-        .single();
-    return Plan.fromMap(row);
-  }
-
-  /// Colour and design are stored separately (`theme` / `pdf_layout`) and can
-  /// be changed independently, so they get an update each.
-  Future<Plan> updatePdfLayout(String planId, String layout) async {
-    final row = await _client
-        .from('plans')
-        .update({'pdf_layout': layout})
+        .update({
+          'pdf_layout': layout,
+          'theme': theme,
+          'logo_watermark': logoWatermark,
+        })
         .eq('id', planId)
         .select()
         .single();
@@ -151,18 +150,6 @@ class PlanRepository {
     final row = await _client
         .from('plans')
         .update({'closing_message': value})
-        .eq('id', planId)
-        .select()
-        .single();
-    return Plan.fromMap(row);
-  }
-
-  // The signature is the callers' (PlanDetailNotifier); kept as is.
-  // ignore: avoid_positional_boolean_parameters
-  Future<Plan> updateLogoWatermark(String planId, bool enabled) async {
-    final row = await _client
-        .from('plans')
-        .update({'logo_watermark': enabled})
         .eq('id', planId)
         .select()
         .single();

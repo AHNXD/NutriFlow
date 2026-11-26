@@ -142,10 +142,10 @@ A plan's export has two independent settings on `plans`:
 | Column | Meaning | Catalog |
 |---|---|---|
 | `pdf_layout` | the design: page composition, typography, how a meal is drawn | `app/layouts.py` (6: `fresh_ink`, the app's brand design, plus `aurora`, `editorial`, `minimal`, `bloom`, `noir`) |
-| `theme` | the palette | `app/themes.py` (8) |
+| `theme` | the palette | `app/themes.py` (5 offered: `nutriflow`, the brand colours and the default, plus `terracotta`, `amber`, `berry`, `graphite`; 8 older ids still print for plans saved with them) |
 
 Any design renders in any palette. Both catalogs are mirrored in the app
-(`nutri_flow/lib/theme/pdf_layouts.dart`, `pdf_theme.dart`) and the ids
+(`nutri_flow/lib/features/pdf_preview/pdf_layout.dart`, `nutri_flow/lib/theme/pdf_theme.dart`) and the ids
 must match. `app/pdf_palettes.py` is generated from the app's palette
 (`nutri_flow/tool/gen_ink_palettes.py --python`, seeds in
 `nutri_flow/tool/palette_seeds.json`); do not edit it by hand.
@@ -159,17 +159,50 @@ properties, `box-shadow`, flex `gap` and more. The document is always
 `dir="rtl"`. Fonts are bundled in `app/fonts/` (Cairo, Alexandria, IBM
 Plex Sans Arabic, all SIL OFL), so rendering never needs the network.
 
-Preview without a database:
+New plans start in `fresh_ink` with `nutriflow` (migration
+`20261120130000_pdf_style_defaults`). Fresh Ink always prints in the
+brand colours, whatever the plan's `theme`. An unknown layout id prints
+as `aurora`, an unknown colour as `nutriflow`.
+
+Preview without a database (dev requirements; on macOS prefix
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`):
 
 ```sh
-python tools/make_sample_photos.py          # once: placeholder meal photos
-python tools/preview_pdf.py                 # every design, default palette
-python tools/preview_pdf.py --layout noir --theme sand
-python tools/preview_pdf.py --all-themes
+python tools/preview_pdf.py                 # every design, brand colours
+python tools/preview_pdf.py --layout noir --theme berry --png
+python tools/preview_pdf.py --all-themes    # every offered colour (--legacy: the older ids too)
+python tools/preview_pdf.py --style portions
+python tools/rasterize.py /tmp/nutriflow-previews/noir-berry.pdf
 ```
 
-PDFs land in `/tmp/nutriflow-previews/`; on macOS `tools/rasterize.sh
-<pdf>` splits one into page PNGs.
+Every tool renders the same sample plan, `tools/sample_context.py`:
+realistic Arabic days, macro targets, drinks, supplements, and food photos
+and a clinic logo drawn in memory and embedded as `data:` URIs (the PDF
+fetch policy refuses local files, so a `file://` image would be left out).
+PDFs land in `/tmp/nutriflow-previews/`; `--png` (or `tools/rasterize.py
+<pdf>`) writes each page as a PNG on white.
+
+### Design thumbnails (generated)
+
+The app's export sheet shows a thumbnail of each design in each offered
+colour. They are rendered from the real templates, never drawn by hand:
+
+```sh
+python tools/render_thumbnails.py
+```
+
+renders the sample plan through `render_plan_pdf` for every design and
+offered colour (Fresh Ink once, in `nutriflow`), puts the cover (right) and
+the first day page (left) side by side on white (360 x 246 px WebP, under
+45 KB each) and writes `nutri_flow/assets/pdf_thumbnails/<layout>-<theme>.webp`
+plus `manifest.json` (`inputs_sha256`, `tool_version`, `entries`). The hash
+covers `app/templates/`, `themes.py`, `layouts.py`, `pdf_palettes.py`,
+`pdf_renderer.py`, `fetch_policy.py`, `app/fonts/`, the sample plan,
+`tools/rasterize.py`, the tool itself, and the pinned WeasyPrint, pypdfium2
+and Pillow versions in the requirements files (only those pins: a new
+linter does not change a picture). `tests/test_pdf_thumbnails.py` fails
+while the images are stale: after changing any of those, run the tool and
+commit the images. The output is byte-for-byte the same on every run.
 
 ## Release build (Docker)
 

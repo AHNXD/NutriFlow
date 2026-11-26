@@ -1307,6 +1307,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get corePdfThemeCharcoal => 'Charcoal';
 
   @override
+  String get corePdfThemeNutriflow => 'Brand green';
+
+  @override
+  String get corePdfThemeTerracotta => 'Terracotta';
+
+  @override
+  String get corePdfThemeAmber => 'Amber';
+
+  @override
+  String get corePdfThemeBerry => 'Berry';
+
+  @override
+  String get corePdfThemeGraphite => 'Graphite';
+
+  @override
   String corePageCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2702,25 +2717,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pdfDesignSaveFailed => 'Could not save the design.';
 
   @override
-  String get pdfStyleTitle => 'PDF design';
-
-  @override
-  String get pdfDone => 'Done';
-
-  @override
   String get pdfSelected => 'Selected';
-
-  @override
-  String get pdfColours => 'Colours';
 
   @override
   String get pdfFreshInkFixedColours =>
       'The Fresh Ink design has its own fixed colours: dark green and the macro colours.';
-
-  @override
-  String pdfCurrentColour(String name) {
-    return 'Current colour: $name';
-  }
 
   @override
   String get pdfWatermark => 'Logo as a watermark';
@@ -2728,6 +2729,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pdfWatermarkSubtitle =>
       'Shown faintly behind the page content; it stays on the cover either way.';
+
+  @override
+  String get pdfExportTitle => 'Export the PDF';
+
+  @override
+  String get pdfExportSubtitle =>
+      'Choose a design and a colour, then generate the file.';
+
+  @override
+  String get pdfTemplateHeading => 'Design';
+
+  @override
+  String get pdfColourHeading => 'Colour';
+
+  @override
+  String get pdfPlanOptionsHeading => 'For this plan';
+
+  @override
+  String get pdfGenerate => 'Generate';
+
+  @override
+  String get pdfExport => 'PDF';
 
   @override
   String get pdfLayoutFreshInk => 'Fresh Ink';
@@ -3327,7 +3350,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Copy the days of an earlier plan';
 
   @override
-  String get planBuilderPreviewPdf => 'Preview and share the PDF';
+  String get planBuilderPreviewPdf => 'Export the PDF';
 
   @override
   String get planBuilderOpenFailed => 'Could not open the plan';
@@ -3517,7 +3540,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plansOpenPlan => 'Open plan';
 
   @override
-  String get plansPreviewPdf => 'Preview and share the PDF';
+  String get plansPreviewPdf => 'Export the PDF';
 
   @override
   String get plansSearchHint => 'Search by patient name';

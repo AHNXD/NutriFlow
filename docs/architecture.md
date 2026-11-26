@@ -94,6 +94,7 @@ layout direction follows the language. Exported PDFs stay Arabic.
 | `NutriFlow-backend/app/pdf_palettes.py` | `python3 tool/gen_ink_palettes.py --python > ../NutriFlow-backend/app/pdf_palettes.py` |
 | `lib/theme/ink_icons.dart` | `python3 tool/gen_ink_icons.py <lucide icons dir> lib/theme/ink_icons.dart` |
 | `lib/l10n/gen/*` | `flutter gen-l10n` (also runs on `flutter pub get`) |
+| `assets/pdf_thumbnails/*` (`<layout>-<theme>.webp`, `manifest.json`) | `python tools/render_thumbnails.py` from `NutriFlow-backend/` (dev requirements; on macOS `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`). Rendered from the real PDF templates with the sample plan in `tools/sample_context.py`; `tests/test_pdf_thumbnails.py` fails while they are stale |
 
 ## Backend conventions
 

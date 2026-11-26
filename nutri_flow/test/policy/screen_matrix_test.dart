@@ -24,6 +24,7 @@ import 'package:nutri_flow/features/library/library_screen.dart';
 import 'package:nutri_flow/features/onboarding/setup_screen.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_export_sheet.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
 import 'package:nutri_flow/features/plan_builder/food_picker_sheet.dart';
 import 'package:nutri_flow/features/plan_builder/meal_sheet.dart';
@@ -41,6 +42,7 @@ import 'package:nutri_flow/theme/appearance.dart';
 import 'package:nutri_flow/widgets/auth_notice.dart';
 import 'package:nutri_flow/widgets/food/food_sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
+import 'package:nutri_flow/widgets/surfaces.dart';
 
 import '../support/app_harness.dart';
 import '../support/fake_data.dart' show FakeBehaviour, sampleExchangeFoods;
@@ -717,12 +719,28 @@ final _cases = <_Case>[
       _ => null,
     },
   ),
+  // Export opens here first. The sample plan is in Fresh Ink: one colour
+  // offered, the rest disabled with the note.
   _Case(
-    'pdf design sheet',
-    home: () => const PdfPreviewScreen(planId: samplePlanId),
+    'pdf export sheet',
+    open: (c) => unawaited(showPdfExportSheet(c, planId: samplePlanId)),
+    states: const {Shot.loading, Shot.error, Shot.content},
+    checks: {Shot.content: _shows((l) => l.pdfFreshInkFixedColours)},
+  ),
+  _Case(
+    'pdf export sheet, a design that takes a colour',
+    open: (c) => unawaited(showPdfExportSheet(c, planId: samplePlanId)),
     states: _contentOnly,
-    prepare: (tester, l10n, state) => _tap(tester, find.text(l10n.pdfDesign)),
-    checks: {Shot.content: _shows((l) => l.pdfStyleTitle)},
+    prepare: (tester, l10n, state) =>
+        _tap(tester, find.byKey(const ValueKey('pdf-template-aurora'))),
+    checks: {
+      Shot.content: (_) => find.descendant(
+        of: find.byKey(const ValueKey('pdf-template-aurora')),
+        matching: find.byWidgetPredicate(
+          (w) => w is InkTile && w.tone == InkTileTone.selected,
+        ),
+      ),
+    },
   ),
   // -------------------------------------------------------------- calculator
   _Case(

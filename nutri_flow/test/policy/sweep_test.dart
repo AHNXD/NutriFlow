@@ -105,6 +105,27 @@ void main() {
       await closeSheet(tester);
     });
 
+    testWidgets('sheets: pdf export ($look)', (tester) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await openFromBuilder(tester, find.text('PDF'));
+      expect(find.byType(InkSheetScaffold), findsOneWidget);
+      expect(find.text('تصدير الملف'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-pdf-export-$look');
+      // A design that takes a colour, then the bottom of the sheet.
+      const aurora = ValueKey('pdf-template-aurora');
+      await tester.ensureVisible(find.byKey(aurora));
+      await settleInk(tester);
+      await tester.tap(find.byKey(aurora));
+      await settleInk(tester);
+      await tester.ensureVisible(find.text('الشعار كعلامة مائية'));
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-pdf-export-colours-$look');
+      await closeSheet(tester);
+    });
+
     testWidgets('food sheets ($look)', (tester) async {
       setWindow(tester, size);
       setLook(tester, brightness: b, textScale: scale);

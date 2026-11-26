@@ -737,3 +737,70 @@ Details:
 - **Rollout note (owner):** apply `20261120120000_app_settings.sql` with or
   before the backend deploy (the backend also runs without it). Then set
   the number in the admin's Settings tab.
+
+### Item 5: choose the PDF design before generating
+
+- **Flow:** every Export entry point (builder button and menu, plans list
+  icon and menu) opens the new export sheet first. It shows design cards
+  with thumbnails, colour swatches, the watermark switch and **Generate**.
+  Nothing is saved or built until Generate. Generate saves design, colour
+  and watermark in one write (`updatePdfStyle`; the old per-field writes are
+  gone), then opens the preview. Closing the sheet saves nothing. While the
+  save runs, the choice is locked and back and the barrier are held. A swipe
+  during the save still generates what was saved, because Flutter's
+  drag-to-close ignores `PopScope`. The preview's Design button reopens the
+  same sheet and regenerates.
+- **Colours:** a fixed set of five, in this order: **nutriflow** (the
+  default), terracotta, amber, berry, graphite.
+  - nutriflow is built from `pdf_palettes.PALETTE`: Forest #1A7053 as the
+    primary, and the brand green #2FD8A0 as the secondary. White text on the
+    green is only 1.83:1, so the green cannot be the primary.
+  - Tests hold the other four to these rules: no blue; white on the primary
+    ≥ 4.5:1; dark text on the soft and tint colours ≥ 4.5:1; primaries and
+    secondaries at least ΔE 20 from each other and from the macro colours;
+    graphite is a green-grey.
+  - Amber's secondary moved to #C9A66B because #DDA640 was too close to the
+    carbs colour.
+  - The eight older colours still render for existing plans but are no
+    longer offered. A Flutter test reads the Python catalogs, so the Dart
+    copy cannot drift.
+- **Fresh Ink stays the brand design** (brand guide). With Fresh Ink
+  selected, only the brand colour can be picked and the other swatches show
+  the existing note. The remembered colour is kept for the other designs.
+- **New plans** default to Fresh Ink + nutriflow (migration
+  `20261120130000_pdf_style_defaults.sql`; existing rows untouched). The
+  backend still falls back to Aurora for an unknown layout id.
+- **Thumbnails come from the real templates:**
+  - `tools/render_thumbnails.py` renders each (design, offered colour) pair
+    through `render_plan_pdf` with fixed sample data from
+    `tools/sample_context.py`. That data is realistic Arabic, and its
+    photos and logo are drawn in memory as `data:` URIs, which the fetch
+    policy allows.
+  - Each pair is rasterized with pypdfium2 into one WebP of about 360 px
+    showing the cover and day 1. That gives 26 images (Fresh Ink once),
+    6–8 KB each, in `nutri_flow/assets/pdf_thumbnails/` with a
+    `manifest.json`.
+  - The manifest stores a hash of everything that affects the output: the
+    templates, the catalogs, the renderer, the fetch policy, the font
+    files, the sample data, the tools, and the WeasyPrint, pypdfium2 and
+    Pillow pins. `tests/test_pdf_thumbnails.py` fails with "run
+    tools/render_thumbnails.py" when anything changes, so the thumbnails
+    cannot drift. Rendering is deterministic: two runs give the same bytes.
+  - Thumbnails show the recipes style with the watermark on. One image per
+    pair keeps the set small; the design and colour are what the card has
+    to show.
+- **Last choice is remembered on the device, per signed-in user**
+  (SharedPreferences, key `pdf_style.last.v1.<user id>`, failures ignored).
+  Theme and language are device settings too, and since item 1 the profile
+  is admin-only, so it cannot hold the dietitian's preferences. The sheet
+  pre-selects, in order: the last choice if it is still offered, then the
+  plan's own design and colour, then Fresh Ink + nutriflow.
+- **Labels:** the builder bar button reads "PDF" in both languages, because
+  "Export" overflows at 320 pt with 2× text. Menu rows read "Export the
+  PDF" / "تصدير ملف PDF".
+- **Tools replaced:** `tools/make_sample_photos.py` and `tools/rasterize.sh`
+  became `sample_context.py` and `rasterize.py`; pypdf became pypdfium2
+  (dev only).
+- **Left for item 6 (template work):** Minimal and Noir barely change with
+  the colour; Editorial prints its second title word in the secondary
+  colour, too light on white with the brand green.

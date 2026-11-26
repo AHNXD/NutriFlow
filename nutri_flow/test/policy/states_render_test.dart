@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
@@ -9,6 +11,7 @@ import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
+import 'package:nutri_flow/routing/routes.dart';
 
 import '../support/app_harness.dart';
 import '../support/screenshot.dart' show decodeImages;
@@ -179,21 +182,55 @@ void main() {
     });
   }
 
-  testWidgets('pdf preview: pages, then the design sheet', (tester) async {
+  testWidgets('pdf export: the sheet with real thumbnails, then the pages, '
+      'then the design again', (tester) async {
     setWindow(tester, phone);
     setLook(tester);
+    const host = Key('host');
     await tester.pumpWidget(
-      inkApp(home: const PdfPreviewScreen(planId: samplePlanId)),
+      inkApp(
+        home: const Scaffold(body: SizedBox.expand(key: host)),
+      ),
     );
+    await settleInk(tester);
+    unawaited(openPdf(tester.element(find.byKey(host)), samplePlanId));
+    await settleInk(tester);
+    await decodeImages(tester);
+    expect(find.text(_ar.pdfExportTitle), findsOneWidget);
+    expect(find.text('حبر طازج'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'pdf-export-sheet');
+    // Fresh Ink: the brand colour only, the rest disabled, with the note.
+    await tester.ensureVisible(find.text(_ar.pdfWatermark));
+    await settleInk(tester);
+    expect(find.text(_ar.pdfFreshInkFixedColours), findsOneWidget);
+    await capture(tester, 'pdf-export-sheet-colours');
+
+    await tester.tap(find.byKey(const ValueKey('pdf-template-aurora')));
+    await settleInk(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('pdf-colour-berry')));
+    await settleInk(tester);
+    await tester.tap(find.byKey(const ValueKey('pdf-colour-berry')));
+    await settleInk(tester);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('pdf-template-fresh_ink')),
+    );
+    await settleInk(tester);
+    await decodeImages(tester);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'pdf-export-sheet-aurora-berry');
+
+    await tester.tap(find.text(_ar.pdfGenerate));
     await settleInk(tester);
     await decodeImages(tester);
     expect(find.text('مشاركة الملف'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await capture(tester, 'pdf-phone-light');
+
     await tester.tap(find.text('التصميم'));
     await settleInk(tester);
-    expect(find.text('حبر طازج'), findsWidgets);
-    await capture(tester, 'pdf-design-sheet');
+    expect(find.text(_ar.pdfExportTitle), findsOneWidget);
+    await capture(tester, 'pdf-design-again');
   });
 
   for (final (name, fakes, text) in [

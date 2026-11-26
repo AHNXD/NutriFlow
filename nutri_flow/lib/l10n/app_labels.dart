@@ -217,6 +217,11 @@ extension ExchangeFoodSummary on ExchangeFood {
 
 extension PdfThemeLabel on PdfTheme {
   String label(AppLocalizations l10n) => switch (id) {
+    'terracotta' => l10n.corePdfThemeTerracotta,
+    'amber' => l10n.corePdfThemeAmber,
+    'berry' => l10n.corePdfThemeBerry,
+    'graphite' => l10n.corePdfThemeGraphite,
+    'emerald' => l10n.corePdfThemeEmerald,
     'ocean' => l10n.corePdfThemeOcean,
     'sunset' => l10n.corePdfThemeSunset,
     'orchid' => l10n.corePdfThemeOrchid,
@@ -224,7 +229,7 @@ extension PdfThemeLabel on PdfTheme {
     'gold' => l10n.corePdfThemeGold,
     'sand' => l10n.corePdfThemeSand,
     'charcoal' => l10n.corePdfThemeCharcoal,
-    _ => l10n.corePdfThemeEmerald,
+    _ => l10n.corePdfThemeNutriflow,
   };
 }
 

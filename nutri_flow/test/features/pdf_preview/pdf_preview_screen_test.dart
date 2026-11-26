@@ -155,7 +155,7 @@ void main() {
     await settleInk(tester);
     await tester.tap(find.text('مجلة'));
     await settleInk(tester);
-    await tester.tap(find.text('تم'));
+    await tester.tap(find.text(_ar.pdfGenerate));
     await settleInk(tester);
 
     expect(find.text('تعذّر تجهيز الملف'), findsOneWidget);

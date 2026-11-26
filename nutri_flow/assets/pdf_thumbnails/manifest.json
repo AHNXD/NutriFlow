@@ -1,0 +1,136 @@
+{
+  "inputs_sha256": "3c8d1dbe7b874bcb69f51cd93a1d85ad75a36396d31c8ec3793c1e428653a36e",
+  "tool_version": 1,
+  "entries": [
+    {
+      "layout": "fresh_ink",
+      "theme": "nutriflow",
+      "file": "fresh_ink-nutriflow.webp"
+    },
+    {
+      "layout": "aurora",
+      "theme": "nutriflow",
+      "file": "aurora-nutriflow.webp"
+    },
+    {
+      "layout": "aurora",
+      "theme": "terracotta",
+      "file": "aurora-terracotta.webp"
+    },
+    {
+      "layout": "aurora",
+      "theme": "amber",
+      "file": "aurora-amber.webp"
+    },
+    {
+      "layout": "aurora",
+      "theme": "berry",
+      "file": "aurora-berry.webp"
+    },
+    {
+      "layout": "aurora",
+      "theme": "graphite",
+      "file": "aurora-graphite.webp"
+    },
+    {
+      "layout": "editorial",
+      "theme": "nutriflow",
+      "file": "editorial-nutriflow.webp"
+    },
+    {
+      "layout": "editorial",
+      "theme": "terracotta",
+      "file": "editorial-terracotta.webp"
+    },
+    {
+      "layout": "editorial",
+      "theme": "amber",
+      "file": "editorial-amber.webp"
+    },
+    {
+      "layout": "editorial",
+      "theme": "berry",
+      "file": "editorial-berry.webp"
+    },
+    {
+      "layout": "editorial",
+      "theme": "graphite",
+      "file": "editorial-graphite.webp"
+    },
+    {
+      "layout": "minimal",
+      "theme": "nutriflow",
+      "file": "minimal-nutriflow.webp"
+    },
+    {
+      "layout": "minimal",
+      "theme": "terracotta",
+      "file": "minimal-terracotta.webp"
+    },
+    {
+      "layout": "minimal",
+      "theme": "amber",
+      "file": "minimal-amber.webp"
+    },
+    {
+      "layout": "minimal",
+      "theme": "berry",
+      "file": "minimal-berry.webp"
+    },
+    {
+      "layout": "minimal",
+      "theme": "graphite",
+      "file": "minimal-graphite.webp"
+    },
+    {
+      "layout": "bloom",
+      "theme": "nutriflow",
+      "file": "bloom-nutriflow.webp"
+    },
+    {
+      "layout": "bloom",
+      "theme": "terracotta",
+      "file": "bloom-terracotta.webp"
+    },
+    {
+      "layout": "bloom",
+      "theme": "amber",
+      "file": "bloom-amber.webp"
+    },
+    {
+      "layout": "bloom",
+      "theme": "berry",
+      "file": "bloom-berry.webp"
+    },
+    {
+      "layout": "bloom",
+      "theme": "graphite",
+      "file": "bloom-graphite.webp"
+    },
+    {
+      "layout": "noir",
+      "theme": "nutriflow",
+      "file": "noir-nutriflow.webp"
+    },
+    {
+      "layout": "noir",
+      "theme": "terracotta",
+      "file": "noir-terracotta.webp"
+    },
+    {
+      "layout": "noir",
+      "theme": "amber",
+      "file": "noir-amber.webp"
+    },
+    {
+      "layout": "noir",
+      "theme": "berry",
+      "file": "noir-berry.webp"
+    },
+    {
+      "layout": "noir",
+      "theme": "graphite",
+      "file": "noir-graphite.webp"
+    }
+  ]
+}

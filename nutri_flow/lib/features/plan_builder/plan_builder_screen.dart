@@ -2119,7 +2119,7 @@ class _TotalsBar extends StatelessWidget {
               const SizedBox(width: InkSpace.s3),
               // On an empty plan the export is still there, but quiet.
               InkButton(
-                label: 'PDF',
+                label: l10n.pdfExport,
                 icon: InkIcons.file,
                 kind: planEmpty
                     ? InkButtonKind.secondary

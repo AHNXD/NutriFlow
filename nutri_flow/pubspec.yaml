@@ -71,6 +71,10 @@ flutter:
     - assets/fonts/OFL-Alexandria.txt
     - assets/fonts/OFL-IBMPlexSansArabic.txt
     - assets/fonts/LICENSE-lucide.txt
+    # The export sheet's design thumbnails and their manifest, rendered from
+    # the real PDF templates by NutriFlow-backend/tools/render_thumbnails.py
+    # (never edited by hand).
+    - assets/pdf_thumbnails/
 
   fonts:
     # Display face and every number. Variable: FontWeight drives the `wght`

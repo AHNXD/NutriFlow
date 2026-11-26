@@ -1315,6 +1315,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get corePdfThemeCharcoal => 'فحمي';
 
   @override
+  String get corePdfThemeNutriflow => 'أخضر الهوية';
+
+  @override
+  String get corePdfThemeTerracotta => 'طيني';
+
+  @override
+  String get corePdfThemeAmber => 'كهرماني';
+
+  @override
+  String get corePdfThemeBerry => 'توتي';
+
+  @override
+  String get corePdfThemeGraphite => 'رمادي';
+
+  @override
   String corePageCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2694,25 +2709,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pdfDesignSaveFailed => 'تعذّر حفظ التصميم.';
 
   @override
-  String get pdfStyleTitle => 'تصميم الملف';
-
-  @override
-  String get pdfDone => 'تم';
-
-  @override
   String get pdfSelected => 'مختار';
-
-  @override
-  String get pdfColours => 'الألوان';
 
   @override
   String get pdfFreshInkFixedColours =>
       'لتصميم «حبر طازج» ألوانه الثابتة: الأخضر الداكن وألوان الماكروز.';
-
-  @override
-  String pdfCurrentColour(String name) {
-    return 'اللون الحالي: $name';
-  }
 
   @override
   String get pdfWatermark => 'الشعار كعلامة مائية';
@@ -2720,6 +2721,27 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get pdfWatermarkSubtitle =>
       'يظهر خفيفًا خلف محتوى الصفحات، ويبقى على الغلاف في الحالتين.';
+
+  @override
+  String get pdfExportTitle => 'تصدير الملف';
+
+  @override
+  String get pdfExportSubtitle => 'اختر التصميم واللون، ثم أنشئ الملف.';
+
+  @override
+  String get pdfTemplateHeading => 'التصميم';
+
+  @override
+  String get pdfColourHeading => 'اللون';
+
+  @override
+  String get pdfPlanOptionsHeading => 'لهذه الخطة';
+
+  @override
+  String get pdfGenerate => 'إنشاء الملف';
+
+  @override
+  String get pdfExport => 'PDF';
 
   @override
   String get pdfLayoutFreshInk => 'حبر طازج';
@@ -3318,7 +3340,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get planBuilderStartFromTemplateHint => 'انسخ أيام خطة سابقة';
 
   @override
-  String get planBuilderPreviewPdf => 'معاينة PDF ومشاركته';
+  String get planBuilderPreviewPdf => 'تصدير ملف PDF';
 
   @override
   String get planBuilderOpenFailed => 'تعذّر فتح الخطة';
@@ -3510,7 +3532,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plansOpenPlan => 'فتح الخطة';
 
   @override
-  String get plansPreviewPdf => 'معاينة PDF ومشاركته';
+  String get plansPreviewPdf => 'تصدير ملف PDF';
 
   @override
   String get plansSearchHint => 'ابحث باسم المريض';

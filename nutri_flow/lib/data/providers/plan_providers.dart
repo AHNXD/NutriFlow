@@ -285,15 +285,19 @@ class PlanDetailNotifier
     state = await AsyncValue.guard(_load);
   }
 
-  Future<void> updateTheme(String theme) async {
-    final updated = await _repository.updateTheme(_planId, theme);
-    final current = state.valueOrNull;
-    if (current == null) return;
-    state = AsyncData(current.copyWith(plan: updated));
-  }
-
-  Future<void> updatePdfLayout(String layout) async {
-    final updated = await _repository.updatePdfLayout(_planId, layout);
+  /// Design, colour and watermark together, as the export sheet's
+  /// Generate saves them.
+  Future<void> updatePdfStyle({
+    required String layout,
+    required String theme,
+    required bool logoWatermark,
+  }) async {
+    final updated = await _repository.updatePdfStyle(
+      _planId,
+      layout: layout,
+      theme: theme,
+      logoWatermark: logoWatermark,
+    );
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncData(current.copyWith(plan: updated));
@@ -301,16 +305,6 @@ class PlanDetailNotifier
 
   Future<void> updatePlanStyle(PlanStyle style) async {
     final updated = await _repository.updatePlanStyle(_planId, style);
-    final current = state.valueOrNull;
-    if (current == null) return;
-    state = AsyncData(current.copyWith(plan: updated));
-  }
-
-  // A toggle's value, passed straight from its onChanged(bool); the call
-  // site (pdf_preview_screen) is outside this layer.
-  // ignore: avoid_positional_boolean_parameters
-  Future<void> updateLogoWatermark(bool enabled) async {
-    final updated = await _repository.updateLogoWatermark(_planId, enabled);
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncData(current.copyWith(plan: updated));

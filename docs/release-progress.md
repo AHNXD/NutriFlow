@@ -17,9 +17,9 @@ passed, 1 skipped (with the database).
 | 1 Profile admin-only | done | `1b13281` | DB guard (403), admin RLS + audit, admin-only logo bucket, clinic_name/photo_url, admin profile sheet with photo+logo upload, read-only card + Change password in Settings, onboarding removed. Backend 500 passed, 1 skipped; Flutter 2,126 passed; analyze clean |
 | 2 Plan structure | done | `03b3777` | One plan type: dishes + portions (new: group-only portions) under meal blocks; `plans.plan_style` recipes/portions/mixed set at creation, sets builder default and PDF day layout; lossless derived migration; recipes PDFs byte-identical. Backend 563 passed; Flutter 2,289 passed; analyze clean |
 | 3 Logo in the app | done | `9fb1d30` | Vector lockup (32 px) in every main-screen header incl. home, RTL lockup in Arabic, light/dark variants; 24 px mark in pushed screens' top bars; login unchanged (40 px); no duplicate in the wide admin layout. Flutter 2,303 passed (+84 opt-in snapshot cases skipped); analyze clean; backend unchanged |
-| 4 Support contact + PDF footer | done | (this commit; see `git log`) | One-row admin-only `app_settings` (audited) + admin Settings tab (also language/theme for the admin); outlined-lockup footer with the support contact on every page of every layout and style, logo+name only without a number. Backend 648 passed; Flutter 2,365 passed; analyze clean |
-| 5 Choose PDF design first | next | | |
-| 6 PDF templates polish + samples | | | |
+| 4 Support contact + PDF footer | done | `027e4b2` | One-row admin-only `app_settings` (audited) + admin Settings tab (also language/theme for the admin); outlined-lockup footer with the support contact on every page of every layout and style, logo+name only without a number. Backend 648 passed; Flutter 2,365 passed; analyze clean |
+| 5 Choose PDF design first | done | (this commit; see `git log`) | Export opens a sheet first (design thumbnails, colour, watermark, Generate; one save; nothing before Generate); 5 brand-fitting colours, brand green default, Fresh Ink brand-only; thumbnails rendered from the real templates with sample data + staleness hash test; last choice remembered per user on the device; new plans default Fresh Ink + brand colour. Backend 677 passed; Flutter 2,443 passed; analyze clean |
+| 6 PDF templates polish + samples | next | | |
 | 7 Full measurements | | | |
 
 

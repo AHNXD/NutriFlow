@@ -4,6 +4,11 @@ import 'package:nutri_flow/core/models/plan_style.dart';
 /// `NutriFlow-backend/app/layouts.py`).
 const freshInkLayoutId = 'fresh_ink';
 
+/// The PDF colour new plans start in: the brand's (see
+/// `NutriFlow-backend/app/themes.py`). The column defaults match
+/// (migration 20261120130000_pdf_style_defaults).
+const brandPdfThemeId = 'nutriflow';
+
 class Plan {
   const Plan({
     required this.id,
@@ -13,8 +18,8 @@ class Plan {
     this.fastingHours,
     this.fastingNotes,
     this.generalNotes,
-    this.theme = 'emerald',
-    this.pdfLayout = 'aurora',
+    this.theme = brandPdfThemeId,
+    this.pdfLayout = freshInkLayoutId,
     this.logoWatermark = true,
     this.closingMessage,
     this.createdAt,
@@ -34,8 +39,8 @@ class Plan {
     fastingHours: (map['fasting_hours'] as num?)?.toInt(),
     fastingNotes: map['fasting_notes'] as String?,
     generalNotes: map['general_notes'] as String?,
-    theme: map['theme'] as String? ?? 'emerald',
-    pdfLayout: map['pdf_layout'] as String? ?? 'aurora',
+    theme: map['theme'] as String? ?? brandPdfThemeId,
+    pdfLayout: map['pdf_layout'] as String? ?? freshInkLayoutId,
     logoWatermark: map['logo_watermark'] as bool? ?? true,
     closingMessage: map['closing_message'] as String?,
     createdAt: map['created_at'] != null

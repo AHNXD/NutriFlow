@@ -2308,6 +2308,36 @@ abstract class AppLocalizations {
   /// **'Charcoal'**
   String get corePdfThemeCharcoal;
 
+  /// PDF colour theme: the app's own green (the default).
+  ///
+  /// In en, this message translates to:
+  /// **'Brand green'**
+  String get corePdfThemeNutriflow;
+
+  /// PDF colour theme: a warm brick red.
+  ///
+  /// In en, this message translates to:
+  /// **'Terracotta'**
+  String get corePdfThemeTerracotta;
+
+  /// PDF colour theme: a deep golden brown.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get corePdfThemeAmber;
+
+  /// PDF colour theme: a deep berry pink.
+  ///
+  /// In en, this message translates to:
+  /// **'Berry'**
+  String get corePdfThemeBerry;
+
+  /// PDF colour theme: a dark green-tinted grey.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get corePdfThemeGraphite;
+
   /// Pages in a PDF.
   ///
   /// In en, this message translates to:
@@ -4318,7 +4348,7 @@ abstract class AppLocalizations {
   /// **'Could not prepare the file'**
   String get pdfPrepareFailed;
 
-  /// Button that opens the design sheet / section header.
+  /// PDF preview button that reopens the export sheet to change the design.
   ///
   /// In en, this message translates to:
   /// **'Design'**
@@ -4354,23 +4384,11 @@ abstract class AppLocalizations {
   /// **'Usually a few seconds, and up to a minute for the day\'s first file.'**
   String get pdfPreparingHint;
 
-  /// Snackbar after a failed design change.
+  /// Inline error in the PDF export sheet when Generate could not save the chosen design and colour; shown with a retry.
   ///
   /// In en, this message translates to:
   /// **'Could not save the design.'**
   String get pdfDesignSaveFailed;
-
-  /// Design sheet title.
-  ///
-  /// In en, this message translates to:
-  /// **'PDF design'**
-  String get pdfStyleTitle;
-
-  /// Closes the design sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get pdfDone;
 
   /// Semantics: the current design.
   ///
@@ -4378,23 +4396,11 @@ abstract class AppLocalizations {
   /// **'Selected'**
   String get pdfSelected;
 
-  /// Section header.
-  ///
-  /// In en, this message translates to:
-  /// **'Colours'**
-  String get pdfColours;
-
   /// Instead of the palette for the Fresh Ink design.
   ///
   /// In en, this message translates to:
   /// **'The Fresh Ink design has its own fixed colours: dark green and the macro colours.'**
   String get pdfFreshInkFixedColours;
-
-  /// A plan's palette that is no longer offered.
-  ///
-  /// In en, this message translates to:
-  /// **'Current colour: {name}'**
-  String pdfCurrentColour(String name);
 
   /// Switch title.
   ///
@@ -4407,6 +4413,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shown faintly behind the page content; it stays on the cover either way.'**
   String get pdfWatermarkSubtitle;
+
+  /// Export sheet title, shown before the PDF is generated.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the PDF'**
+  String get pdfExportTitle;
+
+  /// Export sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a design and a colour, then generate the file.'**
+  String get pdfExportSubtitle;
+
+  /// Export sheet: heading above the design thumbnails.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get pdfTemplateHeading;
+
+  /// Export sheet: heading above the colour swatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get pdfColourHeading;
+
+  /// Export sheet: heading above the per-plan options (the watermark switch).
+  ///
+  /// In en, this message translates to:
+  /// **'For this plan'**
+  String get pdfPlanOptionsHeading;
+
+  /// Export sheet primary button: saves the design and colour, then builds the PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get pdfGenerate;
+
+  /// Plan builder bottom bar button that opens the PDF export sheet. The file type, the same word in every language, and kept that short: it shares one line with the day's totals on the smallest phones at large text ("Export" overflows there).
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get pdfExport;
 
   /// PDF design name.
   ///
@@ -5362,10 +5410,10 @@ abstract class AppLocalizations {
   /// **'Copy the days of an earlier plan'**
   String get planBuilderStartFromTemplateHint;
 
-  /// Menu row.
+  /// Plan menu row that opens the PDF export sheet (choose the design and colour, then generate).
   ///
   /// In en, this message translates to:
-  /// **'Preview and share the PDF'**
+  /// **'Export the PDF'**
   String get planBuilderPreviewPdf;
 
   /// Error title.
@@ -5632,10 +5680,10 @@ abstract class AppLocalizations {
   /// **'Open plan'**
   String get plansOpenPlan;
 
-  /// Menu row.
+  /// Plan card menu row that opens the PDF export sheet (choose the design and colour, then generate).
   ///
   /// In en, this message translates to:
-  /// **'Preview and share the PDF'**
+  /// **'Export the PDF'**
   String get plansPreviewPdf;
 
   /// Search field hint.

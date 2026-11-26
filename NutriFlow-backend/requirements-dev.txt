@@ -7,6 +7,6 @@ pytest==9.0.3
 psycopg[binary]==3.2.13
 ruff==0.17.5
 pip-audit==2.9.0
-# tools/preview_pdf.py, tools/make_sample_photos.py, tools/rasterize.sh
-# (pillow comes from requirements.txt)
-pypdf==7.1.1
+# tools/preview_pdf.py, tools/rasterize.py, tools/render_thumbnails.py
+# (pillow comes from requirements.txt); pypdfium2 rasterizes PDF pages.
+pypdfium2==5.15.2

@@ -5,6 +5,7 @@ import 'package:nutri_flow/features/calculator/calculator_screen.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
+import 'package:nutri_flow/features/pdf_preview/pdf_export_sheet.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_preview_screen.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
 import 'package:nutri_flow/features/plans/new_plan_sheet.dart';
@@ -51,10 +52,17 @@ Future<void> openCalculator(
 /// The plan builder as a widget, for container transforms.
 Widget planBuilderFor(String planId) => PlanBuilderScreen(planId: planId);
 
-Future<void> openPdf(BuildContext context, String planId) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(inkRoute((_) => PdfPreviewScreen(planId: planId)));
+/// Export: the design and colour are chosen first, in the export sheet;
+/// only its Generate saves them and opens the preview, which builds the
+/// file. Closing the sheet saves and builds nothing.
+Future<void> openPdf(BuildContext context, String planId) async {
+  final generate = await showPdfExportSheet(context, planId: planId);
+  if (!generate || !context.mounted) return;
+  await Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(inkRoute<void>((_) => PdfPreviewScreen(planId: planId)));
+}
 
 Future<void> openSettings(BuildContext context) => Navigator.of(
   context,
