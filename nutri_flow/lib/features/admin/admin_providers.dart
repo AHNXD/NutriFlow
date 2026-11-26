@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/app_settings.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/providers/paged_list.dart';
@@ -231,5 +232,28 @@ class SharedFoodsNotifier
         loadingMore: now.loadingMore,
       ),
     );
+  }
+}
+
+/// The app-wide settings (the support contact on every PDF's footer).
+final AutoDisposeAsyncNotifierProvider<AppSettingsNotifier, AppSettings>
+appSettingsProvider =
+    AsyncNotifierProvider.autoDispose<AppSettingsNotifier, AppSettings>(
+      AppSettingsNotifier.new,
+    );
+
+class AppSettingsNotifier extends AutoDisposeAsyncNotifier<AppSettings> {
+  @override
+  Future<AppSettings> build() => ref.watch(adminServiceProvider).appSettings();
+
+  /// Saves [settings] and returns what the server stored, which the
+  /// provider then holds. Throws [AdminFailure] when it was refused; what
+  /// was loaded stays.
+  Future<AppSettings> save(AppSettings settings) async {
+    final saved = await ref
+        .read(adminServiceProvider)
+        .saveAppSettings(settings);
+    state = AsyncData(saved);
+    return saved;
   }
 }

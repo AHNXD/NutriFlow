@@ -7,6 +7,8 @@ database (one repository). Decisions in `docs/decisions.md`, "Post-release 1".
 Verify as in "How to verify" below; the local test Postgres
 (`docker start nutriflow-test-pg`) is running, so the DB tests now run.
 
+Environment note (2026-11-26): the scratch virtualenv was lost to a reboot; rebuild with `python3 -m venv <dir> && <dir>/bin/pip install -r NutriFlow-backend/requirements-dev.txt` and run WeasyPrint with `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`. Docker Desktop had to be started (`open -a Docker`, then `docker start nutriflow-test-pg`).
+
 Baseline before item 1: Flutter 2,085 passed, analyze clean; backend 436
 passed, 1 skipped (with the database).
 
@@ -14,9 +16,9 @@ passed, 1 skipped (with the database).
 |---|---|---|---|
 | 1 Profile admin-only | done | `1b13281` | DB guard (403), admin RLS + audit, admin-only logo bucket, clinic_name/photo_url, admin profile sheet with photo+logo upload, read-only card + Change password in Settings, onboarding removed. Backend 500 passed, 1 skipped; Flutter 2,126 passed; analyze clean |
 | 2 Plan structure | done | `03b3777` | One plan type: dishes + portions (new: group-only portions) under meal blocks; `plans.plan_style` recipes/portions/mixed set at creation, sets builder default and PDF day layout; lossless derived migration; recipes PDFs byte-identical. Backend 563 passed; Flutter 2,289 passed; analyze clean |
-| 3 Logo in the app | done | (this commit; see `git log`) | Vector lockup (32 px) in every main-screen header incl. home, RTL lockup in Arabic, light/dark variants; 24 px mark in pushed screens' top bars; login unchanged (40 px); no duplicate in the wide admin layout. Flutter 2,303 passed (+84 opt-in snapshot cases skipped); analyze clean; backend unchanged |
-| 4 Support contact + PDF footer | next | | |
-| 5 Choose PDF design first | | | |
+| 3 Logo in the app | done | `9fb1d30` | Vector lockup (32 px) in every main-screen header incl. home, RTL lockup in Arabic, light/dark variants; 24 px mark in pushed screens' top bars; login unchanged (40 px); no duplicate in the wide admin layout. Flutter 2,303 passed (+84 opt-in snapshot cases skipped); analyze clean; backend unchanged |
+| 4 Support contact + PDF footer | done | (this commit; see `git log`) | One-row admin-only `app_settings` (audited) + admin Settings tab (also language/theme for the admin); outlined-lockup footer with the support contact on every page of every layout and style, logo+name only without a number. Backend 648 passed; Flutter 2,365 passed; analyze clean |
+| 5 Choose PDF design first | next | | |
 | 6 PDF templates polish + samples | | | |
 | 7 Full measurements | | | |
 

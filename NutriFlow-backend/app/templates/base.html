@@ -24,6 +24,21 @@
   </style>
 </head>
 <body class="layout-{{ layout.id }}">
+  {% include "partials/app_footer.html" %}
   {% block content %}{% endblock %}
+  {% if app_footer_room %}
+  {# A long support contact wraps the app footer onto more lines than the
+     content pages' bottom margin has room for (pdf_renderer._footer_room):
+     the margin grows so the footer never covers a full page's last lines,
+     and the page number (and fresh_ink's clinic footer) stay where they
+     were. Last in the document, so it follows every layout's own rules. #}
+  <style>
+    @page content {
+      margin-bottom: {{ app_footer_room.margin_mm }}mm;
+      @bottom-center { margin-top: {{ app_footer_room.box_offset_mm }}mm; }
+      @bottom-right { margin-top: {{ app_footer_room.box_offset_mm }}mm; }
+    }
+  </style>
+  {% endif %}
 </body>
 </html>

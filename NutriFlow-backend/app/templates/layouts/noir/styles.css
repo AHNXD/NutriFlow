@@ -21,12 +21,24 @@ body {
   padding: 0 40px 10px 40px;
 }
 
+/* The app footer (shared.css) on the cover and the closing, the only
+   unnumbered noir pages: in a band below the hairline frame, its left edge
+   on the frame's line. The frame stops 21mm above the sheet edge (14mm on
+   the other sides) so the footer, 4.2mm up and 9.6mm tall (15.6mm with the
+   longest contact), never straddles the line. Content pages keep
+   shared.css's `@page content` placement. */
+@page {
+  @bottom-left {
+    padding-left: 14mm;
+  }
+}
+
 /* ---------- Cover ---------- */
 .cover {
   height: 297mm;
   background: var(--noir);
   color: #fff;
-  padding: 14mm;
+  padding: 14mm 14mm 21mm 14mm;
 }
 
 /* The frame is a border on a box with an explicit height — absolutely
@@ -415,7 +427,7 @@ body {
   height: 297mm;
   background: var(--noir);
   color: #fff;
-  padding: 14mm;
+  padding: 14mm 14mm 21mm 14mm;
 }
 
 .closing-frame {

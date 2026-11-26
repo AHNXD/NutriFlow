@@ -566,6 +566,96 @@ abstract class AppLocalizations {
   /// **'Shared foods'**
   String get adminTabSharedFoods;
 
+  /// Admin tab / page title: the app-wide settings (support contact, language, appearance).
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get adminTabSettings;
+
+  /// Admin bottom bar on phones: short label of the Overview tab (five tabs share the width; the page title stays 'Overview').
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get adminBarOverview;
+
+  /// Admin bottom bar on phones: short label of the Shared foods tab (the page title stays 'Shared foods').
+  ///
+  /// In en, this message translates to:
+  /// **'Foods'**
+  String get adminBarFoods;
+
+  /// Section header on the admin settings page: the contact printed on every exported PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Support contact'**
+  String get adminSettingsSupportSection;
+
+  /// Help line under the support contact header on the admin settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed in the footer of every exported PDF, next to the app\'s logo and name. Leave the number empty to print only the logo and name.'**
+  String get adminSettingsSupportLead;
+
+  /// Label of the support phone field on the admin settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Support phone number'**
+  String get adminSettingsPhoneLabel;
+
+  /// Label of the support email field on the admin settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Support email (optional)'**
+  String get adminSettingsEmailLabel;
+
+  /// Label of the website field on the admin settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Website (optional)'**
+  String get adminSettingsWebsiteLabel;
+
+  /// Helper under the website field on the admin settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with http:// or https://'**
+  String get adminSettingsWebsiteHelper;
+
+  /// Validation message: the support phone has characters the database does not accept, or is too short or long.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 3 to 40 characters, at least 3 of them digits: digits, spaces and + ( ) - . only.'**
+  String get adminSettingsPhoneInvalid;
+
+  /// Validation message: the support email is not an email address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an email such as support@example.com.'**
+  String get adminSettingsEmailInvalid;
+
+  /// Validation message: the website does not start with http:// or https://, or has spaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a full address that starts with http:// or https://, without spaces.'**
+  String get adminSettingsWebsiteInvalid;
+
+  /// Validation message: the support email or website is longer than the PDF footer allows.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most {max, plural, =1{1 character} other{{max} characters}}.'**
+  String adminSettingsTooLong(int max);
+
+  /// Snackbar after the admin saves the app settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved.'**
+  String get adminSettingsSaved;
+
+  /// Error title when the app settings could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the app settings'**
+  String get adminSettingsLoadFailed;
+
   /// Dietitian's standing: subscription running, days left.
   ///
   /// In en, this message translates to:

@@ -226,6 +226,12 @@ def build_context(
             "logo_watermark": watermark,
         },
         "dietitian": {"name": "عيادة سارة العتيبي للتغذية", "logo_url": _logo(logo_url)},
+        # The app footer's support contact (app_settings, set by the admin).
+        "app_settings": {
+            "support_phone": "+966 11 234 5678",
+            "support_email": "help@nutriflow.app",
+            "support_website": "https://nutriflow.app",
+        },
         "days": days,
         "drinks": [
             {

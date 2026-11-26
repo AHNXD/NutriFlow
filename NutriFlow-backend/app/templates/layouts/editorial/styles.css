@@ -511,10 +511,16 @@ body {
   line-height: 1.7;
 }
 
+/* Kept to the right half: the app footer (shared.css, the bottom-left
+   margin box, up to 100mm wide) is painted over this corner, and a long
+   clinic name (200 characters) grew under it on one line. Pinned at the
+   bottom, a long name wraps upwards instead. */
 .closing-signature {
   position: absolute;
   bottom: 46px;
   right: 56px;
+  left: 105mm;
+  text-align: right;
   font-size: 10px;
   font-weight: 700;
   opacity: 0.85;

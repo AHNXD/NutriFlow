@@ -293,6 +293,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminTabSharedFoods => 'Shared foods';
 
   @override
+  String get adminTabSettings => 'Settings';
+
+  @override
+  String get adminBarOverview => 'Home';
+
+  @override
+  String get adminBarFoods => 'Foods';
+
+  @override
+  String get adminSettingsSupportSection => 'Support contact';
+
+  @override
+  String get adminSettingsSupportLead =>
+      'Printed in the footer of every exported PDF, next to the app\'s logo and name. Leave the number empty to print only the logo and name.';
+
+  @override
+  String get adminSettingsPhoneLabel => 'Support phone number';
+
+  @override
+  String get adminSettingsEmailLabel => 'Support email (optional)';
+
+  @override
+  String get adminSettingsWebsiteLabel => 'Website (optional)';
+
+  @override
+  String get adminSettingsWebsiteHelper => 'Starts with http:// or https://';
+
+  @override
+  String get adminSettingsPhoneInvalid =>
+      'Use 3 to 40 characters, at least 3 of them digits: digits, spaces and + ( ) - . only.';
+
+  @override
+  String get adminSettingsEmailInvalid =>
+      'Enter an email such as support@example.com.';
+
+  @override
+  String get adminSettingsWebsiteInvalid =>
+      'Enter a full address that starts with http:// or https://, without spaces.';
+
+  @override
+  String adminSettingsTooLong(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max characters',
+      one: '1 character',
+    );
+    return 'Use at most $_temp0.';
+  }
+
+  @override
+  String get adminSettingsSaved => 'Settings saved.';
+
+  @override
+  String get adminSettingsLoadFailed => 'Could not load the app settings';
+
+  @override
   String adminStandingActive(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,

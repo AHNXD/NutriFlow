@@ -685,3 +685,55 @@ Details:
   with 2× text the bottom navigation labels are cut short, and a few large
   titles break mid-word (sign-in, calculator). The PDF preview share
   button clips a glyph in Arabic dark at 2×.
+
+### Item 4 — support contact and app branding in every PDF
+
+- **Stored on the server in a one-row table `app_settings`**
+  (`support_phone`, `support_email`, `support_website`, `updated_at`,
+  `updated_by`). The row's id is the boolean `true`, so a second row cannot
+  exist. Only an admin can read or update it, through RLS. Clients can't
+  insert or delete. The PDF service, which uses the service role, can only
+  read it. Dietitians don't need it: they see it on every exported PDF.
+  Every change is audited (`app_settings_updated`, before/after per field).
+  A trigger sets `updated_by`, so the value can't be forged.
+- **Admin screen:** a new Settings tab in the admin area holds the support
+  number, email and website. Its note says they print in the footer of
+  every exported PDF and that an empty number prints only the logo and the
+  name. The app requires at least 3 digits in the number, the same rule as
+  dietitians' phones; the database rule is looser. Pasted invisible
+  characters are cleaned before saving.
+  The admin had no way to change language or theme, so the same tab now
+  has those controls too. They were moved to `lib/widgets/` so both
+  settings screens share them. With five tabs, the admin bottom bar uses
+  short labels ("Home", "Foods") and sizes each tab to its label. Page
+  titles and the wide-layout rail keep the full names.
+- **Footer on every page of every PDF** (cover, overflow pages, closing;
+  all six layouts and all three plan styles). It is one repeating element
+  in the bottom margin, on the end side in Arabic. It shows the logo with
+  the app name as the **outlined** right-to-left lockup, generated from the
+  brand files by `build_brand.py` (the brand guide forbids typing the name),
+  at 6.4 mm, the lockup's minimum size. It sits on a small white rounded
+  backing, so it reads on every cover colour.
+  - With a number set, the number follows, then the email and the website
+    (without `https://`) when set.
+  - With no number, it shows the logo and name only, and no email or
+    website either, as the owner described.
+  - Contact values are wrapped so a `+` or an address keeps its order in
+    right-to-left text.
+- **No collisions:** the page number and Fresh Ink's clinic footer stay
+  where they were. A very long email or website can make the footer taller
+  than the logo row; the renderer then measures it and deepens the bottom
+  margin of content pages by the difference, so no page text runs under it.
+  Realistic contacts never trigger this, so page breaks don't change. Two
+  layouts were adjusted so their own text clears the footer: Editorial's
+  closing signature and Noir's frame.
+- **Older database:** if `app_settings` doesn't exist yet, the PDF still
+  renders, with the logo and name only. A database outage still fails the
+  export, as for the other optional tables.
+- **Known, not changed (older than this item):** Fresh Ink's clinic footer
+  prints a dietitian's phone with its digit groups reversed (no right-to-left
+  isolation in that CSS string). Editorial's closing page types "NUTRIFLOW"
+  as text. Both are handled in item 6.
+- **Rollout note (owner):** apply `20261120120000_app_settings.sql` with or
+  before the backend deploy (the backend also runs without it). Then set
+  the number in the admin's Settings tab.

@@ -63,6 +63,117 @@
   }
 }
 
+/* The app footer (partials/app_footer.html): the NutriFlow lockup and the
+   support contact, on EVERY page of every layout. A running element shown
+   in the bottom-left margin box (in this RTL document the left is the end
+   side; the bottom-centre box is the page number and the bottom-right one
+   the clinic footer some designs print, and tests read those by name). Margin boxes paint after the page content,
+   so the footer sits on top of a cover's background; its plain white
+   backing makes the light lockup read on every colour.
+
+   The footer is anchored to the bottom of its box, 4.2mm above the sheet
+   edge, so its centre is ~9mm up, level with the page number, and a
+   longer contact grows upwards, never off the sheet. Covers and closings
+   have no page margin (full bleed), so their bottom margin box would have
+   no height: it is given one and pulled up into the sheet. Content pages
+   already have a 14mm bottom margin; there the box spans it (and 4mm
+   above, like the page number).
+
+   Width: the box is capped so a long email or website (120 characters at
+   most, a database rule) wraps inside it and never reaches the page
+   number or the clinic footer. Height: a footer that wraps taller than
+   the lockup row gets a deeper content-page margin (pdf_renderer's
+   _footer_room, applied at the end of base.html), so it never covers the
+   last lines of a full page. */
+@page {
+  @bottom-left {
+    content: element(nfAppFooter);
+    width: 100mm;
+    height: 40mm;
+    margin-top: -44.2mm;
+    padding-left: 12mm;
+    vertical-align: bottom;
+    text-align: left;
+  }
+}
+
+@page content {
+  @bottom-left {
+    content: element(nfAppFooter);
+    width: 100mm;
+    height: auto;
+    margin-top: -4mm;
+    margin-bottom: 4.2mm;
+    padding-left: 12mm;
+    vertical-align: bottom;
+    text-align: left;
+  }
+}
+
+.nf-app-footer {
+  position: running(nfAppFooter);
+  direction: rtl;
+  font-family: "Cairo", sans-serif;
+  font-size: 7.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nf-app-footer-pill {
+  /* A table shrinks to its content (a block would fill the box). */
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 2mm;
+  margin-left: 0;
+  margin-right: auto;
+}
+
+/* At least the brand's clear space (x = a quarter of the mark: 1.6mm at
+   this size) on every side of the lockup. */
+.nf-app-footer-pill td {
+  padding: 1.6mm 2.4mm;
+  vertical-align: middle;
+}
+
+.nf-app-footer-mark {
+  width: 21.4mm;
+}
+
+/* 24px (6.4mm) tall: the lockup's minimum size (brand/brand-guide.md).
+   160.5 x 48 is its viewBox. */
+.nf-brand-lockup {
+  display: block;
+  height: 6.4mm;
+  width: 21.4mm;
+}
+
+.nf-app-footer-contact {
+  padding-right: 0 !important;
+  text-align: right;
+}
+
+/* Caps the contact column, so a long email or website wraps (anywhere,
+   as a last resort) instead of widening the footer. */
+.nf-app-footer-lines {
+  max-width: 58mm;
+  overflow-wrap: anywhere;
+}
+
+.nf-app-footer-phone {
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nf-app-footer-more {
+  font-size: 7px;
+  font-weight: 600;
+}
+
+.nf-app-footer-item {
+  unicode-bidi: isolate;
+}
+
 * {
   box-sizing: border-box;
 }

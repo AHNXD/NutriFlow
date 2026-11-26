@@ -842,6 +842,13 @@ final _cases = <_Case>[
     home: () => const AdminShell(initial: AdminTab.foods),
     adminArea: true,
   ),
+  // Empty: no support contact set yet, the form with its fields empty.
+  _Case(
+    'admin settings',
+    home: () => const AdminShell(initial: AdminTab.settings),
+    adminArea: true,
+    checks: {Shot.empty: _form},
+  ),
   _Case(
     'admin new dietitian sheet',
     open: (c) => unawaited(showNewDietitianSheet(c)),

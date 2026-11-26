@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:nutri_flow/config/env.dart';
+import 'package:nutri_flow/core/models/app_settings.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/repositories/admin_profile_repository.dart';
@@ -100,6 +101,15 @@ abstract interface class AdminService {
     Uint8List bytes,
     ProfileImageKind kind,
   );
+
+  /// The app-wide settings (the support contact the PDF footer prints).
+  /// Empty when the row is missing.
+  Future<AppSettings> appSettings();
+
+  /// Writes [settings] over the one settings row and returns what the
+  /// server stored. A value the database's checks refuse is
+  /// [AdminFailureCode.invalidRequest].
+  Future<AppSettings> saveAppSettings(AppSettings settings);
 }
 
 final adminServiceProvider = Provider<AdminService>((ref) {
@@ -150,6 +160,9 @@ class SupabaseAdminService implements AdminService {
       throw AdminFailure(switch (e.code) {
         '42501' => AdminFailureCode.forbidden,
         '23503' => AdminFailureCode.packageInUse,
+        // A check constraint refused a value (a bad support phone, a web
+        // address without its scheme).
+        '23514' => AdminFailureCode.invalidRequest,
         _ when e.message.contains('package_in_use') =>
           AdminFailureCode.packageInUse,
         '22023' when e.message.contains('package is not active') =>
@@ -378,6 +391,36 @@ class SupabaseAdminService implements AdminService {
     Uint8List bytes,
     ProfileImageKind kind,
   ) => _guard(() => _profiles.uploadImage(dietitianId, bytes, kind));
+
+  static const _appSettingsColumns =
+      'support_phone,support_email,support_website';
+
+  @override
+  Future<AppSettings> appSettings() => _guard(() async {
+    // A list, not maybeSingle(): postgrest's maybeSingle replaces a
+    // refusal's code (42501) with the HTTP status, which would read as
+    // unknown instead of forbidden.
+    final rows = await _db
+        .from('app_settings')
+        .select(_appSettingsColumns)
+        .eq('id', true)
+        .limit(1);
+    return switch (rows.firstOrNull) {
+      final row? => AppSettings.fromMap(row),
+      null => const AppSettings(),
+    };
+  });
+
+  @override
+  Future<AppSettings> saveAppSettings(AppSettings settings) => _guard(() async {
+    final row = await _db
+        .from('app_settings')
+        .update(settings.toMap())
+        .eq('id', true)
+        .select(_appSettingsColumns)
+        .single();
+    return AppSettings.fromMap(row);
+  });
 }
 
 /// The backend's answer to an admin call: its JSON object when it worked,

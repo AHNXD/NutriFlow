@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:nutri_flow/core/models/app_settings.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/data/repositories/admin_profile_repository.dart';
@@ -12,7 +13,8 @@ import 'fake_data.dart' show FakeBehaviour;
 /// The admin area without a server.
 class FakeAdminService implements AdminService {
   /// [behaviour] makes every read slow, hanging or failing; with
-  /// [empty] there are no dietitians, packages, shared foods or history.
+  /// [empty] there are no dietitians, packages, shared foods or history,
+  /// and no support contact is set.
   FakeAdminService({
     this.behaviour = const FakeBehaviour(),
     this.empty = false,
@@ -21,6 +23,7 @@ class FakeAdminService implements AdminService {
       packageRows.clear();
       foods.clear();
       profiles.clear();
+      settings = const AppSettings();
       return;
     }
     final now = DateTime.now();
@@ -96,6 +99,19 @@ class FakeAdminService implements AdminService {
 
   /// Make every profile save fail with this code.
   AdminFailureCode? failProfileSave;
+
+  /// The app settings as the "server" has them.
+  AppSettings settings = const AppSettings(
+    supportPhone: '+961 1 234 567',
+    supportEmail: 'support@nutriflow.app',
+    supportWebsite: 'https://nutriflow.app',
+  );
+
+  /// Every app settings save that reached the "server", in order.
+  final savedSettings = <AppSettings>[];
+
+  /// Make every app settings save fail with this code.
+  AdminFailureCode? failSettingsSave;
 
   @override
   Future<AdminOverview> overview() async {
@@ -314,5 +330,28 @@ class FakeAdminService implements AdminService {
     ));
     return 'https://example.test/storage/v1/object/public/dietitian-logo/'
         '$dietitianId/${kind.name}-${profileUploads.length}.png';
+  }
+
+  @override
+  Future<AppSettings> appSettings() async {
+    await behaviour.gate();
+    return settings;
+  }
+
+  /// Refuses what the database's checks refuse (23514, invalidRequest).
+  @override
+  Future<AppSettings> saveAppSettings(AppSettings next) async {
+    if (failSettingsSave case final code?) throw AdminFailure(code);
+    // The failing fakes: the server refuses the save.
+    if (behaviour.fail) throw const AdminFailure(AdminFailureCode.forbidden);
+    final stored = AppSettings.fromMap(next.toMap());
+    if (!AppSettings.phoneIsValid(stored.supportPhone) ||
+        !AppSettings.emailIsValid(stored.supportEmail) ||
+        !AppSettings.websiteIsValid(stored.supportWebsite)) {
+      throw const AdminFailure(AdminFailureCode.invalidRequest);
+    }
+    calls.add('save-settings');
+    savedSettings.add(stored);
+    return settings = stored;
   }
 }

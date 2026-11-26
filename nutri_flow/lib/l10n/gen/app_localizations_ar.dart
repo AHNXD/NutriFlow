@@ -293,6 +293,67 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminTabSharedFoods => 'الأطعمة العامة';
 
   @override
+  String get adminTabSettings => 'الإعدادات';
+
+  @override
+  String get adminBarOverview => 'الرئيسية';
+
+  @override
+  String get adminBarFoods => 'الأطعمة';
+
+  @override
+  String get adminSettingsSupportSection => 'بيانات التواصل مع الدعم';
+
+  @override
+  String get adminSettingsSupportLead =>
+      'تُطبع في تذييل كل ملف PDF يُصدَّر، بجانب شعار التطبيق واسمه. اترك الرقم فارغًا لطباعة الشعار والاسم فقط.';
+
+  @override
+  String get adminSettingsPhoneLabel => 'رقم هاتف الدعم';
+
+  @override
+  String get adminSettingsEmailLabel => 'بريد الدعم الإلكتروني (اختياري)';
+
+  @override
+  String get adminSettingsWebsiteLabel => 'الموقع الإلكتروني (اختياري)';
+
+  @override
+  String get adminSettingsWebsiteHelper => 'يبدأ بـ ⁦http://⁩ أو ⁦https://⁩';
+
+  @override
+  String get adminSettingsPhoneInvalid =>
+      'استخدم من 3 إلى 40 خانة، منها 3 أرقام على الأقل: أرقامًا ومسافات والرموز + ( ) - . فقط.';
+
+  @override
+  String get adminSettingsEmailInvalid =>
+      'اكتب بريدًا إلكترونيًا مثل ⁦support@example.com⁩.';
+
+  @override
+  String get adminSettingsWebsiteInvalid =>
+      'اكتب عنوانًا كاملًا يبدأ بـ ⁦http://⁩ أو ⁦https://⁩ ومن دون مسافات.';
+
+  @override
+  String adminSettingsTooLong(int max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      max,
+      locale: localeName,
+      other: '$max خانة',
+      many: '$max خانة',
+      few: '$max خانات',
+      two: 'خانتين',
+      one: 'خانة واحدة',
+      zero: '0 خانة',
+    );
+    return 'استخدم $_temp0 على الأكثر.';
+  }
+
+  @override
+  String get adminSettingsSaved => 'حُفظت الإعدادات.';
+
+  @override
+  String get adminSettingsLoadFailed => 'تعذّر تحميل إعدادات التطبيق';
+
+  @override
   String adminStandingActive(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,

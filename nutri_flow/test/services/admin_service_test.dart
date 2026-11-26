@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:nutri_flow/core/models/app_settings.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/data/repositories/admin_profile_repository.dart';
 import 'package:nutri_flow/data/repositories/image_upload.dart';
@@ -35,6 +36,33 @@ SupabaseAdminService _service(int status, Map<String, Object> body) {
     httpClient: MockClient((_) async => http.Response('{}', 500)),
     // The bytes go up as they are: no codec in a unit test.
     compress: (bytes) async => bytes,
+  );
+  addTearDown(service.close);
+  return service;
+}
+
+/// The admin service on a database that answers with [body] and keeps
+/// every request it was sent in [requests].
+SupabaseAdminService _recording(List<http.Request> requests, Object body) {
+  final db = SupabaseClient(
+    'https://db.test',
+    'anon-key',
+    httpClient: MockClient((req) async {
+      requests.add(req);
+      return http.Response(
+        jsonEncode(body),
+        200,
+        headers: {'content-type': 'application/json'},
+        request: req,
+      );
+    }),
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  addTearDown(db.dispose);
+  final service = SupabaseAdminService(
+    db,
+    FakeAuthService(account: sampleAdmin),
+    httpClient: MockClient((_) async => http.Response('{}', 500)),
   );
   addTearDown(service.close);
   return service;
@@ -115,5 +143,83 @@ void main() {
         ),
       ),
     );
+  });
+
+  group('app settings', () {
+    const row = {
+      'support_phone': '+961 1 234 567',
+      'support_email': 'support@nutriflow.app',
+      'support_website': 'https://nutriflow.app',
+    };
+
+    test('read: the one row, the three contact columns', () async {
+      final requests = <http.Request>[];
+      final s = _recording(requests, [row]);
+      final settings = await s.appSettings();
+      expect(settings.supportPhone, '+961 1 234 567');
+      expect(settings.supportWebsite, 'https://nutriflow.app');
+      final r = requests.single;
+      expect(r.method, 'GET');
+      expect(r.url.path, '/rest/v1/app_settings');
+      expect(r.url.queryParameters, {
+        'select': 'support_phone,support_email,support_website',
+        'id': 'eq.true',
+        'limit': '1',
+      });
+    });
+
+    test('read: no row is empty settings', () async {
+      final s = _recording(<http.Request>[], <Object>[]);
+      expect((await s.appSettings()).isEmpty, isTrue);
+    });
+
+    test('save: one update of the one row, cleared values as null, the '
+        'stored row returned', () async {
+      final requests = <http.Request>[];
+      final s = _recording(requests, {...row, 'support_email': null});
+      final saved = await s.saveAppSettings(
+        AppSettings.fromForm(
+          phone: '+961 1 234 567',
+          email: '',
+          website: 'https://nutriflow.app',
+        ),
+      );
+      expect(saved.supportEmail, isNull);
+      expect(saved.supportPhone, '+961 1 234 567');
+      final r = requests.single;
+      expect(r.method, 'PATCH');
+      expect(r.url.path, '/rest/v1/app_settings');
+      expect(r.url.queryParameters, {
+        'id': 'eq.true',
+        'select': 'support_phone,support_email,support_website',
+      });
+      expect(jsonDecode(r.body), {
+        'support_phone': '+961 1 234 567',
+        'support_email': null,
+        'support_website': 'https://nutriflow.app',
+      });
+    });
+
+    test('a value the database checks refuse (23514) is an invalid '
+        'request', () async {
+      final s = _service(400, {
+        'code': '23514',
+        'message':
+            'new row for relation "app_settings" violates check constraint '
+            '"app_settings_support_phone_check"',
+      });
+      expect(
+        await _failureOf(s.saveAppSettings(const AppSettings())),
+        AdminFailureCode.invalidRequest,
+      );
+    });
+
+    test('a non-admin is forbidden', () async {
+      final s = _service(403, {
+        'code': '42501',
+        'message': 'permission denied for table app_settings',
+      });
+      expect(await _failureOf(s.appSettings()), AdminFailureCode.forbidden);
+    });
   });
 }

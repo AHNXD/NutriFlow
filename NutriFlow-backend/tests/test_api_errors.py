@@ -480,7 +480,9 @@ TABLES = {
 }
 
 
-@pytest.mark.parametrize("table", ["day_meals", "meal_food_items", "plan_food_lists", "dietitian_profile", "patients"])
+@pytest.mark.parametrize(
+    "table", ["day_meals", "meal_food_items", "plan_food_lists", "dietitian_profile", "patients", "app_settings"]
+)
 def test_an_older_database_degrades_but_an_outage_fails_the_export(monkeypatch, table):
     _Down(dict(TABLES), table, 404).install(monkeypatch)
     run(plan_repository.get_plan_pdf_context("p1"))  # 4xx: printed without it

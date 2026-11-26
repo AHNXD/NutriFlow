@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutri_flow/core/models/subscription.dart';
 import 'package:nutri_flow/features/admin/admin_providers.dart';
+import 'package:nutri_flow/features/admin/app_settings_screen.dart';
 import 'package:nutri_flow/features/admin/dietitians_screen.dart';
 import 'package:nutri_flow/features/admin/overview_screen.dart';
 import 'package:nutri_flow/features/admin/packages_screen.dart';
@@ -19,7 +20,8 @@ enum AdminTab {
   overview(InkIcons.home),
   dietitians(InkIcons.patients),
   packages(InkIcons.package),
-  foods(InkIcons.globe);
+  foods(InkIcons.globe),
+  settings(InkIcons.settings);
 
   const AdminTab(this.icon);
   final InkIcons icon;
@@ -29,6 +31,16 @@ enum AdminTab {
     dietitians => l10n.adminTabDietitians,
     packages => l10n.adminTabPackages,
     foods => l10n.adminTabSharedFoods,
+    settings => l10n.adminTabSettings,
+  };
+
+  /// The bottom bar's label: five tabs share a phone's width, so the two
+  /// long names have a short one there ("Home", "Foods"). Page titles and
+  /// the side rail keep [label].
+  String barLabel(AppLocalizations l10n) => switch (this) {
+    overview => l10n.adminBarOverview,
+    foods => l10n.adminBarFoods,
+    _ => label(l10n),
   };
 }
 
@@ -49,9 +61,9 @@ class AdminShellScope extends InheritedWidget {
   bool updateShouldNotify(AdminShellScope old) => false;
 }
 
-/// The admin area. Admins manage accounts, packages, subscriptions and the
-/// shared food bank; they never see patients or plans. A bottom bar on
-/// compact widths, a side rail from medium up.
+/// The admin area. Admins manage accounts, packages, subscriptions, the
+/// shared food bank and the app-wide settings; they never see patients or
+/// plans. A bottom bar on compact widths, a side rail from medium up.
 class AdminShell extends ConsumerStatefulWidget {
   const AdminShell({super.key, this.initial = AdminTab.overview});
 
@@ -81,6 +93,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
               AdminTab.dietitians => const DietitiansScreen(),
               AdminTab.packages => const PackagesScreen(),
               AdminTab.foods => const SharedFoodsScreen(),
+              AdminTab.settings => const AppSettingsScreen(),
             },
           ),
       ],
@@ -161,59 +174,104 @@ class _AdminBottomBar extends StatelessWidget {
     final c = context.ink;
     final t = context.type;
     final l10n = AppLocalizations.of(context);
+    final labels = [for (final tab in AdminTab.values) tab.barLabel(l10n)];
     return FrostedBar(
       padding: const EdgeInsetsDirectional.all(InkSpace.s1 + 2),
-      child: Row(
-        children: [
-          for (final tab in AdminTab.values)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: tab == current,
-                label: tab.label(l10n),
-                excludeSemantics: true,
-                child: Material(
-                  type: MaterialType.transparency,
-                  shape: InkSpace.pill,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onSelect(tab),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: InkSpace.navHeight - 12,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          InkIcon(
-                            tab.icon,
-                            color: tab == current
-                                ? c.onInverse
-                                : c.onInverseMuted,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final widths = _tabWidths(context, labels, box.maxWidth);
+          return Row(
+            children: [
+              for (final (i, tab) in AdminTab.values.indexed)
+                SizedBox(
+                  width: widths[i],
+                  child: Semantics(
+                    button: true,
+                    selected: tab == current,
+                    label: labels[i],
+                    excludeSemantics: true,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      shape: InkSpace.pill,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => onSelect(tab),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: InkSpace.navHeight - 12,
                           ),
-                          const SizedBox(height: InkSpace.s1),
-                          Text(
-                            tab.label(l10n),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                (tab == current ? t.captionStrong : t.caption)
-                                    .copyWith(
-                                      color: tab == current
-                                          ? c.onInverse
-                                          : c.onInverseMuted,
-                                    ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              InkIcon(
+                                tab.icon,
+                                color: tab == current
+                                    ? c.onInverse
+                                    : c.onInverseMuted,
+                              ),
+                              const SizedBox(height: InkSpace.s1),
+                              Text(
+                                labels[i],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    (tab == current
+                                            ? t.captionStrong
+                                            : t.caption)
+                                        .copyWith(
+                                          color: tab == current
+                                              ? c.onInverse
+                                              : c.onInverseMuted,
+                                        ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
+  }
+
+  /// Each tab's width. When every label fits whole (measured in the
+  /// selected, bolder style, at the reader's text size), each tab gets its
+  /// label's width plus an equal share of what is left, so a short label
+  /// lends its room to a long one. Otherwise the tabs share the bar
+  /// equally and a label that cannot fit ends in an ellipsis.
+  static List<double> _tabWidths(
+    BuildContext context,
+    List<String> labels,
+    double available,
+  ) {
+    final style = context.type.captionStrong;
+    final direction = Directionality.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    double need(String label) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        locale: locale,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width.ceilToDouble() + 1;
+      painter.dispose();
+      return width;
+    }
+
+    final needs = [for (final label in labels) need(label)];
+    final total = needs.fold<double>(0, (sum, w) => sum + w);
+    if (!available.isFinite || total > available) {
+      return [for (final _ in labels) available / labels.length];
+    }
+    final spare = (available - total) / labels.length;
+    return [for (final w in needs) w + spare];
   }
 }
 

@@ -556,6 +556,103 @@ def _printed_plan(dietitian: dict, plan: dict) -> dict:
     return plan
 
 
+# U+2066 LEFT-TO-RIGHT ISOLATE ... U+2069 POP DIRECTIONAL ISOLATE: a phone
+# number, email or link printed in the Arabic (RTL) footer keeps its own
+# order, so "+966 ..." does not print as "... 966+". The app does the same
+# (nutri_flow/lib/core/text/format.dart, Format.ltr).
+_LTR_START, _LTR_END = "\u2066", "\u2069"
+
+
+# The footer's lockup is the light variant (brand/logo/*-light.svg: Forest
+# mark, ink wordmark) on a plain white backing.
+_FOOTER_COLOURS = {
+    "main": PALETTE["companion"],
+    "second": PALETTE["companion"],
+    "text": PALETTE["ink"],
+    "muted": PALETTE["inkMuted"],
+    "backing": PALETTE["onCompanion"],
+}
+
+
+def _setting(settings: dict, key: str) -> str | None:
+    value = settings.get(key)
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def _ltr(text: str) -> str:
+    return f"{_LTR_START}{text}{_LTR_END}"
+
+
+def _app_footer(settings: dict | None) -> dict:
+    """The app footer printed on every page (partials/app_footer.html): the
+    light lockup (Forest mark, ink wordmark) on a plain white backing, so it
+    reads on any cover colour, and the support contact from app_settings:
+    the number, then the email and the website (each when set) on a second
+    line. With no number, the logo and name only (the owner's rule). The
+    website prints without its scheme ("https://"), as links are printed."""
+    settings = settings or {}
+    phone = _setting(settings, "support_phone")
+    if not phone:
+        return {**_FOOTER_COLOURS, "phone": None, "more": []}
+    email = _setting(settings, "support_email")
+    website = _setting(settings, "support_website")
+    if website:
+        website = re.sub(r"^https?://", "", website, flags=re.IGNORECASE).rstrip("/") or None
+    return {**_FOOTER_COLOURS, "phone": _ltr(phone), "more": [_ltr(v) for v in (email, website) if v]}
+
+
+# The footer's measured height decides how much room the content pages
+# keep for it. shared.css: the bottom-left box is 100mm wide with 12mm of
+# padding (88mm for the footer); the lockup row is 6.4mm with the brand's
+# 1.6mm clear space above and below; content pages keep a 14mm bottom
+# margin, and the page number and the clinic footer boxes reach 4mm above
+# it (margin-top: -4mm).
+_FOOTER_WIDTH_MM = 88
+_FOOTER_ROW_MM = 9.6
+_CONTENT_MARGIN_MM = 14
+_MARGIN_BOX_REACH_MM = 4
+# A contact line this short fits beside the lockup whatever its characters
+# (24 at 1em of 7.5px is 48mm, the contact column is ~59mm): not measured.
+_FOOTER_SHORT_CHARS = 24
+_PX_PER_MM = 96 / 25.4
+
+# The footer alone, in flow at its box's width, between two anchors.
+_FOOTER_PROBE = _env.from_string(
+    '<html lang="ar" dir="rtl"><head><style>{% include "shared.css" %}</style>'
+    "<style>.nf-app-footer { position: static; width: {{ width }}mm; }</style></head>"
+    '<body><div id="nf-start"></div>{% include "partials/app_footer.html" %}'
+    '<div id="nf-end"></div></body></html>'
+)
+
+
+def _footer_height_mm(app_footer: dict) -> float:
+    """The app footer's height as WeasyPrint lays it out in its 88mm box: a
+    long email or website (120 characters each, a database rule) wraps onto
+    more lines than the lockup row has room for."""
+    html = _FOOTER_PROBE.render(app_footer=app_footer, width=_FOOTER_WIDTH_MM)
+    page = HTML(string=html, base_url=str(TEMPLATES_DIR), url_fetcher=SafeURLFetcher()).render().pages[0]
+    return (page.anchors["nf-end"][1] - page.anchors["nf-start"][1]) / _PX_PER_MM
+
+
+def _footer_room(app_footer: dict) -> dict | None:
+    """The content pages' bottom margin when the footer is taller than the
+    lockup row (margin boxes paint over the page, so a taller footer would
+    hide the last lines of a full page): the margin grows by the difference
+    and the page number and clinic footer boxes keep their place. None (the
+    shared.css geometry) for every footer that fits the row."""
+    more = " · ".join(app_footer.get("more") or [])
+    if len(more) <= _FOOTER_SHORT_CHARS:
+        return None
+    # In 0.1mm steps, rounded up; layout noise (9.6000001) is no growth.
+    extra = math.ceil(round(_footer_height_mm(app_footer) - _FOOTER_ROW_MM, 2) * 10) / 10
+    if extra <= 0:
+        return None
+    return {
+        "margin_mm": round(_CONTENT_MARGIN_MM + extra, 1),
+        "box_offset_mm": round(extra - _MARGIN_BOX_REACH_MM, 1),
+    }
+
+
 def _build_view_model(context: dict) -> dict:
     """Adds the derived, template-facing values to the raw data graph coming
     from the repository: the resolved design and palette, the normalized
@@ -587,6 +684,7 @@ def _build_view_model(context: dict) -> dict:
         if isinstance(v, str) and v.strip()
     ]
     clinic = _clinic_name(dietitian, plan)
+    app_footer = _app_footer(context.get("app_settings"))
 
     return {
         **context,
@@ -610,6 +708,9 @@ def _build_view_model(context: dict) -> dict:
         # The content pages' footer (clinic · contact), escaped for the CSS
         # string it is printed in; templates output it with |safe.
         "page_footer_css": _css_string(" · ".join(v for v in [clinic, *contact] if v)),
+        # The app's own footer on every page: lockup + support contact.
+        "app_footer": app_footer,
+        "app_footer_room": _footer_room(app_footer),
         "patient_view": _patient_view(context.get("patient")),
         "needs": _needs(plan),
         # The dietitian's mark, stamped faintly over the content pages as a

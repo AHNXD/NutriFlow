@@ -213,6 +213,71 @@
   "@adminTabSharedFoods": {
     "description": "Admin tab / page title: foods every dietitian can see."
   },
+  "adminTabSettings": "Settings",
+  "@adminTabSettings": {
+    "description": "Admin tab / page title: the app-wide settings (support contact, language, appearance)."
+  },
+  "adminBarOverview": "Home",
+  "@adminBarOverview": {
+    "description": "Admin bottom bar on phones: short label of the Overview tab (five tabs share the width; the page title stays 'Overview')."
+  },
+  "adminBarFoods": "Foods",
+  "@adminBarFoods": {
+    "description": "Admin bottom bar on phones: short label of the Shared foods tab (the page title stays 'Shared foods')."
+  },
+  "adminSettingsSupportSection": "Support contact",
+  "@adminSettingsSupportSection": {
+    "description": "Section header on the admin settings page: the contact printed on every exported PDF."
+  },
+  "adminSettingsSupportLead": "Printed in the footer of every exported PDF, next to the app's logo and name. Leave the number empty to print only the logo and name.",
+  "@adminSettingsSupportLead": {
+    "description": "Help line under the support contact header on the admin settings page."
+  },
+  "adminSettingsPhoneLabel": "Support phone number",
+  "@adminSettingsPhoneLabel": {
+    "description": "Label of the support phone field on the admin settings page."
+  },
+  "adminSettingsEmailLabel": "Support email (optional)",
+  "@adminSettingsEmailLabel": {
+    "description": "Label of the support email field on the admin settings page."
+  },
+  "adminSettingsWebsiteLabel": "Website (optional)",
+  "@adminSettingsWebsiteLabel": {
+    "description": "Label of the website field on the admin settings page."
+  },
+  "adminSettingsWebsiteHelper": "Starts with http:// or https://",
+  "@adminSettingsWebsiteHelper": {
+    "description": "Helper under the website field on the admin settings page."
+  },
+  "adminSettingsPhoneInvalid": "Use 3 to 40 characters, at least 3 of them digits: digits, spaces and + ( ) - . only.",
+  "@adminSettingsPhoneInvalid": {
+    "description": "Validation message: the support phone has characters the database does not accept, or is too short or long."
+  },
+  "adminSettingsEmailInvalid": "Enter an email such as support@example.com.",
+  "@adminSettingsEmailInvalid": {
+    "description": "Validation message: the support email is not an email address."
+  },
+  "adminSettingsWebsiteInvalid": "Enter a full address that starts with http:// or https://, without spaces.",
+  "@adminSettingsWebsiteInvalid": {
+    "description": "Validation message: the website does not start with http:// or https://, or has spaces."
+  },
+  "adminSettingsTooLong": "Use at most {max, plural, =1{1 character} other{{max} characters}}.",
+  "@adminSettingsTooLong": {
+    "description": "Validation message: the support email or website is longer than the PDF footer allows.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSettingsSaved": "Settings saved.",
+  "@adminSettingsSaved": {
+    "description": "Snackbar after the admin saves the app settings."
+  },
+  "adminSettingsLoadFailed": "Could not load the app settings",
+  "@adminSettingsLoadFailed": {
+    "description": "Error title when the app settings could not be loaded."
+  },
   "adminStandingActive": "Active · {days, plural, =1{1 day} other{{days} days}} left",
   "@adminStandingActive": {
     "description": "Dietitian's standing: subscription running, days left.",

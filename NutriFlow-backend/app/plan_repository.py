@@ -160,6 +160,20 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
                 raise
             patient = None
 
+    # The app's support contact for the footer on every page (migration
+    # 20261120120000, one row the admin manages). Optional like the profile:
+    # a database without the table prints the logo and name only; an
+    # outage or a 5xx fails the export.
+    try:
+        app_settings = (
+            await db.select_one("app_settings", {"select": "support_phone,support_email,support_website", "limit": "1"})
+            or {}
+        )
+    except db.SupabaseRestError as e:
+        if not e.is_client_error:
+            raise
+        app_settings = {}
+
     # `plans.theme` (palette) and `plans.pdf_layout` (design) ride along in
     # the plan row; pdf_renderer resolves both into the objects the
     # templates use, so this layer stays a pure data fetch.
@@ -172,6 +186,7 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         "supplements": supplement_links,
         "allowed_foods": allowed,
         "forbidden_foods": forbidden,
+        "app_settings": app_settings,
     }
 
 
