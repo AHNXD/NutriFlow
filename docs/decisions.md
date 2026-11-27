@@ -1309,3 +1309,11 @@ finding was fixed; the rest are rejected with the measurement below.
 - **Known limitation:** the app's number input takes no sign, so a custom
   field cannot record a negative value, though the database would accept
   one. No common measurement needs one.
+
+### Sample PDFs are not committed (2026-11-27)
+
+The owner chose not to push `docs/pdf-samples/` (about 20 MB of PDFs and
+page images): the upload kept timing out on this connection. The folder is
+git-ignored and stays on the development machine. Regenerate it any time
+from `NutriFlow-backend/`:
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib python tools/make_pdf_samples.py`.

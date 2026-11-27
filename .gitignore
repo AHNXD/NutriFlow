@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# PDF review samples: generated locally by NutriFlow-backend/tools/make_pdf_samples.py, not committed (too large to push)
+docs/pdf-samples/
