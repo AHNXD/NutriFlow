@@ -12,7 +12,7 @@ from markupsafe import Markup, escape
 from PIL import Image, ImageDraw, UnidentifiedImageError
 from weasyprint import HTML
 
-from . import pdf_tokens
+from . import measurement_summary, pdf_tokens
 from .fetch_policy import SafeURLFetcher
 from .layouts import get_layout
 from .logo_image import transparent_logo_uri
@@ -78,6 +78,8 @@ def _fsi(text: str) -> str:
 _env.globals["nf"] = pdf_tokens.geometry()
 _env.globals["nf_fit"] = pdf_tokens.fit
 _env.filters["ltr"] = _ltr
+# A value in either script (a custom measurement's unit: "كغ" or "mmol/L").
+_env.filters["fsi"] = _fsi
 
 _NBSP = "\u00a0"
 
@@ -100,6 +102,7 @@ _NOUNS: dict[str, tuple[str, str, str, str]] = {
     "drink": ("مشروب", "مشروبان", "مشروبات", "مشروبًا"),
     "hour": ("ساعة", "ساعتان", "ساعات", "ساعة"),
     "portion": ("حصة", "حصتان", "حصص", "حصة"),
+    "visit": ("زيارة", "زيارتان", "زيارات", "زيارة"),
 }
 
 
@@ -1133,6 +1136,13 @@ def _build_view_model(context: dict) -> dict:
         "app_footer": app_footer,
         "app_footer_room": _footer_room(app_footer),
         "patient_view": _patient_view(context.get("patient")),
+        # The measurements summary after the cover (plans.pdf_measurements;
+        # app/measurement_summary.py), or None: off, no patient, no entry.
+        "measurements_view": (
+            measurement_summary.summary_view(context.get("measurements"), context.get("patient"))
+            if plan.get("pdf_measurements")
+            else None
+        ),
         "needs": _needs(plan),
         # The dietitian's mark, faint and grey under the content pages as a
         # record of who produced the plan (page_geometry.css: its URL, its

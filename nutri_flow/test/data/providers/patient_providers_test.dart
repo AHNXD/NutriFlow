@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutri_flow/core/models/measurement_kind.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
@@ -69,8 +70,8 @@ void main() {
             PatientMeasurement(
               id: '',
               patientId: 'pt-sara',
-              measuredOn: DateTime(2026, 11, 16),
-              weightKg: 80.4,
+              measuredOn: fixtureToday,
+              values: const {MeasurementKind.weight: 80.4},
             ),
           );
 

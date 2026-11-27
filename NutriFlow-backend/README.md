@@ -80,7 +80,8 @@ it with `SSL_CERT_FILE="$(python -c 'import certifi; print(certifi.where())')"`.
 `../supabase/schema.sql` builds the base schema; every file in
 `../supabase/migrations/` is applied after it, in filename order (owners
 and RLS, patients, accounts, subscriptions, food visibility, meal order,
-storage and input limits, security fixes). Re-running `schema.sql` later
+storage and input limits, security fixes, patient measurements and the
+dietitian's custom measurement fields). Re-running `schema.sql` later
 is safe. Always try migrations on a dev database first.
 
 In the Supabase dashboard of the project: turn sign-ups off, set the

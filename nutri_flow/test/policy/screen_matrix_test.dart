@@ -7,6 +7,8 @@ import 'package:nutri_flow/core/models/account.dart';
 import 'package:nutri_flow/core/models/dietitian_profile.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/measurement_kind.dart';
+import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_day.dart';
 import 'package:nutri_flow/core/models/plan_style.dart';
@@ -22,6 +24,9 @@ import 'package:nutri_flow/features/calculator/calculator_screen.dart';
 import 'package:nutri_flow/features/library/library_forms.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
 import 'package:nutri_flow/features/onboarding/setup_screen.dart';
+import 'package:nutri_flow/features/patients/measurement_fields_sheet.dart';
+import 'package:nutri_flow/features/patients/measurement_sheet.dart';
+import 'package:nutri_flow/features/patients/measurements_screen.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_export_sheet.dart';
@@ -45,7 +50,12 @@ import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
 import '../support/app_harness.dart';
-import '../support/fake_data.dart' show FakeBehaviour, sampleExchangeFoods;
+import '../support/fake_data.dart'
+    show
+        FakeBehaviour,
+        sampleExchangeFoods,
+        sampleGripFieldId,
+        sampleWristFieldId;
 
 /// Every screen and sheet a dietitian or an admin can reach, in every
 /// state it can be in (loading, empty, error, content), across languages
@@ -359,6 +369,29 @@ _Check _shows(String Function(AppLocalizations l10n) text) =>
 _Check get _form =>
     (_) => find.byType(TextField);
 
+/// A visit with a value in every group, blood pressure and a custom
+/// value: the edit sheet at its fullest.
+final _sampleVisit = PatientMeasurement(
+  id: 'm-4',
+  patientId: 'pt-sara',
+  measuredOn: DateTime(2026, 11, 20),
+  values: const {
+    MeasurementKind.weight: 81,
+    MeasurementKind.height: 164.5,
+    MeasurementKind.targetWeight: 75,
+    MeasurementKind.waist: 88,
+    MeasurementKind.hip: 100,
+    MeasurementKind.bodyFat: 27.5,
+    MeasurementKind.visceralFat: 9,
+    MeasurementKind.bmr: 1450,
+    MeasurementKind.systolic: 118,
+    MeasurementKind.diastolic: 76,
+    MeasurementKind.restingHr: 64,
+  },
+  customValues: const {sampleGripFieldId: 26.5, sampleWristFieldId: 16},
+  notes: 'تحسّن ملحوظ في النوم.',
+);
+
 const _lina = DietitianSummary(
   id: 'd1',
   email: 'lina@clinic.io',
@@ -511,6 +544,50 @@ final _cases = <_Case>[
   _Case(
     'new patient sheet',
     open: (c) => unawaited(showPatientFormSheet(c)),
+    states: _contentOnly,
+  ),
+  // The history: loading, no visits yet, failed, and a wide table that
+  // scrolls sideways (the sweep scrolls the page down past it).
+  _Case(
+    'measurements table',
+    home: () => const MeasurementsScreen(patientId: 'pt-sara'),
+  ),
+  _Case(
+    'measurements charts',
+    home: () => const MeasurementsScreen(
+      patientId: 'pt-sara',
+      initialView: MeasurementsView.charts,
+    ),
+    states: _contentOnly,
+  ),
+  // The sheet's own fields need nothing loaded; its custom fields load
+  // (skeleton), fail (retry) or are none yet (the line to add some).
+  _Case(
+    'measurement sheet',
+    open: (c) => unawaited(
+      showMeasurementSheet(c, patientId: 'pt-sara', recordHeightCm: 165),
+    ),
+    checks: {Shot.empty: _shows((l) => l.measureNoCustomFields)},
+  ),
+  _Case(
+    'measurement edit sheet',
+    open: (c) => unawaited(
+      showMeasurementSheet(
+        c,
+        patientId: 'pt-sara',
+        existing: _sampleVisit,
+        recordHeightCm: 165,
+      ),
+    ),
+    states: _contentOnly,
+  ),
+  _Case(
+    'measurement fields sheet',
+    open: (c) => unawaited(showMeasurementFieldsSheet(c)),
+  ),
+  _Case(
+    'measurement field form',
+    open: (c) => unawaited(showMeasurementFieldForm(c)),
     states: _contentOnly,
   ),
   // ---------------------------------------------------------------- plans

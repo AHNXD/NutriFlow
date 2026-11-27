@@ -285,18 +285,20 @@ class PlanDetailNotifier
     state = await AsyncValue.guard(_load);
   }
 
-  /// Design, colour and watermark together, as the export sheet's
-  /// Generate saves them.
+  /// Design, colour, watermark and the measurements summary together, as
+  /// the export sheet's Generate saves them.
   Future<void> updatePdfStyle({
     required String layout,
     required String theme,
     required bool logoWatermark,
+    required bool measurements,
   }) async {
     final updated = await _repository.updatePdfStyle(
       _planId,
       layout: layout,
       theme: theme,
       logoWatermark: logoWatermark,
+      measurements: measurements,
     );
     final current = state.valueOrNull;
     if (current == null) return;

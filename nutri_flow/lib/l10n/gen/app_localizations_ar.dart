@@ -2481,7 +2481,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get patientsMeasurementsEmpty =>
-      'لا قياسات بعد. سجّل الوزن في كل زيارة ليظهر تطوّره هنا.';
+      'لا قياسات بعد. سجّلها في كل زيارة لتتابع تطوّرها.';
 
   @override
   String get patientsMeasurementsLoadFailed => 'تعذّر تحميل القياسات';
@@ -2490,33 +2490,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get patientsNotes => 'الملاحظات';
 
   @override
-  String patientsWeightChangeSince(String change, String date) {
-    return '$change كغ منذ $date';
-  }
-
-  @override
   String patientsWeightTrend(String from, String to, int count) {
     return 'الوزن من $from إلى $to كغ عبر $count قياسات';
-  }
-
-  @override
-  String patientsWeightKg(String value) {
-    return '$value كغ';
-  }
-
-  @override
-  String patientsWaistCm(String value) {
-    return 'الخصر $value سم';
-  }
-
-  @override
-  String patientsBodyFatPct(String value) {
-    return 'الدهون $value٪';
-  }
-
-  @override
-  String patientsDeleteMeasurement(String date) {
-    return 'حذف قياس $date';
   }
 
   @override
@@ -2540,16 +2515,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get patientsWaist => 'الخصر';
-
-  @override
-  String get patientsBodyFat => 'نسبة الدهون';
-
-  @override
   String get patientsPercentUnit => '٪';
 
   @override
-  String get patientsMeasurementEmpty => 'سجّل الوزن أو الخصر أو نسبة الدهون.';
+  String get patientsMeasurementEmpty =>
+      'أدخل قياسًا واحدًا على الأقل لتتمكن من الحفظ.';
 
   @override
   String patientsStatPlans(int count) {
@@ -4152,4 +4122,456 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get portionSheetSaved => 'حُفظت الحصة.';
+
+  @override
+  String get measureWeight => 'الوزن';
+
+  @override
+  String get measureHeight => 'الطول';
+
+  @override
+  String get measureTargetWeight => 'الوزن المستهدف';
+
+  @override
+  String get measureWaist => 'محيط الخصر';
+
+  @override
+  String get measureHip => 'محيط الورك';
+
+  @override
+  String get measureNeck => 'محيط الرقبة';
+
+  @override
+  String get measureChest => 'محيط الصدر';
+
+  @override
+  String get measureArm => 'محيط الذراع';
+
+  @override
+  String get measureThigh => 'محيط الفخذ';
+
+  @override
+  String get measureCalf => 'محيط الساق';
+
+  @override
+  String get measureBodyFat => 'نسبة الدهون';
+
+  @override
+  String get measureFatMass => 'كتلة الدهون';
+
+  @override
+  String get measureMuscleMass => 'الكتلة العضلية';
+
+  @override
+  String get measureBodyWater => 'نسبة الماء في الجسم';
+
+  @override
+  String get measureBoneMass => 'الكتلة العظمية';
+
+  @override
+  String get measureVisceralFat => 'مستوى الدهون الحشوية';
+
+  @override
+  String get measureBmr => 'معدل الأيض الأساسي من الميزان';
+
+  @override
+  String get measureSystolic => 'الانقباضي';
+
+  @override
+  String get measureDiastolic => 'الانبساطي';
+
+  @override
+  String get measureRestingHr => 'نبض القلب أثناء الراحة';
+
+  @override
+  String get measureBmi => 'مؤشر كتلة الجسم';
+
+  @override
+  String get measureWhr => 'نسبة الخصر إلى الورك';
+
+  @override
+  String get measureBloodPressure => 'ضغط الدم';
+
+  @override
+  String measureBloodPressureValue(String systolic, String diastolic) {
+    return '$systolic/$diastolic';
+  }
+
+  @override
+  String get measureGroupBasic => 'القياسات الأساسية';
+
+  @override
+  String get measureGroupCircumferences => 'المحيطات';
+
+  @override
+  String get measureGroupComposition => 'تركيب الجسم';
+
+  @override
+  String get measureGroupOther => 'قياسات أخرى';
+
+  @override
+  String get measureGroupCustom => 'حقولك الخاصة';
+
+  @override
+  String get unitMmHg => 'ملم زئبق';
+
+  @override
+  String get unitBpm => 'نبضة في الدقيقة';
+
+  @override
+  String get unitBmi => 'كغ/م²';
+
+  @override
+  String measureWithUnit(String label, String unit) {
+    return '$label ($unit)';
+  }
+
+  @override
+  String get measureSheetEdit => 'تعديل القياس';
+
+  @override
+  String get measureSaveChanges => 'حفظ التعديلات';
+
+  @override
+  String get measureEdited => 'عُدِّل القياس.';
+
+  @override
+  String get measureDeleteEntry => 'حذف هذا القياس';
+
+  @override
+  String get measureCalculated => 'محسوب تلقائيًا';
+
+  @override
+  String get measureBmiNeeds => 'أدخل الوزن والطول لحساب مؤشر كتلة الجسم.';
+
+  @override
+  String measureBmiHeightFrom(String date) {
+    return 'بالطول المقيس في $date.';
+  }
+
+  @override
+  String get measureBmiHeightRecord => 'بالطول المسجّل في ملف المريض.';
+
+  @override
+  String get measureWhrNeeds => 'أدخل محيط الخصر والورك لحساب النسبة.';
+
+  @override
+  String get measureInvalidNumber => 'أدخل رقمًا، مثل 72.5';
+
+  @override
+  String get measureWholeNumber => 'أدخل عددًا صحيحًا';
+
+  @override
+  String measureTooManyDecimals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منازل عشرية على الأكثر',
+      two: 'منزلتان عشريتان على الأكثر',
+      one: 'منزلة عشرية واحدة على الأكثر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureRange(String min, String max, String unit) {
+    return 'بين $min و$max $unit';
+  }
+
+  @override
+  String measureRangeNoUnit(String min, String max) {
+    return 'بين $min و$max';
+  }
+
+  @override
+  String measureAtLeast(String min) {
+    return '$min أو أكثر';
+  }
+
+  @override
+  String measureAtMost(String max) {
+    return '$max أو أقل';
+  }
+
+  @override
+  String get measureBpBoth => 'أدخل قيمتي ضغط الدم معًا، أو اترك الاثنتين.';
+
+  @override
+  String get measureBpOrder => 'يجب أن يكون الانقباضي أعلى من الانبساطي.';
+
+  @override
+  String get measureRejected =>
+      'لم يقبل السجل إحدى القيم. راجعها وحاول مجددًا.';
+
+  @override
+  String get measureDuplicateLabel => 'لديك حقل بهذا الاسم بالفعل.';
+
+  @override
+  String get measureManageFields => 'إدارة حقولك';
+
+  @override
+  String get measureNoCustomFields => 'أضف حقولك الخاصة لأي قياس آخر تحتاجه.';
+
+  @override
+  String get measureFieldsLoadFailed => 'تعذّر تحميل حقولك';
+
+  @override
+  String measureArchivedLabel(String label) {
+    return '$label (مؤرشف)';
+  }
+
+  @override
+  String measureLatestVisit(String date) {
+    return 'آخر زيارة $date';
+  }
+
+  @override
+  String measureSincePrevious(String change) {
+    return '$change منذ الزيارة السابقة';
+  }
+
+  @override
+  String measureSinceFirst(String change, String date) {
+    return '$change منذ $date';
+  }
+
+  @override
+  String get measureHistory => 'السجل';
+
+  @override
+  String get measureViewTable => 'جدول';
+
+  @override
+  String get measureViewCharts => 'رسوم بيانية';
+
+  @override
+  String get measureViewLabel => 'عرض القياسات على شكل';
+
+  @override
+  String get measureColumnDate => 'التاريخ';
+
+  @override
+  String measureRowSemantics(String date, String values) {
+    return 'زيارة $date: $values. يفتح القياس للتعديل.';
+  }
+
+  @override
+  String measureShowOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عرض $count زيارة أقدم',
+      few: 'عرض $count زيارات أقدم',
+      two: 'عرض زيارتين أقدم',
+      one: 'عرض زيارة أقدم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureChartSemantics(
+    int count,
+    String label,
+    String to,
+    String from,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$label من $from إلى $to عبر $count زيارة',
+      few: '$label من $from إلى $to عبر $count زيارات',
+      two: '$label من $from إلى $to عبر زيارتين',
+      one: '$label: $to في زيارة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureChartTarget(String value) {
+    return 'الهدف $value';
+  }
+
+  @override
+  String get measureAddVisit => 'إضافة قياس';
+
+  @override
+  String get measureFieldsTitle => 'حقول القياس الخاصة بك';
+
+  @override
+  String get measureFieldsSubtitle =>
+      'تظهر الحقول التي تضيفها في نموذج القياس لكل مرضاك.';
+
+  @override
+  String get measureFieldsEmpty =>
+      'لا حقول بعد. أضف حقلًا لأي قياس غير موجود في القائمة.';
+
+  @override
+  String get measureFieldsArchived => 'المؤرشفة';
+
+  @override
+  String get measureFieldAdd => 'إضافة حقل';
+
+  @override
+  String get measureFieldNew => 'حقل جديد';
+
+  @override
+  String get measureFieldEdit => 'تعديل الحقل';
+
+  @override
+  String get measureFieldName => 'الاسم';
+
+  @override
+  String get measureFieldNameHint => 'قوة القبضة';
+
+  @override
+  String get measureFieldUnit => 'الوحدة';
+
+  @override
+  String get measureFieldUnitHint => 'كغ';
+
+  @override
+  String get measureFieldDecimals => 'المنازل العشرية';
+
+  @override
+  String get measureFieldMin => 'أدنى قيمة مقبولة';
+
+  @override
+  String get measureFieldMax => 'أعلى قيمة مقبولة';
+
+  @override
+  String get measureFieldRangeHelp => 'اختياري. تُرفض القيم خارج هذا النطاق.';
+
+  @override
+  String get measureFieldMinBelowMax =>
+      'يجب أن تكون أدنى قيمة أقل من أعلى قيمة.';
+
+  @override
+  String get measureFieldSave => 'حفظ الحقل';
+
+  @override
+  String get measureFieldSaveFailed => 'تعذّر حفظ الحقل.';
+
+  @override
+  String measureFieldArchive(String label) {
+    return 'أرشفة $label';
+  }
+
+  @override
+  String get measureFieldArchivedDone =>
+      'أُرشف الحقل. تبقى قيمه السابقة في السجل.';
+
+  @override
+  String get measureFieldArchiveFailed => 'تعذّرت أرشفة الحقل.';
+
+  @override
+  String measureFieldRestore(String label) {
+    return 'استعادة $label';
+  }
+
+  @override
+  String get measureFieldRestored => 'استُعيد الحقل.';
+
+  @override
+  String get measureFieldRestoreFailed => 'تعذّرت استعادة الحقل.';
+
+  @override
+  String measureFieldRange(String min, String max) {
+    return 'من $min إلى $max';
+  }
+
+  @override
+  String get measureFieldNoUnit => 'بلا وحدة';
+
+  @override
+  String measureFieldLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'لديك $count حقلًا مستخدمًا، وهو الحد الأقصى. أرشِف حقلًا لتضيف غيره.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorWeightFrom(String date) {
+    return 'الوزن المقيس في $date';
+  }
+
+  @override
+  String calculatorHeightFrom(String date) {
+    return 'الطول المقيس في $date';
+  }
+
+  @override
+  String get calculatorHeightFromRecord => 'الطول من ملف المريض';
+
+  @override
+  String get pdfMeasurements => 'تضمين ملخص القياسات';
+
+  @override
+  String get pdfMeasurementsSubtitle => 'آخر القيم وآخر الزيارات، بعد الغلاف.';
+
+  @override
+  String get pdfMeasurementsNoPatient =>
+      'اربط هذه الخطة بملف مريض لتضمين قياساته.';
+
+  @override
+  String measureValueWithUnit(String value, String unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String measureCalculatedValue(String label, String value, String band) {
+    return '$label: $value · $band';
+  }
+
+  @override
+  String measureCalculatedPlain(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String measureFieldDecimalsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منزلة عشرية',
+      few: '$count منازل عشرية',
+      two: 'منزلتان عشريتان',
+      one: 'منزلة عشرية واحدة',
+      zero: 'أعداد صحيحة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureSpokenValue(String label, String value) {
+    return '$label $value';
+  }
+
+  @override
+  String measureFieldKeptLimit(int count) {
+    return 'احتفظت بالحد الأقصى من الحقول ($count)، بما فيها المؤرشفة.';
+  }
+
+  @override
+  String get measureFieldsFull =>
+      'لديك الحد الأقصى من الحقول. أرشِف حقلًا لتضيف غيره.';
+
+  @override
+  String get measureEntriesFull =>
+      'بلغ سجل هذا المريض الحد الأقصى من الزيارات. احذف زيارة قديمة لتضيف زيارة جديدة.';
+
+  @override
+  String get measureArchivedKept =>
+      'حقل مؤرشف: تبقى القيمة كما سُجّلت. يمكن حذفها، لا تعديلها.';
+
+  @override
+  String get measureArchivedRemoved => 'ستُحذف عند الحفظ.';
+
+  @override
+  String measureMeasuredOn(String date) {
+    return 'بتاريخ $date';
+  }
 }

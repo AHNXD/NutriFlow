@@ -28,7 +28,7 @@ void main() {
             birthDate: DateTime(1990),
             heightCm: 165,
           ),
-          latestWeightKg: 70,
+          latestWeight: (on: DateTime(2026, 11, 2), value: 70),
         ),
         overrides: [english],
       ),

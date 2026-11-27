@@ -4054,10 +4054,10 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get patientsAddMeasurement;
 
-  /// Empty measurements section.
+  /// Empty state of a patient's measurements (profile and history).
   ///
   /// In en, this message translates to:
-  /// **'No measurements yet. Record the weight at each visit to see how it changes here.'**
+  /// **'No measurements yet. Record them at each visit to follow how they change.'**
   String get patientsMeasurementsEmpty;
 
   /// Error in the measurements section.
@@ -4072,41 +4072,11 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get patientsNotes;
 
-  /// Weight change since the first measurement; change is a signed, formatted number.
-  ///
-  /// In en, this message translates to:
-  /// **'{change} kg since {date}'**
-  String patientsWeightChangeSince(String change, String date);
-
   /// Screen-reader label of the weight chart (two or more measurements).
   ///
   /// In en, this message translates to:
   /// **'{count, plural, other{Weight from {from} to {to} kg over {count} measurements}}'**
   String patientsWeightTrend(String from, String to, int count);
-
-  /// A weight; value is a formatted number.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} kg'**
-  String patientsWeightKg(String value);
-
-  /// A waist measurement; value is a formatted number.
-  ///
-  /// In en, this message translates to:
-  /// **'Waist {value} cm'**
-  String patientsWaistCm(String value);
-
-  /// A body-fat measurement; value is a formatted number.
-  ///
-  /// In en, this message translates to:
-  /// **'Body fat {value}%'**
-  String patientsBodyFatPct(String value);
-
-  /// Tooltip of a measurement's delete button.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete the {date} measurement'**
-  String patientsDeleteMeasurement(String date);
 
   /// Snackbar with Undo.
   ///
@@ -4144,28 +4114,16 @@ abstract class AppLocalizations {
   /// **'{weekday} {date}'**
   String patientsMeasuredOn(String weekday, String date);
 
-  /// Stepper label.
-  ///
-  /// In en, this message translates to:
-  /// **'Waist'**
-  String get patientsWaist;
-
-  /// Stepper label.
-  ///
-  /// In en, this message translates to:
-  /// **'Body fat'**
-  String get patientsBodyFat;
-
   /// Percent unit after a number.
   ///
   /// In en, this message translates to:
   /// **'%'**
   String get patientsPercentUnit;
 
-  /// Error when saving a measurement with no value.
+  /// Under the measurement sheet's fields while none is filled in (notes alone are not a measurement).
   ///
   /// In en, this message translates to:
-  /// **'Record the weight, the waist or the body fat.'**
+  /// **'Enter at least one measurement to save.'**
   String get patientsMeasurementEmpty;
 
   /// Under the number of plans in the profile header (the number is shown separately).
@@ -6753,6 +6711,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Portion saved.'**
   String get portionSheetSaved;
+
+  /// Measurement name: body weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get measureWeight;
+
+  /// Measurement name: height.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get measureHeight;
+
+  /// Measurement name: the weight the patient aims for.
+  ///
+  /// In en, this message translates to:
+  /// **'Target weight'**
+  String get measureTargetWeight;
+
+  /// Measurement name: waist circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get measureWaist;
+
+  /// Measurement name: hip circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips'**
+  String get measureHip;
+
+  /// Measurement name: neck circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get measureNeck;
+
+  /// Measurement name: chest circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get measureChest;
+
+  /// Measurement name: mid upper arm circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper arm'**
+  String get measureArm;
+
+  /// Measurement name: thigh circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Thigh'**
+  String get measureThigh;
+
+  /// Measurement name: calf circumference.
+  ///
+  /// In en, this message translates to:
+  /// **'Calf'**
+  String get measureCalf;
+
+  /// Measurement name: body fat percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get measureBodyFat;
+
+  /// Measurement name: fat mass in kilograms (from a body composition scale).
+  ///
+  /// In en, this message translates to:
+  /// **'Fat mass'**
+  String get measureFatMass;
+
+  /// Measurement name: muscle mass in kilograms (from a body composition scale).
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle mass'**
+  String get measureMuscleMass;
+
+  /// Measurement name: total body water percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Body water'**
+  String get measureBodyWater;
+
+  /// Measurement name: bone mass in kilograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Bone mass'**
+  String get measureBoneMass;
+
+  /// Measurement name: the visceral fat rating a body composition scale shows (a level, no unit).
+  ///
+  /// In en, this message translates to:
+  /// **'Visceral fat level'**
+  String get measureVisceralFat;
+
+  /// Measurement name: basal metabolic rate as the body composition scale reports it.
+  ///
+  /// In en, this message translates to:
+  /// **'BMR from the scale'**
+  String get measureBmr;
+
+  /// Measurement name: the upper blood pressure number.
+  ///
+  /// In en, this message translates to:
+  /// **'Systolic'**
+  String get measureSystolic;
+
+  /// Measurement name: the lower blood pressure number.
+  ///
+  /// In en, this message translates to:
+  /// **'Diastolic'**
+  String get measureDiastolic;
+
+  /// Measurement name: resting heart rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting heart rate'**
+  String get measureRestingHr;
+
+  /// Calculated value: body mass index.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI'**
+  String get measureBmi;
+
+  /// Calculated value: waist divided by hips.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist-to-hip ratio'**
+  String get measureWhr;
+
+  /// Heading of the systolic/diastolic pair.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood pressure'**
+  String get measureBloodPressure;
+
+  /// A blood pressure reading, systolic over diastolic; both are formatted numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{systolic}/{diastolic}'**
+  String measureBloodPressureValue(String systolic, String diastolic);
+
+  /// Section of the measurement sheet: weight, height, target weight, BMI.
+  ///
+  /// In en, this message translates to:
+  /// **'Basics'**
+  String get measureGroupBasic;
+
+  /// Section of the measurement sheet: waist, hips and other circumferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Circumferences'**
+  String get measureGroupCircumferences;
+
+  /// Section of the measurement sheet: values from a body composition scale such as InBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body composition'**
+  String get measureGroupComposition;
+
+  /// Section of the measurement sheet: blood pressure, heart rate and notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get measureGroupOther;
+
+  /// Section of the measurement sheet with the fields the dietitian added.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fields'**
+  String get measureGroupCustom;
+
+  /// Millimetres of mercury, the blood pressure unit, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'mmHg'**
+  String get unitMmHg;
+
+  /// Beats per minute, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'bpm'**
+  String get unitBpm;
+
+  /// Body mass index unit, after a number.
+  ///
+  /// In en, this message translates to:
+  /// **'kg/m²'**
+  String get unitBmi;
+
+  /// A measurement name with its unit, as in a table heading or a chart title.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({unit})'**
+  String measureWithUnit(String label, String unit);
+
+  /// Title of the measurement sheet when editing a saved entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit measurement'**
+  String get measureSheetEdit;
+
+  /// Primary button of the measurement sheet when editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get measureSaveChanges;
+
+  /// Snackbar after an edited measurement is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement updated.'**
+  String get measureEdited;
+
+  /// Tooltip of the delete button in the measurement sheet when editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this measurement'**
+  String get measureDeleteEntry;
+
+  /// Caption of a read-only calculated value (BMI, waist-to-hip ratio).
+  ///
+  /// In en, this message translates to:
+  /// **'Calculated'**
+  String get measureCalculated;
+
+  /// In place of the BMI until it can be calculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the weight and height to see the BMI.'**
+  String get measureBmiNeeds;
+
+  /// Under the BMI when it uses an earlier visit's height.
+  ///
+  /// In en, this message translates to:
+  /// **'With the height measured on {date}.'**
+  String measureBmiHeightFrom(String date);
+
+  /// Under the BMI when it uses the patient record's height.
+  ///
+  /// In en, this message translates to:
+  /// **'With the height in the patient record.'**
+  String get measureBmiHeightRecord;
+
+  /// In place of the waist-to-hip ratio until it can be calculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the waist and hips to see the ratio.'**
+  String get measureWhrNeeds;
+
+  /// Validation: the text is not a number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, like 72.5'**
+  String get measureInvalidNumber;
+
+  /// Validation: this value takes no decimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number'**
+  String get measureWholeNumber;
+
+  /// Validation: the value has more decimal places than allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Use at most 1 decimal place} other{Use at most {count} decimal places}}'**
+  String measureTooManyDecimals(int count);
+
+  /// Validation: the value is outside the realistic range; min and max are formatted numbers, unit is the unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {min} and {max} {unit}'**
+  String measureRange(String min, String max, String unit);
+
+  /// Validation: the value is outside the range (a value with no unit).
+  ///
+  /// In en, this message translates to:
+  /// **'Between {min} and {max}'**
+  String measureRangeNoUnit(String min, String max);
+
+  /// Validation: the value is below the field's lowest accepted value.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} or more'**
+  String measureAtLeast(String min);
+
+  /// Validation: the value is above the field's highest accepted value.
+  ///
+  /// In en, this message translates to:
+  /// **'{max} or less'**
+  String measureAtMost(String max);
+
+  /// Validation: only one of systolic and diastolic is entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter both blood pressure values, or neither.'**
+  String get measureBpBoth;
+
+  /// Validation: systolic is not above diastolic.
+  ///
+  /// In en, this message translates to:
+  /// **'Systolic must be higher than diastolic.'**
+  String get measureBpOrder;
+
+  /// The server refused a measurement or a field (a value outside its range, a limit reached).
+  ///
+  /// In en, this message translates to:
+  /// **'The record did not accept one of the values. Check them and try again.'**
+  String get measureRejected;
+
+  /// A new or renamed field takes the name of another live field.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a field with this name.'**
+  String get measureDuplicateLabel;
+
+  /// Button that opens the dietitian's custom measurement fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your fields'**
+  String get measureManageFields;
+
+  /// Custom fields section of the measurement sheet while there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own fields for anything else you measure.'**
+  String get measureNoCustomFields;
+
+  /// Error loading the dietitian's custom measurement fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your fields'**
+  String get measureFieldsLoadFailed;
+
+  /// An archived custom field's name, where a past value still shows it.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (archived)'**
+  String measureArchivedLabel(String label);
+
+  /// Over the measurements summary on the patient profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest visit {date}'**
+  String measureLatestVisit(String date);
+
+  /// Change of a measurement since the previous visit that measured it; change is a signed number with its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} since the last visit'**
+  String measureSincePrevious(String change);
+
+  /// Change of a measurement since the first visit that measured it, on date.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} since {date}'**
+  String measureSinceFirst(String change, String date);
+
+  /// Button on the patient profile that opens every measurement as a table and charts.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get measureHistory;
+
+  /// Segment of the measurements screen: the visits as a table.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get measureViewTable;
+
+  /// Segment of the measurements screen: one chart per measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts'**
+  String get measureViewCharts;
+
+  /// Screen-reader label of the table/charts switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show measurements as'**
+  String get measureViewLabel;
+
+  /// First column of the measurements table.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get measureColumnDate;
+
+  /// Screen-reader label of a row of the measurements table; values lists the visit's measurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit {date}: {values}. Opens the measurement to edit.'**
+  String measureRowSemantics(String date, String values);
+
+  /// Button under the measurements table when older visits are not shown yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Show 1 older visit} other{Show {count} older visits}}'**
+  String measureShowOlder(int count);
+
+  /// Screen-reader label of a measurement's chart; from and to are values with their unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{label}: {to} at one visit} other{{label} from {from} to {to} over {count} visits}}'**
+  String measureChartSemantics(int count, String label, String to, String from);
+
+  /// Legend of the dashed target-weight line on the weight chart; value has its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Target {value}'**
+  String measureChartTarget(String value);
+
+  /// Bottom button of the measurements screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a measurement'**
+  String get measureAddVisit;
+
+  /// Title of the custom fields sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your measurement fields'**
+  String get measureFieldsTitle;
+
+  /// Subtitle of the custom fields sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields you add appear in every patient\'s measurement sheet.'**
+  String get measureFieldsSubtitle;
+
+  /// Empty custom fields sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'No fields yet. Add one for anything the list does not cover.'**
+  String get measureFieldsEmpty;
+
+  /// Heading of the archived fields in the custom fields sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get measureFieldsArchived;
+
+  /// Button of the custom fields sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a field'**
+  String get measureFieldAdd;
+
+  /// Title of the field sheet when adding.
+  ///
+  /// In en, this message translates to:
+  /// **'New field'**
+  String get measureFieldNew;
+
+  /// Title of the field sheet when editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit field'**
+  String get measureFieldEdit;
+
+  /// Field sheet: the field's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get measureFieldName;
+
+  /// Example name in the field sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Grip strength'**
+  String get measureFieldNameHint;
+
+  /// Field sheet: the field's unit (optional).
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get measureFieldUnit;
+
+  /// Example unit in the field sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get measureFieldUnitHint;
+
+  /// Field sheet: how many decimals a value may have.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal places'**
+  String get measureFieldDecimals;
+
+  /// Field sheet: the lowest value the field accepts (optional).
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest accepted'**
+  String get measureFieldMin;
+
+  /// Field sheet: the highest value the field accepts (optional).
+  ///
+  /// In en, this message translates to:
+  /// **'Highest accepted'**
+  String get measureFieldMax;
+
+  /// Helper under the field's range.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Values outside the range are refused.'**
+  String get measureFieldRangeHelp;
+
+  /// Validation: the field's range is empty or reversed.
+  ///
+  /// In en, this message translates to:
+  /// **'The lowest must be below the highest.'**
+  String get measureFieldMinBelowMax;
+
+  /// Primary button of the field sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save field'**
+  String get measureFieldSave;
+
+  /// Title of the error when saving a field failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the field.'**
+  String get measureFieldSaveFailed;
+
+  /// Tooltip of a field's archive button.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {label}'**
+  String measureFieldArchive(String label);
+
+  /// Snackbar with Undo after a field is archived.
+  ///
+  /// In en, this message translates to:
+  /// **'Field archived. Its past values stay in the history.'**
+  String get measureFieldArchivedDone;
+
+  /// Snackbar when archiving a field failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not archive the field.'**
+  String get measureFieldArchiveFailed;
+
+  /// Tooltip of an archived field's restore button.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore {label}'**
+  String measureFieldRestore(String label);
+
+  /// Snackbar after an archived field is offered again.
+  ///
+  /// In en, this message translates to:
+  /// **'Field restored.'**
+  String get measureFieldRestored;
+
+  /// Snackbar when restoring a field failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore the field.'**
+  String get measureFieldRestoreFailed;
+
+  /// A field's accepted range in its row; min and max are formatted numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max}'**
+  String measureFieldRange(String min, String max);
+
+  /// A field's row when it has no unit.
+  ///
+  /// In en, this message translates to:
+  /// **'No unit'**
+  String get measureFieldNoUnit;
+
+  /// In place of Add when the dietitian has the most active fields allowed (archived ones do not count).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{You have {count} fields in use, the most allowed. Archive one to add another.}}'**
+  String measureFieldLimit(int count);
+
+  /// Under the calculator's inputs: where the starting weight came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight measured on {date}'**
+  String calculatorWeightFrom(String date);
+
+  /// Under the calculator's inputs: where the starting height came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Height measured on {date}'**
+  String calculatorHeightFrom(String date);
+
+  /// Under the calculator's inputs: the starting height is the record's.
+  ///
+  /// In en, this message translates to:
+  /// **'Height from the patient record'**
+  String get calculatorHeightFromRecord;
+
+  /// Switch in the export sheet: print the patient's measurements after the cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Include measurements summary'**
+  String get pdfMeasurements;
+
+  /// Under the measurements switch of the export sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest values and the last visits, after the cover.'**
+  String get pdfMeasurementsSubtitle;
+
+  /// Under the measurements switch when the plan has no patient record.
+  ///
+  /// In en, this message translates to:
+  /// **'Link this plan to a patient record to include their measurements.'**
+  String get pdfMeasurementsNoPatient;
+
+  /// A measured value followed by its unit, e.g. '81 kg' or '+0.8 kg'.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit}'**
+  String measureValueWithUnit(String value, String unit);
+
+  /// A calculated value with its band in the measurement sheet, e.g. 'BMI: 24.1 kg/m² · Normal weight'.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value} · {band}'**
+  String measureCalculatedValue(String label, String value, String band);
+
+  /// A calculated value in the measurement sheet, e.g. 'Waist-to-hip ratio: 0.85'.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String measureCalculatedPlain(String label, String value);
+
+  /// How many decimal places a custom measurement field takes, in its summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Whole numbers} one{1 decimal place} other{{count} decimal places}}'**
+  String measureFieldDecimalsCount(int count);
+
+  /// One measurement in a table row read by a screen reader, e.g. 'Weight 81 kg'.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {value}'**
+  String measureSpokenValue(String label, String value);
+
+  /// In place of Add when the dietitian has kept the most fields allowed in all, archived ones included.
+  ///
+  /// In en, this message translates to:
+  /// **'You have kept {count} fields, archived ones included: the most allowed.'**
+  String measureFieldKeptLimit(int count);
+
+  /// The database refused a new or restored custom field: the dietitian has the most fields allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have the most fields allowed. Archive one to add another.'**
+  String get measureFieldsFull;
+
+  /// The database refused a new visit: the patient already has the most entries allowed (1000).
+  ///
+  /// In en, this message translates to:
+  /// **'This patient has the most visits a record can hold. Delete an old visit to add a new one.'**
+  String get measureEntriesFull;
+
+  /// Under an archived custom field's value in the edit sheet: the value stays unless removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived field: kept as recorded. It can be removed, not changed.'**
+  String get measureArchivedKept;
+
+  /// Under an archived custom field's value the dietitian chose to remove; Undo keeps it.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed when you save.'**
+  String get measureArchivedRemoved;
+
+  /// Under a latest value on the patient profile when it was measured before the latest visit.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {date}'**
+  String measureMeasuredOn(String date);
 }
 
 class _AppLocalizationsDelegate

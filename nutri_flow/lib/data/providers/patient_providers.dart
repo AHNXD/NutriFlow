@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/measurement_field.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/data/providers/paged_list.dart';
@@ -181,7 +182,7 @@ void patientPagesChanged(Ref<Object?> ref) => ref
   ..invalidate(patientPageProvider)
   ..invalidate(recentPatientsProvider);
 
-/// One patient's measurements, oldest first.
+/// One patient's measurements, oldest first ([PatientMeasurement.compare]).
 final AsyncNotifierProviderFamily<
   MeasurementsNotifier,
   List<PatientMeasurement>,
@@ -199,15 +200,36 @@ class MeasurementsNotifier
   PatientRepository get _repository => ref.read(patientRepositoryProvider);
 
   @override
-  Future<List<PatientMeasurement>> build(String patientId) =>
-      _repository.fetchMeasurements(patientId);
+  Future<List<PatientMeasurement>> build(String patientId) async =>
+      (await _repository.fetchMeasurements(patientId)).toList()
+        ..sort(PatientMeasurement.compare);
 
-  Future<void> add(PatientMeasurement m) async {
+  Future<PatientMeasurement> add(PatientMeasurement m) async {
     final created = await _repository.addMeasurement(m);
+    _apply((current) => [...current, created]);
+    return created;
+  }
+
+  Future<PatientMeasurement> edit(PatientMeasurement m) async {
+    final saved = await _repository.updateMeasurement(m);
     _apply(
-      (current) =>
-          [...current, created]
-            ..sort((a, b) => a.measuredOn.compareTo(b.measuredOn)),
+      (current) => [
+        for (final x in current)
+          if (x.id == saved.id) saved else x,
+      ],
+    );
+    return saved;
+  }
+
+  /// Undo of [remove]: the same entry back, same id.
+  Future<void> restore(PatientMeasurement m) async {
+    final restored = await _repository.restoreMeasurement(m);
+    _apply(
+      (current) => [
+        for (final x in current)
+          if (x.id != restored.id) x,
+        restored,
+      ],
     );
   }
 
@@ -230,6 +252,65 @@ class MeasurementsNotifier
       ref.invalidateSelf();
       return;
     }
-    state = AsyncData(change(current));
+    state = AsyncData(change(current)..sort(PatientMeasurement.compare));
+  }
+}
+
+/// The dietitian's own measurement fields, archived ones included, in
+/// their order. The entry sheet offers the live ones; history shows all.
+final measurementFieldsProvider =
+    AsyncNotifierProvider<MeasurementFieldsNotifier, List<MeasurementField>>(
+      MeasurementFieldsNotifier.new,
+    );
+
+class MeasurementFieldsNotifier extends AsyncNotifier<List<MeasurementField>> {
+  PatientRepository get _repository => ref.read(patientRepositoryProvider);
+
+  @override
+  Future<List<MeasurementField>> build() =>
+      _repository.fetchMeasurementFields();
+
+  /// Adds [f] after the last field.
+  Future<MeasurementField> add(MeasurementField f) async {
+    final current = state.valueOrNull ?? const <MeasurementField>[];
+    final next = current.fold<int>(
+      -1,
+      (a, x) => x.sortOrder > a ? x.sortOrder : a,
+    );
+    final created = await _repository.addMeasurementField(
+      f.copyWith(sortOrder: next + 1),
+    );
+    _apply((list) => [...list, created]);
+    return created;
+  }
+
+  Future<MeasurementField> save(MeasurementField f) async {
+    final saved = await _repository.updateMeasurementField(f);
+    _apply(
+      (list) => [
+        for (final x in list)
+          if (x.id == saved.id) saved else x,
+      ],
+    );
+    return saved;
+  }
+
+  /// Hides [f] from new entries; its past values stay.
+  Future<void> archive(MeasurementField f) async {
+    await save(f.copyWith(archived: true));
+  }
+
+  /// Offers an archived field again.
+  Future<void> unarchive(MeasurementField f) async {
+    await save(f.copyWith(archived: false));
+  }
+
+  void _apply(List<MeasurementField> Function(List<MeasurementField>) change) {
+    final current = state.valueOrNull;
+    if (current == null) {
+      ref.invalidateSelf();
+      return;
+    }
+    state = AsyncData(change(current)..sort(MeasurementField.compare));
   }
 }

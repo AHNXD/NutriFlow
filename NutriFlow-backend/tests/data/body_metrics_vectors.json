@@ -1,0 +1,548 @@
+{
+  "description": "Shared test vectors for the calculated body measurements: NutriFlow-backend/app/body_metrics.py (tests/test_body_metrics.py) and nutri_flow/lib/core/nutrition/body_metrics.dart (its Flutter test) must both give these. BMI = weight_kg / (height_cm / 100)^2 with the visit's height, else the latest earlier measured height, else patient_height_cm; whr = waist_cm / hip_cm from the same visit. Visits sort by measured_on, then created_at (a missing one first), then id. A change skips visits without the value; previous and first are null when only one visit has it. Keys: a patient_measurements column, 'bmi', 'whr' or 'custom:<measurement_fields.id>' (custom_values). Compare numbers within 1e-9. fixed: a value rounded to a number of places as both print it (a tie rounds away from zero; the float's exact value is what is rounded, so 1.005 and 2.675, a little under the tie, round down); the app then drops trailing zeros, the PDF keeps them.",
+  "bmi": [
+    {
+      "weight_kg": 70,
+      "height_cm": 175,
+      "bmi": 22.857142857142858
+    },
+    {
+      "weight_kg": 92.4,
+      "height_cm": 164,
+      "bmi": 34.3545508625818
+    },
+    {
+      "weight_kg": 1,
+      "height_cm": 260,
+      "bmi": 0.14792899408284022
+    },
+    {
+      "weight_kg": 500,
+      "height_cm": 40,
+      "bmi": 3124.9999999999995
+    },
+    {
+      "weight_kg": null,
+      "height_cm": 170,
+      "bmi": null
+    },
+    {
+      "weight_kg": 70,
+      "height_cm": null,
+      "bmi": null
+    }
+  ],
+  "bmi_bands": [
+    {
+      "bmi": 18.49,
+      "band": "underweight"
+    },
+    {
+      "bmi": 18.5,
+      "band": "normal"
+    },
+    {
+      "bmi": 24.99,
+      "band": "normal"
+    },
+    {
+      "bmi": 25.0,
+      "band": "overweight"
+    },
+    {
+      "bmi": 30.0,
+      "band": "obese1"
+    },
+    {
+      "bmi": 35.0,
+      "band": "obese2"
+    },
+    {
+      "bmi": 39.99,
+      "band": "obese2"
+    },
+    {
+      "bmi": 40.0,
+      "band": "obese3"
+    }
+  ],
+  "whr": [
+    {
+      "waist_cm": 90,
+      "hip_cm": 100,
+      "whr": 0.9
+    },
+    {
+      "waist_cm": 104,
+      "hip_cm": 118,
+      "whr": 0.8813559322033898
+    },
+    {
+      "waist_cm": 90,
+      "hip_cm": null,
+      "whr": null
+    },
+    {
+      "waist_cm": null,
+      "hip_cm": 100,
+      "whr": null
+    }
+  ],
+  "histories": [
+    {
+      "name": "unsorted visits, two on one day, the record height until a visit measures one",
+      "patient_height_cm": 165,
+      "visits": [
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "measured_on": "2026-01-19",
+          "created_at": "2026-01-19T09:00:00Z",
+          "weight_kg": 78.5,
+          "hip_cm": 98,
+          "custom_values": {
+            "0b0e0f10-0000-4000-8000-000000000001": 12.5
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "measured_on": "2026-01-12",
+          "created_at": "2026-01-12T09:00:00Z",
+          "weight_kg": 79.0,
+          "height_cm": 170,
+          "custom_values": {
+            "0b0e0f10-0000-4000-8000-000000000001": 10
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "measured_on": "2026-01-26",
+          "created_at": "2026-01-26T09:00:00Z",
+          "body_fat_pct": 30.2,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "measured_on": "2026-01-05",
+          "created_at": "2026-01-05T09:00:00Z",
+          "weight_kg": 80.0,
+          "waist_cm": 90,
+          "hip_cm": 100,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "measured_on": "2026-01-12",
+          "created_at": "2026-01-12T08:00:00Z",
+          "waist_cm": 89,
+          "custom_values": {}
+        }
+      ],
+      "expected": {
+        "order": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000004",
+          "00000000-0000-4000-8000-000000000005"
+        ],
+        "bmi": [
+          29.384756657483933,
+          null,
+          27.33564013840831,
+          27.16262975778547,
+          null
+        ],
+        "whr": [
+          0.9,
+          null,
+          null,
+          null,
+          null
+        ],
+        "changes": {
+          "weight_kg": {
+            "latest": 78.5,
+            "latest_on": "2026-01-19",
+            "previous": 79.0,
+            "previous_on": "2026-01-12",
+            "first": 80.0,
+            "first_on": "2026-01-05",
+            "since_previous": -0.5,
+            "since_first": -1.5
+          },
+          "height_cm": {
+            "latest": 170,
+            "latest_on": "2026-01-12",
+            "previous": null,
+            "previous_on": null,
+            "first": null,
+            "first_on": null,
+            "since_previous": null,
+            "since_first": null
+          },
+          "waist_cm": {
+            "latest": 89,
+            "latest_on": "2026-01-12",
+            "previous": 90,
+            "previous_on": "2026-01-05",
+            "first": 90,
+            "first_on": "2026-01-05",
+            "since_previous": -1,
+            "since_first": -1
+          },
+          "hip_cm": {
+            "latest": 98,
+            "latest_on": "2026-01-19",
+            "previous": 100,
+            "previous_on": "2026-01-05",
+            "first": 100,
+            "first_on": "2026-01-05",
+            "since_previous": -2,
+            "since_first": -2
+          },
+          "body_fat_pct": {
+            "latest": 30.2,
+            "latest_on": "2026-01-26",
+            "previous": null,
+            "previous_on": null,
+            "first": null,
+            "first_on": null,
+            "since_previous": null,
+            "since_first": null
+          },
+          "neck_cm": null,
+          "bmi": {
+            "latest": 27.16262975778547,
+            "latest_on": "2026-01-19",
+            "previous": 27.33564013840831,
+            "previous_on": "2026-01-12",
+            "first": 29.384756657483933,
+            "first_on": "2026-01-05",
+            "since_previous": -0.1730103806228378,
+            "since_first": -2.2221268996984627
+          },
+          "whr": {
+            "latest": 0.9,
+            "latest_on": "2026-01-05",
+            "previous": null,
+            "previous_on": null,
+            "first": null,
+            "first_on": null,
+            "since_previous": null,
+            "since_first": null
+          },
+          "custom:0b0e0f10-0000-4000-8000-000000000001": {
+            "latest": 12.5,
+            "latest_on": "2026-01-19",
+            "previous": 10,
+            "previous_on": "2026-01-12",
+            "first": 10,
+            "first_on": "2026-01-12",
+            "since_previous": 2.5,
+            "since_first": 2.5
+          },
+          "custom:0b0e0f10-0000-4000-8000-000000000002": null
+        },
+        "latest": {
+          "weight_kg": {
+            "value": 78.5,
+            "on": "2026-01-19"
+          },
+          "height_cm": {
+            "value": 170,
+            "on": "2026-01-12"
+          },
+          "target_weight_kg": null
+        }
+      }
+    },
+    {
+      "name": "no height anywhere; a missing created_at sorts first, then the id breaks a tie",
+      "patient_height_cm": null,
+      "visits": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000bb",
+          "measured_on": "2026-03-01",
+          "created_at": "2026-03-01T10:00:00Z",
+          "weight_kg": 101.2,
+          "systolic_mmhg": 128,
+          "diastolic_mmhg": 84,
+          "custom_values": {
+            "0b0e0f10-0000-4000-8000-000000000002": 7
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000aa",
+          "measured_on": "2026-03-01",
+          "created_at": "2026-03-01T10:00:00Z",
+          "weight_kg": 101.6,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000cc",
+          "measured_on": "2026-03-01",
+          "created_at": null,
+          "weight_kg": 102.0,
+          "systolic_mmhg": 135,
+          "diastolic_mmhg": 90,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000dd",
+          "measured_on": "2026-03-15",
+          "created_at": "2026-03-15T07:30:00Z",
+          "waist_cm": 110.4,
+          "hip_cm": 120,
+          "custom_values": {
+            "0b0e0f10-0000-4000-8000-000000000002": 6.5
+          }
+        }
+      ],
+      "expected": {
+        "order": [
+          "00000000-0000-4000-8000-0000000000cc",
+          "00000000-0000-4000-8000-0000000000aa",
+          "00000000-0000-4000-8000-0000000000bb",
+          "00000000-0000-4000-8000-0000000000dd"
+        ],
+        "bmi": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "whr": [
+          null,
+          null,
+          null,
+          0.92
+        ],
+        "changes": {
+          "weight_kg": {
+            "latest": 101.2,
+            "latest_on": "2026-03-01",
+            "previous": 101.6,
+            "previous_on": "2026-03-01",
+            "first": 102.0,
+            "first_on": "2026-03-01",
+            "since_previous": -0.3999999999999915,
+            "since_first": -0.7999999999999972
+          },
+          "systolic_mmhg": {
+            "latest": 128,
+            "latest_on": "2026-03-01",
+            "previous": 135,
+            "previous_on": "2026-03-01",
+            "first": 135,
+            "first_on": "2026-03-01",
+            "since_previous": -7,
+            "since_first": -7
+          },
+          "diastolic_mmhg": {
+            "latest": 84,
+            "latest_on": "2026-03-01",
+            "previous": 90,
+            "previous_on": "2026-03-01",
+            "first": 90,
+            "first_on": "2026-03-01",
+            "since_previous": -6,
+            "since_first": -6
+          },
+          "bmi": null,
+          "whr": {
+            "latest": 0.92,
+            "latest_on": "2026-03-15",
+            "previous": null,
+            "previous_on": null,
+            "first": null,
+            "first_on": null,
+            "since_previous": null,
+            "since_first": null
+          },
+          "custom:0b0e0f10-0000-4000-8000-000000000002": {
+            "latest": 6.5,
+            "latest_on": "2026-03-15",
+            "previous": 7,
+            "previous_on": "2026-03-01",
+            "first": 7,
+            "first_on": "2026-03-01",
+            "since_previous": -0.5,
+            "since_first": -0.5
+          }
+        },
+        "latest": {
+          "weight_kg": {
+            "value": 101.2,
+            "on": "2026-03-01"
+          },
+          "height_cm": null
+        }
+      }
+    },
+    {
+      "name": "a height measured at a later visit is used from then on, never before",
+      "patient_height_cm": 160,
+      "visits": [
+        {
+          "id": "00000000-0000-4000-8000-000000000301",
+          "measured_on": "2026-05-01",
+          "created_at": "2026-05-01T09:00:00Z",
+          "weight_kg": 70,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000302",
+          "measured_on": "2026-05-08",
+          "created_at": "2026-05-08T09:00:00Z",
+          "weight_kg": 72,
+          "height_cm": 180,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000303",
+          "measured_on": "2026-05-15",
+          "created_at": "2026-05-15T09:00:00Z",
+          "weight_kg": 71,
+          "custom_values": {}
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000304",
+          "measured_on": "2026-05-22",
+          "created_at": "2026-05-22T09:00:00Z",
+          "weight_kg": 70.4,
+          "height_cm": 179.5,
+          "custom_values": {}
+        }
+      ],
+      "expected": {
+        "order": [
+          "00000000-0000-4000-8000-000000000301",
+          "00000000-0000-4000-8000-000000000302",
+          "00000000-0000-4000-8000-000000000303",
+          "00000000-0000-4000-8000-000000000304"
+        ],
+        "bmi": [
+          27.343749999999996,
+          22.22222222222222,
+          21.91358024691358,
+          21.849613209084353
+        ],
+        "whr": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "changes": {
+          "weight_kg": {
+            "latest": 70.4,
+            "latest_on": "2026-05-22",
+            "previous": 71,
+            "previous_on": "2026-05-15",
+            "first": 70,
+            "first_on": "2026-05-01",
+            "since_previous": -0.5999999999999943,
+            "since_first": 0.4000000000000057
+          },
+          "height_cm": {
+            "latest": 179.5,
+            "latest_on": "2026-05-22",
+            "previous": 180,
+            "previous_on": "2026-05-08",
+            "first": 180,
+            "first_on": "2026-05-08",
+            "since_previous": -0.5,
+            "since_first": -0.5
+          },
+          "bmi": {
+            "latest": 21.849613209084353,
+            "latest_on": "2026-05-22",
+            "previous": 21.91358024691358,
+            "previous_on": "2026-05-15",
+            "first": 27.343749999999996,
+            "first_on": "2026-05-01",
+            "since_previous": -0.06396703782922586,
+            "since_first": -5.494136790915643
+          }
+        },
+        "latest": {
+          "weight_kg": {
+            "value": 70.4,
+            "on": "2026-05-22"
+          },
+          "height_cm": {
+            "value": 179.5,
+            "on": "2026-05-22"
+          }
+        }
+      }
+    }
+  ],
+  "fixed": [
+    {
+      "value": 0.625,
+      "places": 2,
+      "text": "0.63"
+    },
+    {
+      "value": 6.25,
+      "places": 1,
+      "text": "6.3"
+    },
+    {
+      "value": 81.25,
+      "places": 1,
+      "text": "81.3"
+    },
+    {
+      "value": 0.125,
+      "places": 2,
+      "text": "0.13"
+    },
+    {
+      "value": -1.25,
+      "places": 1,
+      "text": "-1.3"
+    },
+    {
+      "value": -0.625,
+      "places": 2,
+      "text": "-0.63"
+    },
+    {
+      "value": 1.005,
+      "places": 2,
+      "text": "1.00"
+    },
+    {
+      "value": 2.675,
+      "places": 2,
+      "text": "2.67"
+    },
+    {
+      "value": 0.9,
+      "places": 2,
+      "text": "0.90"
+    },
+    {
+      "value": 22.857142857142858,
+      "places": 1,
+      "text": "22.9"
+    },
+    {
+      "value": 2.5,
+      "places": 0,
+      "text": "3"
+    },
+    {
+      "value": 118,
+      "places": 0,
+      "text": "118"
+    },
+    {
+      "value": 999999999.995,
+      "places": 2,
+      "text": "1000000000.00"
+    }
+  ]
+}

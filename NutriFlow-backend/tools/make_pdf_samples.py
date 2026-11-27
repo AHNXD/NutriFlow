@@ -88,15 +88,17 @@ CASES: tuple[Case, ...] = (
     Case(
         "wide-logo-long-name-long-plan",
         "A wide logo (4:1), a 69-character Arabic patient name in 11 words, a long clinic and dietitian "
-        "name; recipes with photos of varied shapes; four days, the last too long for one sheet.",
+        "name; recipes with photos of varied shapes; four days, the last too long for one sheet; the "
+        "measurements summary after the cover (eight visits, custom fields, one with a 40-character label).",
         {
             "style": "recipes",
             "logo_shape": "wide",
             "long_names": True,
             "photo_shapes": True,
             "extra_days": ("crowded",),
+            "measurements": True,
         },
-        min_pages=6,
+        min_pages=7,
     ),
     Case(
         "tall-logo-no-images",

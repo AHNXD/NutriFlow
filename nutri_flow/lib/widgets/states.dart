@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:nutri_flow/data/providers/session_gate_observer.dart';
 import 'package:nutri_flow/data/repositories/exchange_food_repository.dart';
 import 'package:nutri_flow/data/repositories/image_upload.dart';
+import 'package:nutri_flow/data/repositories/patient_repository.dart';
 import 'package:nutri_flow/l10n/app_failures.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/services/admin_service.dart';
@@ -155,6 +156,13 @@ String describeError(Object error, [AppLocalizations? l10n]) {
         AdminFailureCode.rateLimited => t.authRateLimited,
         AdminFailureCode.serviceNotConfigured => t.authServiceNotConfigured,
         _ => t.widgetsErrorServer,
+      };
+    case MeasurementFailure(:final code):
+      return switch (code) {
+        MeasurementFailureCode.rejected => t.measureRejected,
+        MeasurementFailureCode.entriesFull => t.measureEntriesFull,
+        MeasurementFailureCode.fieldsFull => t.measureFieldsFull,
+        MeasurementFailureCode.duplicateLabel => t.measureDuplicateLabel,
       };
     case FoodNoLongerSharedException():
       return t.widgetsErrorFoodNoLongerShared;

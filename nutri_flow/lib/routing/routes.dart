@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan_targets.dart';
+import 'package:nutri_flow/core/nutrition/body_metrics.dart';
 import 'package:nutri_flow/features/calculator/calculator_screen.dart';
 import 'package:nutri_flow/features/library/library_screen.dart';
+import 'package:nutri_flow/features/patients/measurements_screen.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/features/pdf_preview/pdf_export_sheet.dart';
@@ -37,15 +39,30 @@ Future<void> openNewPatient(BuildContext context) async {
   }
 }
 
-/// From a patient, the calculator starts from their record (sex, age,
-/// height, latest weight) and "Use in a plan" plans for them.
+/// A patient's measurements over the visits: a table and a chart per
+/// measurement.
+Future<void> openMeasurements(BuildContext context, String patientId) =>
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(inkRoute((_) => MeasurementsScreen(patientId: patientId)));
+
+/// From a patient, the calculator starts from their record (sex, age) and
+/// their latest measured weight and height (each from its own latest
+/// visit; the height falls back to the record), and "Use in a plan"
+/// plans for them.
 Future<void> openCalculator(
   BuildContext context, {
   Patient? patient,
-  double? latestWeightKg,
+  DatedValue? latestWeight,
+  DatedValue? latestHeight,
 }) => Navigator.of(context, rootNavigator: true).push(
   inkRoute(
-    (_) => CalculatorScreen(patient: patient, latestWeightKg: latestWeightKg),
+    (_) => CalculatorScreen(
+      patient: patient,
+      latestWeight: latestWeight,
+      latestHeight: latestHeight,
+    ),
   ),
 );
 

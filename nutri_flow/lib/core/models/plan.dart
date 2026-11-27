@@ -21,6 +21,7 @@ class Plan {
     this.theme = brandPdfThemeId,
     this.pdfLayout = freshInkLayoutId,
     this.logoWatermark = true,
+    this.pdfMeasurements = false,
     this.closingMessage,
     this.createdAt,
     this.patientId,
@@ -42,6 +43,7 @@ class Plan {
     theme: map['theme'] as String? ?? brandPdfThemeId,
     pdfLayout: map['pdf_layout'] as String? ?? freshInkLayoutId,
     logoWatermark: map['logo_watermark'] as bool? ?? true,
+    pdfMeasurements: map['pdf_measurements'] as bool? ?? false,
     closingMessage: map['closing_message'] as String?,
     createdAt: map['created_at'] != null
         ? DateTime.tryParse(map['created_at'] as String)
@@ -72,6 +74,10 @@ class Plan {
   /// a record of who produced it. Opt-out per plan, because a logo's colours
   /// don't sit well against every design.
   final bool logoWatermark;
+
+  /// Prints the patient's measurements summary after the cover (item 7's
+  /// migration). Off by default; chosen per plan in the export sheet.
+  final bool pdfMeasurements;
 
   /// Message printed on the PDF's last page. Picked from the tips bank and
   /// copied here, so editing or deleting that tip later cannot rewrite a
@@ -109,6 +115,8 @@ class Plan {
     'pdf_layout': pdfLayout,
     'closing_message': closingMessage,
     'logo_watermark': logoWatermark,
+    // Sent only when on, like the columns below: off is the default.
+    if (pdfMeasurements) 'pdf_measurements': true,
     // Sent only when set, so a database without the newer columns (and the
     // legacy UI, which never sets them) keeps working.
     if (patientId != null) 'patient_id': patientId,

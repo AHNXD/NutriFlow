@@ -17,6 +17,8 @@ import 'package:nutri_flow/core/models/helper_drink.dart';
 import 'package:nutri_flow/core/models/ingredient.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/measurement_field.dart';
+import 'package:nutri_flow/core/models/measurement_kind.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/core/models/plan.dart';
@@ -576,6 +578,7 @@ class FakePlanRepository extends PlanRepository {
     String? theme,
     String? layout,
     bool? watermark,
+    bool? measurements,
     String? closing,
     bool clearClosing = false,
     PlanStyle? style,
@@ -590,6 +593,7 @@ class FakePlanRepository extends PlanRepository {
     theme: theme ?? p.theme,
     pdfLayout: layout ?? p.pdfLayout,
     logoWatermark: watermark ?? p.logoWatermark,
+    pdfMeasurements: measurements ?? p.pdfMeasurements,
     closingMessage: clearClosing ? null : closing ?? p.closingMessage,
     createdAt: p.createdAt,
     patientId: p.patientId,
@@ -609,7 +613,15 @@ class FakePlanRepository extends PlanRepository {
 
   /// Every PDF style write, in order (tests check Generate saves once).
   final pdfStyleWrites =
-      <({String planId, String layout, String theme, bool watermark})>[];
+      <
+        ({
+          String planId,
+          String layout,
+          String theme,
+          bool watermark,
+          bool measurements,
+        })
+      >[];
 
   @override
   Future<Plan> updatePdfStyle(
@@ -617,6 +629,7 @@ class FakePlanRepository extends PlanRepository {
     required String layout,
     required String theme,
     required bool logoWatermark,
+    required bool measurements,
   }) async {
     await behaviour.gate();
     pdfStyleWrites.add((
@@ -624,10 +637,17 @@ class FakePlanRepository extends PlanRepository {
       layout: layout,
       theme: theme,
       watermark: logoWatermark,
+      measurements: measurements,
     ));
     return _replace(
       planId,
-      (p) => _copy(p, theme: theme, layout: layout, watermark: logoWatermark),
+      (p) => _copy(
+        p,
+        theme: theme,
+        layout: layout,
+        watermark: logoWatermark,
+        measurements: measurements,
+      ),
     );
   }
 
@@ -1268,16 +1288,113 @@ class FakePatientRepository extends PatientRepository {
     ],
   ];
 
-  final _measurements = <PatientMeasurement>[
-    for (final (i, w) in [84.0, 83.2, 82.5, 81.9, 81.0].indexed)
-      PatientMeasurement(
-        id: 'm-$i',
-        patientId: 'pt-sara',
-        measuredOn: fixtureDay(10, 10).add(Duration(days: i * 7)),
-        weightKg: w,
-        waistCm: 92 - i.toDouble(),
-      ),
+  /// Sara's five weekly visits: weight and waist each time; her height
+  /// on the first and third (so the latest height is older than the
+  /// latest weight); hips, body fat and blood pressure on some; grip
+  /// strength (a live field) on the last two, wrist (archived) on one.
+  late final List<PatientMeasurement> _measurements = [
+    if (!behaviour.noPatients)
+      for (final (i, w) in [84.0, 83.2, 82.5, 81.9, 81.0].indexed)
+        PatientMeasurement(
+          id: 'm-$i',
+          patientId: 'pt-sara',
+          measuredOn: fixtureDay(10, 10).add(Duration(days: i * 7)),
+          createdAt: fixtureDay(10, 10).add(Duration(days: i * 7, hours: 10)),
+          values: {
+            MeasurementKind.weight: w,
+            MeasurementKind.waist: 92 - i.toDouble(),
+            if (i == 0) MeasurementKind.height: 165,
+            if (i == 2) MeasurementKind.height: 164.5,
+            if (i == 0) MeasurementKind.targetWeight: 75,
+            if (i.isEven) MeasurementKind.hip: 104 - i.toDouble(),
+            if (i >= 3) MeasurementKind.bodyFat: 31.5 - i,
+            if (i == 4) ...{
+              MeasurementKind.systolic: 118,
+              MeasurementKind.diastolic: 76,
+            },
+          },
+          customValues: {
+            if (i >= 3) sampleGripFieldId: 22.5 + i,
+            if (i == 1) sampleWristFieldId: 16,
+          },
+          notes: i == 4 ? 'تحسّن ملحوظ في النوم.' : null,
+        ),
   ];
+
+  late final List<MeasurementField> _fields = [
+    if (!behaviour.noPatients) ...[
+      const MeasurementField(
+        id: sampleGripFieldId,
+        label: 'قوة القبضة',
+        unit: 'كغ',
+        minValue: 5,
+        maxValue: 80,
+      ),
+      const MeasurementField(
+        id: sampleWristFieldId,
+        label: 'محيط المعصم',
+        unit: 'سم',
+        sortOrder: 1,
+        archived: true,
+      ),
+    ],
+  ];
+
+  /// When each field's archived flag or range last changed
+  /// (measurement_fields.rules_changed_at): the wrist field was archived
+  /// after the visit that holds its value.
+  late final Map<String, DateTime> _rulesChangedAt = {
+    if (!behaviour.noPatients)
+      sampleWristFieldId: fixtureDay(10, 10).add(const Duration(days: 30)),
+  };
+
+  /// The next measurement or field write fails with this, once (the
+  /// database refusing a value, say).
+  Exception? failNextWrite;
+
+  /// As the database's check_measurement_custom_values trigger: a new or
+  /// changed custom value needs a live field and its range. Undo of a
+  /// delete ([restore]) puts back a value whose field changed after the
+  /// entry was written.
+  void _checkCustom(
+    PatientMeasurement m, {
+    PatientMeasurement? old,
+    bool restore = false,
+  }) {
+    for (final MapEntry(:key, :value) in m.customValues.entries) {
+      if (old != null && old.customValues[key] == value) continue;
+      final f = _fields.where((x) => x.id == key).firstOrNull;
+      if (f == null) {
+        throw const MeasurementFailure(MeasurementFailureCode.rejected);
+      }
+      final changed = _rulesChangedAt[key];
+      final written = m.createdAt;
+      if (restore &&
+          changed != null &&
+          written != null &&
+          written.isBefore(changed)) {
+        continue;
+      }
+      if (f.archived ||
+          (f.minValue != null && value < f.minValue!) ||
+          (f.maxValue != null && value > f.maxValue!)) {
+        throw const MeasurementFailure(MeasurementFailureCode.rejected);
+      }
+    }
+  }
+
+  void _maybeFail() {
+    final e = failNextWrite;
+    if (e == null) return;
+    failNextWrite = null;
+    throw e;
+  }
+
+  /// Every measurement as stored (tests check what a save sent).
+  List<PatientMeasurement> get storedMeasurements => List.of(_measurements);
+
+  /// Every field as stored.
+  List<MeasurementField> get storedFields => List.of(_fields);
 
   @override
   Future<List<Patient>> fetchAll() async {
@@ -1381,31 +1498,113 @@ class FakePatientRepository extends PatientRepository {
   @override
   Future<List<PatientMeasurement>> fetchMeasurements(String patientId) async {
     await behaviour.gate();
+    // Any order, as the database may send rows of one day: the caller
+    // sorts.
     return [
-      for (final m in _measurements)
+      for (final m in _measurements.reversed)
         if (m.patientId == patientId) m,
     ];
   }
 
   @override
   Future<PatientMeasurement> addMeasurement(PatientMeasurement m) async {
-    final created = PatientMeasurement(
+    _maybeFail();
+    _checkCustom(m);
+    final created = m.copyWith(
       id: 'm-new-${_next++}',
-      patientId: m.patientId,
-      measuredOn: m.measuredOn,
-      weightKg: m.weightKg,
-      waistCm: m.waistCm,
-      bodyFatPct: m.bodyFatPct,
-      notes: m.notes,
+      createdAt: DateTime(2026, 11, 20).add(Duration(minutes: _next)),
     );
     _measurements.add(created);
     return created;
   }
 
   @override
+  Future<PatientMeasurement> updateMeasurement(PatientMeasurement m) async {
+    _maybeFail();
+    final i = _measurements.indexWhere((x) => x.id == m.id);
+    _checkCustom(m, old: _measurements[i]);
+    return _measurements[i] = m;
+  }
+
+  @override
+  Future<PatientMeasurement> restoreMeasurement(PatientMeasurement m) async {
+    _maybeFail();
+    _checkCustom(m, restore: true);
+    _measurements.add(m);
+    return m;
+  }
+
+  @override
   Future<void> deleteMeasurement(String id) async =>
       _measurements.removeWhere((m) => m.id == id);
+
+  @override
+  Future<List<MeasurementField>> fetchMeasurementFields() async {
+    await behaviour.gate();
+    return [..._fields]..sort(MeasurementField.compare);
+  }
+
+  @override
+  Future<MeasurementField> addMeasurementField(MeasurementField f) async {
+    _maybeFail();
+    _checkLabel(f);
+    _checkCap(f);
+    final created = MeasurementField(
+      id: '00000000-0000-4000-8000-${(_next++).toString().padLeft(12, '0')}',
+      label: f.label.trim(),
+      unit: f.unit.trim(),
+      decimals: f.decimals,
+      minValue: f.minValue,
+      maxValue: f.maxValue,
+      sortOrder: f.sortOrder,
+      archived: f.archived,
+    );
+    _fields.add(created);
+    return created;
+  }
+
+  @override
+  Future<MeasurementField> updateMeasurementField(MeasurementField f) async {
+    _maybeFail();
+    _checkLabel(f);
+    final i = _fields.indexWhere((x) => x.id == f.id);
+    final was = _fields[i];
+    _checkCap(f, was: was);
+    if (was.archived != f.archived ||
+        was.minValue != f.minValue ||
+        was.maxValue != f.maxValue) {
+      _rulesChangedAt[f.id] = DateTime.now();
+    }
+    return _fields[i] = f;
+  }
+
+  /// As the database's caps: 40 fields in use, 200 kept.
+  void _checkCap(MeasurementField f, {MeasurementField? was}) {
+    final others = [
+      for (final x in _fields)
+        if (x.id != f.id) x,
+    ];
+    final active = others.where((x) => !x.archived).length;
+    if ((!f.archived && (was == null || was.archived) && active >= 40) ||
+        (was == null && others.length >= 200)) {
+      throw const MeasurementFailure(MeasurementFailureCode.fieldsFull);
+    }
+  }
+
+  /// As the database's unique index: one live field per label.
+  void _checkLabel(MeasurementField f) {
+    if (f.archived) return;
+    if (_fields.any(
+      (x) => x.id != f.id && !x.archived && x.labelKey == f.labelKey,
+    )) {
+      throw const MeasurementFailure(MeasurementFailureCode.duplicateLabel);
+    }
+  }
 }
+
+/// The sample custom fields' ids (uuids, as the database's).
+const sampleGripFieldId = '6f0c1d2e-0000-4000-8000-000000000001';
+const sampleWristFieldId = '6f0c1d2e-0000-4000-8000-000000000002';
 
 /// Three copies of a page-shaped image from test/fixtures.
 class FakeRasterizer implements PdfPageRasterizer {

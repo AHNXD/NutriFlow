@@ -1,0 +1,22 @@
+{% from "partials/page_kit.html" import cont_mark, logo_box, running_header %}
+{# The measurements summary after the cover (plans.pdf_measurements): the
+   notes pages' running header, then the shared summary
+   (partials/measurements.html) in the layout's section cards. #}
+<div class="page numbered">
+  {% call running_header() %}<div class="page-header">
+    <div class="hdr-row">
+      <div class="hdr-mark">
+        <div class="day-medallion">ق</div>
+      </div>
+      <div class="hdr-titles">
+        <div class="title">ملخص القياسات{{ cont_mark() }}</div>
+      </div>
+      <div class="hdr-patient"><div class="hdr-patient-box">
+        الخطة الغذائية
+        <strong>{{ header_name }}</strong></div>
+      </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
+    </div>
+  </div>{% endcall %}
+  {% with ms_section = "section", ms_h = "" %}{% include "partials/measurements.html" %}{% endwith %}
+</div>

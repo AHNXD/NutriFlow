@@ -2,6 +2,7 @@
 {% block content %}
   {% set design = "layouts/" ~ layout.id %}
   {% include design ~ "/cover.html" %}
+  {% if measurements_view %}{% include design ~ "/measurements.html" %}{% endif %}
   {% for day in days %}
     {% include design ~ "/day.html" %}
   {% endfor %}

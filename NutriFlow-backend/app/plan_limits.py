@@ -20,6 +20,11 @@ MAX_BLOCKS_PER_DAY = 40  # day_meals
 MAX_DRINKS = 50  # plan_drinks
 MAX_SUPPLEMENTS = 50  # plan_supplements
 MAX_FOOD_LIST_ITEMS = 300  # plan_food_lists
+# The measurements summary (plans.pdf_measurements): entries per patient
+# and custom fields per dietitian (migration 20261120140000). The
+# repository hands over far fewer entries (measurement_summary.pdf_context).
+MAX_MEASUREMENT_ENTRIES = 1000  # patient_measurements
+MAX_MEASUREMENT_FIELDS = 200  # measurement_fields (40 active, 200 with archived ones)
 # Everything the templates get, as JSON. A month of full days with long
 # recipes is well under 1 MB; the limits above allow a little more.
 MAX_CONTEXT_BYTES = 3 * 1024 * 1024
@@ -49,6 +54,12 @@ def too_large(context: dict) -> str | None:
     lists = _count(context.get("allowed_foods")) + _count(context.get("forbidden_foods"))
     if lists > MAX_FOOD_LIST_ITEMS:
         return f"{lists} food list items"
+    measurements = context.get("measurements")
+    if isinstance(measurements, dict):
+        for key, limit in (("entries", MAX_MEASUREMENT_ENTRIES), ("fields", MAX_MEASUREMENT_FIELDS)):
+            n = _count(measurements.get(key))
+            if n > limit:
+                return f"{n} measurement {key}"
     size = len(json.dumps(context, ensure_ascii=False, default=str).encode())
     if size > MAX_CONTEXT_BYTES:
         return f"{size} bytes of plan data"

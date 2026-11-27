@@ -79,6 +79,14 @@ def test_each_case_holds_what_its_name_promises():
     assert max(len(d["meals"]) for d in wide["days"]) >= 9  # the day too long for one sheet
     shapes = {image(u).size for u in photos(wide)}
     assert any(w > h for w, h in shapes) and any(w < h for w, h in shapes) and any(w == h for w, h in shapes)
+    # The measurements summary: several visits, custom fields (one with a
+    # 40-character label, one archived), as the repository hands them over.
+    assert wide["plan"]["pdf_measurements"] is True
+    summary = wide["measurements"]
+    assert summary["visit_count"] == len(sample.MEASUREMENTS) >= 7 and summary["entries"]
+    labels = {f["label"] for f in summary["fields"]}
+    assert max(len(label) for label in labels) == 40
+    assert any(f.get("archived") for f in summary["fields"])
 
     tall = tool.case_context(layout, case("tall-logo-no-images"))
     w, h = image(tall["dietitian"]["logo_url"]).size
@@ -95,6 +103,10 @@ def test_each_case_holds_what_its_name_promises():
     assert all(logo.getpixel(p) == (255, 255, 255) for p in ((0, 0), (logo.size[0] - 1, logo.size[1] - 1)))
     assert square["plan"]["plan_style"] == "mixed" and photos(square)
     assert any(d["foods"] and not d["meals"] and len(d["foods"]) >= 8 for d in square["days"])
+
+    for other in ("tall-logo-no-images", "square-logo-portions", "no-logo-single-meal"):
+        ctx = tool.case_context(layout, case(other))
+        assert ctx["plan"]["pdf_measurements"] is False and ctx["measurements"] is None
 
     bare = tool.case_context(layout, case("no-logo-single-meal"))
     assert bare["dietitian"]["logo_url"] is None
@@ -124,6 +136,8 @@ def test_the_sample_defaults_still_build_the_thumbnails_plan():
     assert len(ctx["days"]) == 3
     assert {image(u).size for u in photos(ctx)} == {(480, 360)}
     assert ctx["app_settings"] == sample.APP_SETTINGS
+    # The summary is off by default: the thumbnails show none.
+    assert ctx["plan"]["pdf_measurements"] is False and ctx["measurements"] is None
 
 
 def test_a_case_renders_through_the_real_renderer():

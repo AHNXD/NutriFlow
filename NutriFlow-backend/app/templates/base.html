@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <title>{{ plan.patient_name }} — NutriFlow</title>
   <style>{% include "shared.css" %}</style>
-  <style>{% include "layouts/" ~ layout.id ~ "/styles.css" %}</style>{% if plan_style and plan_style != "recipes" %}<style>{% include "portions.css" %}</style><style>{% include "layouts/" ~ layout.id ~ "/portions.css" %}</style>{% endif %}
+  <style>{% include "layouts/" ~ layout.id ~ "/styles.css" %}</style>{% if plan_style and plan_style != "recipes" %}<style>{% include "portions.css" %}</style><style>{% include "layouts/" ~ layout.id ~ "/portions.css" %}</style>{% endif %}{% if measurements_view %}<style>{% include "measurements.css" %}</style>{% endif %}
   {% if layout.paper %}
   {# Sheet tint for designs that want tinted paper. Written as a literal
      colour on @page, which is the only background that covers the page

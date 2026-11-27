@@ -602,6 +602,131 @@ PORTIONS: dict[str, list[dict]] = {
 # No birth date: the printed age would change with the date of the render.
 PATIENT = {"height_cm": 164, "goal": "lose"}
 
+# The measurements a review sample prints in its summary (the
+# `measurements` option; plans.pdf_measurements): eight weekly visits, the
+# first with every measurement, later ones with fewer (so some latest
+# values are older than the last visit), and the dietitian's custom
+# fields, one with a 40-character label and one archived (its value stays
+# in the history).
+SAMPLE_OWNER = "00000000-0000-4000-8000-00000000d1e7"
+GRIP_FIELD = "00000000-0000-4000-8000-0000000000f1"
+LONG_FIELD = "00000000-0000-4000-8000-0000000000f2"
+SLEEP_FIELD = "00000000-0000-4000-8000-0000000000f3"
+ENERGY_FIELD = "00000000-0000-4000-8000-0000000000f4"
+MEASUREMENT_FIELDS = (
+    {"id": GRIP_FIELD, "owner_id": SAMPLE_OWNER, "label": "قوة القبضة", "unit": "كغ", "decimals": 1, "sort_order": 0},
+    {
+        "id": LONG_FIELD,
+        "owner_id": SAMPLE_OWNER,
+        "label": "قوة قبضة اليد اليمنى بجهاز القياس الرقمي",
+        "unit": "كغ",
+        "decimals": 1,
+        "sort_order": 1,
+    },
+    {
+        "id": SLEEP_FIELD,
+        "owner_id": SAMPLE_OWNER,
+        "label": "ساعات النوم",
+        "unit": "ساعة",
+        "decimals": 1,
+        "sort_order": 2,
+    },
+    {
+        "id": ENERGY_FIELD,
+        "owner_id": SAMPLE_OWNER,
+        "label": "مستوى الطاقة",
+        "unit": "",
+        "decimals": 0,
+        "sort_order": 3,
+        "archived": True,
+    },
+)
+
+
+def _visit(n: int, on: str, **values) -> dict:
+    custom = values.pop("custom", {})
+    return {
+        "id": f"00000000-0000-4000-8000-0000000001{n:02d}",
+        "patient_id": "sample-patient",
+        "measured_on": on,
+        "created_at": f"{on}T08:30:00+00:00",
+        "custom_values": custom,
+        **values,
+    }
+
+
+MEASUREMENTS = (
+    _visit(
+        1,
+        "2026-09-25",
+        weight_kg=92.4,
+        height_cm=164,
+        target_weight_kg=75,
+        waist_cm=104,
+        hip_cm=118,
+        neck_cm=38.5,
+        chest_cm=108,
+        arm_cm=34,
+        thigh_cm=64,
+        calf_cm=40.5,
+        body_fat_pct=38.6,
+        fat_mass_kg=35.7,
+        muscle_mass_kg=31.2,
+        body_water_pct=44.8,
+        bone_mass_kg=2.6,
+        visceral_fat_level=12,
+        bmr_kcal=1640,
+        systolic_mmhg=134,
+        diastolic_mmhg=88,
+        resting_hr_bpm=82,
+        custom={GRIP_FIELD: 24.5, LONG_FIELD: 23.0, SLEEP_FIELD: 5.5, ENERGY_FIELD: 4},
+    ),
+    _visit(
+        2, "2026-10-02", weight_kg=91.1, waist_cm=103, systolic_mmhg=130, diastolic_mmhg=86, custom={SLEEP_FIELD: 6}
+    ),
+    _visit(3, "2026-10-09", weight_kg=90.2, waist_cm=101.5, hip_cm=116, body_fat_pct=37.9, custom={ENERGY_FIELD: 6}),
+    _visit(4, "2026-10-16", weight_kg=89.6, resting_hr_bpm=78, custom={SLEEP_FIELD: 6.5}),
+    _visit(
+        5,
+        "2026-10-23",
+        weight_kg=88.3,
+        waist_cm=99,
+        hip_cm=114.5,
+        body_fat_pct=36.8,
+        fat_mass_kg=32.5,
+        muscle_mass_kg=31.5,
+        body_water_pct=45.6,
+        visceral_fat_level=11,
+        bmr_kcal=1625,
+        custom={GRIP_FIELD: 25.5, LONG_FIELD: 24.5},
+    ),
+    _visit(6, "2026-10-30", weight_kg=87.9, systolic_mmhg=126, diastolic_mmhg=82, custom={SLEEP_FIELD: 7}),
+    _visit(
+        7,
+        "2026-11-06",
+        weight_kg=86.7,
+        waist_cm=97,
+        hip_cm=113,
+        neck_cm=37,
+        arm_cm=33,
+        thigh_cm=62,
+        body_fat_pct=35.9,
+        fat_mass_kg=31.1,
+        muscle_mass_kg=31.8,
+        resting_hr_bpm=74,
+    ),
+    _visit(
+        8,
+        "2026-11-13",
+        weight_kg=85.8,
+        waist_cm=95.5,
+        body_fat_pct=35.2,
+        systolic_mmhg=122,
+        diastolic_mmhg=80,
+        custom={GRIP_FIELD: 26.5, SLEEP_FIELD: 7.5},
+    ),
+)
+
 DIETITIAN = {
     "name": "د. سارة العتيبي",
     "clinic_name": "عيادة سارة للتغذية العلاجية",
@@ -790,6 +915,7 @@ def sample_context(
     days: int = 3,
     extra_days: tuple[str, ...] = (),
     support_contact: bool = True,
+    measurements: bool = False,
 ) -> dict:
     """A fresh copy of the sample plan in [layout_id] and [theme_id].
 
@@ -810,6 +936,9 @@ def sample_context(
       the [edge_cases] days).
     - [support_contact]: false leaves the app's support contact unset (the
       footer then prints the logo and name only).
+    - [measurements]: the plan prints the measurements summary
+      (plans.pdf_measurements) of MEASUREMENTS and MEASUREMENT_FIELDS, as
+      the repository would hand them over.
     The defaults give the thumbnails' plan, unchanged.
     """
     if not photos:
@@ -836,6 +965,13 @@ def sample_context(
     if long_names:
         dietitian.update(name=LONG_DIETITIAN_NAME, clinic_name=LONG_CLINIC_NAME)
     settings = dict(APP_SETTINGS) if support_contact else dict.fromkeys(APP_SETTINGS)
+    summary = None
+    if measurements:
+        from app.measurement_summary import pdf_context
+
+        summary = pdf_context(
+            copy.deepcopy(list(MEASUREMENTS)), copy.deepcopy(list(MEASUREMENT_FIELDS)), PATIENT["height_cm"]
+        )
 
     return {
         "plan": {
@@ -860,6 +996,7 @@ def sample_context(
             "plan_style": style,
             "closing_message": closing,
             "logo_watermark": watermark,
+            "pdf_measurements": measurements,
             "created_at": "2026-11-20T09:00:00+00:00",
         },
         "dietitian": {**dietitian, "logo_url": shaped_logo(logo_shape) if with_logo else None},
@@ -870,4 +1007,5 @@ def sample_context(
         "supplements": copy.deepcopy(SUPPLEMENTS),
         "allowed_foods": items(ALLOWED),
         "forbidden_foods": items(FORBIDDEN),
+        "measurements": summary,
     }

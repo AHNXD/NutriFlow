@@ -26,7 +26,10 @@ Future<void> _open(
   setLook(tester);
   await tester.pumpWidget(
     inkApp(
-      home: CalculatorScreen(patient: patient, latestWeightKg: weightKg),
+      home: CalculatorScreen(
+        patient: patient,
+        latestWeight: (on: DateTime(2026, 11, 2), value: weightKg),
+      ),
     ),
   );
   await settleInk(tester);
@@ -46,6 +49,11 @@ Finder get _targetField => find.descendant(
 );
 
 Future<void> _typeTarget(WidgetTester tester, String kcal) async {
+  await tester.scrollUntilVisible(
+    find.text('إدخال رقم مخصص'),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.ensureVisible(find.text('إدخال رقم مخصص'));
   await settleInk(tester);
   await tester.tap(find.text('إدخال رقم مخصص'));
@@ -210,7 +218,7 @@ void main() {
             birthDate: DateTime(1990),
             heightCm: 165,
           ),
-          latestWeightKg: 70,
+          latestWeight: (on: DateTime(2026, 11, 2), value: 70),
         ),
       ),
     );
@@ -218,6 +226,11 @@ void main() {
     expect(_useButton(tester).onPressed, isNotNull);
 
     // To the top of the page, clear of the pinned "Use in a plan" bar.
+    await tester.scrollUntilVisible(
+      find.text('إدخال رقم مخصص'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text('إدخال رقم مخصص'));
     await settleInk(tester);
     await tester.tap(find.text('إدخال رقم مخصص'));

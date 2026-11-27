@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutri_flow/core/text/ascii_digits.dart';
 import 'package:nutri_flow/features/calculator/calculator_screen.dart';
+import 'package:nutri_flow/features/patients/measurements_screen.dart';
+import 'package:nutri_flow/features/patients/patient_profile_screen.dart';
 import 'package:nutri_flow/features/plan_builder/plan_builder_screen.dart';
+import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/sheets.dart';
 
 import '../support/app_harness.dart';
+
+final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 
 /// Final sweep: every sheet at the largest text size and in dark mode, the
 /// app under reduced motion, numeric input from an Arabic keyboard, and the
@@ -124,6 +129,71 @@ void main() {
       expect(tester.takeException(), isNull);
       await capture(tester, 'sweep-pdf-export-colours-$look');
       await closeSheet(tester);
+    });
+
+    testWidgets('patient measurements: history, sheets ($look)', (
+      tester,
+    ) async {
+      setWindow(tester, size);
+      setLook(tester, brightness: b, textScale: scale);
+      await tester.pumpWidget(
+        inkApp(home: const PatientProfileScreen(patientId: 'pt-sara')),
+      );
+      await settleInk(tester);
+      await tester.scrollUntilVisible(
+        find.text(_ar.measureHistory),
+        300,
+        scrollable: _vertical,
+      );
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-profile-measurements-$look');
+      await tester.tap(find.text(_ar.measureHistory));
+      await settleInk(tester);
+      expect(find.byType(MeasurementsScreen), findsOneWidget);
+      // The table is wider than the screen: it scrolls sideways (towards
+      // the left, in Arabic) to its last column.
+      final table = find.byKey(const ValueKey('measurement-table'));
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(table, const Offset(300, 0), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-measurements-table-$look');
+      await tester.tap(find.text(_ar.measureViewCharts));
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-measurements-charts-$look');
+
+      await tester.tap(find.byTooltip(_ar.measureAddVisit));
+      await settleInk(tester);
+      expect(find.byType(InkSheetScaffold), findsOneWidget);
+      // Arabic-keyboard digits read as the number they are.
+      final weight = find.descendant(
+        of: find.byKey(const ValueKey('measure-weight_kg')),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(weight, '٨١٫٥');
+      await settleInk(tester);
+      expect(find.text('81.5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-measurement-sheet-$look');
+      final manage = find.text(_ar.measureManageFields);
+      await tester.ensureVisible(manage);
+      await settleInk(tester);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-measurement-sheet-end-$look');
+      await tester.tap(manage);
+      await settleInk(tester);
+      expect(find.text(_ar.measureFieldsTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-measurement-fields-$look');
+      await tester.tap(find.text(_ar.measureFieldAdd));
+      await settleInk(tester);
+      expect(find.text(_ar.measureFieldNew), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'sweep-measurement-field-form-$look');
     });
 
     testWidgets('food sheets ($look)', (tester) async {

@@ -6,6 +6,7 @@ tables — see that file for the source of truth on columns.
 
 from __future__ import annotations
 
+from . import measurement_summary
 from . import supabase_rest as db
 
 
@@ -160,6 +161,13 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
                 raise
             patient = None
 
+    # The record must be the plan owner's own: everything here is read
+    # with the service role (no RLS), and the cover prints its facts.
+    if patient is not None and not owned(patient):
+        patient = None
+
+    measurements = await _measurements(plan, patient, owner)
+
     # The app's support contact for the footer on every page (migration
     # 20261120120000, one row the admin manages). Optional like the profile:
     # a database without the table prints the logo and name only; an
@@ -187,7 +195,38 @@ async def get_plan_pdf_context(plan_id: str) -> dict:
         "allowed_foods": allowed,
         "forbidden_foods": forbidden,
         "app_settings": app_settings,
+        "measurements": measurements,
     }
+
+
+async def _measurements(plan: dict, patient: dict | None, owner) -> dict | None:
+    """The patient's measurements for the PDF's summary (migration
+    20261120140000), when the plan asks for one (plans.pdf_measurements):
+    measurement_summary.pdf_context (the entries the summary needs, the
+    owner's custom fields it prints, how many visits there are). None when
+    the plan does not ask, has no patient, the patient is not the plan
+    owner's, or there are no entries.
+
+    Read with the service role (no RLS), after the route's access check:
+    only the plan owner's own patient and fields. An older database
+    without the table or the new columns prints no summary or what it
+    has; an outage fails the export. pdf_context sorts the rows: the order
+    PostgREST is asked for is not relied on."""
+    if not plan.get("pdf_measurements") or not patient or not owner or patient.get("owner_id") != owner:
+        return None
+    pid = patient.get("id")
+    rows = await _optional_select(
+        "patient_measurements",
+        {"patient_id": f"eq.{pid}", "select": "*", "order": "measured_on,created_at,id"},
+    )
+    rows = [r for r in rows or [] if isinstance(r, dict) and str(r.get("patient_id")) == str(pid)]
+    if not rows:
+        return None
+    fields = await _optional_select(
+        "measurement_fields", {"owner_id": f"eq.{owner}", "select": "*", "order": "sort_order,id"}
+    )
+    fields = [f for f in fields or [] if isinstance(f, dict) and f.get("owner_id") == owner]
+    return measurement_summary.pdf_context(rows, fields, patient.get("height_cm"))
 
 
 async def _optional_select(path: str, params: dict) -> list[dict] | None:

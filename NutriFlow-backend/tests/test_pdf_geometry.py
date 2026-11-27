@@ -218,7 +218,7 @@ def test_every_content_page_repeats_the_header_and_the_footer_row(layout):
     content = [p for p in doc.pages if _is_content(p)]
     sections = html.split("<body", 1)[1].count('class="page numbered')
     assert len(content) > sections  # continuation sheets exist
-    day_label = re.compile(r"(اليوم|التعليمات|تعليمات|المسموح|المكملات)")
+    day_label = re.compile(r"(اليوم|التعليمات|تعليمات|المسموح|المكملات|القياسات)")
     previous = None
     continued = 0
     for page in content:

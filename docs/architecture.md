@@ -106,6 +106,15 @@ the running header are macros in `templates/partials/page_kit.html`. A
 layout styles those hooks but never sets page margins, page padding, or
 the size of the shared boxes; `tests/test_pdf_geometry.py` enforces this.
 
+A section every layout prints the same way is one shared partial under
+each layout's own running header: the measurements summary
+(`plans.pdf_measurements`) is `templates/partials/measurements.html` and
+`templates/measurements.css`, included from `layouts/<id>/measurements.html`
+after the cover. Its numbers come from `app/measurement_summary.py` and
+`app/body_metrics.py`, which mirror the app's measurement catalog and
+`lib/core/nutrition/body_metrics.dart`; both sides test against
+`NutriFlow-backend/tests/data/body_metrics_vectors.json`.
+
 Python 3.12, FastAPI. Modules are `snake_case`, one router per area in
 `app/routers/`. Lint and format with ruff (`pyproject.toml`): `ruff check`
 and `ruff format`, 120 columns. Client-facing errors are raised as

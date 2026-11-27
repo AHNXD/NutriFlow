@@ -11,6 +11,14 @@ extension AppFormat on AppLocalizations {
   /// "4 نوفمبر 2026" / "4 November 2026".
   String dayMonthYear(DateTime d) => dateDayMonthYear(d.day, _month(d), d.year);
 
+  /// "4 نوفمبر" / "4 Nov": where room is tight (a table's dates, a
+  /// chart's ends).
+  String dayShortMonth(DateTime d) => dateDayMonth(d.day, _shortMonth(d));
+
+  /// "4 نوفمبر 2026" / "4 Nov 2026".
+  String dayShortMonthYear(DateTime d) =>
+      dateDayMonthYear(d.day, _shortMonth(d), d.year);
+
   /// "الاثنين" / "Monday".
   String weekday(DateTime d) => DateFormat.EEEE(localeName).format(d);
 
@@ -34,4 +42,5 @@ extension AppFormat on AppLocalizations {
   String joinList(Iterable<String> items) => items.join(listSeparator);
 
   String _month(DateTime d) => DateFormat.MMMM(localeName).format(d);
+  String _shortMonth(DateTime d) => DateFormat.MMM(localeName).format(d);
 }

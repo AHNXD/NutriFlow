@@ -12,6 +12,7 @@ import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/app_shell.dart';
 import 'package:nutri_flow/routing/library_kind.dart';
 import 'package:nutri_flow/routing/routes.dart';
+import 'package:nutri_flow/widgets/buttons.dart';
 
 import '../support/app_harness.dart';
 import '../support/screenshot.dart' show decodeImages;
@@ -291,9 +292,15 @@ void main() {
       await capture(tester, 'profile-measurements');
       await tester.tap(find.text('إضافة قياس'));
       await settleInk(tester);
-      await tester.tap(find.text('حفظ القياس'));
-      await settleInk(tester);
-      expect(find.text('سجّل الوزن أو الخصر أو نسبة الدهون.'), findsOneWidget);
+      // Nothing typed yet: Save waits, and the sheet says what it needs.
+      final save = tester.widget<InkButton>(
+        find.ancestor(
+          of: find.text('حفظ القياس'),
+          matching: find.byType(InkButton),
+        ),
+      );
+      expect(save.onPressed, isNull);
+      expect(find.text(_ar.patientsMeasurementEmpty), findsOneWidget);
     },
   );
 }

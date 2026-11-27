@@ -1,0 +1,60 @@
+{# The measurements summary, shared by every layout (each layout's
+   measurements.html puts it under its own running header). From
+   measurements_view (app/measurement_summary.py):
+   - the latest value of each measurement, grouped as in the app, with its
+     unit, BMI's band and the change since the first visit; a value older
+     than the latest visit says when it was measured;
+   - the last visits, newest first, one row per measurement with a value
+     in them (custom fields with their units).
+   ms_section / ms_h: the layout's section and heading classes. Dates and
+   signed numbers print left to right (|ltr isolates them; nf-ltr), a
+   unit in its own direction (|fsi: a custom unit may be Latin); every
+   number is already formatted with Western digits. Styled by measurements.css. #}
+{% set ms = measurements_view %}
+<div class="nf-ms">
+  <p class="nf-ms-intro">آخر قياس <span class="nf-ltr">{{ ms.latest_on|ltr }}</span>{% if ms.visit_count > 1 %} · {{ ms.visit_count|ar_count("visit") }} منذ <span class="nf-ltr">{{ ms.first_on|ltr }}</span>{% endif %}</p>
+  {% for group in ms.groups %}
+  <div class="{{ ms_section }} nf-ms-group nf-ms-group--{{ group.id }}">
+    <h3 class="{{ ms_h }} nf-ms-h">{{ group.title }}</h3>
+    <table class="nf-ms-cards">
+      {% for row in group.cards|batch(4) %}
+      <tr>
+        {% for card in row %}
+        <td class="nf-ms-cell"><div class="nf-ms-card">
+          <div class="nf-ms-label">{{ card.label|fsi }}</div>
+          <div class="nf-ms-value"><span class="nf-ms-num">{{ card.value|ltr }}</span>{% if card.unit %} <span class="nf-ms-unit">{{ card.unit|fsi }}</span>{% endif %}</div>
+          {% if card.band %}<div class="nf-ms-band">{{ card.band }}</div>{% endif %}
+          {% if card.since_first %}<div class="nf-ms-change">منذ أول زيارة <span class="nf-ltr">{{ card.since_first|ltr }}</span></div>{% endif %}
+          {% if card.on %}<div class="nf-ms-on">بتاريخ <span class="nf-ltr">{{ card.on|ltr }}</span></div>{% endif %}
+        </div></td>
+        {% endfor %}
+        {% for _ in range(4 - row|length) %}<td class="nf-ms-cell nf-ms-cell--empty"></td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endfor %}
+  {% if ms.table.rows %}
+  <div class="{{ ms_section }} nf-ms-group nf-ms-history">
+    <h3 class="{{ ms_h }} nf-ms-h">سجل الزيارات{% if ms.visit_count > ms.table.dates|length %} <span class="nf-ms-h-note">(آخر {{ ms.table.dates|length|ar_count("visit") }})</span>{% endif %}</h3>
+    <table class="nf-ms-table">
+      <thead>
+        <tr>
+          <th class="nf-ms-th-label">القياس</th>
+          {% for d in ms.table.dates %}<th class="nf-ms-th-date"><span class="nf-ltr">{{ d|ltr }}</span></th>{% endfor %}
+          {% for _ in range(ms.table.columns - ms.table.dates|length) %}<th class="nf-ms-th-date"></th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in ms.table.rows %}
+        <tr>
+          <td class="nf-ms-row-label">{{ row.label|fsi }}{% if row.unit %} <span class="nf-ms-unit">({{ row.unit|fsi }})</span>{% endif %}</td>
+          {% for c in row.cells %}<td class="nf-ms-val">{% if c %}<span class="nf-ltr">{{ c|ltr }}</span>{% endif %}</td>{% endfor %}
+          {% for _ in range(ms.table.columns - row.cells|length) %}<td class="nf-ms-val"></td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>

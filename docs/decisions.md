@@ -1201,3 +1201,111 @@ finding was fixed; the rest are rejected with the measurement below.
   its switch is on, and the switch defaults to on. Several reviewers
   disliked it behind text. Consider defaulting it to off; that is a product
   call I did not make.
+
+### Item 7: full patient measurements
+
+- **Schema: one wide table plus jsonb.** Migration
+  `20261120140000_patient_measurements_full.sql` adds every common
+  measurement to `patient_measurements` as its own nullable typed column
+  (height, target weight, hip, neck, chest, arm, thigh, calf, fat mass,
+  muscle mass, body water, bone mass, visceral fat level, scale BMR,
+  systolic/diastolic, resting heart rate), plus `custom_values jsonb`
+  keyed by `measurement_fields.id` and `updated_at`. One row per visit
+  keeps a visit one edit, one delete and one Undo. Typed columns let the
+  database check each range by name. The jsonb map holds the dietitian's
+  own fields without a per-field table. Keys are field ids, not labels, so
+  a rename never orphans history. Existing rows keep every value; the three
+  old unnamed checks became named ones with the same ranges.
+- **Ranges** are the orchestrator's list, as named checks
+  `patient_measurements_<col>_range`. Blood pressure is both values or
+  neither, with systolic above diastolic. The app's one catalog
+  (`lib/core/models/measurement_kind.dart`) holds the same ranges and
+  decimals. A Flutter test parses the migration and fails on any
+  difference; the PDF's Python copy (`app/measurement_summary.py`) is
+  checked against `pg_constraint`.
+- **Has-value rule:** an entry needs at least one typed value or one custom
+  value. Notes alone are refused, by the database and by the sheet (Save
+  stays off).
+- **Custom fields** (`measurement_fields`): label 1–40 characters (trimmed),
+  unit up to 12, decimals 0–2, an optional min/max (min below max), order,
+  owner RLS. The label is unique, ignoring case, among the active fields.
+  Fields are archived, never deleted, so history keeps their labels. A
+  trigger checks `custom_values`: each key is a field of the patient's
+  owner, each value a number within the field's range, at most 40 keys,
+  and no new or changed value goes into an archived field. Only new or
+  changed keys are checked, so a stored value survives a later range change
+  or archiving.
+- **Review fix: Undo after a field change.** Undo re-inserts the same row
+  (same id and `created_at`). An entry holding a value of a field that was
+  archived or narrowed since could not be put back, so the visit was lost.
+  `measurement_fields.rules_changed_at` is set only by the guard trigger,
+  whenever `archived`, `min_value` or `max_value` changes. On insert, a value
+  whose field changed after the row's `created_at` skips the archived and
+  range checks (owner, number and the 1e9 bound still apply).
+  - **Accepted trade-off:** a dietitian could backdate `created_at` to put
+    such a value into their own field. These rules guard data quality, not
+    access.
+  - The app's fake repository now applies the same rules, and the Undo tests
+    cover an archived value and a narrowed range.
+- **Review fix: the field cap.** The cap is **40 active fields**: archived
+  ones do not count, so archiving makes room. A backstop of 200 fields in
+  all uses `cap_rows_per_parent`, and `plan_limits.MAX_MEASUREMENT_FIELDS`
+  is 200 to match. A full patient record (1000 visits) and full fields now
+  have their own messages (`MeasurementFailureCode.entriesFull` /
+  `fieldsFull`, told apart by the cap's message) instead of "a value was
+  refused".
+- **Calculated values are never stored.**
+  - BMI uses the visit's height, else the latest earlier measured height,
+    else `patients.height_cm`. A later height is never used.
+  - WHR is waist / hip from the same visit.
+  - Changes since the previous and since the first visit skip visits
+    without that value.
+  - `lib/core/nutrition/body_metrics.dart` and `app/body_metrics.py` share
+    `NutriFlow-backend/tests/data/body_metrics_vectors.json`.
+  - **Review fix:** the vectors now include printed text. A tie rounds away
+    from zero in both (Dart `toStringAsFixed`; Python uses `Decimal`
+    `ROUND_HALF_UP` instead of half-to-even), so WHR 0.625 prints 0.63 in the
+    app and the PDF.
+- **Editing an entry** (review fix): a stored custom value is shown at its
+  own precision and kept exactly while untouched. Only a changed value is
+  held to the field's current decimals and range. A field's narrowed range
+  or fewer decimals therefore no longer locks the visit or silently rounds
+  the value. An archived field's value is read-only: it can be kept or
+  removed (with Undo in the sheet), never changed. Notes over 2000
+  characters keep Save off.
+- **Calculator source:** the latest measured weight and, separately, the
+  latest measured height (each its own latest non-null value). Height falls
+  back to the patient record. The source date is shown until the value is
+  edited, and the height maximum is 260, matching the database.
+- **History screen** (`MeasurementsScreen`, route in `routing/`):
+  - **Table:** newest first, one column per measurement with any value,
+    units in the headers, and a tap edits the visit.
+  - **Charts:** one card per measurement with date-scaled x
+    (`LineScene.xs`) and the target weight as a dashed reference, mirrored
+    in RTL.
+  - **Review fixes at 320 pt with 2× text:** the date column is a short date
+    over its year, so a value column still shows. Chart end dates use short
+    months and sit in flexible slots, so no word breaks. The title steps
+    down a size when its longest word would not fit.
+  - The profile summary shows a value's own date when it predates the
+    latest visit.
+- **PDF summary placement:** right after the cover, before the days, in
+  every layout. It is one shared partial under each layout's running header
+  (item 6's page kit). It shows the latest values grouped like the app, each
+  with its change since the first visit (BMI with its band, WHR
+  calculated), then a table of the last 6 visits.
+  - The repository reads with the service role only after the access check
+    and only the plan owner's own patient and fields. It tolerates an older
+    database and trims the context to what the summary needs.
+  - **Per-plan option:** `plans.pdf_measurements` (default false) is saved
+    in the export sheet's single `updatePdfStyle` write. It is plan data, so
+    it is not part of the per-device remembered choice. Thumbnails show no
+    summary; the samples turn it on for `wide-logo-long-name-long-plan`.
+- **Wording:** the PDF and the app now use the same Arabic words for bone
+  mass, scale BMR, resting heart rate, the units (ملم زئبق, نبضة في الدقيقة,
+  سعرة يوميًا) and the group titles. The PDF's custom group says
+  "قياسات إضافية" because "your own fields" is addressed to the dietitian,
+  not the patient.
+- **Known limitation:** the app's number input takes no sign, so a custom
+  field cannot record a negative value, though the database would accept
+  one. No common measurement needs one.

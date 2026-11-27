@@ -11,6 +11,7 @@ import 'package:nutri_flow/core/models/exchange_food.dart';
 import 'package:nutri_flow/core/models/food_list_item.dart';
 import 'package:nutri_flow/core/models/meal_food_item.dart';
 import 'package:nutri_flow/core/models/meal_type.dart';
+import 'package:nutri_flow/core/models/measurement_kind.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan_style.dart';
 import 'package:nutri_flow/core/models/tip.dart';
@@ -105,6 +106,55 @@ extension BmiBandLabel on BmiBand {
     BmiBand.obese1 => l10n.coreBmiObese1,
     BmiBand.obese2 => l10n.coreBmiObese2,
     BmiBand.obese3 => l10n.coreBmiObese3,
+  };
+}
+
+extension MeasurementKindLabel on MeasurementKind {
+  String label(AppLocalizations l10n) => switch (this) {
+    MeasurementKind.weight => l10n.measureWeight,
+    MeasurementKind.height => l10n.measureHeight,
+    MeasurementKind.targetWeight => l10n.measureTargetWeight,
+    MeasurementKind.waist => l10n.measureWaist,
+    MeasurementKind.hip => l10n.measureHip,
+    MeasurementKind.neck => l10n.measureNeck,
+    MeasurementKind.chest => l10n.measureChest,
+    MeasurementKind.arm => l10n.measureArm,
+    MeasurementKind.thigh => l10n.measureThigh,
+    MeasurementKind.calf => l10n.measureCalf,
+    MeasurementKind.bodyFat => l10n.measureBodyFat,
+    MeasurementKind.fatMass => l10n.measureFatMass,
+    MeasurementKind.muscleMass => l10n.measureMuscleMass,
+    MeasurementKind.bodyWater => l10n.measureBodyWater,
+    MeasurementKind.boneMass => l10n.measureBoneMass,
+    MeasurementKind.visceralFat => l10n.measureVisceralFat,
+    MeasurementKind.bmr => l10n.measureBmr,
+    MeasurementKind.systolic => l10n.measureSystolic,
+    MeasurementKind.diastolic => l10n.measureDiastolic,
+    MeasurementKind.restingHr => l10n.measureRestingHr,
+  };
+
+  /// The unit after a value; null for a plain level.
+  String? unitLabel(AppLocalizations l10n) => unit.label(l10n);
+}
+
+extension MeasurementUnitLabel on MeasurementUnit {
+  String? label(AppLocalizations l10n) => switch (this) {
+    MeasurementUnit.kg => l10n.unitKg,
+    MeasurementUnit.cm => l10n.unitCm,
+    MeasurementUnit.percent => l10n.patientsPercentUnit,
+    MeasurementUnit.kcalPerDay => l10n.unitKcalPerDay,
+    MeasurementUnit.mmHg => l10n.unitMmHg,
+    MeasurementUnit.bpm => l10n.unitBpm,
+    MeasurementUnit.none => null,
+  };
+}
+
+extension MeasurementGroupLabel on MeasurementGroup {
+  String label(AppLocalizations l10n) => switch (this) {
+    MeasurementGroup.basic => l10n.measureGroupBasic,
+    MeasurementGroup.circumferences => l10n.measureGroupCircumferences,
+    MeasurementGroup.composition => l10n.measureGroupComposition,
+    MeasurementGroup.other => l10n.measureGroupOther,
   };
 }
 

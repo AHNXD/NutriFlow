@@ -90,6 +90,14 @@ class _PdfExportSheetState extends ConsumerState<_PdfExportSheet> {
   String? _theme;
   late bool _watermark;
 
+  /// Print the patient's measurements summary after the cover. Plan
+  /// data, so it starts from the plan, never from the device.
+  late bool _measurements;
+
+  /// Whether the plan is linked to a patient record (whose measurements
+  /// could be printed).
+  bool _hasPatient = false;
+
   bool _saving = false;
 
   /// The last Generate's failed save, shown in the sheet with a retry.
@@ -104,6 +112,8 @@ class _PdfExportSheetState extends ConsumerState<_PdfExportSheet> {
     _layout = start.layoutId;
     _theme = start.themeId;
     _watermark = plan.logoWatermark;
+    _hasPatient = plan.patientId != null;
+    _measurements = plan.pdfMeasurements && _hasPatient;
   }
 
   /// Returns void on purpose: a tap must never hold the save's Future.
@@ -133,6 +143,7 @@ class _PdfExportSheetState extends ConsumerState<_PdfExportSheet> {
         layout: layout.id,
         theme: layout.themeFor(theme),
         logoWatermark: _watermark,
+        measurements: _measurements,
       );
     } on Exception catch (e) {
       debugLog('pdf export: style save failed: ${e.runtimeType}');
@@ -268,6 +279,24 @@ class _PdfExportSheetState extends ConsumerState<_PdfExportSheet> {
         title: Text(l10n.pdfWatermark, style: t.bodyStrong),
         subtitle: Text(
           l10n.pdfWatermarkSubtitle,
+          style: t.caption.copyWith(color: c.inkMuted),
+        ),
+      ),
+      SwitchListTile(
+        key: const ValueKey('pdf-measurements'),
+        contentPadding: EdgeInsets.zero,
+        value: _measurements,
+        onChanged: _saving || !_hasPatient
+            ? null
+            : (v) => setState(() {
+                _measurements = v;
+                _saveError = null;
+              }),
+        title: Text(l10n.pdfMeasurements, style: t.bodyStrong),
+        subtitle: Text(
+          _hasPatient
+              ? l10n.pdfMeasurementsSubtitle
+              : l10n.pdfMeasurementsNoPatient,
           style: t.caption.copyWith(color: c.inkMuted),
         ),
       ),

@@ -3249,9 +3249,9 @@
   "@patientsAddMeasurement": {
     "description": "Button beside the Measurements heading (kept short so the heading does not wrap): adds a measurement."
   },
-  "patientsMeasurementsEmpty": "No measurements yet. Record the weight at each visit to see how it changes here.",
+  "patientsMeasurementsEmpty": "No measurements yet. Record them at each visit to follow how they change.",
   "@patientsMeasurementsEmpty": {
-    "description": "Empty measurements section."
+    "description": "Empty state of a patient's measurements (profile and history)."
   },
   "patientsMeasurementsLoadFailed": "Could not load measurements",
   "@patientsMeasurementsLoadFailed": {
@@ -3260,18 +3260,6 @@
   "patientsNotes": "Notes",
   "@patientsNotes": {
     "description": "Profile section heading."
-  },
-  "patientsWeightChangeSince": "{change} kg since {date}",
-  "@patientsWeightChangeSince": {
-    "description": "Weight change since the first measurement; change is a signed, formatted number.",
-    "placeholders": {
-      "change": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
   },
   "patientsWeightTrend": "{count, plural, other{Weight from {from} to {to} kg over {count} measurements}}",
   "@patientsWeightTrend": {
@@ -3285,42 +3273,6 @@
       },
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "patientsWeightKg": "{value} kg",
-  "@patientsWeightKg": {
-    "description": "A weight; value is a formatted number.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "patientsWaistCm": "Waist {value} cm",
-  "@patientsWaistCm": {
-    "description": "A waist measurement; value is a formatted number.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "patientsBodyFatPct": "Body fat {value}%",
-  "@patientsBodyFatPct": {
-    "description": "A body-fat measurement; value is a formatted number.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "patientsDeleteMeasurement": "Delete the {date} measurement",
-  "@patientsDeleteMeasurement": {
-    "description": "Tooltip of a measurement's delete button.",
-    "placeholders": {
-      "date": {
-        "type": "String"
       }
     }
   },
@@ -3356,21 +3308,13 @@
       }
     }
   },
-  "patientsWaist": "Waist",
-  "@patientsWaist": {
-    "description": "Stepper label."
-  },
-  "patientsBodyFat": "Body fat",
-  "@patientsBodyFat": {
-    "description": "Stepper label."
-  },
   "patientsPercentUnit": "%",
   "@patientsPercentUnit": {
     "description": "Percent unit after a number."
   },
-  "patientsMeasurementEmpty": "Record the weight, the waist or the body fat.",
+  "patientsMeasurementEmpty": "Enter at least one measurement to save.",
   "@patientsMeasurementEmpty": {
-    "description": "Error when saving a measurement with no value."
+    "description": "Under the measurement sheet's fields while none is filled in (notes alone are not a measurement)."
   },
   "patientsStatPlans": "{count, plural, =1{plan made} other{plans made}}",
   "@patientsStatPlans": {
@@ -5694,5 +5638,654 @@
   "portionSheetSaved": "Portion saved.",
   "@portionSheetSaved": {
     "description": "Snackbar after a portion is edited."
+  },
+  "measureWeight": "Weight",
+  "@measureWeight": {
+    "description": "Measurement name: body weight."
+  },
+  "measureHeight": "Height",
+  "@measureHeight": {
+    "description": "Measurement name: height."
+  },
+  "measureTargetWeight": "Target weight",
+  "@measureTargetWeight": {
+    "description": "Measurement name: the weight the patient aims for."
+  },
+  "measureWaist": "Waist",
+  "@measureWaist": {
+    "description": "Measurement name: waist circumference."
+  },
+  "measureHip": "Hips",
+  "@measureHip": {
+    "description": "Measurement name: hip circumference."
+  },
+  "measureNeck": "Neck",
+  "@measureNeck": {
+    "description": "Measurement name: neck circumference."
+  },
+  "measureChest": "Chest",
+  "@measureChest": {
+    "description": "Measurement name: chest circumference."
+  },
+  "measureArm": "Upper arm",
+  "@measureArm": {
+    "description": "Measurement name: mid upper arm circumference."
+  },
+  "measureThigh": "Thigh",
+  "@measureThigh": {
+    "description": "Measurement name: thigh circumference."
+  },
+  "measureCalf": "Calf",
+  "@measureCalf": {
+    "description": "Measurement name: calf circumference."
+  },
+  "measureBodyFat": "Body fat",
+  "@measureBodyFat": {
+    "description": "Measurement name: body fat percentage."
+  },
+  "measureFatMass": "Fat mass",
+  "@measureFatMass": {
+    "description": "Measurement name: fat mass in kilograms (from a body composition scale)."
+  },
+  "measureMuscleMass": "Muscle mass",
+  "@measureMuscleMass": {
+    "description": "Measurement name: muscle mass in kilograms (from a body composition scale)."
+  },
+  "measureBodyWater": "Body water",
+  "@measureBodyWater": {
+    "description": "Measurement name: total body water percentage."
+  },
+  "measureBoneMass": "Bone mass",
+  "@measureBoneMass": {
+    "description": "Measurement name: bone mass in kilograms."
+  },
+  "measureVisceralFat": "Visceral fat level",
+  "@measureVisceralFat": {
+    "description": "Measurement name: the visceral fat rating a body composition scale shows (a level, no unit)."
+  },
+  "measureBmr": "BMR from the scale",
+  "@measureBmr": {
+    "description": "Measurement name: basal metabolic rate as the body composition scale reports it."
+  },
+  "measureSystolic": "Systolic",
+  "@measureSystolic": {
+    "description": "Measurement name: the upper blood pressure number."
+  },
+  "measureDiastolic": "Diastolic",
+  "@measureDiastolic": {
+    "description": "Measurement name: the lower blood pressure number."
+  },
+  "measureRestingHr": "Resting heart rate",
+  "@measureRestingHr": {
+    "description": "Measurement name: resting heart rate."
+  },
+  "measureBmi": "BMI",
+  "@measureBmi": {
+    "description": "Calculated value: body mass index."
+  },
+  "measureWhr": "Waist-to-hip ratio",
+  "@measureWhr": {
+    "description": "Calculated value: waist divided by hips."
+  },
+  "measureBloodPressure": "Blood pressure",
+  "@measureBloodPressure": {
+    "description": "Heading of the systolic/diastolic pair."
+  },
+  "measureBloodPressureValue": "{systolic}/{diastolic}",
+  "@measureBloodPressureValue": {
+    "description": "A blood pressure reading, systolic over diastolic; both are formatted numbers.",
+    "placeholders": {
+      "systolic": {
+        "type": "String"
+      },
+      "diastolic": {
+        "type": "String"
+      }
+    }
+  },
+  "measureGroupBasic": "Basics",
+  "@measureGroupBasic": {
+    "description": "Section of the measurement sheet: weight, height, target weight, BMI."
+  },
+  "measureGroupCircumferences": "Circumferences",
+  "@measureGroupCircumferences": {
+    "description": "Section of the measurement sheet: waist, hips and other circumferences."
+  },
+  "measureGroupComposition": "Body composition",
+  "@measureGroupComposition": {
+    "description": "Section of the measurement sheet: values from a body composition scale such as InBody."
+  },
+  "measureGroupOther": "Other",
+  "@measureGroupOther": {
+    "description": "Section of the measurement sheet: blood pressure, heart rate and notes."
+  },
+  "measureGroupCustom": "Your fields",
+  "@measureGroupCustom": {
+    "description": "Section of the measurement sheet with the fields the dietitian added."
+  },
+  "unitMmHg": "mmHg",
+  "@unitMmHg": {
+    "description": "Millimetres of mercury, the blood pressure unit, after a number."
+  },
+  "unitBpm": "bpm",
+  "@unitBpm": {
+    "description": "Beats per minute, after a number."
+  },
+  "unitBmi": "kg/m²",
+  "@unitBmi": {
+    "description": "Body mass index unit, after a number."
+  },
+  "measureWithUnit": "{label} ({unit})",
+  "@measureWithUnit": {
+    "description": "A measurement name with its unit, as in a table heading or a chart title.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "measureSheetEdit": "Edit measurement",
+  "@measureSheetEdit": {
+    "description": "Title of the measurement sheet when editing a saved entry."
+  },
+  "measureSaveChanges": "Save changes",
+  "@measureSaveChanges": {
+    "description": "Primary button of the measurement sheet when editing."
+  },
+  "measureEdited": "Measurement updated.",
+  "@measureEdited": {
+    "description": "Snackbar after an edited measurement is saved."
+  },
+  "measureDeleteEntry": "Delete this measurement",
+  "@measureDeleteEntry": {
+    "description": "Tooltip of the delete button in the measurement sheet when editing."
+  },
+  "measureCalculated": "Calculated",
+  "@measureCalculated": {
+    "description": "Caption of a read-only calculated value (BMI, waist-to-hip ratio)."
+  },
+  "measureBmiNeeds": "Enter the weight and height to see the BMI.",
+  "@measureBmiNeeds": {
+    "description": "In place of the BMI until it can be calculated."
+  },
+  "measureBmiHeightFrom": "With the height measured on {date}.",
+  "@measureBmiHeightFrom": {
+    "description": "Under the BMI when it uses an earlier visit's height.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "measureBmiHeightRecord": "With the height in the patient record.",
+  "@measureBmiHeightRecord": {
+    "description": "Under the BMI when it uses the patient record's height."
+  },
+  "measureWhrNeeds": "Enter the waist and hips to see the ratio.",
+  "@measureWhrNeeds": {
+    "description": "In place of the waist-to-hip ratio until it can be calculated."
+  },
+  "measureInvalidNumber": "Enter a number, like 72.5",
+  "@measureInvalidNumber": {
+    "description": "Validation: the text is not a number."
+  },
+  "measureWholeNumber": "Enter a whole number",
+  "@measureWholeNumber": {
+    "description": "Validation: this value takes no decimals."
+  },
+  "measureTooManyDecimals": "{count, plural, one{Use at most 1 decimal place} other{Use at most {count} decimal places}}",
+  "@measureTooManyDecimals": {
+    "description": "Validation: the value has more decimal places than allowed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureRange": "Between {min} and {max} {unit}",
+  "@measureRange": {
+    "description": "Validation: the value is outside the realistic range; min and max are formatted numbers, unit is the unit.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "measureRangeNoUnit": "Between {min} and {max}",
+  "@measureRangeNoUnit": {
+    "description": "Validation: the value is outside the range (a value with no unit).",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "measureAtLeast": "{min} or more",
+  "@measureAtLeast": {
+    "description": "Validation: the value is below the field's lowest accepted value.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "measureAtMost": "{max} or less",
+  "@measureAtMost": {
+    "description": "Validation: the value is above the field's highest accepted value.",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "measureBpBoth": "Enter both blood pressure values, or neither.",
+  "@measureBpBoth": {
+    "description": "Validation: only one of systolic and diastolic is entered."
+  },
+  "measureBpOrder": "Systolic must be higher than diastolic.",
+  "@measureBpOrder": {
+    "description": "Validation: systolic is not above diastolic."
+  },
+  "measureRejected": "The record did not accept one of the values. Check them and try again.",
+  "@measureRejected": {
+    "description": "The server refused a measurement or a field (a value outside its range, a limit reached)."
+  },
+  "measureDuplicateLabel": "You already have a field with this name.",
+  "@measureDuplicateLabel": {
+    "description": "A new or renamed field takes the name of another live field."
+  },
+  "measureManageFields": "Manage your fields",
+  "@measureManageFields": {
+    "description": "Button that opens the dietitian's custom measurement fields."
+  },
+  "measureNoCustomFields": "Add your own fields for anything else you measure.",
+  "@measureNoCustomFields": {
+    "description": "Custom fields section of the measurement sheet while there are none."
+  },
+  "measureFieldsLoadFailed": "Could not load your fields",
+  "@measureFieldsLoadFailed": {
+    "description": "Error loading the dietitian's custom measurement fields."
+  },
+  "measureArchivedLabel": "{label} (archived)",
+  "@measureArchivedLabel": {
+    "description": "An archived custom field's name, where a past value still shows it.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "measureLatestVisit": "Latest visit {date}",
+  "@measureLatestVisit": {
+    "description": "Over the measurements summary on the patient profile.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "measureSincePrevious": "{change} since the last visit",
+  "@measureSincePrevious": {
+    "description": "Change of a measurement since the previous visit that measured it; change is a signed number with its unit.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "measureSinceFirst": "{change} since {date}",
+  "@measureSinceFirst": {
+    "description": "Change of a measurement since the first visit that measured it, on date.",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "measureHistory": "History",
+  "@measureHistory": {
+    "description": "Button on the patient profile that opens every measurement as a table and charts."
+  },
+  "measureViewTable": "Table",
+  "@measureViewTable": {
+    "description": "Segment of the measurements screen: the visits as a table."
+  },
+  "measureViewCharts": "Charts",
+  "@measureViewCharts": {
+    "description": "Segment of the measurements screen: one chart per measurement."
+  },
+  "measureViewLabel": "Show measurements as",
+  "@measureViewLabel": {
+    "description": "Screen-reader label of the table/charts switch."
+  },
+  "measureColumnDate": "Date",
+  "@measureColumnDate": {
+    "description": "First column of the measurements table."
+  },
+  "measureRowSemantics": "Visit {date}: {values}. Opens the measurement to edit.",
+  "@measureRowSemantics": {
+    "description": "Screen-reader label of a row of the measurements table; values lists the visit's measurements.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "measureShowOlder": "{count, plural, one{Show 1 older visit} other{Show {count} older visits}}",
+  "@measureShowOlder": {
+    "description": "Button under the measurements table when older visits are not shown yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureChartSemantics": "{count, plural, one{{label}: {to} at one visit} other{{label} from {from} to {to} over {count} visits}}",
+  "@measureChartSemantics": {
+    "description": "Screen-reader label of a measurement's chart; from and to are values with their unit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "measureChartTarget": "Target {value}",
+  "@measureChartTarget": {
+    "description": "Legend of the dashed target-weight line on the weight chart; value has its unit.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureAddVisit": "Add a measurement",
+  "@measureAddVisit": {
+    "description": "Bottom button of the measurements screen."
+  },
+  "measureFieldsTitle": "Your measurement fields",
+  "@measureFieldsTitle": {
+    "description": "Title of the custom fields sheet."
+  },
+  "measureFieldsSubtitle": "Fields you add appear in every patient's measurement sheet.",
+  "@measureFieldsSubtitle": {
+    "description": "Subtitle of the custom fields sheet."
+  },
+  "measureFieldsEmpty": "No fields yet. Add one for anything the list does not cover.",
+  "@measureFieldsEmpty": {
+    "description": "Empty custom fields sheet."
+  },
+  "measureFieldsArchived": "Archived",
+  "@measureFieldsArchived": {
+    "description": "Heading of the archived fields in the custom fields sheet."
+  },
+  "measureFieldAdd": "Add a field",
+  "@measureFieldAdd": {
+    "description": "Button of the custom fields sheet."
+  },
+  "measureFieldNew": "New field",
+  "@measureFieldNew": {
+    "description": "Title of the field sheet when adding."
+  },
+  "measureFieldEdit": "Edit field",
+  "@measureFieldEdit": {
+    "description": "Title of the field sheet when editing."
+  },
+  "measureFieldName": "Name",
+  "@measureFieldName": {
+    "description": "Field sheet: the field's name."
+  },
+  "measureFieldNameHint": "Grip strength",
+  "@measureFieldNameHint": {
+    "description": "Example name in the field sheet."
+  },
+  "measureFieldUnit": "Unit",
+  "@measureFieldUnit": {
+    "description": "Field sheet: the field's unit (optional)."
+  },
+  "measureFieldUnitHint": "kg",
+  "@measureFieldUnitHint": {
+    "description": "Example unit in the field sheet."
+  },
+  "measureFieldDecimals": "Decimal places",
+  "@measureFieldDecimals": {
+    "description": "Field sheet: how many decimals a value may have."
+  },
+  "measureFieldMin": "Lowest accepted",
+  "@measureFieldMin": {
+    "description": "Field sheet: the lowest value the field accepts (optional)."
+  },
+  "measureFieldMax": "Highest accepted",
+  "@measureFieldMax": {
+    "description": "Field sheet: the highest value the field accepts (optional)."
+  },
+  "measureFieldRangeHelp": "Optional. Values outside the range are refused.",
+  "@measureFieldRangeHelp": {
+    "description": "Helper under the field's range."
+  },
+  "measureFieldMinBelowMax": "The lowest must be below the highest.",
+  "@measureFieldMinBelowMax": {
+    "description": "Validation: the field's range is empty or reversed."
+  },
+  "measureFieldSave": "Save field",
+  "@measureFieldSave": {
+    "description": "Primary button of the field sheet."
+  },
+  "measureFieldSaveFailed": "Could not save the field.",
+  "@measureFieldSaveFailed": {
+    "description": "Title of the error when saving a field failed."
+  },
+  "measureFieldArchive": "Archive {label}",
+  "@measureFieldArchive": {
+    "description": "Tooltip of a field's archive button.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "measureFieldArchivedDone": "Field archived. Its past values stay in the history.",
+  "@measureFieldArchivedDone": {
+    "description": "Snackbar with Undo after a field is archived."
+  },
+  "measureFieldArchiveFailed": "Could not archive the field.",
+  "@measureFieldArchiveFailed": {
+    "description": "Snackbar when archiving a field failed."
+  },
+  "measureFieldRestore": "Restore {label}",
+  "@measureFieldRestore": {
+    "description": "Tooltip of an archived field's restore button.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "measureFieldRestored": "Field restored.",
+  "@measureFieldRestored": {
+    "description": "Snackbar after an archived field is offered again."
+  },
+  "measureFieldRestoreFailed": "Could not restore the field.",
+  "@measureFieldRestoreFailed": {
+    "description": "Snackbar when restoring a field failed."
+  },
+  "measureFieldRange": "{min} to {max}",
+  "@measureFieldRange": {
+    "description": "A field's accepted range in its row; min and max are formatted numbers.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "measureFieldNoUnit": "No unit",
+  "@measureFieldNoUnit": {
+    "description": "A field's row when it has no unit."
+  },
+  "measureFieldLimit": "{count, plural, other{You have {count} fields in use, the most allowed. Archive one to add another.}}",
+  "@measureFieldLimit": {
+    "description": "In place of Add when the dietitian has the most active fields allowed (archived ones do not count).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calculatorWeightFrom": "Weight measured on {date}",
+  "@calculatorWeightFrom": {
+    "description": "Under the calculator's inputs: where the starting weight came from.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorHeightFrom": "Height measured on {date}",
+  "@calculatorHeightFrom": {
+    "description": "Under the calculator's inputs: where the starting height came from.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatorHeightFromRecord": "Height from the patient record",
+  "@calculatorHeightFromRecord": {
+    "description": "Under the calculator's inputs: the starting height is the record's."
+  },
+  "pdfMeasurements": "Include measurements summary",
+  "@pdfMeasurements": {
+    "description": "Switch in the export sheet: print the patient's measurements after the cover."
+  },
+  "pdfMeasurementsSubtitle": "The latest values and the last visits, after the cover.",
+  "@pdfMeasurementsSubtitle": {
+    "description": "Under the measurements switch of the export sheet."
+  },
+  "pdfMeasurementsNoPatient": "Link this plan to a patient record to include their measurements.",
+  "@pdfMeasurementsNoPatient": {
+    "description": "Under the measurements switch when the plan has no patient record."
+  },
+  "measureValueWithUnit": "{value} {unit}",
+  "@measureValueWithUnit": {
+    "description": "A measured value followed by its unit, e.g. '81 kg' or '+0.8 kg'.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "measureCalculatedValue": "{label}: {value} · {band}",
+  "@measureCalculatedValue": {
+    "description": "A calculated value with its band in the measurement sheet, e.g. 'BMI: 24.1 kg/m² · Normal weight'.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "band": {
+        "type": "String"
+      }
+    }
+  },
+  "measureCalculatedPlain": "{label}: {value}",
+  "@measureCalculatedPlain": {
+    "description": "A calculated value in the measurement sheet, e.g. 'Waist-to-hip ratio: 0.85'.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureFieldDecimalsCount": "{count, plural, =0{Whole numbers} one{1 decimal place} other{{count} decimal places}}",
+  "@measureFieldDecimalsCount": {
+    "description": "How many decimal places a custom measurement field takes, in its summary line.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSpokenValue": "{label} {value}",
+  "@measureSpokenValue": {
+    "description": "One measurement in a table row read by a screen reader, e.g. 'Weight 81 kg'.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "measureFieldKeptLimit": "You have kept {count} fields, archived ones included: the most allowed.",
+  "@measureFieldKeptLimit": {
+    "description": "In place of Add when the dietitian has kept the most fields allowed in all, archived ones included.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureFieldsFull": "You already have the most fields allowed. Archive one to add another.",
+  "@measureFieldsFull": {
+    "description": "The database refused a new or restored custom field: the dietitian has the most fields allowed."
+  },
+  "measureEntriesFull": "This patient has the most visits a record can hold. Delete an old visit to add a new one.",
+  "@measureEntriesFull": {
+    "description": "The database refused a new visit: the patient already has the most entries allowed (1000)."
+  },
+  "measureArchivedKept": "Archived field: kept as recorded. It can be removed, not changed.",
+  "@measureArchivedKept": {
+    "description": "Under an archived custom field's value in the edit sheet: the value stays unless removed."
+  },
+  "measureArchivedRemoved": "Removed when you save.",
+  "@measureArchivedRemoved": {
+    "description": "Under an archived custom field's value the dietitian chose to remove; Undo keeps it."
+  },
+  "measureMeasuredOn": "Measured {date}",
+  "@measureMeasuredOn": {
+    "description": "Under a latest value on the patient profile when it was measured before the latest visit.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

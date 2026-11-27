@@ -4,12 +4,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:nutri_flow/core/models/patient.dart';
 import 'package:nutri_flow/core/models/plan_targets.dart';
+import 'package:nutri_flow/core/nutrition/body_metrics.dart';
 import 'package:nutri_flow/core/nutrition/calc_step.dart';
 import 'package:nutri_flow/core/nutrition/energy_calculator.dart';
 import 'package:nutri_flow/core/nutrition/exchange_math.dart';
 import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/l10n/app_calc_text.dart';
+import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/app_labels.dart';
 import 'package:nutri_flow/l10n/gen/app_localizations.dart';
 import 'package:nutri_flow/routing/routes.dart';
@@ -29,15 +31,24 @@ import 'package:nutri_flow/widgets/surfaces.dart';
 /// the ring updating as they change, macros as three editable bars, the
 /// daily exchanges, and the working. "Use in a plan" is pinned.
 class CalculatorScreen extends StatefulWidget {
-  const CalculatorScreen({super.key, this.patient, this.latestWeightKg});
+  const CalculatorScreen({
+    super.key,
+    this.patient,
+    this.latestWeight,
+    this.latestHeight,
+  });
 
   /// When opened from a patient, "Use in a plan" starts their plan.
   /// Opened from a patient: inputs start from their record and "Use in a
   /// plan" plans for them.
   final Patient? patient;
 
-  /// Their latest recorded weight, if any.
-  final double? latestWeightKg;
+  /// Their latest measured weight and its day, if any.
+  final DatedValue? latestWeight;
+
+  /// Their latest measured height and its day, if any (it may come from
+  /// another visit than the weight). Without one, the record's height.
+  final DatedValue? latestHeight;
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -71,7 +82,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   @override
   void initState() {
     super.initState();
+    _weight = widget.latestWeight?.value;
     final p = widget.patient;
+    _height = widget.latestHeight?.value ?? p?.heightCm;
     if (p == null) return;
     _sex = switch (p.sex) {
       PatientSex.male => Sex.male,
@@ -79,8 +92,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       null => _sex,
     };
     _age = p.ageOn(DateTime.now())?.toDouble();
-    _height = p.heightCm;
-    _weight = widget.latestWeightKg;
     _goal = switch (p.goal) {
       PatientGoal.lose => CalorieGoal.loseSlow,
       PatientGoal.gain => CalorieGoal.gainSlow,
@@ -380,7 +391,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         label: l10n.labelHeight,
         unit: l10n.unitCm,
         value: _height,
-        max: 250,
+        max: 260,
+        // A measured height may carry a half (164.5): shown, not rounded.
+        decimals: 1,
         compact: true,
         onChanged: (v) => setState(() => _height = v),
       ),
@@ -388,7 +401,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         label: l10n.labelWeight,
         unit: l10n.unitKg,
         value: _weight,
-        max: 400,
+        // As the measurements accept (patient_measurements.weight_kg).
+        max: 500,
         step: 0.5,
         decimals: 1,
         compact: true,
@@ -427,6 +441,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             );
           },
         ),
+        for (final source in _sources(l10n))
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
+            child: Text(
+              source,
+              style: context.type.caption.copyWith(color: context.ink.inkMuted),
+            ),
+          ),
         if (_hasBody && _isChild)
           Padding(
             padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
@@ -441,6 +463,22 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           ),
       ],
     );
+  }
+
+  /// Where the weight and height came from, while they are still the
+  /// values brought in (a typed change makes them the dietitian's own).
+  List<String> _sources(AppLocalizations l10n) {
+    final weight = widget.latestWeight;
+    final height = widget.latestHeight;
+    final record = widget.patient?.heightCm;
+    return [
+      if (weight != null && _weight == weight.value)
+        l10n.calculatorWeightFrom(l10n.dayMonthYear(weight.on)),
+      if (height != null && _height == height.value)
+        l10n.calculatorHeightFrom(l10n.dayMonthYear(height.on))
+      else if (height == null && record != null && _height == record)
+        l10n.calculatorHeightFromRecord,
+    ];
   }
 
   Widget _activityInputs(BuildContext context) {

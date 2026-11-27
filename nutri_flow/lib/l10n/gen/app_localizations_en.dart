@@ -2481,18 +2481,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get patientsMeasurementsEmpty =>
-      'No measurements yet. Record the weight at each visit to see how it changes here.';
+      'No measurements yet. Record them at each visit to follow how they change.';
 
   @override
   String get patientsMeasurementsLoadFailed => 'Could not load measurements';
 
   @override
   String get patientsNotes => 'Notes';
-
-  @override
-  String patientsWeightChangeSince(String change, String date) {
-    return '$change kg since $date';
-  }
 
   @override
   String patientsWeightTrend(String from, String to, int count) {
@@ -2502,26 +2497,6 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'Weight from $from to $to kg over $count measurements',
     );
     return '$_temp0';
-  }
-
-  @override
-  String patientsWeightKg(String value) {
-    return '$value kg';
-  }
-
-  @override
-  String patientsWaistCm(String value) {
-    return 'Waist $value cm';
-  }
-
-  @override
-  String patientsBodyFatPct(String value) {
-    return 'Body fat $value%';
-  }
-
-  @override
-  String patientsDeleteMeasurement(String date) {
-    return 'Delete the $date measurement';
   }
 
   @override
@@ -2545,17 +2520,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get patientsWaist => 'Waist';
-
-  @override
-  String get patientsBodyFat => 'Body fat';
-
-  @override
   String get patientsPercentUnit => '%';
 
   @override
   String get patientsMeasurementEmpty =>
-      'Record the weight, the waist or the body fat.';
+      'Enter at least one measurement to save.';
 
   @override
   String patientsStatPlans(int count) {
@@ -4185,4 +4154,452 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get portionSheetSaved => 'Portion saved.';
+
+  @override
+  String get measureWeight => 'Weight';
+
+  @override
+  String get measureHeight => 'Height';
+
+  @override
+  String get measureTargetWeight => 'Target weight';
+
+  @override
+  String get measureWaist => 'Waist';
+
+  @override
+  String get measureHip => 'Hips';
+
+  @override
+  String get measureNeck => 'Neck';
+
+  @override
+  String get measureChest => 'Chest';
+
+  @override
+  String get measureArm => 'Upper arm';
+
+  @override
+  String get measureThigh => 'Thigh';
+
+  @override
+  String get measureCalf => 'Calf';
+
+  @override
+  String get measureBodyFat => 'Body fat';
+
+  @override
+  String get measureFatMass => 'Fat mass';
+
+  @override
+  String get measureMuscleMass => 'Muscle mass';
+
+  @override
+  String get measureBodyWater => 'Body water';
+
+  @override
+  String get measureBoneMass => 'Bone mass';
+
+  @override
+  String get measureVisceralFat => 'Visceral fat level';
+
+  @override
+  String get measureBmr => 'BMR from the scale';
+
+  @override
+  String get measureSystolic => 'Systolic';
+
+  @override
+  String get measureDiastolic => 'Diastolic';
+
+  @override
+  String get measureRestingHr => 'Resting heart rate';
+
+  @override
+  String get measureBmi => 'BMI';
+
+  @override
+  String get measureWhr => 'Waist-to-hip ratio';
+
+  @override
+  String get measureBloodPressure => 'Blood pressure';
+
+  @override
+  String measureBloodPressureValue(String systolic, String diastolic) {
+    return '$systolic/$diastolic';
+  }
+
+  @override
+  String get measureGroupBasic => 'Basics';
+
+  @override
+  String get measureGroupCircumferences => 'Circumferences';
+
+  @override
+  String get measureGroupComposition => 'Body composition';
+
+  @override
+  String get measureGroupOther => 'Other';
+
+  @override
+  String get measureGroupCustom => 'Your fields';
+
+  @override
+  String get unitMmHg => 'mmHg';
+
+  @override
+  String get unitBpm => 'bpm';
+
+  @override
+  String get unitBmi => 'kg/m²';
+
+  @override
+  String measureWithUnit(String label, String unit) {
+    return '$label ($unit)';
+  }
+
+  @override
+  String get measureSheetEdit => 'Edit measurement';
+
+  @override
+  String get measureSaveChanges => 'Save changes';
+
+  @override
+  String get measureEdited => 'Measurement updated.';
+
+  @override
+  String get measureDeleteEntry => 'Delete this measurement';
+
+  @override
+  String get measureCalculated => 'Calculated';
+
+  @override
+  String get measureBmiNeeds => 'Enter the weight and height to see the BMI.';
+
+  @override
+  String measureBmiHeightFrom(String date) {
+    return 'With the height measured on $date.';
+  }
+
+  @override
+  String get measureBmiHeightRecord => 'With the height in the patient record.';
+
+  @override
+  String get measureWhrNeeds => 'Enter the waist and hips to see the ratio.';
+
+  @override
+  String get measureInvalidNumber => 'Enter a number, like 72.5';
+
+  @override
+  String get measureWholeNumber => 'Enter a whole number';
+
+  @override
+  String measureTooManyDecimals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Use at most $count decimal places',
+      one: 'Use at most 1 decimal place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureRange(String min, String max, String unit) {
+    return 'Between $min and $max $unit';
+  }
+
+  @override
+  String measureRangeNoUnit(String min, String max) {
+    return 'Between $min and $max';
+  }
+
+  @override
+  String measureAtLeast(String min) {
+    return '$min or more';
+  }
+
+  @override
+  String measureAtMost(String max) {
+    return '$max or less';
+  }
+
+  @override
+  String get measureBpBoth => 'Enter both blood pressure values, or neither.';
+
+  @override
+  String get measureBpOrder => 'Systolic must be higher than diastolic.';
+
+  @override
+  String get measureRejected =>
+      'The record did not accept one of the values. Check them and try again.';
+
+  @override
+  String get measureDuplicateLabel =>
+      'You already have a field with this name.';
+
+  @override
+  String get measureManageFields => 'Manage your fields';
+
+  @override
+  String get measureNoCustomFields =>
+      'Add your own fields for anything else you measure.';
+
+  @override
+  String get measureFieldsLoadFailed => 'Could not load your fields';
+
+  @override
+  String measureArchivedLabel(String label) {
+    return '$label (archived)';
+  }
+
+  @override
+  String measureLatestVisit(String date) {
+    return 'Latest visit $date';
+  }
+
+  @override
+  String measureSincePrevious(String change) {
+    return '$change since the last visit';
+  }
+
+  @override
+  String measureSinceFirst(String change, String date) {
+    return '$change since $date';
+  }
+
+  @override
+  String get measureHistory => 'History';
+
+  @override
+  String get measureViewTable => 'Table';
+
+  @override
+  String get measureViewCharts => 'Charts';
+
+  @override
+  String get measureViewLabel => 'Show measurements as';
+
+  @override
+  String get measureColumnDate => 'Date';
+
+  @override
+  String measureRowSemantics(String date, String values) {
+    return 'Visit $date: $values. Opens the measurement to edit.';
+  }
+
+  @override
+  String measureShowOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count older visits',
+      one: 'Show 1 older visit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureChartSemantics(
+    int count,
+    String label,
+    String to,
+    String from,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$label from $from to $to over $count visits',
+      one: '$label: $to at one visit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureChartTarget(String value) {
+    return 'Target $value';
+  }
+
+  @override
+  String get measureAddVisit => 'Add a measurement';
+
+  @override
+  String get measureFieldsTitle => 'Your measurement fields';
+
+  @override
+  String get measureFieldsSubtitle =>
+      'Fields you add appear in every patient\'s measurement sheet.';
+
+  @override
+  String get measureFieldsEmpty =>
+      'No fields yet. Add one for anything the list does not cover.';
+
+  @override
+  String get measureFieldsArchived => 'Archived';
+
+  @override
+  String get measureFieldAdd => 'Add a field';
+
+  @override
+  String get measureFieldNew => 'New field';
+
+  @override
+  String get measureFieldEdit => 'Edit field';
+
+  @override
+  String get measureFieldName => 'Name';
+
+  @override
+  String get measureFieldNameHint => 'Grip strength';
+
+  @override
+  String get measureFieldUnit => 'Unit';
+
+  @override
+  String get measureFieldUnitHint => 'kg';
+
+  @override
+  String get measureFieldDecimals => 'Decimal places';
+
+  @override
+  String get measureFieldMin => 'Lowest accepted';
+
+  @override
+  String get measureFieldMax => 'Highest accepted';
+
+  @override
+  String get measureFieldRangeHelp =>
+      'Optional. Values outside the range are refused.';
+
+  @override
+  String get measureFieldMinBelowMax => 'The lowest must be below the highest.';
+
+  @override
+  String get measureFieldSave => 'Save field';
+
+  @override
+  String get measureFieldSaveFailed => 'Could not save the field.';
+
+  @override
+  String measureFieldArchive(String label) {
+    return 'Archive $label';
+  }
+
+  @override
+  String get measureFieldArchivedDone =>
+      'Field archived. Its past values stay in the history.';
+
+  @override
+  String get measureFieldArchiveFailed => 'Could not archive the field.';
+
+  @override
+  String measureFieldRestore(String label) {
+    return 'Restore $label';
+  }
+
+  @override
+  String get measureFieldRestored => 'Field restored.';
+
+  @override
+  String get measureFieldRestoreFailed => 'Could not restore the field.';
+
+  @override
+  String measureFieldRange(String min, String max) {
+    return '$min to $max';
+  }
+
+  @override
+  String get measureFieldNoUnit => 'No unit';
+
+  @override
+  String measureFieldLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You have $count fields in use, the most allowed. Archive one to add another.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorWeightFrom(String date) {
+    return 'Weight measured on $date';
+  }
+
+  @override
+  String calculatorHeightFrom(String date) {
+    return 'Height measured on $date';
+  }
+
+  @override
+  String get calculatorHeightFromRecord => 'Height from the patient record';
+
+  @override
+  String get pdfMeasurements => 'Include measurements summary';
+
+  @override
+  String get pdfMeasurementsSubtitle =>
+      'The latest values and the last visits, after the cover.';
+
+  @override
+  String get pdfMeasurementsNoPatient =>
+      'Link this plan to a patient record to include their measurements.';
+
+  @override
+  String measureValueWithUnit(String value, String unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String measureCalculatedValue(String label, String value, String band) {
+    return '$label: $value · $band';
+  }
+
+  @override
+  String measureCalculatedPlain(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String measureFieldDecimalsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count decimal places',
+      one: '1 decimal place',
+      zero: 'Whole numbers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureSpokenValue(String label, String value) {
+    return '$label $value';
+  }
+
+  @override
+  String measureFieldKeptLimit(int count) {
+    return 'You have kept $count fields, archived ones included: the most allowed.';
+  }
+
+  @override
+  String get measureFieldsFull =>
+      'You already have the most fields allowed. Archive one to add another.';
+
+  @override
+  String get measureEntriesFull =>
+      'This patient has the most visits a record can hold. Delete an old visit to add a new one.';
+
+  @override
+  String get measureArchivedKept =>
+      'Archived field: kept as recorded. It can be removed, not changed.';
+
+  @override
+  String get measureArchivedRemoved => 'Removed when you save.';
+
+  @override
+  String measureMeasuredOn(String date) {
+    return 'Measured $date';
+  }
 }

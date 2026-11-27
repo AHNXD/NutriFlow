@@ -30,6 +30,14 @@ abstract final class Format {
     return s == '-0' ? '0' : s;
   }
 
+  /// A change: "+1.2", "−0.9" (a true minus sign) or "0", in a
+  /// left-to-right isolate so the sign stays in front inside Arabic.
+  static String signed(double v, {int places = 1}) {
+    final text = num(v.abs(), places: places);
+    if (text == '0') return ltr('0');
+    return ltr('${v < 0 ? '−' : '+'}$text');
+  }
+
   /// First letter of the first word, for avatars.
   static String initial(String name) {
     final t = name.trim();

@@ -3,13 +3,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutri_flow/core/models/measurement_kind.dart';
 import 'package:nutri_flow/core/models/patient_measurement.dart';
 import 'package:nutri_flow/core/models/plan.dart';
 import 'package:nutri_flow/core/models/plan_timing.dart';
+import 'package:nutri_flow/core/nutrition/body_metrics.dart';
+import 'package:nutri_flow/core/nutrition/nutrition_math.dart';
 import 'package:nutri_flow/core/text/format.dart';
 import 'package:nutri_flow/data/providers/patient_entries.dart';
 import 'package:nutri_flow/data/providers/patient_providers.dart';
 import 'package:nutri_flow/data/providers/plan_providers.dart';
+import 'package:nutri_flow/features/patients/measurement_metrics.dart';
+import 'package:nutri_flow/features/patients/measurement_sheet.dart';
 import 'package:nutri_flow/features/patients/patient_form_sheet.dart';
 import 'package:nutri_flow/l10n/app_format.dart';
 import 'package:nutri_flow/l10n/app_labels.dart';
@@ -22,12 +27,10 @@ import 'package:nutri_flow/widgets/buttons.dart';
 import 'package:nutri_flow/widgets/charts/bars.dart';
 import 'package:nutri_flow/widgets/charts/line.dart';
 import 'package:nutri_flow/widgets/charts/ring.dart';
-import 'package:nutri_flow/widgets/controls.dart';
 import 'package:nutri_flow/widgets/figures.dart';
 import 'package:nutri_flow/widgets/ink_icon.dart';
 import 'package:nutri_flow/widgets/ink_open.dart';
 import 'package:nutri_flow/widgets/page.dart';
-import 'package:nutri_flow/widgets/sheets.dart';
 import 'package:nutri_flow/widgets/states.dart';
 import 'package:nutri_flow/widgets/surfaces.dart';
 
@@ -113,9 +116,7 @@ class _Profile extends ConsumerWidget {
         .where((x) => x.$2.isRunning)
         .firstOrNull;
     final measurements = ref.watch(measurementsProvider(patient.id));
-    final latestWeight = measurements.valueOrNull
-        ?.lastWhere((m) => m.weightKg != null, orElse: () => _noMeasurement)
-        .weightKg;
+    final visits = measurements.valueOrNull ?? const <PatientMeasurement>[];
     final age = record.ageOn(DateTime.now());
     final details = [
       if (age != null) l10n.patientsAgeYears(age),
@@ -166,7 +167,14 @@ class _Profile extends ConsumerWidget {
                   onPressed: () => openCalculator(
                     context,
                     patient: record,
-                    latestWeightKg: latestWeight,
+                    latestWeight: BodyMetrics.latest(
+                      visits,
+                      MeasurementKind.weight,
+                    ),
+                    latestHeight: BodyMetrics.latest(
+                      visits,
+                      MeasurementKind.height,
+                    ),
                   ),
                 ),
               ),
@@ -220,7 +228,13 @@ class _Profile extends ConsumerWidget {
                   label: l10n.patientsAddMeasurement,
                   icon: InkIcons.plus,
                   compact: true,
-                  onPressed: () => _addMeasurement(context, patient.id),
+                  onPressed: () => unawaited(
+                    showMeasurementSheet(
+                      context,
+                      patientId: patient.id,
+                      recordHeightCm: record.heightCm,
+                    ),
+                  ),
                 ),
               ),
               switch (measurements) {
@@ -230,7 +244,10 @@ class _Profile extends ConsumerWidget {
                     style: t.body.copyWith(color: c.inkMuted),
                   ),
                 ),
-                AsyncData(:final value) => _Measurements(items: value),
+                AsyncData(:final value) => _Measurements(
+                  items: value,
+                  patient: patient,
+                ),
                 AsyncError(:final error) => InkErrorInline(
                   title: l10n.patientsMeasurementsLoadFailed,
                   error: error,
@@ -250,297 +267,114 @@ class _Profile extends ConsumerWidget {
   }
 }
 
-final _noMeasurement = PatientMeasurement(
-  id: '',
-  patientId: '',
-  measuredOn: DateTime(1900),
-);
-
-Future<void> _addMeasurement(BuildContext context, String patientId) =>
-    showInkSheet<void>(
-      context,
-      builder: (_) => _MeasurementSheet(patientId: patientId),
-    );
-
-/// The weight trend, the latest values with their change, and the history.
-class _Measurements extends ConsumerWidget {
-  const _Measurements({required this.items});
+/// The latest weight, BMI, waist, waist-to-hip ratio and body fat, each
+/// with its change since the visit before and since the first, and the
+/// way to the whole history.
+class _Measurements extends StatelessWidget {
+  const _Measurements({required this.items, required this.patient});
 
   final List<PatientMeasurement> items;
+  final PatientEntry patient;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final t = context.type;
-    final c = context.ink;
-    final weights = [
-      for (final m in items)
-        if (m.weightKg != null) m,
-    ];
-    final last = weights.lastOrNull;
-    final first = weights.firstOrNull;
-    final delta = last == null || first == null
-        ? null
-        : last.weightKg! - first.weightKg!;
-    final sign = (delta ?? 0) <= 0 ? '−' : '+';
-    final change = delta == null
-        ? ''
-        : Format.ltr('$sign${Format.num(delta.abs())}');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (last != null)
-          InkTile(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The change since the first weighing sits at the end, or
-                // under the weight when both do not fit on one line.
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  spacing: InkSpace.s3,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          Format.num(last.weightKg!),
-                          textDirection: TextDirection.ltr,
-                          style: t.title,
-                        ),
-                        const SizedBox(width: InkSpace.s1),
-                        Text(
-                          l10n.unitKg,
-                          style: t.caption.copyWith(color: c.inkMuted),
-                        ),
-                      ],
-                    ),
-                    if (delta != null && weights.length > 1)
-                      Text(
-                        l10n.patientsWeightChangeSince(
-                          change,
-                          l10n.dayMonth(first!.measuredOn),
-                        ),
-                        style: t.captionStrong.copyWith(color: c.inkMuted),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: InkSpace.s3),
-                if (weights.length > 1)
-                  TrendLine(
-                    scene: LineScene(
-                      values: [for (final m in weights) m.weightKg!],
-                      line: c.progress,
-                      fill: c.progress.withValues(alpha: 0.18),
-                      dot: c.progress,
-                      grid: c.hairline,
-                    ),
-                    semanticLabel: l10n.patientsWeightTrend(
-                      Format.num(first!.weightKg!),
-                      Format.num(last.weightKg!),
-                      weights.length,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        const SizedBox(height: InkSpace.s3),
-        InkGroup(
-          children: [
-            for (final m in items.reversed.take(6))
-              InkRow(
-                title: l10n.dayMonth(m.measuredOn),
-                subtitle: [
-                  if (m.weightKg != null)
-                    l10n.patientsWeightKg(Format.num(m.weightKg!)),
-                  if (m.waistCm != null)
-                    l10n.patientsWaistCm(Format.num(m.waistCm!)),
-                  if (m.bodyFatPct != null)
-                    l10n.patientsBodyFatPct(Format.num(m.bodyFatPct!)),
-                ].join(' · '),
-                trailing: InkIconButton(
-                  icon: InkIcons.trash,
-                  tooltip: l10n.patientsDeleteMeasurement(
-                    l10n.dayMonth(m.measuredOn),
-                  ),
-                  color: c.dangerText,
-                  onPressed: () =>
-                      launchInk(context, () => _remove(context, ref, m)),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Deletes at once, with Undo: one tap on the bin must not cost a
-/// patient's record for good.
-Future<void> _remove(
-  BuildContext context,
-  WidgetRef ref,
-  PatientMeasurement m,
-) async {
-  // Taken now: the row (and maybe the whole list) is gone by the time
-  // Undo is tapped.
-  final notifier = ref.read(measurementsProvider(m.patientId).notifier);
-  final l10n = AppLocalizations.of(context);
-  await runInk(
-    context,
-    () => notifier.remove(m.id),
-    success: l10n.patientsMeasurementDeleted,
-    failure: l10n.failedDelete,
-    onUndo: () => notifier.add(m),
-  );
-}
-
-class _MeasurementSheet extends ConsumerStatefulWidget {
-  const _MeasurementSheet({required this.patientId});
-  final String patientId;
-  @override
-  ConsumerState<_MeasurementSheet> createState() => _MeasurementSheetState();
-}
-
-class _MeasurementSheetState extends ConsumerState<_MeasurementSheet> {
-  DateTime _on = DateTime.now();
-  double? _weight;
-  double? _waist;
-  double? _fat;
-  final _notes = TextEditingController();
-  bool _busy = false;
-  bool _empty = false;
-
-  @override
-  void dispose() {
-    _notes.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final m = PatientMeasurement(
-      id: '',
-      patientId: widget.patientId,
-      measuredOn: _on,
-      weightKg: _weight,
-      waistCm: _waist,
-      bodyFatPct: _fat,
-      notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-    );
-    if (!m.hasValue) {
-      setState(() => _empty = true);
-      return;
-    }
-    setState(() => _busy = true);
-    final nav = Navigator.of(context);
-    final l10n = AppLocalizations.of(context);
-    final ok = await runInk(
-      context,
-      () => ref.read(measurementsProvider(widget.patientId).notifier).add(m),
-      success: l10n.patientsMeasurementSaved,
-      failure: l10n.patientsMeasurementSaveFailed,
-    );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (ok) nav.pop();
-  }
+  static const _summary = <Metric>[
+    KindMetric(MeasurementKind.weight),
+    BmiMetric(),
+    KindMetric(MeasurementKind.waist),
+    WhrMetric(),
+    KindMetric(MeasurementKind.bodyFat),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = context.type;
     final c = context.ink;
-    return InkSheetScaffold(
-      title: l10n.patientsNewMeasurement,
-      primary: InkButton(
-        label: l10n.patientsSaveMeasurement,
-        expand: true,
-        busy: _busy,
-        onPressed: _save,
-      ),
-      children: [
-        InkButton.secondary(
-          label: l10n.patientsMeasuredOn(
-            l10n.weekday(_on),
-            l10n.dayMonthYear(_on),
-          ),
-          icon: InkIcons.calendar,
-          expand: true,
-          onPressed: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: _on,
-              firstDate: DateTime(2000),
-              lastDate: DateTime.now(),
-            );
-            if (picked == null || !mounted) return;
-            setState(() => _on = picked);
+    final ordered = BodyMetrics.sorted(items);
+    final histories = [
+      for (final m in _summary)
+        if (MetricHistory.of(
+              m,
+              ordered,
+              recordHeightCm: patient.record.heightCm,
+            )
+            case final h when h.hasAny)
+          h,
+    ];
+    final weights = histories
+        .where(
+          (h) => switch (h.metric) {
+            KindMetric(kind: MeasurementKind.weight) => true,
+            _ => false,
           },
-        ),
-        const SizedBox(height: InkSpace.s4),
-        InkStepper(
-          label: l10n.labelWeight,
-          unit: l10n.unitKg,
-          value: _weight,
-          step: 0.1,
-          decimals: 1,
-          max: 500,
-          onChanged: (v) => setState(() {
-            _weight = v == null || v <= 0 ? null : v;
-            _empty = false;
-          }),
-        ),
-        const SizedBox(height: InkSpace.s3),
-        Row(
-          children: [
-            Expanded(
-              child: InkStepper(
-                label: l10n.patientsWaist,
-                unit: l10n.unitCm,
-                value: _waist,
-                compact: true,
-                max: 300,
-                onChanged: (v) => setState(() {
-                  _waist = v == null || v < 20 ? null : v;
-                  _empty = false;
-                }),
-              ),
+        )
+        .firstOrNull
+        ?.points;
+    return InkTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.measureLatestVisit(l10n.dayMonthYear(ordered.last.measuredOn)),
+            style: t.captionStrong.copyWith(color: c.inkMuted),
+          ),
+          if (histories.isNotEmpty) ...[
+            const SizedBox(height: InkSpace.s3),
+            LayoutBuilder(
+              builder: (context, box) {
+                final columns = box.maxWidth >= 280 && !largeText(context)
+                    ? 2
+                    : 1;
+                const gap = InkSpace.s4;
+                final width = (box.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: InkSpace.s4,
+                  children: [
+                    for (final h in histories)
+                      SizedBox(
+                        width: width,
+                        child: MetricReadout(
+                          key: ValueKey('latest-${h.metric.key}'),
+                          history: h,
+                          latestVisit: ordered.last.measuredOn,
+                          extra: h.metric is BmiMetric
+                              ? NutritionMath.bmiBand(
+                                  h.change!.latest.value,
+                                ).label(l10n)
+                              : null,
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
-            const SizedBox(width: InkSpace.s2),
-            Expanded(
-              child: InkStepper(
-                label: l10n.patientsBodyFat,
-                unit: l10n.patientsPercentUnit,
-                value: _fat,
-                step: 0.5,
-                decimals: 1,
-                compact: true,
-                max: 80,
-                onChanged: (v) => setState(() {
-                  _fat = v == null || v < 1 ? null : v;
-                  _empty = false;
-                }),
+          ],
+          if (weights != null && weights.length > 1) ...[
+            const SizedBox(height: InkSpace.s4),
+            TrendLine(
+              scene: LineScene(
+                values: [for (final p in weights) p.value],
+                line: c.progress,
+                fill: c.progress.withValues(alpha: 0.18),
+                dot: c.progress,
+                grid: c.hairline,
+              ),
+              semanticLabel: l10n.patientsWeightTrend(
+                Format.num(weights.first.value),
+                Format.num(weights.last.value),
+                weights.length,
               ),
             ),
           ],
-        ),
-        if (_empty)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(top: InkSpace.s2),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                l10n.patientsMeasurementEmpty,
-                style: t.bodyStrong.copyWith(color: c.dangerText),
-              ),
-            ),
+          const SizedBox(height: InkSpace.s4),
+          InkButton.secondary(
+            label: l10n.measureHistory,
+            icon: InkIcons.listChecks,
+            expand: true,
+            onPressed: () => unawaited(openMeasurements(context, patient.id)),
           ),
-        const SizedBox(height: InkSpace.s4),
-        InkField(label: l10n.labelNotes, controller: _notes, maxLines: 3),
-      ],
+        ],
+      ),
     );
   }
 }

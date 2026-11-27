@@ -116,6 +116,7 @@ class PlanRepository {
     required String layout,
     required String theme,
     required bool logoWatermark,
+    required bool measurements,
   }) async {
     final row = await _client
         .from('plans')
@@ -123,6 +124,7 @@ class PlanRepository {
           'pdf_layout': layout,
           'theme': theme,
           'logo_watermark': logoWatermark,
+          'pdf_measurements': measurements,
         })
         .eq('id', planId)
         .select()

@@ -25,13 +25,18 @@ final AppLocalizations _ar = lookupAppLocalizations(const Locale('ar'));
 const _host = Key('host');
 
 /// The sample plan as stored, in [layout] and [theme].
-Plan _samplePlan(FakePlanRepository repo, {String? layout, String? theme}) {
+Plan _samplePlan(
+  FakePlanRepository repo, {
+  String? layout,
+  String? theme,
+  bool withPatient = true,
+}) {
   final p = repo.plans.firstWhere((p) => p.id == samplePlanId);
   return Plan(
     id: p.id,
     patientName: p.patientName,
     dietitianName: p.dietitianName,
-    patientId: p.patientId,
+    patientId: withPatient ? p.patientId : null,
     createdAt: p.createdAt,
     pdfLayout: layout ?? p.pdfLayout,
     theme: theme ?? p.theme,
@@ -50,6 +55,7 @@ class _SaveFails extends FakePlanRepository {
     required String layout,
     required String theme,
     required bool logoWatermark,
+    required bool measurements,
   }) async {
     if (failing) throw Exception('SocketException: Failed host lookup');
     return await super.updatePdfStyle(
@@ -57,6 +63,7 @@ class _SaveFails extends FakePlanRepository {
       layout: layout,
       theme: theme,
       logoWatermark: logoWatermark,
+      measurements: measurements,
     );
   }
 }
@@ -73,6 +80,7 @@ class _SaveWaits extends FakePlanRepository {
     required String layout,
     required String theme,
     required bool logoWatermark,
+    required bool measurements,
   }) async {
     await gate.future;
     return await super.updatePdfStyle(
@@ -80,6 +88,7 @@ class _SaveWaits extends FakePlanRepository {
       layout: layout,
       theme: theme,
       logoWatermark: logoWatermark,
+      measurements: measurements,
     );
   }
 }
@@ -349,6 +358,7 @@ void main() {
         layout: 'aurora',
         theme: 'terracotta',
         watermark: true,
+        measurements: false,
       ),
     ]);
     expect(find.byType(PdfPreviewScreen), findsOneWidget);
@@ -375,6 +385,55 @@ void main() {
     await _tap(tester, find.text(_ar.pdfGenerate));
 
     expect(h.repo.pdfStyleWrites.single.watermark, isFalse);
+  });
+
+  testWidgets('the measurements summary is off by default, and turned on '
+      'it is saved in the same single write as the design', (tester) async {
+    final h = await _pump(tester);
+    await _export(tester);
+    final toggle = find.byKey(const ValueKey('pdf-measurements'));
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await _tap(tester, _template('minimal'));
+    await _tap(tester, find.text(_ar.pdfMeasurements));
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await _tap(tester, find.text(_ar.pdfGenerate));
+
+    expect(h.repo.pdfStyleWrites, hasLength(1));
+    final write = h.repo.pdfStyleWrites.single;
+    expect(write.layout, 'minimal');
+    expect(write.measurements, isTrue);
+    expect(write.watermark, isTrue);
+    final plan = h.repo.plans.firstWhere((p) => p.id == samplePlanId);
+    expect(plan.pdfMeasurements, isTrue);
+  });
+
+  testWidgets('a plan without a patient record cannot print measurements, '
+      'and says why', (tester) async {
+    final repo = FakePlanRepository(const FakeBehaviour());
+    repo.putPlan(_samplePlan(repo, withPatient: false));
+    final h = await _pump(tester, repo: repo);
+    await _export(tester);
+    final toggle = find.byKey(const ValueKey('pdf-measurements'));
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
+    expect(find.text(_ar.pdfMeasurementsNoPatient), findsOneWidget);
+    await _tap(tester, find.text(_ar.pdfGenerate));
+    expect(h.repo.pdfStyleWrites.single.measurements, isFalse);
+  });
+
+  testWidgets("the measurements choice is the plan's own: a plan saved "
+      'with it on opens with it on', (tester) async {
+    final repo = FakePlanRepository(const FakeBehaviour());
+    await repo.updatePdfStyle(
+      samplePlanId,
+      layout: 'noir',
+      theme: 'nutriflow',
+      logoWatermark: true,
+      measurements: true,
+    );
+    await _pump(tester, repo: repo);
+    await _export(tester);
+    final toggle = find.byKey(const ValueKey('pdf-measurements'));
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
   });
 
   testWidgets('closing the sheet saves nothing and builds nothing', (

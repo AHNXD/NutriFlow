@@ -34,6 +34,8 @@ OWNED = {
     "motivational_messages": "insert into motivational_messages (text) values ('ر') returning id",
     "food_lists": "insert into food_lists (list_type, category, item) values ('allowed', 'ت', 'ص') returning id",
     "exchange_foods": "insert into exchange_foods (name) values ('صنف خاص') returning id",
+    # The dietitian's custom measurement fields (20261120140000).
+    "measurement_fields": "insert into measurement_fields (label, unit) values ('قوة القبضة', 'كغ') returning id",
 }
 
 
@@ -64,9 +66,12 @@ def a_rows(url):
             "insert into plan_meals (plan_day_id, meal_type, custom_name) values (%s, 'lunch', 'x') returning id",
             (ids["plan_days"],),
         ).fetchone()[0]
+        # Measurements are reached through the patient (no owner column of
+        # their own); this one holds a value of A's custom field too.
         ids["patient_measurements"] = conn.execute(
-            "insert into patient_measurements (patient_id, weight_kg) values (%s, 70) returning id",
-            (ids["patients"],),
+            "insert into patient_measurements (patient_id, weight_kg, custom_values)"
+            " values (%s, 70, jsonb_build_object(%s::text, 24.5)) returning id",
+            (ids["patients"], ids["measurement_fields"]),
         ).fetchone()[0]
         conn.commit()
     # The clinic profile is the admin's to write (20261120100000).
@@ -104,6 +109,18 @@ def test_cannot_create_rows_for_someone_else(url, a_rows):
         c.execute("insert into plan_days (plan_id, day_number) values (%s, 9)", (a_rows["plans"],))
     with db.as_user(url, B) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
         c.execute("insert into patient_measurements (patient_id, weight_kg) values (%s, 60)", (a_rows["patients"],))
+    with db.as_user(url, B) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        c.execute("insert into measurement_fields (label, owner_id) values ('x', %s)", (A,))
+    # Nor put a value in A's field from an entry of B's own patient.
+    with db.admin(url) as conn:
+        b_patient = conn.execute(
+            "insert into patients (full_name, owner_id) values ('ب', %s) returning id", (B,)
+        ).fetchone()[0]
+    with db.as_user(url, B) as c, pytest.raises(psycopg.errors.CheckViolation):
+        c.execute(
+            "insert into patient_measurements (patient_id, custom_values) values (%s, jsonb_build_object(%s::text, 1))",
+            (b_patient, a_rows["measurement_fields"]),
+        )
 
 
 def test_admin_owned_foods_are_the_shared_bank(url):
