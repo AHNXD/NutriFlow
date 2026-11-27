@@ -2,6 +2,8 @@
 
 ## Post-release 1 (branch `post-release-1`, from `release-prep` at `20e7172`)
 
+**Post-release 1 rollout (2026-11-27):** backup schema `backup_20261127` (23 tables); the 5 new migrations (`20261120100000` … `20261120140000`) applied to the hosted Supabase in filename order, each paste checked against the file's SHA-256, then verified by query (3 plans kept, 20 measurement range checks); `main` pushed at `ed23c30` (sample PDFs kept local, see decisions) and deployed on Render (Live). Smoke test: `/health` 200; `/docs` and `/openapi.json` 404; PDF, admin and account routes without a token 401; HSTS, CSP, nosniff, DENY headers present. The new app build still has to be shipped to devices.
+
 Seven owner items, in order; one commit per item covering app, backend and
 database (one repository). Decisions in `docs/decisions.md`, "Post-release 1".
 Verify as in "How to verify" below; the local test Postgres

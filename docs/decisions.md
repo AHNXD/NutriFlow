@@ -1317,3 +1317,25 @@ page images): the upload kept timing out on this connection. The folder is
 git-ignored and stays on the development machine. Regenerate it any time
 from `NutriFlow-backend/`:
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib python tools/make_pdf_samples.py`.
+
+## Post-release 1 rollout (2026-11-27)
+
+The owner asked to apply the commits to Supabase and Render from Chrome.
+Same procedure as the first rollout:
+- **Backup:** every public table was copied into the schema
+  `backup_20261127` (23 tables), with access revoked for the API roles.
+  Drop it once the release looks good: `drop schema backup_20261127 cascade;`
+- **Migrations:** a read-only query showed none of the five new migrations
+  was in production. Each was put into the SQL editor and its SHA-256 was
+  checked against the file before running, in filename order. All five
+  reported "Success", and a verification query confirmed them. The three
+  existing plans are intact.
+- **Render:** `main` was pushed at `ed23c30` (one commit at a time; the
+  sample PDFs were left out, see "Sample PDFs are not committed") and
+  deployed manually. It is Live. Smoke test: `/health` 200; `/docs` and
+  `/openapi.json` 404; PDF, admin and account routes without a token 401;
+  security headers present.
+- **Still to do (owner):** ship the new app build. The app currently on
+  devices cannot edit the dietitian profile any more (item 1 made it
+  admin-only) and does not show items 3–7. Do one real sign-in and PDF
+  export from the new build.
