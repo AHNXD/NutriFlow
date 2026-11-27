@@ -130,6 +130,11 @@ run, 197 DB tests skip until the owner restarts Docker Desktop.
 - Imports are `package:nutri_flow/...`; features never import features.
 - Backend errors: `{"detail": {"code", "message"}}`, raised `from None`.
 - New SQL goes in a new migration file, never in an applied one.
+- PDF page geometry comes from one margin token (`app/pdf_tokens.py`,
+  `templates/page_geometry.css`): layouts never set page margins, page
+  paddings or page heights, and use the shared logo box, photo box and
+  running header (`templates/partials/page_kit.html`).
+  `tests/test_pdf_geometry.py` checks every layout's rendered pages.
 
 ## Decisions so far (summary; details in docs/decisions.md)
 

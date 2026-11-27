@@ -1,17 +1,19 @@
+{% from "partials/page_kit.html" import cont_mark, logo_box, running_header, with_photo %}
 {# One day: a header band with the day as a large numeral, the day's
    message, the daily target in macro colours (when known), and the meals
    as one clean table. #}
 <div class="page numbered fi-content">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
+  {% call running_header() %}
   <table class="fi-head"><tr>
     <td class="fi-head-num">{{ day.day_number }}</td>
     <td class="fi-head-titles">
-      <div class="fi-head-kicker">اليوم</div>
-      <div class="fi-head-title">{{ plan.patient_name }}</div>
+      <div class="fi-head-kicker">اليوم {{ day.day_number }} من {{ days|length }}{{ cont_mark() }}</div>
+      <div class="fi-head-title">{{ header_name }}</div>
     </td>
-    <td class="fi-head-of">من {{ days|length }}</td>
+    <td class="fi-head-logo">{{ logo_box(nf_logo, pdf_palette.companion, pdf_palette.accent) }}</td>
   </tr></table>
   <div class="fi-macro-band"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span></div>
+  {% endcall %}
 
   {% if day.motivational_text %}
   <div class="fi-message">«{{ day.motivational_text }}»</div>
@@ -35,9 +37,10 @@
     </thead>
     <tbody>
       {% for meal in day.meal_views %}
-      <tr>
+      <tr{% if meal.is_with %} class="fi-with"{% endif %}>
         <td class="c-slot"><span class="fi-slot">{{ meal.label }}</span></td>
         <td class="c-name">
+          {% call with_photo(meal.image_url, "end") %}
           <div class="fi-meal-name">{{ meal.name }}</div>
           {% if meal.ingredients %}
           <ul class="fi-ings">
@@ -45,14 +48,16 @@
             <li>{{ ing.line }}
               {% if ing.has_sub %}
               <div class="fi-sub">
-                {% if ing.sub_ingredients %}{{ ing.sub_ingredients|join(" · ") }}{% endif %}
-                {% if ing.sub_steps %}<br />{{ ing.sub_steps|join(" ← ") }}{% endif %}
+                <div class="nf-sub-title">تحضير {{ ing.item }}</div>
+                {% if ing.sub_ingredients %}<div class="nf-sub-ings">{{ ing.sub_ingredients|nf_join }}</div>{% endif %}
+                {% if ing.sub_steps %}<ol class="nf-sub-steps">{% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}</ol>{% endif %}
               </div>
               {% endif %}
             </li>
             {% endfor %}
           </ul>
           {% endif %}
+          {% endcall %}
           {% if meal.tip %}<div class="fi-tip">{{ meal.tip }}</div>{% endif %}
         </td>
         <td class="c-steps">

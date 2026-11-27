@@ -145,8 +145,14 @@ def test_the_group_values_are_the_databases():
 @pytest.mark.parametrize("layout", list(LAYOUTS))
 def test_a_recipes_plan_prints_as_before(layout):
     """No style, "recipes" and an unknown style print the same document,
-    with none of the portions markup or styles (the HTML was also checked
-    byte for byte against the renderer before styles existed)."""
+    with none of the portions markup or styles.
+
+    When styles came in (item 2) the HTML was also checked byte for byte
+    against the renderer before them; no copy of that output was stored.
+    Item 6 rebuilt every template on purpose (the page geometry, the
+    shared logo and photo boxes, the running header), so that one-off
+    comparison is retired: what stays true, and is checked here, is that
+    the style switch adds nothing to a recipes plan."""
     html = pdf_renderer.render_plan_html(context(..., layout))
     assert pdf_renderer.render_plan_html(context("recipes", layout)) == html
     assert pdf_renderer.render_plan_html(context("exchange", layout)) == html
@@ -169,7 +175,7 @@ def test_a_recipes_plan_keeps_its_cards_and_prints_a_group_portion_as_one():
         ("غداء", "نشويات"),
         ("غداء", "دهون"),
     ]
-    assert [i["line"] for i in views[1]["ingredients"]] == ["2 حصة · 160 سعرة", "خبز أسمر أو شوفان"]
+    assert [i["line"] for i in views[1]["ingredients"]] == ["حصتان · 160 سعرة", "خبز أسمر أو شوفان"]
     assert views[2]["ingredients"][0]["line"] == "2 × حبة كبيرة · 150 سعرة"
     assert model(context("recipes"))["stats"]["meals"] == 8
 
@@ -184,15 +190,16 @@ def test_portions_view_model():
     assert [b["label"] for b in day["block_views"]] == ["فطور", "سناك الصباح", "غداء"]  # empty dinner skipped
     breakfast = day["block_views"][0]
     assert [(e["kind"], e.get("text") or e["name"]) for e in breakfast["entries"]] == [
-        ("portion", "2 حصة نشويات"),
+        ("portion", "حصتان نشويات"),
         ("dish", "شكشوكة"),  # sort_order 1: the dish before the portion with the same number
         ("portion", "2 × حبة كبيرة بيض مسلوق"),
-        ("portion", "1 حصة خضار"),
+        ("portion", "1\u00a0حصة خضار"),
     ]
     egg = breakfast["entries"][2]
     assert egg["detail"] == "2 بروتين · 1 دهون" and egg["kcal_txt"] == "150 سعرة"
     assert breakfast["entries"][0]["note"] == "خبز أسمر أو شوفان"
-    assert breakfast["entries"][1]["summary"] == "بيض — 2 حبة · طماطم"
+    # The quantity tied to its item by no-break spaces (it never wraps alone).
+    assert breakfast["entries"][1]["summary"] == "بيض\u00a0—\u00a02\u00a0حبة · طماطم"
     assert [(e["label"], e["count_txt"]) for e in breakfast["exchanges"]] == [
         ("خضار", "1"),
         ("نشويات", "2"),
@@ -200,7 +207,8 @@ def test_portions_view_model():
         ("دهون", "1"),
     ]
     assert breakfast["show_exchanges"] is True
-    assert day["block_views"][1]["show_exchanges"] is False  # one group line says it all
+    # One group line repeats its sum, but every meal's header reads the same.
+    assert day["block_views"][1]["show_exchanges"] is True
     assert [(e["group"], e["count_txt"]) for e in day["exchange_totals"]] == [
         ("vegetable", "1"),
         ("fruit", "1"),
@@ -220,7 +228,7 @@ def test_a_portions_plan_prints_group_lines_and_the_days_totals(layout):
     for number, label in (("1", "خضار"), ("1", "فواكه"), ("3.5", "نشويات"), ("2", "بروتين"), ("1.5", "دهون")):
         assert re.search(rf">{re.escape(number)}</div>\s*<div class=\"pv-total-label\">{label}<", totals)
     assert "حليب" not in totals  # only the groups the day uses
-    assert re.search(r'<td class="pv-amount">2 حصة</td>\s*<td class="pv-what">\s*<span class="pv-name">نشويات<', html)
+    assert re.search(r'<td class="pv-amount">حصتان</td>\s*<td class="pv-what">\s*<span class="pv-name">نشويات<', html)
     assert "خبز أسمر أو شوفان" in html
     assert 'class="pv-line pv-dish-line"' in html and 'class="pv-dish"' not in html
     assert "None" not in html
@@ -241,7 +249,7 @@ def test_a_mixed_plan_interleaves_dishes_and_portions_in_order(layout):
         for n in names
     ]
     assert order == sorted(order)
-    assert body.index("دجاج مشوي") < body.index("1.5 حصة")
+    assert body.index("دجاج مشوي") < body.index("1.5\u00a0حصة")
     assert 'class="pv-dish"' in body and "pv-dish-line" not in body
     assert "قلّب الخضار" in body  # the dish keeps its method
     assert "حصص اليوم" in body
@@ -286,7 +294,7 @@ def test_a_group_portion_without_a_name_or_exchanges_still_prints(style):
     bare = {**group("g", "b-snack", "snack", "milk", 1, None, 0), "exchanges": None}
     vm = model(context(style, meals=[], foods=[bare]))
     entry = vm["days"][0]["block_views"][0]["entries"][0]
-    assert (entry["text"], entry["kcal_txt"]) == ("1 حصة حليب", None)
+    assert (entry["text"], entry["kcal_txt"]) == ("1\u00a0حصة حليب", None)
     assert [(e["group"], e["count_txt"]) for e in vm["days"][0]["exchange_totals"]] == [("milk", "1")]
     html = pdf_renderer.render_plan_html(context(style, meals=[], foods=[bare]))
     assert "None" not in html and "حليب" in html
@@ -304,7 +312,7 @@ def test_an_unknown_group_or_bad_exchanges_are_skipped_not_fatal():
         ],
     }
     day = model(context("portions", meals=[], foods=[odd]))["days"][0]
-    assert day["block_views"][0]["entries"][0]["text"] == "1 حصة شيء"
+    assert day["block_views"][0]["entries"][0]["text"] == "1\u00a0حصة شيء"
     assert [(e["group"], e["count_txt"]) for e in day["exchange_totals"]] == [("fat", "1")]
 
 
@@ -336,7 +344,7 @@ def test_style_and_group_come_through_the_repository(monkeypatch):
     ctx = asyncio.new_event_loop().run_until_complete(get_plan_pdf_context("p1"))
     vm = model(ctx)
     assert vm["plan_style"] == "portions"
-    assert vm["days"][0]["block_views"][0]["entries"][0]["text"] == "2 حصة نشويات"
+    assert vm["days"][0]["block_views"][0]["entries"][0]["text"] == "حصتان نشويات"
 
 
 @pytest.mark.parametrize("layout", list(LAYOUTS))

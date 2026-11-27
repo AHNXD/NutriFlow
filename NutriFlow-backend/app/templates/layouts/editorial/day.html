@@ -1,19 +1,19 @@
+{% from "partials/page_kit.html" import cont_mark, logo_box, photo, running_header %}
 <div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="ghost-num">{{ day.day_number }}</div>
-
-  <div class="page-header">
+  {% call running_header() %}<div class="page-header">
     <div class="hdr-row">
       <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">اليوم {{ day.day_number }}</div>
+        <div class="eyebrow">الخطة الغذائية</div>
+        <div class="title">اليوم {{ day.day_number }}{{ cont_mark() }}</div>
       </div>
-      <div class="hdr-patient">
-        الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
+      <div class="hdr-patient"><div class="hdr-patient-box">
+        أُعدّت لـ
+        <strong class="nf-name">{{ header_name }}</strong></div>
       </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
     </div>
-  </div>
+  </div>{% endcall %}
+  <div class="ed-bar"><div class="ed-bar-strip"></div></div>
 
   {% if day.motivational_text %}
   <div class="pull-quote">{{ day.motivational_text }}</div>
@@ -22,7 +22,7 @@
   {% if plan_style and plan_style != "recipes" %}{% include "partials/day_blocks.html" %}{% elif day.meal_views %}
   <div class="meal-list">
     {% for meal in day.meal_views %}
-    <div class="meal-item">
+    <div class="meal-item{% if meal.is_with %} meal-item--with{% endif %}">
       <div class="mi-row">
         <div class="mi-index">{{ "%02d"|format(loop.index) }}</div>
         <div class="mi-body">
@@ -32,13 +32,13 @@
           {# Inline, middot-separated — a bulleted block would break the
              editorial rhythm of this layout. #}
           <div class="mi-ings">
-            {{ meal.ingredients|map(attribute="line")|join("  ·  ") }}
+            {{ meal.ingredients|map(attribute="line")|nf_join }}
           </div>
           {% for ing in meal.ingredients if ing.has_sub %}
           <div class="sub-recipe">
             <span class="sub-for">{{ ing.line }}</span>
             {% if ing.sub_ingredients %}
-            <span class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</span>
+            <span class="sub-ings">{{ ing.sub_ingredients|nf_join }}</span>
             {% endif %}
             {% if ing.sub_steps %}
             <ol class="sub-steps">
@@ -61,7 +61,7 @@
           {% endif %}
         </div>
         {% if meal.image_url %}
-        <div class="mi-photo"><img src="{{ meal.image_url }}" /></div>
+        <div class="mi-photo">{{ photo(meal.image_url) }}</div>
         {% endif %}
       </div>
     </div>

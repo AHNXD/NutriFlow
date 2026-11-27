@@ -12,9 +12,13 @@ address but the project's storage, so a `file://` photo or logo would just
 be left out. Everything is the same on every run (no randomness without a
 fixed seed, no clock in the data), so renders are comparable.
 
-Used by tools/render_thumbnails.py (the app's design thumbnails) and
-tools/preview_pdf.py (whole sample documents). Its source is one of the
-thumbnail inputs (tests/test_pdf_thumbnails.py): change it, then run
+Used by tools/render_thumbnails.py (the app's design thumbnails),
+tools/preview_pdf.py (whole sample documents) and tools/make_pdf_samples.py
+(the committed review samples in docs/pdf-samples/, whose cases need the
+keyword-only options of `sample_context`: logo shapes, long names, no
+photos, photos of varied shapes, extra days, no support contact). The
+defaults are what the thumbnails show. Its source is one of the thumbnail
+inputs (tests/test_pdf_thumbnails.py): change it, then run
 tools/render_thumbnails.py.
 """
 
@@ -26,8 +30,9 @@ import io
 import math
 import random
 from functools import cache
+from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 # ------------------------------------------------------------------ images
 
@@ -259,21 +264,38 @@ def _draw_food(name: str, draw: ImageDraw.ImageDraw, rng: random.Random, w: int,
         )
 
 
+def _grain(img: Image.Image, table: tuple[int, int, int], rng: random.Random) -> None:
+    """A linen or wood grain over [img]: faint horizontal bands."""
+    draw = ImageDraw.Draw(img, "RGBA")
+    for y in range(0, img.height, 6 * _SS):
+        draw.rectangle((0, y, img.width, y + 3 * _SS), fill=(*_shade(table, rng.uniform(-0.05, 0.05)), 90))
+
+
 @cache
-def photo(name: str) -> str:
-    """A JPEG data: URI of a top-down sample food photo."""
-    w, h = _PHOTO_W * _SS, _PHOTO_H * _SS
+def photo(name: str, size: tuple[int, int] | None = None) -> str:
+    """A JPEG data: URI of a top-down sample food photo, [size] pixels
+    (width, height; 480 x 360 when omitted).
+
+    The dish is composed in the 4:3 frame at the centre of any [size], the
+    rest is more of the table, as a photographer frames a dish: the photo
+    box's one crop rule (cover, centred) then shows every dish the same way
+    whatever its photo's shape, which is what the samples check."""
+    out_w, out_h = size or (_PHOTO_W, _PHOTO_H)
+    w, h = out_w * _SS, out_h * _SS
+    # The centred 4:3 frame the dish is drawn in.
+    fw, fh = (w, round(w * 3 / 4)) if w * 3 <= h * 4 else (round(h * 4 / 3), h)
     table = _TABLES[name]
     img = Image.new("RGB", (w, h), table)
-    draw = ImageDraw.Draw(img, "RGBA")
+    _grain(img, table, random.Random(f"{name}/table"))
+    frame = Image.new("RGB", (fw, fh), table)
     rng = random.Random(name)
-    # A linen or wood grain: faint horizontal bands.
-    for y in range(0, h, 6 * _SS):
-        draw.rectangle((0, y, w, y + 3 * _SS), fill=(*_shade(table, rng.uniform(-0.05, 0.05)), 90))
-    _draw_food(name, draw, rng, w, h)
+    _grain(frame, table, rng)
+    draw = ImageDraw.Draw(frame, "RGBA")
+    _draw_food(name, draw, rng, fw, fh)
     # A napkin corner in the frame, as food photos usually have.
-    draw.polygon([(0, h * 0.72), (w * 0.2, h), (0, h)], fill=(250, 248, 240, 230))
-    img = img.filter(ImageFilter.GaussianBlur(0.6 * _SS)).resize((_PHOTO_W, _PHOTO_H), Image.LANCZOS)
+    draw.polygon([(0, fh * 0.72), (fw * 0.2, fh), (0, fh)], fill=(250, 248, 240, 230))
+    img.paste(frame, ((w - fw) // 2, (h - fh) // 2))
+    img = img.filter(ImageFilter.GaussianBlur(0.6 * _SS)).resize((out_w, out_h), Image.LANCZOS)
     buffer = io.BytesIO()
     img.save(buffer, format="JPEG", quality=80, optimize=True)
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -305,6 +327,94 @@ def logo() -> str:
     buffer = io.BytesIO()
     img.save(buffer, format="PNG", optimize=True)
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+# Logos of other shapes, for the review samples (tools/make_pdf_samples.py):
+# a wide wordmark (4:1), a tall emblem (1:3), and a square mark on a flat,
+# opaque white JPEG background, which the renderer must knock out
+# (app/logo_image.py). Invented for the sample, like the ring logo; the
+# Latin wordmark is drawn with the bundled Cairo font, so no system font
+# is involved.
+_FONT = Path(__file__).resolve().parents[1] / "app" / "fonts" / "Cairo-Variable.ttf"
+_OLIVE, _CORAL, _CREAM = (88, 112, 44, 255), (214, 104, 70, 255), (255, 248, 236, 255)
+
+
+def _mark(draw: ImageDraw.ImageDraw, cx: float, cy: float, r: float) -> None:
+    """A leaf over a fruit in a filled disc: the sample clinics' mark."""
+    _ellipse(draw, cx, cy, r, r, _OLIVE)
+    _ellipse(draw, cx, cy + r * 0.18, r * 0.46, r * 0.44, _CORAL)
+    draw.polygon(
+        [
+            (cx, cy - r * 0.18),
+            (cx + r * 0.22, cy - r * 0.62),
+            (cx + r * 0.52, cy - r * 0.58),
+            (cx + r * 0.34, cy - r * 0.26),
+        ],
+        fill=_CREAM,
+    )
+
+
+def _fitted(text: str, width: float, max_size: float) -> ImageFont.FreeTypeFont:
+    """The Cairo font at the largest size up to [max_size] at which [text]
+    is [width] wide or narrower."""
+    font = ImageFont.truetype(str(_FONT), round(max_size))
+    scale = min(1.0, width / font.getlength(text))
+    return ImageFont.truetype(str(_FONT), max(1, int(max_size * scale)))
+
+
+def _data_uri(img: Image.Image, fmt: str) -> str:
+    buffer = io.BytesIO()
+    if fmt == "JPEG":
+        img.convert("RGB").save(buffer, format="JPEG", quality=90)
+    else:
+        img.save(buffer, format="PNG", optimize=True)
+    return f"data:image/{fmt.lower()};base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+@cache
+def shaped_logo(shape: str) -> str:
+    """A data: URI of the sample clinic logo in [shape] ("ring": the square
+    transparent logo() the thumbnails use; "wide", "tall", "square-flat")."""
+    if shape == "ring":
+        return logo()
+    if shape == "wide":  # 1200 x 300: the mark, then a two-line wordmark
+        w, h = 1200 * _SS, 300 * _SS
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        _mark(draw, h * 0.5, h * 0.5, h * 0.44)
+        # The wordmark fills the rest of the width, as a real wide logo's
+        # artwork does (no transparent padding at the end).
+        left, room = h * 1.08, w - h * 1.08 - h * 0.04
+        big = _fitted("OLIVA", room, h * 0.50)
+        small = _fitted("NUTRITION & WELLNESS", room, h * 0.30)
+        draw.text((left, h * 0.30), "OLIVA", font=big, fill=_OLIVE, anchor="lm")
+        draw.text((left, h * 0.76), "NUTRITION & WELLNESS", font=small, fill=_CORAL, anchor="lm")
+    elif shape == "tall":  # 300 x 900: the mark on a stem of leaves, a word below
+        w, h = 300 * _SS, 900 * _SS
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        _mark(draw, w * 0.5, w * 0.5, w * 0.44)
+        draw.rectangle((w * 0.47, w * 0.94, w * 0.53, h * 0.80), fill=_OLIVE)
+        for i in range(4):
+            y = w * 1.15 + i * w * 0.42
+            side = 1 if i % 2 else -1
+            draw.polygon(
+                [(w * 0.5, y), (w * 0.5 + side * w * 0.36, y - w * 0.16), (w * 0.5 + side * w * 0.30, y + w * 0.06)],
+                fill=_OLIVE,
+            )
+        word = ImageFont.truetype(str(_FONT), round(w * 0.22))
+        draw.text((w * 0.5, h * 0.90), "OLIVA", font=word, fill=_CORAL, anchor="mm")
+    elif shape == "square-flat":  # 600 x 600 JPEG: the mark on opaque white
+        w = h = 600 * _SS
+        img = Image.new("RGB", (w, h), (255, 255, 255))
+        draw = ImageDraw.Draw(img)
+        _mark(draw, w * 0.5, h * 0.42, w * 0.30)
+        word = ImageFont.truetype(str(_FONT), round(w * 0.12))
+        draw.text((w * 0.5, h * 0.86), "OLIVA", font=word, fill=_OLIVE, anchor="mm")
+        return _data_uri(img.resize((w // _SS, h // _SS), Image.LANCZOS), "JPEG")
+    else:
+        raise ValueError(f"unknown logo shape {shape!r}")
+    return _data_uri(img.resize((w // _SS, h // _SS), Image.LANCZOS), "PNG")
 
 
 # -------------------------------------------------------------------- data
@@ -548,8 +658,45 @@ FORBIDDEN = {
     "أخرى": ["صلصات جاهزة", "مايونيز"],
 }
 
+# The long names of the review samples: a patient name of 60+ characters in
+# several words (the cover must wrap it on word boundaries, a running
+# header may shorten it), and a long clinic and dietitian name. Invented.
+LONG_PATIENT_NAME = "عبدالرحمن بن محمد بن عبدالعزيز بن سلطان آل عبداللطيف القحطاني الدوسري"
+LONG_DIETITIAN_NAME = "د. سارة بنت عبدالله بن فهد العتيبي"
+LONG_CLINIC_NAME = "مركز الدكتورة سارة بنت عبدالله العتيبي للتغذية العلاجية وإدارة الوزن وأمراض السكري"
 
-def _dish(entry, block_id: str, day_id: str, meal_type: str, order: int, n: int) -> dict:
+# Photo sizes (width, height) for `photo_shapes`: landscape, wide, portrait,
+# tall and square, so every layout's crop rule meets every shape.
+PHOTO_SHAPES: dict[str, tuple[int, int]] = {
+    "omelette": (480, 360),
+    "chicken": (640, 360),
+    "oats": (360, 480),
+    "fish": (420, 420),
+    "lentils": (300, 450),
+    "apple": (360, 540),
+    "yogurt": (400, 400),
+    "beans": (560, 315),
+}
+
+# The crowded day: a real day's meals in their order (breakfast, a snack,
+# lunch, a second snack, dinner, a late snack), each main meal with a
+# second dish, so it runs over two sheets or more in every design.
+CROWDED_DAY = [
+    ("breakfast", ["omelette", "beans"]),
+    ("snack", [_APPLE]),
+    ("lunch", ["chicken", "salad"]),
+    ("snack", ["yogurt"]),
+    ("dinner", ["fish", "lentils"]),
+    ("snack", ["oats"]),
+]
+
+# The extra days `extra_days` can append, by kind.
+EXTRA_DAY_KINDS = ("single", "crowded", "portions")
+
+
+def _dish(entry, block_id: str, day_id: str, meal_type: str, order: int, n: int, picture=photo) -> dict:
+    """One plan_meals row; [picture] maps a photo name to its URL (None:
+    the dish has no photo)."""
     base = {
         "id": f"{day_id}-m{n}",
         "plan_day_id": day_id,
@@ -561,13 +708,13 @@ def _dish(entry, block_id: str, day_id: str, meal_type: str, order: int, n: int)
         return {
             **base,
             "custom_name": entry["custom_name"],
-            "custom_image_url": photo(entry["custom_photo"]),
+            "custom_image_url": picture(entry["custom_photo"]) if picture else None,
             "custom_ingredients": copy.deepcopy(entry["custom_ingredients"]),
             "recipe": None,
         }
     r = RECIPES[entry]
     recipe = {k: copy.deepcopy(v) for k, v in r.items() if k != "photo"}
-    recipe["image_url"] = photo(r["photo"]) if r["photo"] else None
+    recipe["image_url"] = picture(r["photo"]) if r["photo"] and picture else None
     return {**base, "custom_name": None, "custom_ingredients": None, "recipe": recipe}
 
 
@@ -590,7 +737,7 @@ def _portion(p: dict, block_id: str, day_id: str, meal_type: str, order: int, n:
     }
 
 
-def _day(number: int, motivation: str | None, blocks: list, style: str) -> dict:
+def _day(number: int, motivation: str | None, blocks: list, style: str, picture=photo) -> dict:
     day_id = f"d{number}"
     day = {"id": day_id, "day_number": number, "motivational_text": motivation, "blocks": [], "meals": [], "foods": []}
     for position, (meal_type, dishes) in enumerate(blocks):
@@ -601,7 +748,7 @@ def _day(number: int, motivation: str | None, blocks: list, style: str) -> dict:
         order = 0
         if style != "portions":
             for entry in dishes:
-                day["meals"].append(_dish(entry, block_id, day_id, meal_type, order, len(day["meals"])))
+                day["meals"].append(_dish(entry, block_id, day_id, meal_type, order, len(day["meals"]), picture))
                 order += 1
         if style != "recipes":
             # A mixed plan keeps a portion block only for the first meal of
@@ -613,6 +760,20 @@ def _day(number: int, motivation: str | None, blocks: list, style: str) -> dict:
     return day
 
 
+def _extra_day(kind: str, number: int, style: str, picture) -> dict:
+    """An extra day of [kind] (EXTRA_DAY_KINDS): a day with a single meal,
+    a day too long for one sheet (every block of the three days), or a day
+    of portion lines only (every meal as portions, whatever the style)."""
+    if kind == "single":
+        return _day(number, None, [("breakfast", ["omelette"])], style, picture)
+    if kind == "crowded":
+        return _day(number, "يوم مزدحم لاختبار انكسار الصفحات.", CROWDED_DAY, style, picture)
+    if kind == "portions":
+        blocks = [("breakfast", []), ("snack", []), ("lunch", []), ("snack", []), ("dinner", [])]
+        return _day(number, "يوم بالحصص فقط: اختر من كل مجموعة ما تحب.", blocks, "portions", picture)
+    raise ValueError(f"unknown extra day {kind!r}")
+
+
 def sample_context(
     layout_id: str = "fresh_ink",
     theme_id: str = "nutriflow",
@@ -622,28 +783,67 @@ def sample_context(
     watermark: bool = True,
     with_logo: bool = True,
     closing: str | None = None,
+    logo_shape: str = "ring",
+    long_names: bool = False,
+    photos: bool = True,
+    photo_shapes: bool = False,
+    days: int = 3,
+    extra_days: tuple[str, ...] = (),
+    support_contact: bool = True,
 ) -> dict:
     """A fresh copy of the sample plan in [layout_id] and [theme_id].
 
     [style] is the plan style (recipes, portions or mixed). [edge_cases]
     adds a day with a single meal and a day too long for one sheet (the
     page-break regression case), for whole-document previews.
+
+    The review samples (tools/make_pdf_samples.py) also use:
+    - [logo_shape]: "ring" (the square transparent logo), "wide" (4:1),
+      "tall" (1:3) or "square-flat" (opaque white JPEG background);
+      ignored when [with_logo] is false.
+    - [long_names]: LONG_PATIENT_NAME, LONG_CLINIC_NAME and
+      LONG_DIETITIAN_NAME instead of the short ones.
+    - [photos]: false leaves every dish without a photo.
+    - [photo_shapes]: each photo in its PHOTO_SHAPES size instead of 4:3.
+    - [days]: how many of the three standard days (1-3), then
+      [extra_days]: kinds from EXTRA_DAY_KINDS, appended in order (after
+      the [edge_cases] days).
+    - [support_contact]: false leaves the app's support contact unset (the
+      footer then prints the logo and name only).
+    The defaults give the thumbnails' plan, unchanged.
     """
-    days = [_day(i + 1, motivation, blocks, style) for i, (motivation, blocks) in enumerate(DAYS)]
+    if not photos:
+        picture = None
+    elif photo_shapes:
+
+        def picture(name: str) -> str:
+            return photo(name, PHOTO_SHAPES[name])
+    else:
+        picture = photo
+    if not 1 <= days <= len(DAYS):
+        raise ValueError(f"days must be 1-{len(DAYS)}")
+    plan_days = [_day(i + 1, motivation, blocks, style, picture) for i, (motivation, blocks) in enumerate(DAYS[:days])]
     if edge_cases:
-        days.append(_day(len(days) + 1, None, [("breakfast", ["omelette"])], style))
-        crowded = [(t, d) for _, blocks in DAYS for t, d in blocks]
-        days.append(_day(len(days) + 1, "يوم مزدحم لاختبار انكسار الصفحات.", crowded, style))
+        plan_days.append(_extra_day("single", len(plan_days) + 1, style, picture))
+        plan_days.append(_extra_day("crowded", len(plan_days) + 1, style, picture))
+    for kind in extra_days:
+        plan_days.append(_extra_day(kind, len(plan_days) + 1, style, picture))
 
     def items(table: dict) -> list[dict]:
         return [{"category": cat, "item": item} for cat, names in table.items() for item in names]
 
+    dietitian = dict(DIETITIAN)
+    if long_names:
+        dietitian.update(name=LONG_DIETITIAN_NAME, clinic_name=LONG_CLINIC_NAME)
+    settings = dict(APP_SETTINGS) if support_contact else dict.fromkeys(APP_SETTINGS)
+
     return {
         "plan": {
             "id": "sample-plan",
-            "patient_name": "نورة عبدالله الحربي",
-            "dietitian_name": DIETITIAN["name"],
-            "duration_days": 7,
+            "patient_name": LONG_PATIENT_NAME if long_names else "نورة عبدالله الحربي",
+            "dietitian_name": dietitian["name"],
+            # The plan runs as many days as it prints.
+            "duration_days": len(plan_days),
             "fasting_hours": 16,
             "fasting_notes": "يُسمح خلال فترة الصيام بالماء والقهوة والشاي بدون سكر أو حليب.",
             "general_notes": (
@@ -662,10 +862,10 @@ def sample_context(
             "logo_watermark": watermark,
             "created_at": "2026-11-20T09:00:00+00:00",
         },
-        "dietitian": {**DIETITIAN, "logo_url": logo() if with_logo else None},
+        "dietitian": {**dietitian, "logo_url": shaped_logo(logo_shape) if with_logo else None},
         "patient": dict(PATIENT),
-        "app_settings": dict(APP_SETTINGS),
-        "days": days,
+        "app_settings": settings,
+        "days": plan_days,
         "drinks": copy.deepcopy(DRINKS),
         "supplements": copy.deepcopy(SUPPLEMENTS),
         "allowed_foods": items(ALLOWED),

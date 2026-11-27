@@ -3,6 +3,7 @@ markup characters and a slow logo host, and does not stall the service."""
 
 import asyncio
 import copy
+import re
 
 import pytest
 from fake_rest import FakeRest
@@ -111,18 +112,22 @@ def test_a_plan_with_more_food_rows_than_max_rows_prints_them_all(monkeypatch):
 
 # --- the Fresh Ink footer is a CSS string, not HTML ---------------------------
 
+# Each contact value is isolated in the RTL line (item 6): a phone left to
+# right with non-breaking spaces, an address in its own first script.
+LRI, FSI, PDI, NBSP = "\u2066", "\u2068", "\u2069", "\u00a0"
+
 
 def _footer(html: str) -> str:
-    start = html.index("@bottom-right")
-    line = html[start:].split("content:", 1)[1].split(";\n", 1)[0]
-    return line.strip()
+    """The CSS string Fresh Ink fills its @bottom-right box with."""
+    return re.search(r"@bottom-right \{\s*content: (.*?);\n", html).group(1).strip()
 
 
 def test_the_footer_prints_the_clinic_name_and_contact_as_typed():
     ctx = copy.deepcopy(BASE)
     ctx["dietitian"] = {"name": "عيادة الصحة & التغذية", "address": "O'Neil St"}
     footer = _footer(render_plan_html(ctx))
-    assert footer == '"عيادة الصحة & التغذية · O\'Neil St"'
+    # The clinic, then its contact on a planned second line ("\\A").
+    assert footer == f'"عيادة الصحة & التغذية\\A {FSI}O\'Neil St{PDI}"'
     assert "&amp;" not in footer and "&#39;" not in footer
 
 
@@ -130,7 +135,7 @@ def test_the_clinic_name_is_printed_when_set_and_the_name_signs():
     ctx = copy.deepcopy(BASE)
     ctx["dietitian"] = {"name": "د. سارة", "clinic_name": "عيادة النور", "phone": "+966 1"}
     html = render_plan_html(ctx)
-    assert _footer(html) == '"عيادة النور · +966 1"'
+    assert _footer(html) == f'"عيادة النور\\A {LRI}+966{NBSP}1{PDI}"'
     assert '<div class="fi-clinic-title">عيادة النور</div>' in html
     # The dietitian's own name stays the "prepared by" signature.
     aurora = copy.deepcopy(ctx)
@@ -175,7 +180,7 @@ def test_the_footer_cannot_break_out_of_its_css_string_or_style_block():
     ctx["dietitian"] = {"name": 'د "سارة"\\', "address": "</style><h1>x</h1>"}
     html = render_plan_html(ctx)
     footer = _footer(html)
-    assert footer == '"د \\"سارة\\"\\\\ · \\3c /style>\\3c h1>x\\3c /h1>"'
+    assert footer == f'"د \\"سارة\\"\\\\\\A {FSI}\\3c /style>\\3c h1>x\\3c /h1>{PDI}"'
     assert "</style><h1>" not in html
 
 

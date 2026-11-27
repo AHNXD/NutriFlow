@@ -1,6 +1,6 @@
 {
-  "inputs_sha256": "3c8d1dbe7b874bcb69f51cd93a1d85ad75a36396d31c8ec3793c1e428653a36e",
-  "tool_version": 1,
+  "inputs_sha256": "9889107f105c23d9309ecbed5ac5105115199f4ee0ffcd529458efea08e46752",
+  "tool_version": 2,
   "entries": [
     {
       "layout": "fresh_ink",

@@ -28,10 +28,15 @@ LAYOUTS: dict[str, dict[str, str]] = {
         "description": "تدرّجات لونية ناعمة وبطاقات مستديرة — أسلوب حديث ومشرق",
     },
     "editorial": {
+        # White full-bleed pages (layouts.py "white_pages"): the cover. The
+        # app footer there drops its white backing's padding, so it starts
+        # on the margin token as on the content pages (page_geometry.css).
+        "white_pages": "cover",
         "label": "مجلة",
         "description": "طباعة جريئة وخطوط فاصلة رفيعة بأسلوب المجلات الراقية",
     },
     "minimal": {
+        "white_pages": "cover closing",
         "label": "بسيط",
         "description": "مساحات بيضاء واسعة وتفاصيل هادئة — مثالي للطباعة",
     },

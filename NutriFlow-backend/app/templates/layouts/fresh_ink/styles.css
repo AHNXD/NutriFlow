@@ -34,61 +34,68 @@ body.layout-fresh_ink {
 .layout-fresh_ink .cover {
   background: linear-gradient(160deg, var(--fi-brand) 0%, var(--fi-brand-deep) 100%);
   color: var(--fi-on-brand);
-  padding: 22mm 18mm 18mm 18mm;
 }
 .fi-cover-head { width: 100%; border-collapse: collapse; }
 .fi-cover-head td { vertical-align: middle; }
-.fi-clinic { width: 64px; }
-.fi-logo {
-  width: 56px; height: 56px; border-radius: 16px; background: #FFFFFF; /* logos are drawn for white */
-  text-align: center; overflow: hidden;
-}
-.fi-logo img { width: 56px; height: 56px; object-fit: contain; }
-/* The NutriFlow mark (no clinic logo): white with the green dot, straight
-   on the companion band, so no white badge behind it. */
-.fi-logo.fi-logo-mark { background: transparent; border-radius: 0; }
-.fi-logo.fi-logo-mark .nf-brand-mark { width: 88%; height: 88%; margin: 6%; }
-.fi-logo span {
-  font-family: "Alexandria"; font-weight: 800; font-size: 26px;
-  color: var(--fi-brand); line-height: 56px;
-}
-.fi-clinic-name { padding-right: 12px; }
+/* The clinic logo: page_kit.logo_box, the cover size, on a white tile
+   (logos are drawn for white); the NutriFlow mark (no clinic logo) white
+   with the green dot, straight on the companion band. */
+.fi-clinic { width: 1px; }
+.fi-clinic + .fi-clinic-name { padding-right: 12px; }
 .fi-clinic-title { font-family: "Alexandria"; font-weight: 700; font-size: 15px; }
 .fi-clinic-sub { font-size: 10.5px; color: var(--fi-on-brand-muted); }
 
 .fi-cover-kicker {
-  margin-top: 52mm; font-family: "Alexandria"; font-weight: 600;
+  margin-top: 34mm; font-family: "Alexandria"; font-weight: 600;
   font-size: 15px; color: var(--fi-on-brand-muted);
 }
+/* Line height for Arabic in this display size: a line's dots and
+   descenders (the ن of بن, the ي of القحطاني) clear the madda and the
+   ascenders of the line below. */
 .fi-cover-name {
-  font-family: "Alexandria"; font-weight: 800; font-size: 46px;
-  line-height: 1.15; color: var(--fi-on-brand); margin-top: 4px;
+  font-family: "Alexandria"; font-weight: 800; font-size: 44px;
+  line-height: 1.45; color: var(--fi-on-brand); margin-top: 4px;
 }
 
-.fi-contact { direction: ltr; text-align: right; margin-top: 4px; color: var(--fi-on-brand); }
-.fi-cover-facts { font-size: 13px; color: var(--fi-on-brand-muted); margin-top: 4px; }
+.fi-contact { margin-top: 4px; color: var(--fi-on-brand); }
+.fi-contact-item { unicode-bidi: isolate; }
+.fi-cover-facts { font-size: 13px; color: var(--fi-on-brand-muted); margin-top: 10px; }
 
 .fi-summary {
-  width: 100%; margin-top: 14mm; border-collapse: collapse;
+  width: 100%; margin-top: 10mm; border-collapse: collapse;
   border-top: 1px solid var(--fi-on-brand-muted);
 }
-.fi-summary td { padding: 12px 0 0 0; vertical-align: top; width: 25%; }
+/* Four figures spread over the full width: the first on the start
+   margin, the last on the end one, the two between centred. */
+.fi-summary td { padding: 12px 0 0 0; vertical-align: top; width: 25%; text-align: center; }
+.fi-summary td:first-child { text-align: right; }
+.fi-summary td:last-child { text-align: left; }
 .fi-num {
   font-family: "Alexandria"; font-weight: 800; font-size: 34px;
-  line-height: 1.1; color: var(--fi-on-brand); direction: ltr; text-align: right;
+  line-height: 1.1; color: var(--fi-on-brand);
 }
 .fi-num.fi-lime { color: var(--fi-accent); }
 .fi-num-label { font-size: 10.5px; color: var(--fi-on-brand-muted); }
 
+/* The daily needs: the full width, the ring at the start and the three
+   macros as figures across the rest. */
 .fi-needs {
-  margin-top: 12mm; border-collapse: collapse; background: var(--fi-brand-deep);
+  width: 100%; margin-top: 8mm; border-collapse: collapse; background: var(--fi-brand-deep);
   border-radius: 18px;
 }
-.fi-needs td { vertical-align: middle; padding: 14px; }
+.fi-needs > tbody > tr > td, .fi-needs > tr > td { vertical-align: middle; padding: 14px; }
 .fi-ring-cell { width: 140px; }
-.fi-needs-title { font-family: "Alexandria"; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
-.fi-legend-row { font-size: 12px; color: var(--fi-on-brand); margin-bottom: 3px; }
-.fi-legend-row b { font-family: "Alexandria"; font-weight: 700; }
+.fi-needs-title { font-family: "Alexandria"; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.fi-macros { width: 100%; border-collapse: collapse; table-layout: fixed; }
+/* Spread like the stats row: the first figure on the start edge, the
+   last on the end edge, the middle one centred (no empty strip at the
+   card's end). */
+.fi-macros td { vertical-align: top; padding: 0; }
+.fi-macros td:nth-child(2) { text-align: center; }
+.fi-macros td:last-child { text-align: left; }
+.fi-macro-label { font-size: 12px; color: var(--fi-on-brand-muted); }
+.fi-macro-num { font-family: "Alexandria"; font-weight: 800; font-size: 24px; line-height: 1.2; color: var(--fi-on-brand); }
+.fi-macro-num small { font-size: 13px; font-weight: 600; }
 
 .fi-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 4px;
@@ -103,30 +110,34 @@ body.layout-fresh_ink {
 /* In flow, not absolute: an absolutely placed box measures against the
    content height in WeasyPrint, not the sheet, and lands mid-page. */
 .fi-cover-foot {
-  margin-top: 14mm; padding-top: 8px; border-top: 1px solid var(--fi-on-brand-muted);
+  margin-top: 10mm; padding-top: 8px; border-top: 1px solid var(--fi-on-brand-muted);
   font-size: 10.5px; color: var(--fi-on-brand-muted);
 }
 
 /* ---------- content pages ---------- */
-.layout-fresh_ink .fi-content { padding: 0 16mm; }
-
+/* The header is the running header (page_kit.running_header): it fits the
+   header band (pdf_tokens.HEADER_HEIGHT_MM), the logo box 14mm of it. */
 .fi-head { width: 100%; border-collapse: collapse; }
 .fi-head td { vertical-align: bottom; }
 .fi-head-num {
-  width: 70px; font-family: "Alexandria"; font-weight: 800; font-size: 54px;
+  width: 58px; font-family: "Alexandria"; font-weight: 800; font-size: 46px;
   line-height: 0.95; color: var(--fi-brand); direction: ltr; text-align: right;
 }
-.fi-head-mark { font-size: 40px; }
+/* A section's letter (ت, م, ك): smaller than a day's numeral, and set on
+   a line tall enough for its descender (م's tail), so it clears the
+   macro band under the header. */
+.fi-head-mark { font-size: 32px; line-height: 1.3; }
+.fi-head-logo { width: 1px; vertical-align: middle !important; padding-right: 4mm; }
 .fi-head-titles { padding-right: 10px; }
-.fi-head-kicker { font-size: 10.5px; color: var(--fi-muted); font-weight: 600; }
+.fi-head-kicker { font-size: 10.5px; color: var(--fi-muted); font-weight: 600; line-height: 1.3; }
 .fi-head-title { font-family: "Alexandria"; font-weight: 700; font-size: 19px; line-height: 1.3; }
-.fi-head-of {
-  text-align: left; font-family: "Alexandria"; font-weight: 600;
-  font-size: 11px; color: var(--fi-muted);
-}
+/* A long name: two balanced lines that keep the header in its band, with
+   the leading Arabic needs (line 1's descenders clear line 2). */
+.fi-head-title .nf-head-name--long { font-size: 13.5px; line-height: 1.45; }
+.fi-head-kicker .nf-head-name--long { font-size: 10px; }
 
 /* The four macro colours as one signature rule under every header. */
-.fi-macro-band { margin: 8px 0 14px 0; height: 4px; font-size: 0; }
+.fi-macro-band { margin: 0.8mm 0 0 0; height: 4px; font-size: 0; }
 .fi-macro-band span { display: inline-block; height: 4px; width: 25%; }
 .fi-macro-band .b1 { background: var(--fi-protein); }
 .fi-macro-band .b2 { background: var(--fi-carbs); }
@@ -143,8 +154,10 @@ body.layout-fresh_ink {
 }
 .fi-target b { font-family: "Alexandria"; font-weight: 700; }
 
+/* Fixed columns (from the header row), so the dish column starts at the
+   same place on every sheet whatever the widest meal label on it. */
 .fi-meals {
-  width: 100%; border-collapse: collapse; margin-bottom: 14px;
+  width: 100%; border-collapse: collapse; margin-bottom: 14px; table-layout: fixed;
 }
 .fi-meals th {
   text-align: right; font-family: "Alexandria"; font-weight: 600;
@@ -155,17 +168,26 @@ body.layout-fresh_ink {
   vertical-align: top; padding: 9px 8px; border-bottom: 1px solid var(--fi-hair);
 }
 .fi-meals tr { break-inside: avoid; }
-.fi-meals .c-slot { width: 64px; }
+/* A meal's further dish ("مع الغداء") starts no sheet: it goes over with
+   its meal when both do not fit. */
+.fi-meals tr.fi-with { break-before: avoid; }
+/* The meal photo beside its name (page_kit.with_photo, a table of its
+   own inside the name cell): none of the row's rule or padding, which
+   drew a second hairline under the photo. */
+.fi-meals .nf-photo-pair td { border-bottom: 0; padding-top: 0; padding-bottom: 0; }
+.fi-meals .c-slot { width: 92px; }
 .fi-meals .c-steps { width: 38%; }
 .fi-slot {
   display: inline-block; font-family: "Alexandria"; font-weight: 700;
   font-size: 10.5px; color: var(--fi-on-brand); background: var(--fi-brand);
-  border-radius: 10px; padding: 1px 9px;
+  border-radius: 10px; padding: 1px 8px; max-width: 100%;
 }
 .fi-meal-name { font-family: "Alexandria"; font-weight: 700; font-size: 13px; margin-bottom: 2px; }
 .fi-ings { margin: 0; padding: 0 14px 0 0; }
 .fi-ings li { margin: 0; }
-.fi-sub { font-size: 10px; color: var(--fi-muted); }
+/* A sub-recipe under its ingredient: a heading, its ingredients and its
+   numbered steps, in the body ink (not faint grey). */
+.fi-sub { font-size: 10px; color: var(--fi-ink); margin: 2px 0 3px 0; padding-right: 7px; border-right: 2px solid var(--fi-hair); }
 .fi-steps { margin: 0; padding: 0 16px 0 0; font-size: 10.5px; }
 .fi-tip { margin-top: 4px; font-size: 10.5px; color: var(--fi-good); }
 .fi-timing { font-size: 10.5px; color: var(--fi-muted); }

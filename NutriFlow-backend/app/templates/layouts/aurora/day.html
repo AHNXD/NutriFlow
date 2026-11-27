@@ -1,20 +1,63 @@
+{% from "partials/page_kit.html" import cont_mark, logo_box, running_header, with_photo %}
+{% macro card_head(meal) %}
+<div class="meal-head">
+  <span class="meal-badge">{{ meal.badge }}</span>
+  <span class="meal-type">{{ meal.label }}</span>
+</div>
+<div class="meal-name">{{ meal.name }}</div>
+{% endmacro %}
+{% macro card_body(meal) %}
+{% if meal.ingredients %}
+<ul class="ingredients">
+  {% for ing in meal.ingredients %}
+  <li>
+    {{ ing.line }}
+    {% if ing.has_sub %}
+    <div class="sub-recipe">
+      <div class="sub-title">تحضير {{ ing.item }}</div>
+      {% if ing.sub_ingredients %}
+      <div class="sub-ings">{{ ing.sub_ingredients|nf_join }}</div>
+      {% endif %}
+      {% if ing.sub_steps %}
+      <ol class="sub-steps">
+        {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
+      </ol>
+      {% endif %}
+    </div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if meal.steps %}
+<div class="steps-block">
+  <div class="steps-label">طريقة التحضير</div>
+  <ol class="steps">
+    {% for step in meal.steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+</div>
+{% endif %}
+{% if meal.tip %}
+<div class="meal-tip"><strong>نصيحة:</strong> {{ meal.tip }}</div>
+{% endif %}
+{% endmacro %}
 <div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="page-header">
+  {% call running_header() %}<div class="page-header">
     <div class="hdr-row">
       <div class="hdr-mark">
         <div class="day-medallion">{{ day.day_number }}</div>
       </div>
       <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">اليوم {{ day.day_number }}</div>
+        <div class="eyebrow">الخطة الغذائية</div>
+        <div class="title">اليوم {{ day.day_number }}{{ cont_mark() }}</div>
       </div>
-      <div class="hdr-patient">
-        الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
+      <div class="hdr-patient"><div class="hdr-patient-box">
+        <span class="hdr-patient-label">أُعدّت لـ</span>
+        <strong>{{ header_name }}</strong></div>
       </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
     </div>
-  </div>
+  </div>{% endcall %}
 
   {% if day.motivational_text %}
   <div class="motivational-banner">
@@ -29,48 +72,19 @@
     {% for row in day.meal_views|batch(2) %}
     <div class="meal-row{% if day.meal_views|length == 1 %} single{% endif %}">
       {% for meal in row %}
-      <div class="meal-card">
-        <div class="meal-head">
-          <span class="meal-badge">{{ meal.badge }}</span>
-          <span class="meal-type">{{ meal.label }}</span>
-        </div>
-        {% if meal.image_url %}
-        <img class="meal-photo" src="{{ meal.image_url }}" />
+      <div class="meal-cell"><div class="meal-card">
+        {# The photo (page_kit.with_photo, at the card's end side) beside
+           the meal's head and name, the ingredients running the card's
+           full width under them; a day's only meal is full width, so its
+           photo sits beside the whole card instead of leaving a gap under
+           the name. #}
+        {% if day.meal_views|length == 1 %}
+        {% call with_photo(meal.image_url, "end") %}{{ card_head(meal) }}{{ card_body(meal) }}{% endcall %}
+        {% else %}
+        {% call with_photo(meal.image_url, "end") %}{{ card_head(meal) }}{% endcall %}
+        {{ card_body(meal) }}
         {% endif %}
-        <div class="meal-name">{{ meal.name }}</div>
-        {% if meal.ingredients %}
-        <ul class="ingredients">
-          {% for ing in meal.ingredients %}
-          <li>
-            {{ ing.line }}
-            {% if ing.has_sub %}
-            <div class="sub-recipe">
-              {% if ing.sub_ingredients %}
-              <div class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</div>
-              {% endif %}
-              {% if ing.sub_steps %}
-              <ol class="sub-steps">
-                {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
-              </ol>
-              {% endif %}
-            </div>
-            {% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-        {% if meal.steps %}
-        <div class="steps-block">
-          <div class="steps-label">طريقة التحضير</div>
-          <ol class="steps">
-            {% for step in meal.steps %}<li>{{ step }}</li>{% endfor %}
-          </ol>
-        </div>
-        {% endif %}
-        {% if meal.tip %}
-        <div class="meal-tip"><strong>نصيحة:</strong> {{ meal.tip }}</div>
-        {% endif %}
-      </div>
+      </div></div>
       {% endfor %}
       {% if row|length == 1 and day.meal_views|length > 1 %}
       <div class="meal-spacer"></div>

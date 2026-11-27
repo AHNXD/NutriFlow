@@ -329,8 +329,9 @@ class _TemplateCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// The thumbnails' canvas: two A4 pages side by side with a margin
-  /// (360 x 246 px). Drawn whole ([BoxFit.contain]), never cropped.
-  static const double _aspect = 360 / 246;
+  /// ([PdfThumbnails.width] x [PdfThumbnails.height] px). Drawn whole
+  /// ([BoxFit.contain]), never cropped.
+  static const double _aspect = PdfThumbnails.width / PdfThumbnails.height;
 
   @override
   Widget build(BuildContext context) {

@@ -41,6 +41,13 @@ class PdfThumbnails {
   static const dir = 'assets/pdf_thumbnails';
   static const manifestPath = '$dir/manifest.json';
 
+  /// Every picture's size in pixels: two A4 pages side by side with a
+  /// gap, at twice the size the export sheet's cards are laid out at, so
+  /// 2x and 3x screens never scale one up (`render_thumbnails.py` WIDTH
+  /// and HEIGHT).
+  static const width = 720;
+  static const height = 492;
+
   final Map<(String, String), String> _files;
 
   /// Every (design, colour) pair the manifest lists.

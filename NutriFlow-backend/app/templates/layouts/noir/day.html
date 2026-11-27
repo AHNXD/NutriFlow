@@ -1,57 +1,31 @@
-<div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="page-header">
-    <div class="hdr-row">
-      <div class="hdr-mark">
-        <div class="day-medallion">{{ day.day_number }}</div>
-      </div>
-      <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">اليوم {{ day.day_number }}</div>
-      </div>
-      <div class="hdr-patient">
-        الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
-      </div>
-    </div>
-  </div>
-
-  {% if day.motivational_text %}
-  <div class="motivational-banner">{{ day.motivational_text }}</div>
-  {% endif %}
-
-  {% if plan_style and plan_style != "recipes" %}{% include "partials/day_blocks.html" %}{% elif day.meal_views %}
-  <div class="meals-grid">
-    {% for row in day.meal_views|batch(2) %}
-    <div class="meal-row{% if day.meal_views|length == 1 %} single{% endif %}">
-      {% for meal in row %}
-      <div class="meal-card">
+{% from "partials/page_kit.html" import cont_mark, logo_box, running_header, with_photo %}
+{% macro card_main(meal) %}
         <div class="meal-type">{{ meal.label }}</div>
-        {% if meal.image_url %}
-        <img class="meal-photo" src="{{ meal.image_url }}" />
-        {% endif %}
+        {% call with_photo(meal.image_url) %}
         <div class="meal-name">{{ meal.name }}</div>
         {% if meal.ingredients %}
         <ul class="ingredients">
           {% for ing in meal.ingredients %}
-          <li>
-            {{ ing.line }}
-            {% if ing.has_sub %}
-            <div class="sub-recipe">
-              {% if ing.sub_ingredients %}
-              <div class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</div>
-              {% endif %}
-              {% if ing.sub_steps %}
-              <ol class="sub-steps">
-                {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
-              </ol>
-              {% endif %}
-            </div>
-            {% endif %}
-          </li>
+          <li>{{ ing.line }}</li>
           {% endfor %}
         </ul>
         {% endif %}
+        {% endcall %}
+{% endmacro %}
+{% macro card_method(meal) %}
+        {# A sub-recipe under the photo and the ingredients, on the card's
+           full width (beside the photo it was a cramped column). #}
+        {% for ing in meal.ingredients if ing.has_sub %}
+        <div class="sub-recipe">
+          <div class="sub-title">تحضير {{ ing.item }}</div>
+          {% if ing.sub_ingredients %}<div class="sub-ings">{{ ing.sub_ingredients|nf_join }}</div>{% endif %}
+          {% if ing.sub_steps %}
+          <ol class="sub-steps">
+            {% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}
+          </ol>
+          {% endif %}
+        </div>
+        {% endfor %}
         {% if meal.steps %}
         <div class="steps-block">
           <div class="steps-label">طريقة التحضير</div>
@@ -63,7 +37,47 @@
         {% if meal.tip %}
         <div class="meal-tip"><strong>نصيحة</strong> — {{ meal.tip }}</div>
         {% endif %}
+{% endmacro %}
+<div class="page numbered">
+  {% call running_header() %}<div class="page-header">
+    <div class="hdr-row">
+      <div class="hdr-mark">
+        <div class="day-medallion">{{ day.day_number }}</div>
       </div>
+      <div class="hdr-titles">
+        <div class="title">اليوم {{ day.day_number }}{{ cont_mark() }}</div>
+      </div>
+      <div class="hdr-patient"><div class="hdr-patient-box">
+        الخطة الغذائية
+        <strong>{{ header_name }}</strong></div>
+      </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
+    </div>
+  </div>{% endcall %}
+
+  {% if day.motivational_text %}
+  <div class="motivational-banner">{{ day.motivational_text }}</div>
+  {% endif %}
+
+  {% if plan_style and plan_style != "recipes" %}{% include "partials/day_blocks.html" %}{% elif day.meal_views %}
+  <div class="meals-grid">
+    {% for row in day.meal_views|batch(2) %}
+    <div class="meal-row{% if day.meal_views|length == 1 %} single{% endif %}">
+      {% for meal in row %}
+      <div class="meal-cell"><div class="meal-card">
+        {% if day.meal_views|length == 1 %}
+        {# A day's only meal spans the page: its method beside its
+           ingredients (nf-split, shared.css), so the card is filled. #}
+        <table class="nf-split"><tr><td class="nf-split-main">
+        {{ card_main(meal) }}
+        </td><td class="nf-split-side">
+        {{ card_method(meal) }}
+        </td></tr></table>
+        {% else %}
+        {{ card_main(meal) }}
+        {{ card_method(meal) }}
+        {% endif %}
+      </div></div>
       {% endfor %}
       {% if row|length == 1 and day.meal_views|length > 1 %}
       <div class="meal-spacer"></div>

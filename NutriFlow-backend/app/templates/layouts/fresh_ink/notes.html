@@ -1,20 +1,22 @@
 {# Instructions, allowed/forbidden, supplements and drinks, closing —
    all in the same table-and-hairline system as the days. #}
+{% from "partials/page_kit.html" import cont_mark, logo_box, running_header %}
 {% macro head(title, mark) %}
+{% call running_header() %}
 <table class="fi-head"><tr>
   <td class="fi-head-num fi-head-mark">{{ mark }}</td>
   <td class="fi-head-titles">
-    <div class="fi-head-kicker">{{ plan.patient_name }}</div>
-    <div class="fi-head-title">{{ title }}</div>
+    <div class="fi-head-kicker">{{ header_name }}</div>
+    <div class="fi-head-title">{{ title }}{{ cont_mark() }}</div>
   </td>
-  <td class="fi-head-of"></td>
+  <td class="fi-head-logo">{{ logo_box(nf_logo, pdf_palette.companion, pdf_palette.accent) }}</td>
 </tr></table>
 <div class="fi-macro-band"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span></div>
+{% endcall %}
 {% endmacro %}
 
 {% if plan.fasting_hours or plan.fasting_notes or plan.general_notes %}
 <div class="page numbered fi-content">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   {{ head("التعليمات", "ت") }}
   {% if plan.fasting_hours or plan.fasting_notes %}
   <h3 class="fi-h">الصيام المتقطع</h3>
@@ -30,7 +32,6 @@
 
 {% if allowed_foods or forbidden_foods %}
 <div class="page numbered fi-content">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   {{ head("المسموح والممنوع", "م") }}
   <table class="fi-lists"><tr>
     <td>
@@ -53,7 +54,6 @@
 
 {% if supplements or drinks %}
 <div class="page numbered fi-content">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
   {{ head("المكملات والمشروبات", "ك") }}
   {% if supplements %}
   <h3 class="fi-h">المكملات الغذائية</h3>

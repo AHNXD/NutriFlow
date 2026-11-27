@@ -804,3 +804,400 @@ Details:
 - **Left for item 6 (template work):** Minimal and Noir barely change with
   the colour; Editorial prints its second title word in the secondary
   colour, too light on white with the brand green.
+
+### Item 6: PDF templates — the shared foundation
+
+The owner's rules for every template, built once and adopted by all six
+layouts; the per-layout polish follows on top of it.
+
+- **One margin token, `PAGE_MARGIN_MM = 15`** (`app/pdf_tokens.py`).
+  Nothing that reads as content (text, the logo, photos, cards, the
+  running header, the footer row, the page number, the watermark) comes
+  nearer than 15 mm to any edge of any page; only backgrounds and purely
+  decorative shapes bleed. `templates/page_geometry.css` is rendered from
+  the tokens and included last by `base.html`, so no layout rule can move a
+  page edge. WeasyPrint's `var()` does not reach `@page`, so the margins
+  are written there as literal millimetres; in-page CSS uses
+  `--nf-margin`, `--nf-content-top/-bottom`, `--nf-cover-bottom`,
+  `--nf-photo-w/-h`.
+  - Content pages: margins 35 / 15 / 28 / 15 mm. The top margin is the
+    token, the 16 mm header band and a 4 mm gap; the bottom one is the
+    token, the 9.6 mm footer row and a 3.4 mm gap. `.page.numbered`'s
+    min-height is 297 − 35 − 28 = 234 mm, computed from the tokens; a
+    longer support contact grows the bottom margin and shrinks the
+    min-height by the same amount (the old code left the min-height at
+    271 mm, which could drop the rest of the document).
+  - Covers and closings stay full bleed (`@page` margin 0) and get the
+    token as padding (28 mm at the bottom, clear of the footer row).
+  - Layouts no longer pad their pages (40/42/52 px, 16 mm, 14 mm frames);
+    `tests/test_pdf_geometry.py` fails if a layout sets a page box's
+    padding, margin or height, or an `@page` margin.
+- **Footer row:** the app footer, the page number and Fresh Ink's clinic
+  footer now end at the token (they sat 4–6 mm from the bottom edge). The
+  page number is #6B7280 (4.8:1) instead of the 2.5:1 grey.
+- **Running header** on every content page, continuation sheets of a long
+  day included: a WeasyPrint running element (`page_kit.running_header`,
+  `@top-center`). Each layout's own header moved into it and gained the
+  logo box. Fresh Ink's day header repeats too (only its table head did).
+- **Patient name:** covers print it whole, wrapping between words only.
+  The running header shortens a name over 40 characters at a word
+  boundary and adds "…" (`pdf_renderer.header_name`); a first word longer
+  than the limit is kept whole. Cut by the renderer, not CSS
+  `text-overflow`, which cuts inside a word and breaks the Arabic joining.
+- **One logo box** (`page_kit.logo_box`): 30 × 14 mm in every header,
+  48 × 24 mm on the cover; `tile=true` adds a white backing for a dark
+  band (Aurora and Noir covers, Noir's header, Fresh Ink's cover). A table
+  cell, not flex. The logo is fitted (contain) at a size the renderer
+  computes from the prepared PNG's own ratio (`pdf_tokens.fit`), so a
+  small logo also fills the box; an image whose ratio cannot be read
+  falls back to max-width/max-height in the same box. No logo: the
+  NutriFlow mark fills the box.
+- **One photo box** (`page_kit.photo`, `page_kit.with_photo`): 32 × 24 mm,
+  `object-fit: cover` centred, 2.5 mm radius, a 0.3 mm hairline (the
+  theme's primary at 30% on white; Fresh Ink's palette hairline). Fresh
+  Ink now prints meal photos. No photo prints nothing (no empty box). The
+  photo sits beside the name and ingredients in a two-cell table, not a
+  float: a float stayed behind on one sheet when its meal row moved to the
+  next.
+- **Watermark repeats** on every content page, continuation sheets
+  included (consistent with the repeating header), and never on covers or
+  closings. It is a running element in the top-left corner margin box
+  (margin boxes paint over the content, so it still shows on white cards),
+  moved to the sheet's centre and fitted in a 110 × 110 mm box: a tall
+  logo no longer covers the whole sheet.
+- **Page breaks** (`shared.css`, `portions.css`): a meal row, an
+  Editorial meal, a portions block, a dish and a portion line never split
+  (a block taller than a sheet splits between its lines); headings,
+  meal titles and the day's totals strip never end a sheet; orphans and
+  widows 3; notes, drink cards, chip groups and table rows do not split.
+- **RTL:** a phone, email or link prints left to right inside the Arabic
+  line through U+2066…U+2069 (`|ltr`, `.nf-ltr`); an address takes its
+  own first script (U+2068). Fresh Ink's clinic footer printed the phone's
+  digit groups reversed; it is isolated now, with non-breaking spaces, so
+  a wrapping footer never splits the number
+  (`tests/test_clinic_contact.py` reads it back from the PDF).
+- **Fixed on the way** (they broke the token in every layout): the meal
+  grid's cells were `width: 50%` each plus three border spacings, so the
+  left column ran 6 mm into the margin; Aurora's cover meta rows (flex)
+  lost their labels and ran off the sheet; Aurora's and Bloom's closing
+  marks (auto margins in a flex page) were placed off the sheet.
+
+### Item 6: PDF templates — per-layout polish, samples and thumbnails
+
+- **No typed app name, no letter-spacing on Arabic.** Every typed
+  "NUTRIFLOW" eyebrow, kicker or pill is gone from the six layouts. The
+  eyebrows now read "الخطة الغذائية", the patient label reads
+  "أُعدّت لـ", Editorial's kicker is the clinic name, and Editorial's
+  closing has a short rule. The app is named only by the outlined
+  lockup in the footer. Letter-spacing is 0 on every selector that can
+  hold Arabic, because it breaks the cursive joining. Editorial's
+  `.fig-num` keeps it because it prints digits only. Tests:
+  `test_pdf_aurora_fresh_ink.py`, `test_pdf_editorial_minimal.py`,
+  `test_pdf_bloom_noir.py`.
+- **The chosen colour is visible in every layout,** so the five colours
+  can be told apart:
+  - Minimal: a primary day disc, header rule and meal labels.
+  - Noir: the primary day square, a 2 px primary rule on each meal card,
+    and the mixed badge in white on primary.
+  - Bloom: tint meal pills with dark text, filled section icons, and
+    steps in the main colour.
+
+  Graphite still reads as the grey option, which is what that palette
+  is. Each pairing is tested at 4.5:1, or 3:1 for large text such as
+  Editorial's second title word, which is now `--primary` at weight 300.
+- **Editorial:**
+  - The cover logo and clinic name share one table row, with the rule
+    as its bottom border, so the logo can no longer sit on the rule.
+  - The ghost day numeral is removed.
+  - A full-height binding bar on every content sheet, from a running
+    element in `@top-right-corner`. It is decoration, so it may bleed.
+  - Allowed and forbidden foods are one non-splitting row per category,
+    with forbidden items in #4B5563. Minimal does the same.
+- **Aurora:** the badge and the cover meta block are table cells
+  instead of flex. The light secondary colour is kept to one bottom
+  corner of the gradient, so white text reaches at least 4.68:1 in
+  every palette.
+- **Fresh Ink:**
+  - Meal photos now print, at the end side of the row.
+  - The cover contact line reads right to left in the footer's order.
+    Phone and email are isolated LTR runs that never break.
+  - The cover date is isolated, so it no longer prints reversed.
+- **Flex kept (logged deviation):** three single-column, page-level
+  containers still use flex: Editorial's `.cover-inner`, Bloom's
+  `.cover`/`.closing`, and Noir's `.cover-frame`/`.closing-frame`. All
+  24 samples render them correctly, and each follows the page padding.
+  Every flex use that carries content (badges, meta rows, cards) is now a
+  table.
+- **Lone last block on a mixed day (accepted).** A mixed day runs
+  260–290 mm, and a sheet holds 234 mm. Because a meal block never
+  splits (decision 5), the day's last block sometimes moves to a
+  continuation sheet on its own, under the repeated header. Two
+  alternatives were rejected:
+  - splitting blocks between dishes "when it would leave space", which
+    WeasyPrint cannot express;
+  - a renderer-side packing heuristic, which is too fragile for the
+    gain.
+
+  The layouts were tightened instead: inline dish ingredients in
+  Editorial and Minimal, and compact totals and dish cards in Fresh Ink
+  and Aurora. That fits more days on one sheet, for example Editorial
+  goes from 11 to 9 pages in the tall-logo case.
+- **The watermark repeats on continuation sheets.** It is part of the
+  repeating page frame, as the header and footer are. At 8% opacity in
+  its 110 mm box, it stays faint over cards and photos.
+- **Long support contact:** the footer-room override also raises
+  `--nf-cover-bottom`. Editorial's absolutely placed closing signature
+  then clears a taller footer, as padding-based content already did.
+- **Review samples:** `tools/make_pdf_samples.py` writes `docs/pdf-samples/`
+  through `render_plan_pdf`. The sample logo is prepared as a stored
+  logo is, so the flat-white square logo is knocked out. The folder holds
+  six layouts × four cases: 24 PDFs and 247 PNG pages at 120 dpi in a
+  256-colour palette, about 17 MB. Re-runs are byte-identical: there is
+  no render date, the plan date is fixed, and fonts use
+  `SOURCE_DATE_EPOCH`. `--review-dir DIR --dpi 150` writes full-colour
+  pages elsewhere.
+- **Thumbnails at 2x:** 720 × 492 px instead of 360 × 246, with the same
+  ratio and 14–33 KB each. This is twice the card's layout size, so 2x
+  and 3x phones never scale a card up. The size lives in
+  `render_thumbnails.py` (`TOOL_VERSION` 2) and in `PdfThumbnails.width`/
+  `height` in the app, which sets the card's aspect ratio. Tests on both
+  sides check the files and the two constants.
+- **Item 2's recipes check:** no byte copy of the old recipes output was
+  ever stored. `test_a_recipes_plan_prints_as_before` compared it once,
+  by hand, when styles came in. Item 6 changed every template on purpose,
+  so that one-off comparison is retired. The test still proves that the
+  style switch adds nothing to a recipes plan: the document is identical
+  across style values and has no `pv-` markup.
+- **Tests added at integration** (`test_pdf_geometry.py`):
+  - The edge check now runs all four sample cases in every layout.
+  - The day's totals strip prints on the same sheet as the first block
+    under it.
+  - Short boxes (notes prose, chip groups, drink cards, sub-recipes,
+    tables) never split.
+
+### Item 6: review follow-up (blind review of the PNG pages)
+
+Independent reviewers saw only the 150 dpi pages. Every finding was fixed
+or rejected with a reason; these change what the bullets above say.
+
+- **Watermark under the page, not over it.** It is now the content pages'
+  `@page content` background (literal longhands, so Bloom's paper colour
+  stays), a grey PNG at 5% made by the renderer (`_stamp_uri`), fitted in
+  a 90 × 90 mm box and placed from `pdf_tokens.stamp_position` so it is
+  centred on the sheet for any shape (the old corner running element sat
+  over photos, and a tall logo's table shrank to the image, so it printed
+  left of centre). The body no longer paints a background: it was drawn
+  over the page area and would hide it. Still on every content page,
+  never on covers or closings.
+- **The running header prints the patient's whole name** (supersedes the
+  40-character cut): up to `HEADER_NAME_CHARS` = 80, a name past 32
+  characters smaller on up to two lines (`nf-head-name--long`), the day
+  title kept on one line. Name particles (بن، بنت، آل، عبد…) are tied to
+  the next word with a no-break space on the cover and in the header, so
+  a line never ends on "آل".
+- **No logo: the clinic's name in the box,** not the NutriFlow mark
+  (deviation from decision 2's "existing nf-brand-mark fallback"). Four
+  reviewers read the mark as the clinic's logo, repeated next to the
+  app's own footer lockup. The mark stays only when no name exists at
+  all. Covers that already print the clinic's name beside the box (Fresh
+  Ink, Editorial, Minimal) leave the box out.
+- **Logos are trimmed** of fully transparent margins after the
+  knock-out (`logo_image._trim_empty_margins`), so a square or padded
+  logo fills its box. A tall (1:3) logo stays narrow: in a fixed 30 × 14
+  mm box with contain it can be at most 4.7 mm wide. That follows from
+  the owner's rule and is not changed.
+- **Placeholder plate.** In a plan with photos, a dish without one shows a
+  drawn plate in the photo box (a PNG: the fetch policy refuses SVG), so
+  the photo column and text edges line up. No photos at all: none.
+- **"· تابع" on continuation sheets** (string-set `nfcont`, set empty by
+  an empty marker after the running header, since WeasyPrint re-applies
+  a split box's strings on every sheet).
+- **Digits and wrapping:** every printed value goes through the
+  environment's `finalize`: Arabic-Indic digits become Western (the
+  numbers the templates format are Western) and a number is tied to the
+  next word. An ingredient's quantity is one unbreakable run tied to its
+  item; joined lists keep the separator at the start of the next item
+  (`nf_join`); Fresh Ink's clinic footer is two planned lines.
+- **Arabic counts:** `ar_count`/`ar_noun` (1 singular, 2 dual, 3–10
+  plural, 11+ singular): "حصتان", "4 حصص", "3 أيام", "21 وجبة".
+- **Sub-recipes:** a heading ("تحضير …"), the card's own step badges, on
+  the card's text edge; in Minimal and Noir under the photo at full
+  width. A mixed day's dish card uses the layout's own list, step and
+  tip classes, so it reads like the recipe cards (Minimal's inline dish
+  ingredients are gone); photos at the same side as the layout's cards.
+- **A meal's second dish** prints as "مع الغداء" (not a second "غداء").
+  Every meal with portions shows its sum in the header (snacks too).
+- **Grid cards keep their own height** (`.meal-cell` is the table cell),
+  so a short card does not stretch into an empty box.
+- **Footer:** the number 9.5px and the email/website 7.5px, both in ink
+  (was 8px and 7px grey). 7.5px is the largest at which a realistic
+  62-character contact still fits the 58 mm column on one line; past the
+  58 mm cap it would run into the page number. White content pages use a
+  copy of the footer without its backing's outer padding, so it starts at
+  the margin token. The page number is 10.5px, dark grey.
+- **Per layout:** Fresh Ink's cover name line height 1.45 and its cover
+  rhythm tightened (the long name had pushed the foot into the footer),
+  its needs card full width with the macros as figures, the stats spread
+  edge to edge, the section letter on a taller line; Editorial's cover
+  and closing band is the content pages' 5 mm edge band (it was an 8 mm
+  border that pushed the text in), its closing signature on the margin,
+  no letter badges; Minimal's cards on the content edges, a meal's rule
+  under it, no letter badges, the table's first column on the edge;
+  Noir's dark band ends before the logo, which stands on white (no
+  squeezed tile), its accents lifted to 7:1 on near-black
+  (`--accent-on-dark`), hairlines on portion rows, no repeated name on
+  the cover; Bloom's fasting icon drawn in CSS, its cover tiles labelled
+  with the right noun, no repeated name; the snack badge is "س".
+- **Sample data:** the crowded day is a real day (breakfast, snack,
+  lunch, snack, dinner, late snack, a second dish with each main meal),
+  and `duration_days` equals the days printed. Arabic-Indic digits stay
+  in the sample text on purpose: they exercise the normalisation.
+- **Rejected, with the reason:**
+  - Photo crops differ (Editorial, Bloom): the crop rule is the same
+    everywhere (cover, centred). The wide and square cases use sources of
+    different shapes on purpose (decision 9: lentils 300 × 450, apple
+    360 × 540, fish 420 × 420), so a portrait photo loses its top and
+    bottom in a 4:3 box, while the no-logo case uses 4:3 sources.
+  - The closing page has no page number (Minimal): it is the back cover,
+    full-bleed like the front cover; neither carries a folio. The app
+    footer does repeat on it.
+  - The tall logo is tiny in the header: see "Logos are trimmed".
+  - Editorial's tall logo reaches higher than the header text: it is
+    centred in its 14 mm box, which is taller than the text
+    (`test_the_logo_is_centred_in_its_box`).
+  - A lone last block leaves a part-empty sheet (Aurora, Minimal): the
+    accepted trade-off above (blocks never split); Bloom was re-tightened
+    after the sub-recipe change so its days fit as before.
+  - Editorial's dinner close to the footer: every full sheet ends at the
+    same content bottom (the token, the footer row and a 3.4 mm gap);
+    that page was simply full.
+
+
+### Item 6: second review follow-up (fresh blind reviewers)
+
+A second set of reviewers saw only the new 150 dpi pages. Every real
+finding was fixed; the rest are rejected with the measurement below.
+
+- **The header's patient block has one fixed place.** `.hdr-patient` is
+  `HEADER_PATIENT_MM` = 62 mm wide on every content page of the five
+  themed layouts, with a `HEADER_PATIENT_GAP_MM` = 5 mm gap on both sides
+  (`page_geometry.css`). A long page title ("المكملات والمشروبات") no
+  longer squeezes the name into it, and the logo and the name no longer
+  touch. A long name prints on **two balanced lines**
+  (`pdf_renderer.balanced_lines`: broken at the space that best evens
+  them, never after a particle), so no word is left alone on line 2, at
+  line height 1.42 (Fresh Ink 1.45), so line 1's descenders clear line
+  2. The no-logo clinic name in the logo box uses the same split.
+- **Photo crops.** The crop rule was already one rule (cover, centred),
+  but the drawn sample dishes filled their whole portrait frame, so a
+  dish looked zoomed in one case and whole in another. The samples now
+  compose each dish in its photo's centre 4:3, the rest being more of
+  the table, as a real food photo is framed. The sources keep their
+  varied shapes (decision 9), and a test proves that each one, cropped
+  by the rule, matches the 4:3 photo. This replaces the earlier
+  rejection.
+- **No break inside an ingredient.** An ingredient line of at most 30
+  characters ("عصير ليمون — 1 ملعقة صغيرة") is one unbreakable run
+  (`_TIED_LINE_CHARS`), so a sub-recipe's line of ingredients, or
+  Editorial's inline list, wraps between items only. A longer line can
+  still wrap between the words of its name. A step's last word is tied
+  to the one before it, so no step ends with one word alone on a line.
+- **A mixed day's dish card has two columns.** The ingredients sit at the
+  start, and the method sits beside them: a sub-recipe's preparation,
+  the steps, then the tip. A full-width card is now filled (Noir showed
+  35–65% empty), and it is shorter, so Fresh Ink's no-photo plan fits
+  each day on one sheet (11 pages became 8). The sub-recipe is no longer
+  nested in an ingredient's `<li>`. Inside one, Minimal's row rules and
+  Editorial's inline-list rule reached its steps, which is why Editorial
+  merged step 2 onto step 1's line. Layout rules for `.ingredients li`
+  now apply to direct children only. On a recipes day, Noir's and
+  Minimal's only meal of the day uses the same split (`.nf-split`).
+- **"مع الغداء" everywhere.** A mixed day's further dish carries the
+  label too (the card and the compact line). In the lists (Editorial,
+  Fresh Ink's table) it stays on its meal's sheet (`break-before:
+  avoid`). It does not in the two-column grids: there the dish can open
+  a row whose other card is the next meal. Holding the two rows together
+  emptied sheets (Noir's day 4 went from 2 sheets to 3, the first 60%
+  empty and the last holding one card). So the grids allow the break,
+  and the dish that starts a sheet keeps its "مع الغداء" label under the
+  "· تابع" header.
+- **Footer contact.** An email and a website of 40 characters or fewer
+  together print at 9px. They used to print at 7.5px, the size kept for
+  a longer contact. The footer still fits its row: 9.6 mm, measured, so
+  no extra margin is needed.
+- **White full-bleed pages** (layouts.py `white_pages`: Minimal's cover
+  and closing, Editorial's cover) take the flat footer. The white
+  backing was invisible there and pushed the lockup 2.4 mm off the
+  margin.
+- **Per layout:**
+  - Fresh Ink's meal table has fixed columns: a 92px label column, so
+    the dish column no longer moves with the widest label on a sheet.
+  - Fresh Ink's cover macros are spread across the card.
+  - Noir's header rule is painted in the cells' backgrounds. The three
+    cells' bottom borders met at mitred corners, which printed as seams.
+  - Noir's closing signature is 11px at 86% white.
+  - Bloom's drinks icon is a CSS cup on a saucer. The ☕ character
+    printed as a colour emoji.
+  - Minimal's sub-recipe takes the parent's ingredient tone and the
+    method's step colour.
+- **Rejected, with the reason:**
+  - *The tall and square header logos are tiny.* The owner fixed the box
+    (30 × 14 mm, contain), and the 16 mm header band cannot hold a larger
+    one. A 1:3 logo is at most 4.7 mm wide there. The sample's "OLIVA"
+    caption is about 5% of the logo's height, so it is 0.7 mm tall. It
+    would need a 30 mm tall box to reach 6 pt. Bloom's "no padding" is
+    the same box in its 16 mm pill.
+  - *The watermark sits behind the content.* It is the dietitian's
+    opt-in switch in the export sheet. The app describes it as "shown
+    faintly behind the page content", and it can be turned off. At 5% in
+    grey, its darkest pixel is #F7F7F7, which lowers text contrast by
+    about 7%. The lightest body text, the muted grey #6B7280, measures
+    4.83:1 on white and 4.51:1 on that pixel. The gap fragments
+    Bloom saw are the same layer showing between opaque cards. To the
+    owner: consider making it off by default. That is a product default
+    outside item 6.
+  - *A day ends with a part-empty sheet.* This is the accepted trade-off
+    of decision 5. For example, Fresh Ink's square-case dinner block
+    needs 43 mm and the sheet had 23 mm left; Editorial's sheet was full.
+    Days the new dish cards shortened now fit.
+  - *Grid holes* (Aurora, Minimal): rows keep the reading order and a
+    short card ends where its content ends. A masonry flow would jumble
+    the order of meals in an RTL grid (shared.css).
+  - *Calories at the far end of a portion row* (Noir): the rows carry
+    hairlines, the usual way to pair a value column with its row.
+    Pulling the calories inline would break the numbers' alignment.
+  - *"2–2.5" prints reversed* (Noir's notes; every layout prints it the
+    same way): this is the Unicode bidi order of a dashed range in an
+    Arabic line. It reads right to left, its first number ("2") on the
+    right, which is how Arabic print sets a range. Isolating the range
+    left to right was tried, and WeasyPrint 70's text engine ignores
+    U+2066 … U+2069 in the middle of a line: a coloured-glyph render put
+    "2" right of "2.5" with or without it. So the order stays, and the
+    test records it.
+  - *Minimal's closing has no page number*: it is the back cover (as
+    before).
+  - *Bloom has two card designs*: these are two plan styles. A mixed day
+    interleaves portion lines between dishes, so its dish cards are full
+    width. They share the title, list bullets, step badges, sub-recipe
+    box and photo.
+
+### Item 6: how the review loop ended (orchestrator)
+
+- The owner asked for one independent reviewer that sees only the PNGs and
+  the rules. I used six, one per template, because each template has about
+  40 sample pages. The fixes were then checked by a second, fresh set of six
+  PNG-only reviewers, who did not see the first reviewers' notes beyond the
+  list of findings to re-check.
+- Round 1 flagged 102 problems and round 2 flagged 61. Every finding was
+  either fixed or rejected with a measured reason; both lists are in the
+  sections above. I did not run a third round. What round 2 still flagged
+  is all in the rejected lists: the owner's fixed logo box, the
+  dietitian's watermark switch, the never-split rule, and Arabic range
+  order.
+- I opened sample pages myself after the last fix: covers with the long
+  name, a header with the wide logo, a continuation sheet with the tall
+  logo, and a two-column page of photos.
+- **For the owner:** the logo watermark prints on every content page when
+  its switch is on, and the switch defaults to on. Several reviewers
+  disliked it behind text. Consider defaulting it to off; that is a product
+  call I did not make.

@@ -1,5 +1,7 @@
 """The brand PDF design takes its colours from the app's palette."""
 
+import re
+
 from app.pdf_palettes import PALETTE
 from app.pdf_renderer import render_plan_html
 
@@ -48,25 +50,29 @@ def test_the_brand_band_is_the_companion_and_the_green_is_unchanged():
     assert PALETTE["onCompanion"] == "#FFFFFF"
 
 
-def test_without_a_clinic_logo_the_cover_shows_the_nutriflow_mark():
-    """The default PDF header is the brand mark straight on the companion
-    band: white mark, green dot (brand_mark.html, generated from brand/ by
-    brand/tools/build_brand.py)."""
+def test_without_a_clinic_logo_the_cover_prints_the_clinics_name():
+    """No clinic logo (item 6): the Fresh Ink cover keeps no logo box; the
+    clinic's name beside it is its mark. The app's own mark never stands in
+    for the clinic's: the footer already carries the NutriFlow lockup."""
     html = render_plan_html(dict(BASE))
-    head = html.split('class="fi-logo fi-logo-mark"', 1)[1].split("</div>", 1)[0]
-    assert 'class="nf-brand-mark"' in head
-    assert f'fill="{PALETTE["onCompanion"]}"' in head
-    assert f'fill="{PALETTE["accent"]}"' in head
+    cover = html.split('class="page cover"', 1)[1].split('class="page ', 1)[0]
+    assert "nf-logo-box" not in cover
+    assert '<div class="fi-clinic-title">ع</div>' in cover
+    assert 'class="nf-brand-mark"' not in html
 
 
-def test_every_layout_falls_back_to_the_mark_not_initials():
+def test_every_layout_sets_the_clinics_name_not_the_app_mark():
     from app.layouts import LAYOUTS
 
     for layout in LAYOUTS:
         ctx = dict(BASE)
         ctx["plan"] = {**BASE["plan"], "pdf_layout": layout}
+        ctx["days"] = [{"id": "d1", "day_number": 1, "meals": [], "foods": []}]
         html = render_plan_html(ctx)
-        assert 'class="nf-brand-mark"' in html, layout
+        boxes = re.findall(r'<div class="nf-logo-box [^"]*">(.*?)</div></div>', html, re.S)
+        assert boxes, layout
+        assert all('class="nf-logo-name' in b and b.endswith('">ع') for b in boxes), layout
+        assert 'class="nf-brand-mark"' not in html, layout
         assert 'class="fallback-mark"' not in html, layout
 
 

@@ -11,13 +11,10 @@
    properties, no `transparent` inside gradients — see shared.css.
    ============================================================ */
 
+/* The tinted paper is the pages' own background (layouts.py "paper",
+   base.html), under the watermark; the body paints none (shared.css). */
 body {
-  background: var(--soft);
   font-size: 12px;
-}
-
-.page {
-  padding: 0 40px 10px 40px;
 }
 
 .brand-gradient {
@@ -32,8 +29,6 @@ body {
 
 /* ---------- Cover ---------- */
 .cover {
-  height: 297mm;
-  padding: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -74,46 +69,19 @@ body {
   color: var(--ink);
 }
 
+/* The clinic logo (page_kit.logo_box, the cover size). */
 .clinic-badge {
-  width: 78px;
-  height: 78px;
-  margin: 0 auto 18px auto;
-  border-radius: 26px;
-  background: var(--soft);
-  overflow: hidden;
-  text-align: center;
+  margin: 0 0 18px 0;
 }
 
-.clinic-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 11px;
+.clinic-badge .nf-logo-box {
+  margin: 0 auto;
 }
 
-.clinic-badge .fallback-mark {
-  font-size: 27px;
-  font-weight: 800;
-  color: var(--primary);
-  line-height: 76px;
-}
-
-.cover-kicker {
-  display: inline-block;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: var(--primary);
-  background: var(--soft);
-  border-radius: 999px;
-  padding: 5px 16px;
-  margin-bottom: 14px;
-}
-
+/* Arabic is never letter-spaced (shared.css, "Right-to-left text"). */
 .cover-title {
   font-size: 30px;
   font-weight: 800;
-  letter-spacing: -0.4px;
   color: var(--dark);
 }
 
@@ -140,39 +108,65 @@ body {
   font-size: 12px;
 }
 
+/* Label | value rows: table rows, not flex (shared.css). The label keeps
+   its width; a long dietitian name wraps in the value cell, on words. */
 .cover-meta .meta-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 2px;
+  display: table;
+  table-layout: auto;
+  width: 100%;
+  border-collapse: collapse;
 }
 
 .cover-meta .meta-row + .meta-row {
   border-top: 1px solid var(--tint);
 }
 
+.cover-meta .meta-label,
+.cover-meta .meta-value {
+  display: table-cell;
+  vertical-align: middle;
+  padding: 8px 2px;
+}
+
 .cover-meta .meta-label {
+  width: 1px;
+  white-space: nowrap;
+  padding-left: 14px;
   color: var(--muted);
-  font-weight: 300;
+  font-weight: 400;
 }
 
 .cover-meta .meta-value {
+  text-align: left;
   font-weight: 700;
   color: var(--dark);
 }
 
+/* Three tiles, the gaps as cell padding (a table's border-spacing made the
+   row wider than the box above, off to one side). */
 .cover-stats {
   display: table;
   table-layout: fixed;
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 8px 0;
+  border-collapse: collapse;
   margin: 12px 0 0 0;
 }
 
 .cover-stats .stat {
   display: table-cell;
   width: 33.33%;
+  padding: 0 4px;
+}
+
+.cover-stats .stat:first-child {
+  padding-right: 0;
+}
+
+.cover-stats .stat:last-child {
+  padding-left: 0;
+}
+
+.cover-stats .stat-tile {
   background: var(--soft);
   border-radius: 16px;
   padding: 10px 2px 8px 2px;
@@ -187,8 +181,8 @@ body {
 }
 
 .cover-stats .stat-label {
-  font-size: 9px;
-  font-weight: 300;
+  font-size: 9.5px;
+  font-weight: 400;
   color: var(--muted);
 }
 
@@ -201,12 +195,19 @@ body {
 /* ---------- Content page header ----------
    A floating white bar rather than a rule — the whole layout is built
    from rounded white shapes sitting on tinted paper. */
+/* In the running header (page_kit.running_header): the header band is
+   pdf_tokens.HEADER_HEIGHT_MM tall, the logo box 14mm of it. */
 .page-header {
   background: #fff;
   border-radius: 22px;
-  padding: 13px 18px;
-  margin-bottom: 16px;
+  padding: 1mm 4mm;
 }
+
+/* The clinic logo box (page_kit.logo_box) as the header row's last cell. */
+.hdr-logo {
+  padding-right: 4mm;
+}
+
 
 .day-medallion {
   width: 42px;
@@ -219,13 +220,6 @@ body {
   line-height: 42px;
   text-align: center;
   margin-left: 13px;
-}
-
-.hdr-titles .eyebrow {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-  color: var(--secondary);
 }
 
 .hdr-titles .title {
@@ -271,15 +265,16 @@ body {
   padding: 12px 14px 11px 14px;
 }
 
+/* The meal's pill carries the plan's colour on every card (its tint, the
+   text in its dark tone: at least 4.5:1 in every palette). */
 .meal-pill {
   display: inline-block;
-  background: var(--soft);
+  background: var(--tint);
   color: var(--dark);
   border-radius: 999px;
   padding: 3px 13px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 1px;
   margin-bottom: 9px;
 }
 
@@ -298,17 +293,8 @@ body {
 }
 
 .mh-photo {
-  width: 76px;
-  padding-left: 11px;
-}
-
-.meal-photo {
-  width: 76px;
-  height: 76px;
-  object-fit: cover;
-  border-radius: 18px;
-  background: var(--soft);
-  border: 2px solid #fff;
+  width: calc(var(--nf-photo-w) + 3mm);
+  padding-left: 3mm;
 }
 
 .meal-name {
@@ -325,27 +311,27 @@ body {
   list-style: none;
   font-size: 11px;
   color: #55605c;
-  line-height: 1.75;
+  line-height: 1.62;
 }
 
-.ingredients li {
+.ingredients > li {
   position: relative;
   padding-right: 13px;
 }
 
-.ingredients li::before {
+.ingredients > li::before {
   content: "";
   position: absolute;
   right: 0;
-  top: 7px;
+  top: 8px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--tint);
+  background: var(--secondary);
 }
 
 .meal-tip {
-  margin-top: 9px;
+  margin-top: 7px;
   background: var(--soft);
   border-radius: 13px;
   padding: 8px 11px;
@@ -379,8 +365,8 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--soft);
-  color: var(--primary);
+  background: var(--primary);
+  color: #fff;
   font-size: 11px;
   line-height: 22px;
   text-align: center;
@@ -491,14 +477,8 @@ body {
   vertical-align: 1px;
 }
 
-.drink-card .ingredients li::before {
-  background: #fff;
-}
-
 /* ---------- Closing ---------- */
 .closing {
-  height: 297mm;
-  padding: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -538,7 +518,10 @@ body {
   color: var(--primary);
   font-size: 20px;
   line-height: 52px;
-  margin: 0 auto 22px auto;
+  /* Inline in the centred text, not a block with auto margins (which this
+     flex page placed off the sheet). */
+  display: inline-block;
+  margin: 0 0 22px 0;
 }
 
 .closing-text {
@@ -559,20 +542,18 @@ body {
 .closing-signature {
   margin-top: 26px;
   font-size: 10px;
-  letter-spacing: 1.5px;
   color: var(--muted);
 }
 
 /* ---------- Preparation steps ---------- */
 .steps-block {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .steps-label {
   font-size: 10px;
   font-weight: 700;
-  color: var(--dark);
-  letter-spacing: 0.5px;
+  color: var(--primary);
   margin-bottom: 5px;
 }
 
@@ -588,8 +569,8 @@ body {
 .steps li {
   position: relative;
   padding-right: 21px;
-  margin-bottom: 3px;
-  line-height: 1.55;
+  margin-bottom: 2px;
+  line-height: 1.5;
 }
 
 .steps li::before {
@@ -602,8 +583,8 @@ body {
   height: 15px;
   border-radius: 50%;
   background: #fff;
-  border: 1px solid var(--tint);
-  color: var(--dark);
+  border: 1px solid var(--primary);
+  color: var(--primary);
   font-size: 8.5px;
   font-weight: 800;
   text-align: center;
@@ -614,20 +595,26 @@ body {
   margin-top: 7px;
 }
 
-/* ---------- Sub-recipe (an ingredient that is itself a preparation) ---------- */
+/* ---------- Sub-recipe (an ingredient that is itself a preparation) ----------
+   On the card's text edge (it cancels its ingredient's bullet indent), with
+   a heading and the card's own circled step numbers. */
 .sub-recipe {
-  margin: 4px 0 6px 0;
+  margin: 4px -13px 6px 0;
   padding: 6px 9px 6px 8px;
-  background: #fff;
+  background: var(--soft);
   border: 1px solid var(--tint);
   border-radius: 10px;
   font-size: 10px;
-  line-height: 1.5;
-  color: #55605c;
+  line-height: 1.45;
+  color: #3f4a46;
+}
+
+.sub-title {
+  color: var(--dark);
 }
 
 .sub-ings {
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .sub-steps {
@@ -639,16 +626,94 @@ body {
 
 .sub-steps li {
   position: relative;
-  padding-right: 15px;
-  margin-bottom: 1px;
+  padding-right: 20px;
+  margin-bottom: 2px;
 }
 
+/* The card's own step number (.steps li::before), in place of the dot an
+   ingredient's li draws. */
 .sub-steps li::before {
   counter-increment: substep;
   content: counter(substep);
   position: absolute;
   right: 0;
-  top: 0;
+  top: 1px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  font-size: 8px;
   font-weight: 800;
-  color: var(--dark);
+  text-align: center;
+  line-height: 14px;
+}
+
+/* The fasting section's icon: a clock drawn in CSS (a clock glyph in the
+   fallback font printed as a dot). */
+.section h3 .h-clock {
+  position: relative;
+}
+
+.section h3 .h-clock::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border: 1.6px solid #fff;
+  border-radius: 50%;
+}
+
+.section h3 .h-clock::after {
+  content: "";
+  position: absolute;
+  top: 7.5px;
+  right: 10.2px;
+  width: 1.6px;
+  height: 4.5px;
+  background: #fff;
+}
+
+/* The drinks section's icon: a cup on a saucer drawn in CSS, flat white
+   like the other section glyphs (the cup character printed as a colour
+   emoji). The body (::before), the handle (::after), the saucer (i). */
+.section h3 .h-cup {
+  position: relative;
+}
+
+.section h3 .h-cup::before {
+  content: "";
+  position: absolute;
+  top: 5.5px;
+  right: 5px;
+  width: 9.5px;
+  height: 8.5px;
+  border: 1.7px solid #fff;
+  border-top: 0;
+  border-radius: 0 0 4.5px 4.5px;
+}
+
+.section h3 .h-cup::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 13.8px;
+  width: 4px;
+  height: 4.5px;
+  border: 1.5px solid #fff;
+  border-right: 0;
+  border-radius: 2.5px 0 0 2.5px;
+}
+
+.section h3 .h-cup i {
+  position: absolute;
+  top: 15.5px;
+  right: 3.8px;
+  width: 12px;
+  height: 1.7px;
+  border-radius: 1px;
+  background: #fff;
 }

@@ -95,8 +95,16 @@ layout direction follows the language. Exported PDFs stay Arabic.
 | `lib/theme/ink_icons.dart` | `python3 tool/gen_ink_icons.py <lucide icons dir> lib/theme/ink_icons.dart` |
 | `lib/l10n/gen/*` | `flutter gen-l10n` (also runs on `flutter pub get`) |
 | `assets/pdf_thumbnails/*` (`<layout>-<theme>.webp`, `manifest.json`) | `python tools/render_thumbnails.py` from `NutriFlow-backend/` (dev requirements; on macOS `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`). Rendered from the real PDF templates with the sample plan in `tools/sample_context.py`; `tests/test_pdf_thumbnails.py` fails while they are stale |
+| `docs/pdf-samples/*` (`<layout>/<case>.pdf`, `<layout>/<case>/page-NN.png`, `README.md`) | `python tools/make_pdf_samples.py` from `NutriFlow-backend/` (same setup). Every design in the owner's four review cases, through the real renderer; deterministic, so a template change shows as a diff |
 
 ## Backend conventions
+
+PDF templates share one page geometry. The margin token and the boxes
+built on it live in `app/pdf_tokens.py`. `templates/page_geometry.css` is
+rendered from them and included last. The logo box, the photo box and
+the running header are macros in `templates/partials/page_kit.html`. A
+layout styles those hooks but never sets page margins, page padding, or
+the size of the shared boxes; `tests/test_pdf_geometry.py` enforces this.
 
 Python 3.12, FastAPI. Modules are `snake_case`, one router per area in
 `app/routers/`. Lint and format with ruff (`pyproject.toml`): `ruff check`

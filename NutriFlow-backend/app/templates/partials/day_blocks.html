@@ -5,6 +5,7 @@
    a portions plan and a card in a mixed one. The structure is styled in
    portions.css and each layout's look in layouts/<id>/portions.css
    (classes pv-*). #}
+{% from "partials/page_kit.html" import photo %}
 <div class="pv pv-{{ plan_style }}">
   {% if day.exchange_totals %}{% include "partials/exchange_totals.html" %}{% endif %}
   {% for block in day.block_views %}
@@ -30,36 +31,51 @@
     <table class="pv-line pv-dish-line"><tr>
       <td class="pv-amount"><span class="pv-dish-mark">طبق</span></td>
       <td class="pv-what">
-        <span class="pv-name">{{ item.name }}</span>
+        {% if item.with_label %}<span class="pv-dish-with">{{ item.with_label }}</span> {% endif %}<span class="pv-name">{{ item.name }}</span>
         {% if item.summary %}<div class="pv-note">{{ item.summary }}</div>{% endif %}
       </td>
       <td class="pv-kcal"></td>
     </tr></table>
     {% else %}
-    <div class="pv-dish">
+    <div class="pv-dish{% if item.with_label %} pv-dish--with{% endif %}">
       <table class="pv-dish-row"><tr>
-        {% if item.image_url %}<td class="pv-dish-photo"><img src="{{ item.image_url }}" /></td>{% endif %}
+        {% if item.image_url %}<td class="pv-dish-photo">{{ photo(item.image_url) }}</td>{% endif %}
         <td class="pv-dish-body">
+          {% if item.with_label %}<div class="pv-dish-with">{{ item.with_label }}</div>{% endif %}
           <div class="pv-dish-name">{{ item.name }}</div>
+          {# Two columns under the name, so a full-width card is filled
+             and short: what goes in (the ingredients) beside how it is
+             made (a sub-recipe's preparation, the steps, the tip). The
+             layout's own list, step and tip classes beside the pv-* ones,
+             so a dish card here reads like the layout's meal cards (the
+             same bullets, numbered steps and sub-recipe box). #}
+          {%- set subs = item.ingredients|selectattr("has_sub")|list -%}
+          {%- set has_method = subs or item.steps or item.tip -%}
+          <table class="pv-dish-cols"><tr>
           {% if item.ingredients %}
-          <ul class="pv-ings">
-            {% for ing in item.ingredients %}
-            <li>{{ ing.line }}
-              {% if ing.has_sub %}
-              <div class="pv-sub">
-                {% if ing.sub_ingredients %}{{ ing.sub_ingredients|join(" · ") }}{% endif %}
-                {% if ing.sub_steps %}<br />{{ ing.sub_steps|join(" ← ") }}{% endif %}
-              </div>
-              {% endif %}
-            </li>
-            {% endfor %}
+          <td class="pv-col pv-col-ings{% if not has_method %} pv-col--only{% endif %}">
+          <ul class="pv-ings ingredients">
+            {% for ing in item.ingredients %}<li>{{ ing.line }}</li>{% endfor %}
           </ul>
+          </td>
           {% endif %}
+          {% if has_method %}
+          <td class="pv-col pv-col-method{% if not item.ingredients %} pv-col--only{% endif %}">
+          {% for ing in subs %}
+          <div class="pv-sub sub-recipe">
+            <div class="sub-title nf-sub-title">تحضير {{ ing.item }}</div>
+            {% if ing.sub_ingredients %}<div class="sub-ings nf-sub-ings">{{ ing.sub_ingredients|nf_join }}</div>{% endif %}
+            {% if ing.sub_steps %}<ol class="sub-steps nf-sub-steps">{% for step in ing.sub_steps %}<li>{{ step }}</li>{% endfor %}</ol>{% endif %}
+          </div>
+          {% endfor %}
           {% if item.steps %}
-          <div class="pv-steps-label">طريقة التحضير</div>
-          <ol class="pv-steps">{% for step in item.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+          <div class="pv-steps-label steps-label">طريقة التحضير</div>
+          <ol class="pv-steps steps">{% for step in item.steps %}<li>{{ step }}</li>{% endfor %}</ol>
           {% endif %}
-          {% if item.tip %}<div class="pv-tip"><strong>نصيحة:</strong> {{ item.tip }}</div>{% endif %}
+          {% if item.tip %}<div class="pv-tip meal-tip"><strong>نصيحة:</strong> {{ item.tip }}</div>{% endif %}
+          </td>
+          {% endif %}
+          </tr></table>
         </td>
       </tr></table>
     </div>

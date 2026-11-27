@@ -4,14 +4,16 @@
    support contact the admin set (app_settings). A running element, placed
    by shared.css's @page margin boxes, so it repeats on the cover, every
    content page (overflow continuations too) and the closing pages. No
-   number set: the logo and name only. #}
-<div class="nf-app-footer"><table class="nf-app-footer-pill" style="background: {{ app_footer.backing }};"><tr>
+   number set: the logo and name only. footer_flat: the content pages'
+   copy on a white sheet (base.html), without the backing's outer
+   padding. #}
+<div class="nf-app-footer{% if footer_flat %} nf-app-footer--flat{% endif %}"><table class="nf-app-footer-pill" style="background: {{ app_footer.backing }};"><tr>
   <td class="nf-app-footer-mark">{{ brand_lockup_rtl(app_footer.main, app_footer.second, app_footer.text) }}</td>
   {%- if app_footer.phone %}
   <td class="nf-app-footer-contact"><div class="nf-app-footer-lines">
     <div class="nf-app-footer-phone" style="color: {{ app_footer.text }};">{{ app_footer.phone }}</div>
     {%- if app_footer.more %}
-    <div class="nf-app-footer-more" style="color: {{ app_footer.muted }};">
+    <div class="nf-app-footer-more{% if app_footer.roomy %} nf-app-footer-more--roomy{% endif %}" style="color: {{ app_footer.text }};">
       {%- for item in app_footer.more -%}
       {%- if not loop.first %}<span class="nf-app-footer-sep"> · </span>{% endif -%}
       <span class="nf-app-footer-item">{{ item }}</span>

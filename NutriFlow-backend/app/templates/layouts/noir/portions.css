@@ -1,9 +1,14 @@
 /* Noir on a portions or mixed day: square framed boxes, dark labels,
-   the theme colour as the accent. */
+   the theme colour as the accent (the meal's badge: white on it, at least
+   5.5:1 in every offered palette). */
 .layout-noir .pv-totals { border-radius: 0; border-color: var(--noir); }
 .layout-noir .pv-total-num { color: var(--noir); }
-.layout-noir .pv-badge { background: var(--noir); color: var(--primary); border-radius: 0; }
+.layout-noir .pv-badge { background: var(--primary); color: #fff; border-radius: 0; }
 .layout-noir .pv-block-label { color: var(--noir); }
 .layout-noir .pv-dish { border-radius: 0; }
 .layout-noir .pv-dish-name { color: var(--noir); }
 .layout-noir .pv-dish-mark { border-radius: 0; }
+/* A portion row on a hairline, so its calories at the far end read with
+   its food. */
+.layout-noir .pv-line td { border-bottom: 1px solid var(--border); padding: 4px 0; }
+.layout-noir .pv-kcal { color: #4d565f; }

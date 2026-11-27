@@ -1,6 +1,5 @@
-{% from "brand_mark.html" import brand_mark %}
-{# No logo of their own: the NutriFlow mark (brand_mark.html, generated
-   from brand/), in this design's main colour. #}
+{% from "partials/page_kit.html" import logo_box %}
+{# No logo of their own: the clinic's name in the box (page_kit.logo_box). #}
 <div class="page cover brand-gradient">
   <div class="deco-circle c1"></div>
   <div class="deco-circle c2"></div>
@@ -8,14 +7,9 @@
 
   <div class="cover-card">
     <div class="clinic-badge">
-      {% if dietitian.logo_url %}
-      <img src="{{ dietitian.logo_url }}" />
-      {% else %}
-      {{ brand_mark(theme.primary, theme.primary) }}
-      {% endif %}
+      {{ logo_box(nf_logo, theme.primary, theme.primary, "cover") }}
     </div>
 
-    <div class="cover-kicker">NUTRIFLOW</div>
     <div class="cover-title">الخطة الغذائية</div>
     <div class="cover-sub">مُعدّة خصيصًا بكل عناية</div>
     <div class="cover-name">{{ plan.patient_name }}</div>
@@ -27,33 +21,30 @@
       </div>
       <div class="meta-row">
         <span class="meta-label">مدة الخطة</span>
-        <span class="meta-value">{{ plan.duration_days }} أيام</span>
+        <span class="meta-value">{{ plan.duration_days|ar_count("day") }}</span>
       </div>
       {% if plan.fasting_hours %}
       <div class="meta-row">
         <span class="meta-label">الصيام المتقطع</span>
-        <span class="meta-value">{{ plan.fasting_hours }} ساعة</span>
+        <span class="meta-value">{{ plan.fasting_hours|ar_count("hour") }}</span>
       </div>
       {% endif %}
     </div>
 
     <div class="cover-stats">
-      <div class="stat">
+      <div class="stat"><div class="stat-tile">
         <div class="stat-num">{{ stats.days }}</div>
-        <div class="stat-label">أيام</div>
-      </div>
-      <div class="stat">
+        <div class="stat-label">{{ "يوم مفصّل" if stats.days == 1 else "أيام مفصّلة" }}</div>
+      </div></div>
+      <div class="stat"><div class="stat-tile">
         <div class="stat-num">{{ stats.meals }}</div>
-        <div class="stat-label">وجبة</div>
-      </div>
-      <div class="stat">
+        <div class="stat-label">{{ stats.meals|ar_noun("meal") }}</div>
+      </div></div>
+      <div class="stat"><div class="stat-tile">
         <div class="stat-num">{{ stats.supplements }}</div>
-        <div class="stat-label">مكمّل</div>
-      </div>
+        <div class="stat-label">{{ stats.supplements|ar_noun("supplement") }}</div>
+      </div></div>
     </div>
 
-    {% if dietitian.name %}
-    <div class="cover-signature">{{ dietitian.name }}</div>
-    {% endif %}
   </div>
 </div>

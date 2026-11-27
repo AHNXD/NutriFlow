@@ -1,20 +1,18 @@
-{% from "brand_mark.html" import brand_mark %}
-{# No logo of their own: the NutriFlow mark (brand_mark.html, generated
-   from brand/), in this design's main colour. #}
+{% from "partials/page_kit.html" import logo_box %}
 <div class="page cover">
+  {# No logo: no box; the clinic's name under it is the cover's mark
+     (never the app's, which the footer carries). #}
+  {% if nf_logo.url %}
   <div class="clinic-badge">
-    {% if dietitian.logo_url %}
-    <img src="{{ dietitian.logo_url }}" />
-    {% else %}
-    {{ brand_mark(theme.primary, theme.primary) }}
-    {% endif %}
+    {{ logo_box(nf_logo, theme.primary, theme.primary, "cover") }}
   </div>
+  {% endif %}
 
-  <div class="cover-kicker">NUTRIFLOW</div>
+  <div class="cover-kicker">{{ clinic_name }}</div>
   <div class="cover-title">الخطة الغذائية</div>
   <div class="cover-rule"></div>
 
-  <div class="cover-name">{{ plan.patient_name }}</div>
+  <div class="cover-name nf-name">{{ plan.patient_name }}</div>
   <div class="cover-role">مُعدّة خصيصًا</div>
 
   <div class="cover-meta">
@@ -24,16 +22,16 @@
     </div>
     <div class="meta-row">
       <span class="meta-label">مدة الخطة</span>
-      <span class="meta-value">{{ plan.duration_days }} أيام</span>
+      <span class="meta-value">{{ plan.duration_days|ar_count("day") }}</span>
     </div>
     <div class="meta-row">
       <span class="meta-label">عدد الوجبات</span>
-      <span class="meta-value">{{ stats.meals }} وجبة</span>
+      <span class="meta-value">{{ stats.meals|ar_count("meal") }}</span>
     </div>
     {% if plan.fasting_hours %}
     <div class="meta-row">
       <span class="meta-label">الصيام المتقطع</span>
-      <span class="meta-value">{{ plan.fasting_hours }} ساعة</span>
+      <span class="meta-value">{{ plan.fasting_hours|ar_count("hour") }}</span>
     </div>
     {% endif %}
   </div>

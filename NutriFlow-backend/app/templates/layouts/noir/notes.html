@@ -1,28 +1,28 @@
+{% from "partials/page_kit.html" import cont_mark, logo_box, photo, running_header %}
 <!-- صفحة التعليمات (الصيام + الملاحظات العامة) -->
 {% if plan.fasting_hours or plan.fasting_notes or plan.general_notes %}
 <div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="page-header">
+  {% call running_header() %}<div class="page-header">
     <div class="hdr-row">
       <div class="hdr-mark">
         <div class="day-medallion">ت</div>
       </div>
       <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">تعليمات النظام</div>
+        <div class="title">تعليمات النظام{{ cont_mark() }}</div>
       </div>
-      <div class="hdr-patient">
+      <div class="hdr-patient"><div class="hdr-patient-box">
         الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
+        <strong>{{ header_name }}</strong></div>
       </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
     </div>
-  </div>
+  </div>{% endcall %}
 
   {% if plan.fasting_hours or plan.fasting_notes %}
   <div class="section">
     <h3>الصيام المتقطع</h3>
     <div class="prose">
-      {% if plan.fasting_hours %}<p>مدة الصيام: <strong>{{ plan.fasting_hours }} ساعة</strong>.</p>{% endif %}
+      {% if plan.fasting_hours %}<p>مدة الصيام: <strong>{{ plan.fasting_hours|ar_count("hour") }}</strong>.</p>{% endif %}
       {% if plan.fasting_notes %}<p>{{ plan.fasting_notes }}</p>{% endif %}
     </div>
   </div>
@@ -43,22 +43,21 @@
 {% if allowed_foods or forbidden_foods %}
 <!-- صفحة المسموحات والممنوعات -->
 <div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="page-header">
+  {% call running_header() %}<div class="page-header">
     <div class="hdr-row">
       <div class="hdr-mark">
         <div class="day-medallion">م</div>
       </div>
       <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">المسموح والممنوع</div>
+        <div class="title">المسموح والممنوع{{ cont_mark() }}</div>
       </div>
-      <div class="hdr-patient">
+      <div class="hdr-patient"><div class="hdr-patient-box">
         الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
+        <strong>{{ header_name }}</strong></div>
       </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
     </div>
-  </div>
+  </div>{% endcall %}
 
   <div class="section">
     <h3>مسموح</h3>
@@ -88,22 +87,21 @@
 
 <!-- صفحة المكملات والمشروبات -->
 <div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="page-header">
+  {% call running_header() %}<div class="page-header">
     <div class="hdr-row">
       <div class="hdr-mark">
         <div class="day-medallion">ك</div>
       </div>
       <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">المكملات والمشروبات</div>
+        <div class="title">المكملات والمشروبات{{ cont_mark() }}</div>
       </div>
-      <div class="hdr-patient">
+      <div class="hdr-patient"><div class="hdr-patient-box">
         الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
+        <strong>{{ header_name }}</strong></div>
       </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
     </div>
-  </div>
+  </div>{% endcall %}
 
   <div class="section">
     <h3>المكملات الغذائية</h3>
@@ -143,8 +141,9 @@
           {{ ing.line }}
           {% if ing.has_sub %}
           <div class="sub-recipe">
+            <div class="sub-title">تحضير {{ ing.item }}</div>
             {% if ing.sub_ingredients %}
-            <div class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</div>
+            <div class="sub-ings">{{ ing.sub_ingredients|nf_join }}</div>
             {% endif %}
             {% if ing.sub_steps %}
             <ol class="sub-steps">

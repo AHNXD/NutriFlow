@@ -17,10 +17,30 @@
 .layout-fresh_ink .pv-line td { border-bottom: 1px solid var(--fi-hair); padding: 5px 0; }
 .layout-fresh_ink .pv-detail,
 .layout-fresh_ink .pv-note,
-.layout-fresh_ink .pv-kcal,
-.layout-fresh_ink .pv-sub { color: var(--fi-muted); }
+.layout-fresh_ink .pv-kcal { color: var(--fi-muted); }
 .layout-fresh_ink .pv-kcal { font-family: "Alexandria"; }
 .layout-fresh_ink .pv-dish { border-color: var(--fi-hair); border-right: 3px solid var(--fi-brand); }
 .layout-fresh_ink .pv-dish-name { font-family: "Alexandria"; color: var(--fi-ink); }
 .layout-fresh_ink .pv-tip { color: var(--fi-good); }
 .layout-fresh_ink .pv-dish-mark { border-color: var(--fi-hair); color: var(--fi-muted); }
+/* Compact, so a day's meals keep together on fewer sheets (a meal block
+   never splits): the totals as one tight strip, the dish cards a little
+   denser than the recipes table. */
+.layout-fresh_ink .pv-totals { padding: 5px 12px 6px 12px; margin-bottom: 10px; }
+.layout-fresh_ink .pv-total-num { font-size: 16px; line-height: 1.15; }
+.layout-fresh_ink .pv-dish { padding: 7px 10px; line-height: 1.45; }
+.layout-fresh_ink .pv-block { margin-bottom: 8px; }
+/* The dish card's lists, as the recipes table's (fi-ings, fi-steps,
+   fi-sub, fi-tip): Fresh Ink's meal classes have other names. */
+.layout-fresh_ink .pv-ings { margin: 0; padding: 0 14px 0 0; font-size: 11px; }
+.layout-fresh_ink .pv-ings li { margin: 0; }
+.layout-fresh_ink .pv-steps-label { font-family: "Alexandria"; font-weight: 600; font-size: 10px; color: var(--fi-muted); margin-top: 4px; }
+.layout-fresh_ink .pv-steps { margin: 0; padding: 0 16px 0 0; font-size: 10.5px; }
+.layout-fresh_ink .pv-sub { font-size: 10px; color: var(--fi-ink); }
+.layout-fresh_ink .pv-tip { margin-top: 4px; font-size: 10.5px; }
+/* The photo at the card's end (left), as in the recipes table. */
+.layout-fresh_ink .pv-dish-row { direction: ltr; }
+.layout-fresh_ink .pv-dish-body { direction: rtl; }
+.layout-fresh_ink .pv-dish-photo { padding-left: 0; padding-right: 3mm; }
+/* A meal's further dish ("مع الغداء"): the brand colour, as the meal pills. */
+.layout-fresh_ink .pv-dish-with { font-family: "Alexandria"; color: var(--fi-brand); }

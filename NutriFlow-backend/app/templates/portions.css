@@ -165,47 +165,79 @@
 .pv-dish-row td {
   vertical-align: top;
 }
+/* The photo is the shared one (page_kit.photo, page_geometry.css): the
+   cell is its width and the gap beside it. */
 .pv-dish-photo {
-  width: 86px;
-  padding-left: 10px;
+  width: calc(var(--nf-photo-w) + 3mm);
+  padding-left: 3mm;
 }
-.pv-dish-photo img {
-  width: 76px;
-  height: 76px;
-  object-fit: cover;
-  border-radius: 10px;
+/* A meal's further dish ("مع الغداء"): a small label over its name, the
+   meal type's colour, so the salad reads as part of the lunch above it. */
+.pv-dish-with {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.3;
 }
+
+span.pv-dish-with {
+  margin-left: 4px;
+}
+
 .pv-dish-name {
   font-size: 13px;
   font-weight: 700;
   color: var(--dark);
   margin-bottom: 2px;
 }
-.pv-ings {
-  margin: 0;
-  padding: 0 14px 0 0;
-  font-size: 11px;
+/* Under the name: the ingredients (start) beside the method (end), each
+   column half the card; one column when the dish has only one of them. */
+.pv-dish-cols {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
-.pv-ings li {
-  margin: 0;
+
+.pv-dish-cols td.pv-col {
+  vertical-align: top;
+  padding: 0;
 }
-.pv-sub {
-  font-size: 10px;
-  color: var(--muted);
+
+.pv-col-ings {
+  width: 44%;
+  padding-left: 5mm !important;
 }
+
+.pv-col--only {
+  width: 100%;
+  padding-left: 0 !important;
+}
+
+.pv-col-method > :first-child {
+  margin-top: 0;
+}
+
+/* The ingredient list, the steps, the sub-recipe and the tip carry the
+   layout's own classes too (ingredients, steps, sub-recipe, meal-tip) and
+   take its look from its styles.css; Fresh Ink and Editorial, whose meal
+   lists have other names, style the pv-* ones in their portions.css. */
+
+/* ---- page breaks (shared.css, "Page breaks"): a meal block stays on one
+   sheet; one taller than a sheet splits between its lines and dishes,
+   never inside one, never leaving its heading at the foot of a sheet; the
+   day's totals travel with the first block. ---- */
+.pv-totals,
+.pv-block-head,
+.pv-dish-name,
 .pv-steps-label {
-  font-size: 9.5px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-top: 4px;
+  break-after: avoid;
 }
-.pv-steps {
-  margin: 0;
-  padding: 0 16px 0 0;
-  font-size: 10.5px;
-}
-.pv-tip {
-  margin-top: 4px;
-  font-size: 10.5px;
-  color: var(--dark);
+
+.pv-block,
+.pv-line,
+.pv-dish,
+.pv-totals,
+.pv-ings li,
+.pv-steps li {
+  break-inside: avoid;
 }

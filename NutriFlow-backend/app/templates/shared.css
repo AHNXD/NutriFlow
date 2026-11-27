@@ -23,43 +23,32 @@
 
 /* Two page types. The default is full-bleed — covers and closing pages
    paint edge to edge. Content pages opt into `page: content` (via
-   .page.numbered) to reserve a bottom strip for the page-number margin
-   box; a margin box rather than an in-flow footer keeps the number
-   correct when one day's meals overflow onto a second sheet.
+   .page.numbered): a running header in the top margin, the footer row
+   and page number in the bottom one. Every margin, the page boxes'
+   heights and paddings and the margin boxes' places come from ONE token
+   (app/pdf_tokens.py), in page_geometry.css, which base.html includes
+   after every layout's styles.
 
    PAGE HEIGHTS ARE WRITTEN IN mm ON PURPOSE — do not "simplify" them
    back to `html, body { height: 100% }` + `.page { min-height: 100% }`.
    A percentage height resolves against the full 297mm sheet even on a
-   page whose usable area is 11mm shorter, so every content page
-   overflowed its own page box by exactly the page-number strip. Mostly
-   that overflow was empty space and went unnoticed — but as soon as a
-   day's meals also ended near the bottom edge, WeasyPrint dropped the
-   entire rest of the document (an 8-page plan silently exported as 2).
-   Stating both heights explicitly keeps the box and its page in sync;
-   @page size is fixed to A4, so the numbers cannot drift. */
-@page {
-  size: A4;
-  margin: 0;
-}
+   page whose usable area is shorter, so every content page overflowed
+   its own page box by the margins. As soon as a day's meals also ended
+   near the bottom edge, WeasyPrint dropped the entire rest of the
+   document (an 8-page plan silently exported as 2). Stating both
+   heights explicitly keeps the box and its page in sync.
 
-/* Vertical margins live on @page, NOT as padding on .page.
-   When a box breaks across sheets, `padding-top` is applied to the first
-   fragment only — so a meal that spilled onto the next page started hard
-   against the paper edge with no margin at all. A @page margin belongs to
-   every physical sheet, continuation fragments included. Horizontal
-   padding is fine on .page (it repeats on every fragment) and stays with
-   each design. */
+   Vertical margins live on @page, NOT as padding on .page: when a box
+   breaks across sheets, `padding-top` is applied to the first fragment
+   only. A @page margin belongs to every physical sheet, continuation
+   fragments included. */
 @page content {
-  margin: 12mm 0 14mm 0;
-
+  /* The page number: large enough to find in print, in a dark grey. */
   @bottom-center {
-    content: counter(page);
     font-family: "Cairo", sans-serif;
-    font-size: 8.5px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    color: #9ca3af;
-    margin-top: -4mm;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #3f4651;
   }
 }
 
@@ -67,17 +56,14 @@
    support contact, on EVERY page of every layout. A running element shown
    in the bottom-left margin box (in this RTL document the left is the end
    side; the bottom-centre box is the page number and the bottom-right one
-   the clinic footer some designs print, and tests read those by name). Margin boxes paint after the page content,
-   so the footer sits on top of a cover's background; its plain white
-   backing makes the light lockup read on every colour.
+   the clinic footer some designs print, and tests read those by name).
+   Margin boxes paint after the page content, so the footer sits on top of
+   a cover's background; its plain white backing makes the light lockup
+   read on every colour.
 
-   The footer is anchored to the bottom of its box, 4.2mm above the sheet
-   edge, so its centre is ~9mm up, level with the page number, and a
-   longer contact grows upwards, never off the sheet. Covers and closings
-   have no page margin (full bleed), so their bottom margin box would have
-   no height: it is given one and pulled up into the sheet. Content pages
-   already have a 14mm bottom margin; there the box spans it (and 4mm
-   above, like the page number).
+   Its place (page_geometry.css): the footer row, ending at the margin
+   token, on every page; on a full-bleed cover the box is pulled up into
+   the sheet. A longer contact grows upwards, never off the sheet.
 
    Width: the box is capped so a long email or website (120 characters at
    most, a database rule) wraps inside it and never reaches the page
@@ -85,38 +71,23 @@
    the lockup row gets a deeper content-page margin (pdf_renderer's
    _footer_room, applied at the end of base.html), so it never covers the
    last lines of a full page. */
-@page {
-  @bottom-left {
-    content: element(nfAppFooter);
-    width: 100mm;
-    height: 40mm;
-    margin-top: -44.2mm;
-    padding-left: 12mm;
-    vertical-align: bottom;
-    text-align: left;
-  }
-}
-
-@page content {
-  @bottom-left {
-    content: element(nfAppFooter);
-    width: 100mm;
-    height: auto;
-    margin-top: -4mm;
-    margin-bottom: 4.2mm;
-    padding-left: 12mm;
-    vertical-align: bottom;
-    text-align: left;
-  }
-}
-
 .nf-app-footer {
   position: running(nfAppFooter);
   direction: rtl;
   font-family: "Cairo", sans-serif;
-  font-size: 7.5px;
+  font-size: 8.5px;
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* A white content page's copy (base.html): its outer edge on the margin
+   token. */
+.nf-app-footer--flat {
+  position: running(nfAppFooterFlat);
+}
+
+.nf-app-footer--flat .nf-app-footer-pill td:last-child {
+  padding-left: 0;
 }
 
 .nf-app-footer-pill {
@@ -160,14 +131,25 @@
 }
 
 .nf-app-footer-phone {
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 700;
   white-space: nowrap;
 }
 
+/* The email and the website: in the ink colour (as the number), 7.5px,
+   the size at which a realistic contact (a 28-character email and a
+   31-character website) still fits the 58mm column on one line, so the
+   footer keeps the lockup row's height (tests/test_app_footer.py). */
 .nf-app-footer-more {
-  font-size: 7px;
+  font-size: 7.5px;
   font-weight: 600;
+}
+
+/* A short email and website (pdf_renderer._app_footer, "roomy": 40
+   characters at most, 45mm at this size): larger, still one line in the
+   58mm column. */
+.nf-app-footer-more--roomy {
+  font-size: 9px;
 }
 
 .nf-app-footer-item {
@@ -183,10 +165,14 @@ body {
   height: auto;
 }
 
+/* No background on the body: it would be painted over every page area
+   and hide the content pages' own background (the watermark,
+   page_geometry.css; a layout's paper colour, base.html). The sheet is
+   white unless a page sets its colour. */
 body {
   font-family: "Cairo", sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: none;
   margin: 0;
   font-size: 12.5px;
   line-height: 1.65;
@@ -207,10 +193,9 @@ h3 {
 .page {
   page-break-after: always;
   position: relative;
-  /* Not just for painting order: giving .page a z-index makes it a
-     stacking context, which is what keeps .watermark's negative layer
-     behind the page's text but in front of the page background. Without
-     it the watermark can fall behind the body background and vanish. */
+  /* A stacking context per page, so a layout's decorations with a
+     negative z-index stay behind the page's text but in front of the page
+     background. */
   z-index: 0;
   min-height: 297mm; /* the full A4 sheet — see the @page note above */
 }
@@ -219,26 +204,9 @@ h3 {
   page-break-after: auto;
 }
 
-.page.numbered {
-  page: content;
-  min-height: 271mm; /* 297mm sheet − 12mm top − 14mm bottom */
-}
-
-/* Ownership stamp on the content pages — the dietitian's logo, faint.
-   Painted *over* the content, not behind it: behind, the opaque white meal
-   cards cover most of the page and the stamp only showed in the gutters,
-   which defeats the point. Opacity is low enough to read straight through.
-   Centred with a transform rather than offsets: an absolutely positioned
-   box with both `left` and `right` set does not stretch in WeasyPrint. */
-.watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 360px;
-  opacity: 0.08;
-  z-index: 2;
-}
+/* The ownership stamp (the dietitian's logo, faint, under every content
+   page, continuation sheets included) is the content pages' background:
+   page_geometry.css. */
 
 /* ============================================================
    WeasyPrint 66 constraints every layout has to respect. All of these
@@ -298,9 +266,14 @@ h3 {
   break-inside: avoid;
 }
 
-.meal-row .meal-card {
+/* No width on the cells: a fixed table shares what is left after the
+   border spacing equally between its two columns. (`width: 50%` each made
+   the row 100% plus three spacings wide, and it ran into the left page
+   margin.) The cell is bare and the card inside it keeps its own height:
+   a short card next to a long one ends where its content ends instead of
+   stretching into an empty box (item 6). */
+.meal-row .meal-cell {
   display: table-cell;
-  width: 50%;
   vertical-align: top;
 }
 
@@ -308,16 +281,56 @@ h3 {
    across the full width — an empty cell keeps it in its column. */
 .meal-row .meal-spacer {
   display: table-cell;
-  width: 50%;
 }
 
-/* A day with a single meal renders it full width instead. */
-.meal-row.single .meal-card {
+/* A day with a single meal renders it full width instead (its photo keeps
+   the one photo size: page_kit.with_photo). */
+.meal-row.single .meal-cell {
   display: block;
   width: 100%;
 }
 
-/* Page-header scaffold: mark | titles | patient, on one row.
+/* A day's only meal on the full width (noir, minimal): the photo, name
+   and ingredients at the start, the method beside them at the end. */
+.nf-split {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.nf-split td {
+  vertical-align: top;
+  padding: 0;
+}
+
+.nf-split-main {
+  width: 54%;
+}
+
+.nf-split-side {
+  padding-right: 7mm !important;
+}
+
+.nf-split-side > :first-child,
+.nf-split-side .steps-block:first-child {
+  margin-top: 0;
+}
+
+/* A sub-recipe (an ingredient that is a preparation of its own): its
+   heading, its ingredients and its numbered steps. Each layout styles the
+   box. */
+.sub-title,
+.nf-sub-title {
+  font-weight: 700;
+  margin-bottom: 1px;
+}
+
+.nf-sub-steps {
+  margin: 1px 0 0 0;
+  padding: 0 14px 0 0;
+}
+
+/* Page-header scaffold: mark | titles | patient | logo, on one row.
    A table again, for the same reason as the meal grid — a three-child flex
    row was sized from max-content and overflowed the page, and a float +
    `overflow:hidden` sibling was placed *below* the float rather than
@@ -331,7 +344,8 @@ h3 {
 
 .hdr-mark,
 .hdr-titles,
-.hdr-patient {
+.hdr-patient,
+.hdr-logo {
   display: table-cell;
   vertical-align: middle;
 }
@@ -341,8 +355,26 @@ h3 {
   white-space: nowrap;
 }
 
+/* The day or section title keeps one line; a long patient name wraps in
+   its own cell instead (pdf_renderer.header_name_markup). */
+.hdr-titles {
+  white-space: nowrap;
+}
+
+/* The clinic logo box (partials/page_kit.html), last: the end side. */
+.hdr-logo {
+  width: 1px;
+}
+
+/* The patient block sits at the end side, by the logo; inside it the
+   label and the name share their start (right) edge, as Arabic reads. */
 .hdr-patient {
-  text-align: end;
+  text-align: left;
+}
+
+.hdr-patient-box {
+  display: inline-block;
+  text-align: right;
 }
 
 /* RTL decorations (chip dots, section bullets) must be positioned
@@ -367,4 +399,91 @@ img {
   width: 60%;
   height: 60%;
   margin: 20%;
+}
+
+/* ============================================================
+   Page breaks, the same in every layout (item 6).
+   - A meal block (its title and its items or photo) stays on one sheet;
+     one taller than a sheet splits between its rows (an ingredient line,
+     a portion line, a dish), never inside one, and never leaves its
+     title alone at the foot of a sheet.
+   - A heading never ends a sheet; at least 3 lines of a paragraph or
+     list on either side of a break.
+   - The day's totals strip travels with the first meal under it
+     (portions and mixed days: portions.css, which a recipes plan does
+     not include).
+   - Short boxes (notes, supplements, drinks, the allowed and forbidden
+     groups) do not split.
+   ============================================================ */
+body {
+  orphans: 3;
+  widows: 3;
+}
+
+h1,
+h2,
+h3,
+h4,
+.page-header,
+.meal-head,
+.meal-type,
+.meal-name,
+.mi-type,
+.mi-name,
+.steps-label,
+.group-label,
+.fi-h,
+.fi-cat {
+  break-after: avoid;
+}
+
+/* A meal's further dish ("مع الغداء") in a list (editorial) starts no
+   sheet: it goes over with its meal when both do not fit. Not in the
+   two-column grids: there the dish may open a row whose other card is the
+   next meal, and holding two rows together left sheets half empty; a dish
+   that starts a sheet there carries its "مع الغداء" label under the
+   "· تابع" header. */
+.meal-item--with {
+  break-before: avoid;
+}
+
+.meal-row,
+.meal-cell,
+.meal-card,
+.meal-item,
+.drink-card,
+.prose,
+.chip-list,
+.fi-items,
+.fi-meals tr,
+.simple-table tr,
+.ingredients li,
+.steps li,
+.sub-recipe {
+  break-inside: avoid;
+}
+
+/* ============================================================
+   Right-to-left text (item 6).
+   The document is dir="rtl". A Latin run, a phone, an email, a link or a
+   number with its unit keeps its own order inside Arabic text when it is
+   isolated: pdf_renderer's |ltr filter (U+2066 ... U+2069 around the
+   value, for text and CSS strings) or this class on an element.
+   Arabic is never letter-spaced (it breaks the cursive joining) and
+   never broken inside a word: names and titles wrap at spaces only.
+   ============================================================ */
+.nf-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.nf-nowrap {
+  white-space: nowrap;
+}
+
+body,
+.nf-name {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }

@@ -35,7 +35,7 @@ def test_the_thumbnails_are_up_to_date():
 
 def test_the_hash_covers_every_input():
     files = {p.relative_to(tool.ROOT).as_posix() for p in tool.input_files()}
-    for name in ("themes.py", "layouts.py", "pdf_palettes.py", "pdf_renderer.py"):
+    for name in ("themes.py", "layouts.py", "pdf_palettes.py", "pdf_renderer.py", "pdf_tokens.py"):
         assert f"app/{name}" in files
     assert "tools/sample_context.py" in files
     assert "app/fetch_policy.py" in files
@@ -67,6 +67,17 @@ def test_the_folder_holds_exactly_the_listed_images_each_small_and_valid():
         assert data[:4] == b"RIFF" and data[8:12] == b"WEBP", name
         assert len(data) <= tool.MAX_BYTES, name
         assert Image.open(io.BytesIO(data)).size == (tool.WIDTH, tool.HEIGHT), name
+
+
+def test_the_thumbnails_are_twice_the_cards_size_and_the_app_knows_it():
+    """720 x 492: two A4 pages and a gap at twice the 360 x 246 the export
+    sheet lays a card out at, so a 2x or 3x phone screen never scales one
+    up; the app's card takes its ratio from the same numbers."""
+    assert (tool.WIDTH, tool.HEIGHT) == (720, 492)
+    assert tool.PAGE_H == tool.HEIGHT == round(tool.PAGE_W * 297 / 210)
+    dart = (tool.ROOT.parent / "nutri_flow" / "lib" / "features" / "pdf_preview" / "pdf_thumbnails.dart").read_text()
+    assert f"static const width = {tool.WIDTH};" in dart
+    assert f"static const height = {tool.HEIGHT};" in dart
 
 
 def test_the_hash_covers_the_render_packages_pins():

@@ -1,9 +1,24 @@
-/* Minimal on a portions or mixed day: no fills, a short rule per meal,
-   quiet labels. */
+/* Minimal on a portions or mixed day: no fills, a rule per meal and the
+   day's totals in the plan's colour, quiet labels. */
 .layout-minimal .pv-totals { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 4px 0 8px 0; }
 .layout-minimal .pv-total { border-left: 0; }
-.layout-minimal .pv-total-num { font-weight: 600; color: var(--ink); }
-.layout-minimal .pv-block { border-bottom: 0; border-top: 2px solid var(--primary); padding-top: 6px; }
-.layout-minimal .pv-badge { background: none; color: var(--muted); min-width: 0; padding: 0; font-weight: 700; }
+.layout-minimal .pv-total-num { font-weight: 600; color: var(--primary); }
+/* A meal's rule under it, not over it: a meal that starts a continuation
+   sheet does not stack a second rule under the header's. Its name carries
+   the short bar of colour the meal cards have (.meal-rule). */
+.layout-minimal .pv-block { border-bottom: 1px solid var(--border); border-top: 0; padding-top: 0; }
+.layout-minimal .pv-block-label::before { content: ""; display: block; width: 22px; height: 2px; background: var(--primary); margin-bottom: 6px; }
+/* No letter badge (a bare initial reads as a stray glyph): the bar and
+   the name carry the meal, as on the meal cards. */
+.layout-minimal .pv-badge-cell { display: none; }
 .layout-minimal .pv-block-label { font-weight: 600; color: var(--ink); }
 .layout-minimal .pv-dish { border-radius: 0; border-color: var(--border); }
+/* A dish card lists its ingredients as Minimal's meal cards do (styles.css:
+   .ingredients), so a mixed day reads like a recipes day. */
+.layout-minimal .pv-steps-label { color: var(--primary); }
+/* Tighter vertical rhythm than a recipes day, so a typical mixed day
+   (totals, four meals) keeps to one sheet more often. */
+.layout-minimal .pv-totals { margin-bottom: 10px; }
+.layout-minimal .pv-block { margin-bottom: 8px; padding-bottom: 2px; }
+.layout-minimal .pv-dish { margin: 2px 0 4px 0; padding: 6px 10px; }
+.layout-minimal .pv-line td { padding: 2px 0; }

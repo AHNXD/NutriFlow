@@ -12,11 +12,15 @@ pytest.importorskip("weasyprint", reason="the renderer needs WeasyPrint")
 from weasyprint import HTML
 from weasyprint.formatting_structure import boxes
 
+from app import pdf_tokens
 from app.layouts import LAYOUTS
 from app.pdf_palettes import PALETTE
 from app.pdf_renderer import TEMPLATES_DIR, _app_footer, _env, _footer_room, render_plan_html
 
 REPO = Path(__file__).resolve().parents[2]
+# The footer row ends at the margin token (app/pdf_tokens.py): its centre,
+# and the page number's, is this far above the sheet edge, in mm.
+ROW_CENTRE_MM = pdf_tokens.PAGE_MARGIN_MM + pdf_tokens.FOOTER_ROW_MM / 2
 LTR, PDI = "⁦", "⁩"
 PHONE = "+966 11 234 5678"
 SETTINGS = {
@@ -114,9 +118,11 @@ def test_values_are_html_escaped():
 def test_fresh_ink_no_longer_types_the_name_in_its_footer():
     html = render_plan_html(_ctx(settings=SETTINGS))
     assert 'content: "NutriFlow"' not in html
-    # The clinic footer and the page number keep their own boxes.
-    assert html.count("@bottom-right {") == 1
-    assert 'content: "عيادة النخيل · +966 50 000 0000";' in html
+    # The clinic footer and the page number keep their own boxes (the
+    # page geometry places the clinic footer's box; Fresh Ink fills it).
+    assert len(re.findall(r"@bottom-right \{\s*content:", html)) == 1
+    # The phone isolated left to right, its spaces non-breaking.
+    assert f'content: "عيادة النخيل\\A {LTR}+966\u00a050\u00a0000\u00a00000{PDI}";' in html
 
 
 def test_the_footer_uses_the_light_lockup_on_white():
@@ -220,8 +226,10 @@ def test_every_page_prints_the_footer_inside_the_sheet(layout, style):
         x0, y0 = pill.border_box_x(), pill.border_box_y()
         x1, y1 = x0 + pill.border_width(), y0 + pill.border_height()
         assert 0 < x0 < x1 < width and 0 < y0 < y1 < height, where
-        # Its centre sits ~9mm above the sheet edge (96 px per inch).
-        assert 6 < (height - (y0 + y1) / 2) / 96 * 25.4 < 12, where
+        # It ends at the margin token: its centre is the footer row's
+        # (96 px per inch).
+        assert abs((height - (y0 + y1) / 2) / 96 * 25.4 - ROW_CENTRE_MM) < 1, where
+        assert (height - y1) / 96 * 25.4 > pdf_tokens.PAGE_MARGIN_MM - 0.2, where
         # Clear of the page number and the clinic footer.
         for other in ("@bottom-center", "@bottom-right"):
             if other not in margins:
@@ -273,8 +281,9 @@ def test_no_page_text_runs_under_the_footer(layout):
                 x0, y0, x1, y1 = _rect(b)
                 overlaps = x0 < px1 and px0 < x1 and y0 < py1 and py0 < y1
                 assert not overlaps, (layout, number, b.text[:40])
-        # The page number keeps its place (~9mm up); it and the clinic
-        # footer stay clear of the app footer, which is inside the sheet.
+        # The page number keeps its place (the footer row's centre); it and
+        # the clinic footer stay clear of the app footer, which is inside
+        # the sheet.
         assert 0 < px0 < px1 < root.margin_width() and 0 < py0 < py1 < root.margin_height()
         for other in ("@bottom-center", "@bottom-right"):
             for b in _walk(margins[other]) if other in margins else ():
@@ -284,13 +293,16 @@ def test_no_page_text_runs_under_the_footer(layout):
                     # (A 200-character clinic footer wraps upwards: only
                     # the page number has one line.)
                     if other == "@bottom-center":
-                        assert 8.5 < (root.margin_height() - (y0 + y1) / 2) / 96 * 25.4 < 9.5, (layout, number)
+                        centre = (root.margin_height() - (y0 + y1) / 2) / 96 * 25.4
+                        assert abs(centre - ROW_CENTRE_MM) < 0.6, (layout, number, centre)
 
 
 def test_only_a_footer_taller_than_the_lockup_row_takes_more_room():
-    """The content pages keep shared.css's 14mm bottom margin unless the
+    """The content pages keep the token geometry's bottom margin (the token,
+    the footer row and a gap: pdf_tokens.CONTENT_BOTTOM_MM) unless the
     contact wraps beyond the lockup row; then the margin grows by the
-    difference, and the page number and clinic footer boxes move with it."""
+    difference, the page box shrinks by as much, and the page number and
+    clinic footer boxes stay in the footer row."""
     for settings in (None, {"support_phone": PHONE}, SETTINGS):
         html = render_plan_html(_ctx(settings=settings))
         assert "@bottom-center { margin-top:" not in html
@@ -301,17 +313,22 @@ def test_only_a_footer_taller_than_the_lockup_row_takes_more_room():
     }
     assert _footer_room(_app_footer(realistic)) is None
     room = _footer_room(_app_footer(WORST))
-    assert room and room["margin_mm"] > 14 and room["box_offset_mm"] == round(room["margin_mm"] - 18, 1)
+    row_top = pdf_tokens.PAGE_MARGIN_MM + pdf_tokens.FOOTER_ROW_MM
+    assert room and room["margin_mm"] > pdf_tokens.CONTENT_BOTTOM_MM
+    assert room["box_offset_mm"] == round(room["margin_mm"] - row_top, 1)
+    # The page box is the page's height, or WeasyPrint drops the rest.
+    assert room["content_height_mm"] == round(297 - pdf_tokens.CONTENT_TOP_MM - room["margin_mm"], 1)
     html = render_plan_html(_ctx(settings=WORST))
     assert f"margin-bottom: {room['margin_mm']}mm;" in html
     assert f"@bottom-center {{ margin-top: {room['box_offset_mm']}mm; }}" in html
+    assert f".page.numbered {{ min-height: {room['content_height_mm']}mm; }}" in html
 
 
 @pytest.mark.parametrize("settings", [{"support_phone": PHONE}, WORST])
 def test_noir_footer_sits_below_its_frame_on_the_frame_line(settings):
-    """Noir's cover and closing draw a hairline frame 14mm in; the footer
-    sits in the band under it, its left edge on the frame's line, even with
-    the longest contact."""
+    """Noir's cover and closing draw a hairline frame at the margin token;
+    the footer sits in the band under it, its left edge on the frame's
+    line, even with the longest contact."""
     html = render_plan_html(_ctx("noir", settings, days=[_day(1, 1)]))
     doc = HTML(string=html, base_url=str(TEMPLATES_DIR)).render()
     framed = 0

@@ -2,7 +2,26 @@
    type for the meal names. */
 .layout-editorial .pv-totals { border: 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--border); border-radius: 0; padding: 6px 0; }
 .layout-editorial .pv-total-num { font-weight: 900; color: var(--ink); }
-.layout-editorial .pv-badge { background: none; color: var(--primary); font-size: 12px; min-width: 0; padding: 0; }
+/* No letter badge: a lone initial before the meal's name reads as a stray
+   glyph; the bold name and the rule carry the meal. */
+.layout-editorial .pv-badge-cell { display: none; }
 .layout-editorial .pv-block-label { font-size: 16px; font-weight: 800; color: var(--ink); }
 .layout-editorial .pv-dish { border: 0; border-right: 2px solid var(--primary); border-radius: 0; padding: 4px 10px 4px 0; }
 .layout-editorial .pv-dish-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+/* A dish's ingredients: one per line in the card's ingredient column
+   (portions.css .pv-dish-cols), unbulleted, in the light ingredient tone
+   of a recipes day (.mi-ings); the column is too narrow for the inline,
+   middot-separated run a full-width recipe uses. */
+.layout-editorial .pv-ings { list-style: none; padding: 0; font-size: 11.5px; font-weight: 300; color: #4b5563; line-height: 1.6; }
+.layout-editorial .pv-ings > li { display: block; }
+.layout-editorial .pv-steps-label { color: var(--primary); }
+/* Tighter vertical rhythm than a recipes day, so a typical mixed day
+   (totals, four meals) keeps to one sheet more often. */
+.layout-editorial .pv-totals { margin-bottom: 10px; }
+.layout-editorial .pv-block { margin-bottom: 8px; padding-bottom: 2px; }
+.layout-editorial .pv-dish { margin: 2px 0 4px 0; }
+.layout-editorial .pv-line td { padding: 2px 0; }
+/* A dish card's photo at its end (left), as on a recipes day. */
+.layout-editorial .pv-dish-row { direction: ltr; }
+.layout-editorial .pv-dish-body { direction: rtl; }
+.layout-editorial .pv-dish-photo { padding-left: 0; padding-right: 3mm; }

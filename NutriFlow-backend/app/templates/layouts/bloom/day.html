@@ -1,20 +1,20 @@
+{% from "partials/page_kit.html" import cont_mark, logo_box, photo, running_header %}
 <div class="page numbered">
-  {% if watermark %}<img class="watermark" src="{{ watermark }}" />{% endif %}
-  <div class="page-header">
+  {% call running_header() %}<div class="page-header">
     <div class="hdr-row">
       <div class="hdr-mark">
         <div class="day-medallion">{{ day.day_number }}</div>
       </div>
       <div class="hdr-titles">
-        <div class="eyebrow">NUTRIFLOW</div>
-        <div class="title">اليوم {{ day.day_number }}</div>
+        <div class="title">اليوم {{ day.day_number }}{{ cont_mark() }}</div>
       </div>
-      <div class="hdr-patient">
+      <div class="hdr-patient"><div class="hdr-patient-box">
         الخطة الغذائية
-        <strong>{{ plan.patient_name }}</strong>
+        <strong>{{ header_name }}</strong></div>
       </div>
+      <div class="hdr-logo">{{ logo_box(nf_logo, theme.primary, theme.primary) }}</div>
     </div>
-  </div>
+  </div>{% endcall %}
 
   {% if day.motivational_text %}
   <div class="motivational-banner">
@@ -27,17 +27,13 @@
     {% for row in day.meal_views|batch(2) %}
     <div class="meal-row{% if day.meal_views|length == 1 %} single{% endif %}">
       {% for meal in row %}
-      <div class="meal-card">
+      <div class="meal-cell"><div class="meal-card">
         <div class="meal-pill">{{ meal.label }}</div>
         {# Square thumbnail beside the text, not a banner above it: a
            full-width strip crops a dish photo to a letterbox and loses the
            plate. A square keeps the subject and leaves room for the name. #}
         <div class="meal-head-row">
-          {% if meal.image_url %}
-          <div class="mh-photo">
-            <img class="meal-photo" src="{{ meal.image_url }}" />
-          </div>
-          {% endif %}
+          {% if meal.image_url %}<div class="mh-photo">{{ photo(meal.image_url) }}</div>{% endif %}
           <div class="mh-name">
             <div class="meal-name">{{ meal.name }}</div>
           </div>
@@ -49,8 +45,9 @@
             {{ ing.line }}
             {% if ing.has_sub %}
             <div class="sub-recipe">
+              <div class="sub-title">تحضير {{ ing.item }}</div>
               {% if ing.sub_ingredients %}
-              <div class="sub-ings">{{ ing.sub_ingredients|join(" · ") }}</div>
+              <div class="sub-ings">{{ ing.sub_ingredients|nf_join }}</div>
               {% endif %}
               {% if ing.sub_steps %}
               <ol class="sub-steps">
@@ -74,7 +71,7 @@
         {% if meal.tip %}
         <div class="meal-tip"><strong>نصيحة:</strong> {{ meal.tip }}</div>
         {% endif %}
-      </div>
+      </div></div>
       {% endfor %}
       {% if row|length == 1 and day.meal_views|length > 1 %}
       <div class="meal-spacer"></div>

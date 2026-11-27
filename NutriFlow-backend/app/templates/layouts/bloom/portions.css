@@ -1,8 +1,10 @@
 /* Bloom on a portions or mixed day: white rounded panels on the tinted
-   sheet, pill labels. */
+   sheet, pill labels in the palette's tint (as the recipe cards' meal
+   pills), tint hairlines (the --soft paper colour is all but white). */
 .layout-bloom .pv-totals { background: #fff; border: 0; border-radius: 22px; padding: 9px 14px; }
-.layout-bloom .pv-total { border-left-color: var(--soft); }
+.layout-bloom .pv-total { border-left-color: var(--tint); }
+.layout-bloom .pv-total-num { color: var(--primary); }
 .layout-bloom .pv-block { background: #fff; border: 0; border-radius: 22px; padding: 10px 14px 8px 14px; }
-.layout-bloom .pv-badge { background: var(--soft); color: var(--dark); }
-.layout-bloom .pv-dish { border: 1px solid var(--soft); border-radius: 18px; }
-.layout-bloom .pv-dish-mark { border-color: var(--soft); background: var(--soft); color: var(--dark); }
+.layout-bloom .pv-badge { background: var(--tint); color: var(--dark); }
+.layout-bloom .pv-dish { border: 1px solid var(--tint); border-radius: 18px; }
+.layout-bloom .pv-dish-mark { border-color: var(--tint); background: var(--tint); color: var(--dark); }

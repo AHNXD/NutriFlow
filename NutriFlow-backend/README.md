@@ -151,11 +151,62 @@ must match. `app/pdf_palettes.py` is generated from the app's palette
 `nutri_flow/tool/palette_seeds.json`); do not edit it by hand.
 
 Each design is a directory `app/templates/layouts/<id>/` with `cover.html`,
-`day.html`, `notes.html` and `styles.css`; adding one is a new directory
-plus an entry in `layouts.py`. Shared geometry is in
-`app/templates/shared.css`. **Read the comment at the top of `shared.css`
-before touching a stylesheet:** WeasyPrint silently drops logical
-properties, `box-shadow`, flex `gap` and more. The document is always
+`day.html`, `notes.html` and `styles.css` (plus `portions.css` for the
+portions and mixed styles); adding one is a new directory plus an entry
+in `layouts.py`. Shared rules (breaks, RTL isolation, the meal grid) are
+in `app/templates/shared.css`. **Read the comment at the top of
+`shared.css` before touching a stylesheet:** WeasyPrint silently drops
+logical properties, `box-shadow`, flex `gap` and more.
+
+The page geometry is shared, and a layout never sets it:
+
+- **One margin token**, `PAGE_MARGIN_MM = 15` in `app/pdf_tokens.py`,
+  with the boxes built on it (the 16 mm header band, the footer row, the
+  logo and photo boxes, the watermark box). `app/templates/page_geometry.css`
+  is rendered from those values (the Jinja global `nf`) and included
+  last by `base.html`. It sets every `@page` margin as literal
+  millimetres, because WeasyPrint's `var()` does not reach `@page`. It
+  also sets the cover padding and `.page.numbered`'s min-height, which
+  must equal 297 mm minus the content margins or WeasyPrint drops the
+  rest of the document. In-page CSS uses `--nf-margin`,
+  `--nf-content-top/-bottom`, `--nf-cover-bottom` and `--nf-photo-w/-h`.
+  Nothing that reads as content comes nearer than the token to any edge.
+  Only backgrounds and decorations bleed.
+- **Shared macros**, `app/templates/partials/page_kit.html`:
+  - `logo_box(nf_logo, main, second, size="header"|"cover", tile=false)`:
+    the clinic logo fitted (contain) and centred in a fixed 30 x 14 mm
+    box (48 x 24 mm on the cover). Without a logo the box sets the
+    clinic's name (the footer already carries the app's lockup); only
+    with no name at all, the NutriFlow mark. The logo's empty transparent
+    margins are trimmed when it is prepared (`app/logo_image.py`).
+  - `photo(url)` / `with_photo(url, side)`: every meal photo, 32 x 24 mm,
+    cover-cropped, with a 2.5 mm radius and a hairline. In a plan with
+    photos, a dish without one gets a drawn plate in the same box
+    (`pdf_renderer._photo_placeholder`); a plan without photos prints
+    none.
+  - `running_header()`: the header that repeats on every content
+    sheet, continuation sheets included, with `cont_mark()` ("· تابع")
+    on the sheets a day or a notes page continues onto.
+
+  The watermark is the content pages' background (grey, 5%, fitted in a
+  90 mm box and centred on the sheet), so cards and photos cover it. The
+  body paints no background of its own, or it would hide it. The
+  patient's whole name prints in the header, in a patient block of one
+  fixed width (`HEADER_PATIENT_MM`); a long name prints smaller on two
+  balanced lines (`balanced_lines`). Free text prints with Western digits,
+  each number tied to the word after it (the environment's `finalize`).
+  An ingredient's quantity never wraps apart from its item, and a line of
+  30 characters or fewer never wraps at all. A mixed day's dish card
+  sets the method beside the ingredients; a meal's further dish reads
+  "مع الغداء". White full-bleed pages (`layouts.py` `white_pages`) take
+  the flat footer.
+
+  A layout styles the hooks, never the boxes' size, crop or margins.
+- `tests/test_pdf_geometry.py` enforces all of this. It checks that no
+  layout sets page spacing, that every text and image box in every
+  sample case is at least the token from each edge, that the header and
+  footer appear on every content sheet, and that the logo fit, the photo
+  box and the break rules hold. The document is always
 `dir="rtl"`. Fonts are bundled in `app/fonts/` (Cairo, Alexandria, IBM
 Plex Sans Arabic, all SIL OFL), so rendering never needs the network.
 
@@ -182,6 +233,30 @@ fetch policy refuses local files, so a `file://` image would be left out).
 PDFs land in `/tmp/nutriflow-previews/`; `--png` (or `tools/rasterize.py
 <pdf>`) writes each page as a PNG on white.
 
+### Review samples (generated)
+
+`docs/pdf-samples/` holds every design in the four cases the owner asked
+for:
+- a wide logo with a long Arabic name and a plan of 6+ pages;
+- a tall logo with no food photos;
+- a square logo on flat white with a portions-heavy day;
+- no logo with a single-meal day and no support contact.
+
+Each case is a PDF plus one PNG per page. The folder is written from the
+real renderer by:
+
+```sh
+python tools/make_pdf_samples.py                       # the committed folder (120 dpi, palette PNGs)
+python tools/make_pdf_samples.py --review-dir /tmp/pdf-review --dpi 150   # full-colour pages to review
+python tools/make_pdf_samples.py --layout noir --case no-logo-single-meal
+```
+
+The output is deterministic: there is no render date, and font subsets
+get a fixed `SOURCE_DATE_EPOCH`. A re-run with unchanged templates
+therefore changes nothing, and a template change shows up as a diff of
+the pages. Re-run it after a template change and look at the pages.
+`docs/pdf-samples/README.md` lists the cases and colours.
+
 ### Design thumbnails (generated)
 
 The app's export sheet shows a thumbnail of each design in each offered
@@ -193,11 +268,12 @@ python tools/render_thumbnails.py
 
 renders the sample plan through `render_plan_pdf` for every design and
 offered colour (Fresh Ink once, in `nutriflow`), puts the cover (right) and
-the first day page (left) side by side on white (360 x 246 px WebP, under
-45 KB each) and writes `nutri_flow/assets/pdf_thumbnails/<layout>-<theme>.webp`
+the first day page (left) side by side on white (720 x 492 px WebP, twice
+the export sheet's card size so phones never scale one up, under 45 KB
+each) and writes `nutri_flow/assets/pdf_thumbnails/<layout>-<theme>.webp`
 plus `manifest.json` (`inputs_sha256`, `tool_version`, `entries`). The hash
 covers `app/templates/`, `themes.py`, `layouts.py`, `pdf_palettes.py`,
-`pdf_renderer.py`, `fetch_policy.py`, `app/fonts/`, the sample plan,
+`pdf_renderer.py`, `pdf_tokens.py`, `fetch_policy.py`, `app/fonts/`, the sample plan,
 `tools/rasterize.py`, the tool itself, and the pinned WeasyPrint, pypdfium2
 and Pillow versions in the requirements files (only those pins: a new
 linter does not change a picture). `tests/test_pdf_thumbnails.py` fails

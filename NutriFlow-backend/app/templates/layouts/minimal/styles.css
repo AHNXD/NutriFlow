@@ -1,7 +1,9 @@
 /* ============================================================
    MINIMAL — quiet and airy. Light type weights, hairline rules, no
-   fills beyond the faintest tint, colour used only in small marks.
-   The most printer-friendly of the five.
+   fills beyond the faintest tint. The plan's colour is the one accent:
+   the day disc, the header rule, the meal labels and rules, the titles
+   of the cover and closing — few marks, but enough that each offered
+   colour reads as itself. The most printer-friendly of the five.
 
    Physical properties only; no box-shadow, no flex gap, no logical
    properties, no `transparent` inside gradients — see shared.css.
@@ -13,75 +15,56 @@ body {
   color: #2b3230;
 }
 
-.page {
-  padding: 0 52px 14px 52px;
-}
-
 /* ---------- Cover ---------- */
 .cover {
-  height: 297mm;
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: center;
-  padding: 0 78px;
 }
 
 .clinic-badge {
-  width: 62px;
-  height: 62px;
-  margin: 0 auto 30px auto;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  overflow: hidden;
-  text-align: center;
+  margin: 0 0 30px 0;
 }
 
-.clinic-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 9px;
+/* The clinic logo (page_kit.logo_box, the cover size). */
+.clinic-badge .nf-logo-box {
+  margin: 0 auto;
 }
 
-.clinic-badge .fallback-mark {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--primary);
-  line-height: 60px;
-}
-
+/* The clinic's name. Arabic is never letter-spaced (it breaks the
+   joining), here or anywhere in this design. */
 .cover-kicker {
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
   color: var(--primary);
-  margin-bottom: 20px;
+  margin: 0 auto 18px auto;
+  max-width: 130mm;
 }
 
 .cover-title {
-  font-size: 34px;
-  font-weight: 200;
-  letter-spacing: 1px;
+  font-size: 36px;
+  font-weight: 300;
   line-height: 1.4;
+  color: var(--primary);
 }
 
 .cover-rule {
-  width: 34px;
-  height: 1px;
+  width: 48px;
+  height: 2px;
   background: var(--primary);
-  margin: 26px auto;
+  margin: 24px auto;
 }
 
 .cover-name {
   font-size: 19px;
   font-weight: 700;
-  letter-spacing: -0.2px;
+  line-height: 1.6;
 }
 
 .cover-role {
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 400;
   color: var(--muted);
   margin-top: 5px;
 }
@@ -106,7 +89,7 @@ body {
 
 .cover-meta .meta-label {
   color: var(--muted);
-  font-weight: 300;
+  font-weight: 400;
   text-align: right;
 }
 
@@ -123,42 +106,48 @@ body {
 }
 
 /* ---------- Content page header ---------- */
+/* In the running header (page_kit.running_header): the header band is
+   pdf_tokens.HEADER_HEIGHT_MM tall, the logo box 14mm of it. */
 .page-header {
-  padding-bottom: 13px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 1mm;
+  border-bottom: 1px solid var(--primary);
 }
 
+/* The clinic logo box (page_kit.logo_box) as the header row's last cell. */
+.hdr-logo {
+  padding-right: 4mm;
+}
+
+
+/* The day (or section) disc: the one solid mark of colour on the page. */
 .day-medallion {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid var(--primary);
-  color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
   font-size: 14px;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 34px;
   text-align: center;
   margin-left: 14px;
 }
 
 .hdr-titles .eyebrow {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 4px;
+  font-size: 9px;
+  font-weight: 600;
   color: var(--primary);
 }
 
 .hdr-titles .title {
   font-size: 20px;
   font-weight: 300;
-  letter-spacing: 0.3px;
   line-height: 1.4;
 }
 
 .hdr-patient {
   font-size: 9.5px;
-  font-weight: 300;
+  font-weight: 400;
   color: var(--muted);
 }
 
@@ -176,7 +165,7 @@ body {
   font-weight: 300;
   font-style: italic;
   color: var(--dark);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
   padding: 0 40px;
   line-height: 1.75;
 }
@@ -185,8 +174,19 @@ body {
   margin-bottom: 18px;
 }
 
+/* The cards' outer edges on the content edges (the header rule's), the
+   gutter between them from the row's spacing. */
+.meals-grid {
+  margin-right: -7mm;
+  margin-left: -7mm;
+}
+
+.meal-row {
+  border-spacing: 7mm 0;
+}
+
 .meal-card {
-  padding: 0 12px;
+  padding: 0;
 }
 
 .meal-rule {
@@ -197,19 +197,10 @@ body {
 }
 
 .meal-type {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--primary);
   margin-bottom: 5px;
-}
-
-.meal-photo {
-  width: 100%;
-  height: 82px;
-  object-fit: cover;
-  border-radius: 3px;
-  margin-bottom: 9px;
-  background: var(--soft);
 }
 
 .meal-name {
@@ -229,19 +220,21 @@ body {
   line-height: 1.7;
 }
 
-.ingredients li {
+/* Direct children only: a list nested in an ingredient (a sub-recipe's
+   steps) takes no row rule. */
+.ingredients > li {
   border-bottom: 1px solid #f4f6f5;
   padding: 1px 0;
 }
 
-.ingredients li:last-child {
+.ingredients > li:last-child {
   border-bottom: none;
 }
 
 .meal-tip {
   margin-top: 9px;
   font-size: 10px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.7;
   color: var(--muted);
 }
@@ -249,7 +242,6 @@ body {
 .meal-tip strong {
   font-weight: 700;
   color: var(--primary);
-  letter-spacing: 1px;
 }
 
 /* ---------- Sections ---------- */
@@ -277,45 +269,64 @@ body {
   color: #2b3230;
 }
 
-.group-label {
+/* The allowed and forbidden foods: a row per category, its name in the
+   start column and its items run inline after it, on hairlines. */
+.food-groups {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.food-groups tr {
+  break-inside: avoid;
+}
+
+.food-groups th,
+.food-groups td {
+  vertical-align: top;
+  text-align: right;
+  padding: 5px 0;
+  border-bottom: 1px solid #eef0ef;
+}
+
+.food-groups .group-label {
+  width: 30mm;
+  padding-left: 10px;
   font-size: 10.5px;
   font-weight: 600;
   color: #2b3230;
-  margin: 16px 0 4px 0;
-}
-
-.chip-list {
-  column-count: 3;
-  column-gap: 24px;
 }
 
 .chip {
   position: relative;
-  display: block;
-  font-size: 10.5px;
-  font-weight: 300;
-  color: #5b6360;
-  padding: 2px 13px 2px 0;
-  break-inside: avoid;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 400;
+  color: #2b3230;
+  padding-right: 11px;
+  margin-left: 16px;
 }
 
+/* A dot before each item (placed with `right`: shared.css on RTL
+   decorations): the plan's colour for allowed, a grey ring for
+   forbidden. */
 .chip::before {
   content: "";
   position: absolute;
   right: 0;
-  top: 9px;
-  width: 4px;
-  height: 4px;
+  top: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--primary);
 }
 
 .chip.forbidden {
-  color: #9ca3af;
+  color: #4b5563;
 }
 
 .chip.forbidden::before {
-  background: #d1d5db;
+  background: #ffffff;
+  border: 1px solid #6b7280;
 }
 
 .simple-table {
@@ -338,6 +349,12 @@ body {
   padding: 11px 8px;
   text-align: right;
   border-bottom: 1px solid #f4f6f5;
+}
+
+/* The first column on the start edge, with the section's title. */
+.simple-table th:first-child,
+.simple-table td:first-child {
+  padding-right: 0;
 }
 
 .simple-table td:first-child {
@@ -373,27 +390,25 @@ body {
 
 /* ---------- Closing ---------- */
 .closing {
-  height: 297mm;
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: center;
-  padding: 0 90px;
 }
 
+/* The closing words in the plan's colour between two short rules of it. */
 .closing-mark {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 48px;
+  height: 2px;
   background: var(--primary);
-  margin: 0 auto 32px auto;
+  margin: 0 auto 30px auto;
 }
 
 .closing-text {
-  font-size: 26px;
-  font-weight: 200;
-  line-height: 1.7;
-  letter-spacing: 0.5px;
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--primary);
 }
 
 .closing-text strong {
@@ -401,17 +416,23 @@ body {
 }
 
 .closing-sub {
-  margin-top: 22px;
-  font-size: 11.5px;
-  font-weight: 300;
-  color: var(--muted);
+  margin-top: 18px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #4b5563;
   line-height: 1.9;
 }
 
+/* A table shrinks to its name, so the rule above it is the name's width
+   (an inline-block would be stretched by the cover's flex column). */
 .closing-signature {
-  margin-top: 46px;
-  font-size: 9px;
-  color: var(--muted);
+  display: table;
+  margin: 40px auto 0 auto;
+  padding-top: 12px;
+  border-top: 2px solid var(--primary);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--dark);
 }
 
 /* ---------- Preparation steps ---------- */
@@ -420,11 +441,10 @@ body {
 }
 
 .steps-label {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   color: var(--muted);
-  letter-spacing: 2px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .steps {
@@ -462,30 +482,41 @@ body {
   margin-top: 7px;
 }
 
-/* ---------- Sub-recipe (an ingredient that is itself a preparation) ---------- */
+/* ---------- Sub-recipe (an ingredient that is itself a preparation) ----------
+   Below the ingredients, on the card's width: a heading and the card's
+   own step numbers, in the ingredients' weight and colour (it is part of
+   the recipe, not above it). */
+/* Its ingredients in the parent's ingredient tone and weight, its steps
+   in the method's (the same hierarchy as the card's own lists). */
 .sub-recipe {
-  margin: 4px 0 6px 0;
-  padding: 6px 9px 6px 8px;
-  border-right: 1px solid var(--border);
-  font-size: 10px;
-  line-height: 1.5;
-  color: #5a6672;
+  margin: 6px 0 4px 0;
+  padding: 2px 9px 2px 0;
+  border-right: 2px solid var(--primary);
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #4a5568;
+}
+
+.sub-title {
+  font-size: 9.5px;
+  color: var(--primary);
 }
 
 .sub-ings {
-  font-weight: 600;
+  font-weight: 300;
+  color: #5b6360;
 }
 
 .sub-steps {
   counter-reset: substep;
   list-style: none;
-  margin: 4px 0 0 0;
+  margin: 3px 0 0 0;
   padding: 0;
 }
 
 .sub-steps li {
   position: relative;
-  padding-right: 15px;
+  padding-right: 21px;
   margin-bottom: 1px;
 }
 
@@ -494,7 +525,10 @@ body {
   content: counter(substep);
   position: absolute;
   right: 0;
-  top: 0;
+  top: 1px;
+  width: 15px;
+  text-align: center;
+  font-size: 8.5px;
   font-weight: 800;
   color: var(--primary);
 }

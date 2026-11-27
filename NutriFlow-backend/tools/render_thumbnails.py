@@ -42,8 +42,8 @@ from app.pdf_palettes import PALETTE
 from app.themes import OFFERED_THEMES
 
 # Bump when this tool's output changes for the same inputs (size, layout,
-# encoding): the test then asks for a re-run.
-TOOL_VERSION = 1
+# encoding): the test then asks for a re-run. 2: twice the size (item 6).
+TOOL_VERSION = 2
 
 OUT_DIR = ROOT.parent / "nutri_flow" / "assets" / "pdf_thumbnails"
 MANIFEST = OUT_DIR / "manifest.json"
@@ -54,10 +54,13 @@ FIXED_LAYOUT = "fresh_ink"
 FIXED_THEME = "nutriflow"
 
 # One page in the thumbnail: A4's 210 x 297 at this width; two pages and
-# the gap between them make 360 px.
-PAGE_W = 174
+# the gap between them make 720 x 492 px, twice the size the export
+# sheet's cards are laid out at (360 x 246), so a phone's 2x and 3x
+# screens never scale a picture up. The Flutter app keeps the same
+# ratio (PdfThumbnails.width / height).
+PAGE_W = 348
 PAGE_H = round(PAGE_W * 297 / 210)
-GAP = 12
+GAP = 24
 WIDTH = 2 * PAGE_W + GAP
 HEIGHT = PAGE_H
 # Rendered at this many times the final size, then scaled down: sharper
@@ -81,6 +84,8 @@ def input_files() -> list[Path]:
         APP / "layouts.py",
         APP / "pdf_palettes.py",
         APP / "pdf_renderer.py",
+        # The page geometry every template is laid out on.
+        APP / "pdf_tokens.py",
         # What the renderer may load (the sample's data: images pass it).
         APP / "fetch_policy.py",
         *tree(APP / "fonts"),

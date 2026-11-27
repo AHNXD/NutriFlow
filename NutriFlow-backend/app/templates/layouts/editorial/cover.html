@@ -1,17 +1,14 @@
-{% from "brand_mark.html" import brand_mark %}
-{# No logo of their own: the NutriFlow mark (brand_mark.html, generated
-   from brand/), in this design's main colour. #}
+{% from "partials/page_kit.html" import logo_box %}
 <div class="page cover">
   <div class="cover-inner">
-    <div class="cover-logo">
-      {% if dietitian.logo_url %}
-      <img src="{{ dietitian.logo_url }}" />
-      {% else %}
-      {{ brand_mark(theme.primary, theme.primary) }}
-      {% endif %}
-    </div>
-
-    <div class="cover-kicker">NUTRIFLOW · NUTRITION PLAN</div>
+    {# The top band: the clinic's name and its logo side by side, the rule
+       under both (the logo never sits on the rule). #}
+    <table class="cover-top"><tr>
+      <td class="cover-kicker">{{ clinic_name }}</td>
+      {# No logo: no box; the clinic's name beside it is the cover's mark
+         (never the app's, which the footer carries). #}
+      {% if nf_logo.url %}<td class="cover-logo">{{ logo_box(nf_logo, theme.primary, theme.primary, "cover") }}</td>{% endif %}
+    </tr></table>
 
     <div class="cover-display">
       <div class="line-1">برنامج غذائي مُصمَّم بعناية</div>
@@ -20,34 +17,34 @@
       <div class="rule"></div>
       <div class="cover-for">
         أُعدّت خصيصًا لـ
-        <strong>{{ plan.patient_name }}</strong>
+        <strong class="nf-name">{{ plan.patient_name }}</strong>
       </div>
     </div>
 
     <div class="cover-bottom">
       <div class="cover-figure">
         <div class="fig-num">{{ plan.duration_days }}</div>
-        <div class="fig-label">DAYS</div>
+        <div class="fig-label">{{ plan.duration_days|ar_noun("day") }}</div>
       </div>
 
-      <div class="cover-meta">
-        <div class="meta-cell">
+      <table class="cover-meta"><tr>
+        <td class="meta-cell meta-cell--who">
           <div class="meta-label">إعداد</div>
           <div class="meta-value">{{ plan.dietitian_name }}</div>
-        </div>
-        <div class="meta-cell">
+        </td>
+        <td class="meta-cell">
           <div class="meta-label">المدة</div>
-          <div class="meta-value">{{ plan.duration_days }} أيام</div>
-        </div>
-        <div class="meta-cell">
+          <div class="meta-value">{{ plan.duration_days|ar_count("day") }}</div>
+        </td>
+        <td class="meta-cell">
           <div class="meta-label">الوجبات</div>
-          <div class="meta-value">{{ stats.meals }} وجبة</div>
-        </div>
-        <div class="meta-cell">
+          <div class="meta-value">{{ stats.meals|ar_count("meal") }}</div>
+        </td>
+        <td class="meta-cell">
           <div class="meta-label">الصيام</div>
-          <div class="meta-value">{% if plan.fasting_hours %}{{ plan.fasting_hours }} ساعة{% else %}—{% endif %}</div>
-        </div>
-      </div>
+          <div class="meta-value">{% if plan.fasting_hours %}{{ plan.fasting_hours|ar_count("hour") }}{% else %}—{% endif %}</div>
+        </td>
+      </tr></table>
     </div>
   </div>
 </div>

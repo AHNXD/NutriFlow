@@ -1,0 +1,319 @@
+/* The page geometry every layout shares (item 6), rendered from
+   app/pdf_tokens.py (the Jinja global `nf`) and included LAST by
+   base.html, so no layout rule can move a page edge. Layouts never set
+   @page margins, page paddings or the boxes below: they style the hooks
+   (nf-run-head, nf-logo-box--*, nf-photo--*) and their own content.
+
+   One token, {{ nf.margin }}: nothing that reads as content (text, the
+   logo, photos, cards, the running header, the footer row, the page
+   number) comes nearer than that to any edge of any page. Backgrounds and
+   purely decorative shapes may bleed. */
+
+:root {
+  --nf-margin: {{ nf.margin }};
+  --nf-content-top: {{ nf.content_top }};
+  --nf-content-bottom: {{ nf.content_bottom }};
+  /* A full-bleed page keeps the footer row clear the same way. */
+  --nf-cover-bottom: {{ nf.content_bottom }};
+  --nf-photo-w: {{ nf.photo_w }};
+  --nf-photo-h: {{ nf.photo_h }};
+}
+
+/* ---- full-bleed pages: covers and closings ----
+   No page margin, so a cover's colour reaches the edge; the token is the
+   page box's padding instead. The app footer (shared.css's running
+   element) is pulled up into the sheet so it ends at the token. */
+@page {
+  size: A4;
+  margin: 0;
+
+  @bottom-left {
+    content: element(nfAppFooter);
+    width: 100mm;
+    height: 40mm;
+    margin-top: calc(0mm - 40mm - {{ nf.margin }});
+    padding-left: {{ nf.margin }};
+    vertical-align: bottom;
+    text-align: left;
+  }
+}
+
+/* A white full-bleed page (layouts.py "white_pages"): the white backing
+   of the footer would be invisible there and only push its lockup off the
+   margin token, so it takes the content pages' flat copy. */
+{% for kind in (layout.white_pages or "").split() %}
+.page.{{ kind }} { page: nf-white; }
+{% endfor %}
+@page nf-white {
+  @bottom-left {
+    content: element(nfAppFooterFlat);
+  }
+}
+
+.page.cover,
+.page.closing {
+  height: 297mm;
+  padding: {{ nf.margin }} {{ nf.margin }} {{ nf.content_bottom }} {{ nf.margin }};
+}
+
+/* ---- content pages ----
+   Every sheet, a long day's continuation sheets included: the running
+   header in the top margin (it starts at the token), the footer row in
+   the bottom one (it ends at the token), the token left and right. The
+   page box itself adds no gutter. */
+@page content {
+  margin: {{ nf.content_top }} {{ nf.margin }} {{ nf.content_bottom }} {{ nf.margin }};
+
+  @top-center {
+    content: element(nfHead);
+    width: 100%;
+    height: {{ nf.header_height }};
+    margin-top: {{ nf.margin }};
+    margin-bottom: {{ nf.header_gap }};
+    vertical-align: top;
+  }
+
+  @bottom-left {
+    content: element({{ "nfAppFooter" if layout.paper else "nfAppFooterFlat" }});
+    width: 100mm;
+    height: auto;
+    margin-top: {{ nf.footer_gap }};
+    margin-bottom: {{ nf.margin }};
+    padding-left: 0;
+    vertical-align: bottom;
+    text-align: left;
+  }
+
+  @bottom-center {
+    content: counter(page);
+    height: {{ nf.footer_row }};
+    margin-top: {{ nf.footer_gap }};
+    margin-bottom: {{ nf.margin }};
+    vertical-align: middle;
+  }
+
+  @bottom-right {
+    height: {{ nf.footer_row }};
+    margin-top: {{ nf.footer_gap }};
+    margin-bottom: {{ nf.margin }};
+    padding-right: 0;
+    vertical-align: bottom;
+  }
+}
+
+/* 297mm minus the content page's top and bottom margins, exactly: a page
+   box taller than its page makes WeasyPrint drop the rest of the document
+   (tests/test_pdf_geometry.py). */
+.page.numbered {
+  page: content;
+  min-height: {{ nf.content_height }};
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---- the running header ---- */
+.nf-run-head {
+  position: running(nfHead);
+  direction: rtl;
+}
+
+/* ---- the watermark ----
+   The dietitian's logo, faint and grey (pdf_renderer._stamp_uri), as the
+   content pages' background: under everything, so a card or a photo
+   covers it and it never sits on top of a meal; centred on the sheet
+   whatever the logo's shape (its fitted size and place computed from its
+   ratio: pdf_tokens.fit, stamp_position). Longhands, so a layout's paper
+   colour (base.html) stays. On every content page, continuation sheets
+   included; never on a cover or a closing. */
+{% if stamp %}
+@page content {
+  background-image: url("{{ stamp.url }}");
+  background-repeat: no-repeat;
+  background-size: {{ stamp.w }}mm {{ stamp.h }}mm;
+  background-position: {{ stamp.x }}mm {{ stamp.y }}mm;
+}
+{% endif %}
+
+/* ---- "continued" on a long day's next sheets ----
+   The section's start marker (an empty box right after its running
+   header, page_kit.running_header) sets nfcont empty; every other box of
+   the section sets it again, each fragment of a box that runs on to the
+   next sheet included, so the running header's nf-cont mark
+   (page_kit.cont_mark) reads empty on a section's first sheet and
+   "· تابع" on each sheet it continues onto. (Not on .page.numbered
+   itself: WeasyPrint sets a split box's strings again on every sheet.) */
+.nf-sec-start {
+  string-set: nfcont "";
+}
+
+.page.numbered > *:not(.nf-run-head):not(.nf-sec-start),
+.page.numbered > *:not(.nf-run-head):not(.nf-sec-start) > * {
+  string-set: nfcont "\a0 · تابع";
+}
+
+.nf-cont::before {
+  content: string(nfcont);
+  font-size: 0.72em;
+  font-weight: 600;
+}
+
+/* ---- the patient's name in the running header (pdf_renderer:
+   header_name) ----
+   Whole, on one line; a long name smaller, on two balanced lines
+   (pdf_renderer.balanced_lines), with the leading Arabic needs: a line's
+   descenders (ن, ي) clear the next line's ascenders (ل, ط). */
+.nf-head-name--long {
+  display: block;
+  font-size: 0.8em;
+  line-height: 1.42;
+}
+
+/* The header row's patient cell (shared.css's .hdr-row): one fixed width
+   on every page of every layout, so the block keeps its place and shape
+   whatever the page's title ("اليوم 1", "المكملات والمشروبات"), a long
+   name wraps inside it (two balanced lines) instead of running into the
+   title, and a clear gap keeps it off the logo and the title. */
+.hdr-patient {
+  width: {{ nf.patient_w }};
+  padding-left: {{ nf.patient_gap }};
+  padding-right: {{ nf.patient_gap }};
+}
+
+/* ---- the logo box (page_kit.logo_box) ----
+   A fixed box; the logo centred both ways and fitted (its size computed
+   from its ratio; max-width/max-height when the ratio is unknown). A
+   table cell, not flex (WeasyPrint lays flex out unreliably). */
+.nf-logo-box {
+  display: table;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.nf-logo-cell {
+  display: table-cell;
+  box-sizing: content-box;
+  padding: 0;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 0;
+}
+
+/* The width on the table too: a fixed table takes its width from itself,
+   and the box keeps its size in a shrink-to-fit header cell. */
+.nf-logo-box--header { width: {{ nf.logo_w }}; }
+.nf-logo-box--cover { width: {{ nf.cover_logo_w }}; }
+
+.nf-logo-box--header .nf-logo-cell {
+  width: {{ nf.logo_w }};
+  height: {{ nf.logo_h }};
+}
+
+.nf-logo-box--cover .nf-logo-cell {
+  width: {{ nf.cover_logo_w }};
+  height: {{ nf.cover_logo_h }};
+}
+
+/* A tile: a white backing (logos are drawn for white), the logo inset. */
+.nf-logo-box--tile .nf-logo-cell {
+  padding: {{ nf.tile_pad }};
+  background: #ffffff;
+  border-radius: 2mm;
+}
+
+.nf-logo-box--header.nf-logo-box--tile .nf-logo-cell {
+  width: {{ nf.boxes.header_tile[0] }}mm;
+  height: {{ nf.boxes.header_tile[1] }}mm;
+}
+
+.nf-logo-box--cover.nf-logo-box--tile .nf-logo-cell {
+  width: {{ nf.boxes.cover_tile[0] }}mm;
+  height: {{ nf.boxes.cover_tile[1] }}mm;
+}
+
+.nf-logo-img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+.nf-logo-box--header .nf-logo-img { max-height: {{ nf.logo_h }}; }
+.nf-logo-box--cover .nf-logo-img { max-height: {{ nf.cover_logo_h }}; }
+.nf-logo-box--header.nf-logo-box--tile .nf-logo-img { max-height: {{ nf.boxes.header_tile[1] }}mm; }
+.nf-logo-box--cover.nf-logo-box--tile .nf-logo-img { max-height: {{ nf.boxes.cover_tile[1] }}mm; }
+
+/* No logo: the clinic's name, set in the box (centred both ways, on up
+   to three lines, its size from its length: pdf_renderer._logo_name), so
+   the box never reads as the app's mark, which the footer already
+   carries. Without any name at all, the NutriFlow mark, square, the
+   box's height, centred. */
+.nf-logo-name {
+  font-weight: 800;
+  line-height: 1.22;
+  text-align: center;
+  overflow-wrap: normal;
+}
+
+.nf-logo-box--header .nf-logo-name--s { font-size: 12px; }
+.nf-logo-box--header .nf-logo-name--m { font-size: 10px; }
+.nf-logo-box--header .nf-logo-name--l { font-size: 7.5px; }
+.nf-logo-box--cover .nf-logo-name--s { font-size: 17px; }
+.nf-logo-box--cover .nf-logo-name--m { font-size: 14px; }
+.nf-logo-box--cover .nf-logo-name--l { font-size: 11.5px; }
+
+/* No logo: the NutriFlow mark, square, the box's height, centred. */
+.nf-logo-box .nf-brand-mark {
+  display: block;
+  margin: 0 auto;
+}
+
+.nf-logo-box--header .nf-brand-mark { width: {{ nf.logo_h }}; height: {{ nf.logo_h }}; }
+.nf-logo-box--cover .nf-brand-mark { width: {{ nf.cover_logo_h }}; height: {{ nf.cover_logo_h }}; }
+.nf-logo-box--header.nf-logo-box--tile .nf-brand-mark {
+  width: {{ nf.boxes.header_tile[1] }}mm;
+  height: {{ nf.boxes.header_tile[1] }}mm;
+}
+.nf-logo-box--cover.nf-logo-box--tile .nf-brand-mark {
+  width: {{ nf.boxes.cover_tile[1] }}mm;
+  height: {{ nf.boxes.cover_tile[1] }}mm;
+}
+
+/* ---- the meal photo (page_kit.photo) ----
+   One size, one crop: the photo fills its box (cover, centred), never
+   stretched, never letterboxed; rounded, with a hairline border in the
+   palette's hairline colour (--nf-hairline, base.html). */
+.nf-photo {
+  display: block;
+  width: {{ nf.photo_w }};
+  height: {{ nf.photo_h }};
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 50%;
+  border-radius: {{ nf.photo_radius }};
+  border: {{ nf.photo_border }} solid var(--nf-hairline);
+  background: var(--nf-hairline);
+}
+
+/* with_photo: the photo cell and the text beside it. */
+.nf-photo-pair {
+  width: 100%;
+  border-collapse: collapse;
+  break-inside: avoid;
+}
+
+.nf-photo-pair td {
+  vertical-align: top;
+  padding: 0;
+}
+
+.nf-photo-cell {
+  width: {{ nf.photo_w }};
+}
+
+.nf-photo-pair--start .nf-photo-text {
+  padding-right: 3mm !important;
+}
+
+.nf-photo-pair--end .nf-photo-text {
+  padding-left: 3mm !important;
+}

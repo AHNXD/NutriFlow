@@ -20,24 +20,39 @@
       --dark: {{ theme.dark }};
       --soft: {{ theme.soft }};
       --tint: {{ theme.tint }};
+      --nf-hairline: {{ nf_hairline }};
+      --accent-on-dark: {{ accent_on_dark }};
     }
   </style>
+  {# The page geometry from the one margin token (app/pdf_tokens.py):
+     after every layout's styles, so no layout can move a page edge. #}
+  <style>{% include "page_geometry.css" %}</style>
 </head>
 <body class="layout-{{ layout.id }}">
   {% include "partials/app_footer.html" %}
+  {% if not layout.paper %}
+  {# On white content pages the footer drops its backing's outer padding,
+     so the lockup and the contact start at the margin token like the
+     header and the content (page_geometry.css picks this one there). #}
+  {% with footer_flat = true %}{% include "partials/app_footer.html" %}{% endwith %}
+  {% endif %}
   {% block content %}{% endblock %}
   {% if app_footer_room %}
   {# A long support contact wraps the app footer onto more lines than the
      content pages' bottom margin has room for (pdf_renderer._footer_room):
      the margin grows so the footer never covers a full page's last lines,
-     and the page number (and fresh_ink's clinic footer) stay where they
-     were. Last in the document, so it follows every layout's own rules. #}
+     the page box shrinks by as much (its height must equal the page's),
+     and the page number (and fresh_ink's clinic footer) stay in the
+     footer row. Last in the document, so it follows every other rule. #}
   <style>
     @page content {
       margin-bottom: {{ app_footer_room.margin_mm }}mm;
       @bottom-center { margin-top: {{ app_footer_room.box_offset_mm }}mm; }
       @bottom-right { margin-top: {{ app_footer_room.box_offset_mm }}mm; }
     }
+    :root { --nf-cover-bottom: {{ app_footer_room.margin_mm }}mm; }
+    .page.numbered { min-height: {{ app_footer_room.content_height_mm }}mm; }
+    .page.cover, .page.closing { padding-bottom: {{ app_footer_room.margin_mm }}mm; }
   </style>
   {% endif %}
 </body>

@@ -10,34 +10,41 @@ body {
   font-size: 12px;
 }
 
-.page {
-  padding: 0 42px 12px 42px;
+/* A slim accent bar down the binding edge of every sheet, full height,
+   bleeding off the edge (a decoration: the text keeps the margin token).
+   On content pages it is a running element (.ed-bar, in every content
+   page) shown from the top-right corner margin box and overflowing it to
+   the foot of the sheet, so it runs from top to bottom on every sheet, a
+   long day's continuation sheets included, in one piece. (A page
+   background is positioned on the page area, not the sheet; a gradient
+   band does not hold its stops in a margin box; borders on three stacked
+   margin boxes leave hairline seams.) */
+@page content {
+  @top-right-corner {
+    content: element(edBar);
+    vertical-align: top;
+  }
 }
 
-/* A slim accent bar down the binding edge of every page, drawn as a
-   border. Borders paint the element's full box height, which is the only
-   reliable way to get a full-page rule here — every background-based
-   attempt failed: `background-size` is ignored on gradients (the gradient
-   floods the box), a gradient stop written with the `transparent` keyword
-   renders nothing at all, and a var() colour combined with a hard stop
-   position drops the declaration outright. Absolutely positioned strips
-   are out too: with `top` + `bottom` or `height: 100%` they never
-   stretch, they keep their content height. */
-/* Reverted from an @page background: custom properties do not reach the
-   page context in WeasyPrint, so `var(--primary)` there dropped the whole
-   declaration and the bar vanished. A border on .page works, at the cost
-   of the bar now spanning the text block rather than the full sheet —
-   .page is inset by the @page margins that keep continuation pages off the
-   paper edge (see shared.css). Correct margins win over a full bleed. */
-.page {
-  border-right: 5mm solid var(--primary);
+.ed-bar {
+  position: running(edBar);
+  direction: ltr;
+}
+
+.ed-bar-strip {
+  width: 5mm;
+  height: 297mm;
+  margin-left: 10mm;
+  background: var(--primary);
 }
 
 /* ---------- Cover ---------- */
+/* The cover and the closing page are full-bleed boxes: their bar is the
+   same 5mm band at the sheet's edge as on the content pages (a hard stop
+   in the background, not a border, so the text keeps the margin token
+   from the edge on every page). */
 .cover {
-  padding: 0;
-  height: 297mm;
-  border-right-width: 8mm;
+  background: linear-gradient(to left, var(--primary) 0, var(--primary) 5mm, #ffffff 5mm);
 }
 
 /* Flex column with the three blocks pushed apart, instead of absolutely
@@ -46,54 +53,43 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 297mm;
-  padding: 44px 56px 44px 46px;
+  height: 100%;
+}
+
+/* The top band: the clinic's name (start) and its logo (end, the shared
+   cover logo box), the rule under both, so the logo never sits on it. */
+.cover-top {
+  width: 100%;
+  border-collapse: collapse;
+  border-bottom: 1px solid var(--ink);
+}
+
+.cover-top td {
+  vertical-align: bottom;
+  padding: 1mm 0 3mm 0;
 }
 
 .cover-kicker {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 4px;
+  line-height: 1.5;
   color: var(--primary);
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0;
+  padding-left: 8mm !important;
 }
 
+/* The clinic logo (page_kit.logo_box, the cover size). */
 .cover-logo {
-  position: absolute;
-  top: 40px;
-  left: 46px;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  overflow: hidden;
-  text-align: center;
-}
-
-.cover-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 7px;
-}
-
-.cover-logo .fallback-mark {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--primary);
-  line-height: 56px;
+  width: 48mm;
 }
 
 .cover-display {
-  margin-top: 92px;
+  margin-top: 72px;
 }
 
+/* Arabic is never letter-spaced (it breaks the joining), in any weight. */
 .cover-display .line-1 {
   font-size: 15px;
   font-weight: 300;
-  letter-spacing: 1px;
   color: var(--muted);
   margin-bottom: 10px;
 }
@@ -102,14 +98,14 @@ body {
   font-size: 52px;
   font-weight: 900;
   line-height: 1.15;
-  letter-spacing: -1.5px;
 }
 
+/* The second title word in the main colour (4.5:1 or more on white in
+   every offered palette), light but not hairline-thin. */
 .cover-display .line-3 {
   font-size: 52px;
-  font-weight: 200;
+  font-weight: 300;
   line-height: 1.15;
-  letter-spacing: -1.5px;
   color: var(--primary);
 }
 
@@ -131,8 +127,8 @@ body {
   display: block;
   font-size: 26px;
   font-weight: 800;
+  line-height: 1.45;
   color: var(--ink);
-  letter-spacing: -0.5px;
   margin-top: 3px;
 }
 
@@ -151,25 +147,27 @@ body {
 }
 
 .cover-figure .fig-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 3px;
   color: var(--primary);
-  margin-top: -6px;
+  margin-top: -4px;
 }
 
 .cover-meta {
-  display: table;
   width: 100%;
   table-layout: fixed;
+  border-collapse: collapse;
   border-top: 1px solid var(--ink);
-  padding-top: 14px;
 }
 
 .cover-meta .meta-cell {
-  display: table-cell;
   vertical-align: top;
-  padding-left: 14px;
+  padding: 14px 0 0 14px;
+}
+
+/* Who prepared the plan gets the room a long name needs. */
+.cover-meta .meta-cell--who {
+  width: 44%;
 }
 
 .cover-meta .meta-label {
@@ -185,25 +183,30 @@ body {
 }
 
 /* ---------- Content page header ---------- */
+/* In the running header (page_kit.running_header): the header band is
+   pdf_tokens.HEADER_HEIGHT_MM tall, the logo box 14mm of it. */
 .page-header {
   position: relative;
   z-index: 1;
   border-bottom: 3px solid var(--ink);
-  padding-bottom: 10px;
-  margin-bottom: 26px;
+  padding-bottom: 1mm;
 }
 
+/* The clinic logo box (page_kit.logo_box) as the header row's last cell. */
+.hdr-logo {
+  padding-right: 4mm;
+}
+
+
 .hdr-titles .eyebrow {
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 3.5px;
   color: var(--primary);
 }
 
 .hdr-titles .title {
   font-size: 25px;
   font-weight: 900;
-  letter-spacing: -0.6px;
   line-height: 1.25;
 }
 
@@ -211,40 +214,21 @@ body {
   font-size: 9px;
   font-weight: 700;
   color: var(--muted);
-  text-transform: uppercase;
 }
 
 .hdr-patient strong {
   display: block;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0;
   color: var(--ink);
   margin-top: 2px;
-}
-
-/* Huge ghost numeral bled off the outer edge of every day page. */
-.ghost-num {
-  position: absolute;
-  top: 82px;
-  left: 8px;
-  font-size: 150px;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--soft);
-  letter-spacing: -10px;
-  z-index: 0;
-}
-
-.closing {
-  height: 297mm;
 }
 
 /* ---------- Day page ---------- */
 .pull-quote {
   position: relative;
   z-index: 1;
-  margin-bottom: 26px;
+  margin-bottom: 18px;
   padding-right: 20px;
   border-right: 3px solid var(--primary);
   font-size: 15px;
@@ -283,11 +267,13 @@ body {
   vertical-align: top;
 }
 
+/* The meal's number, the magazine's oversized numeral: light, in the
+   main colour. */
 .mi-index {
   width: 46px;
-  font-size: 20px;
-  font-weight: 900;
-  color: var(--tint);
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--primary);
   line-height: 1;
   padding-top: 2px;
 }
@@ -297,14 +283,7 @@ body {
 }
 
 .mi-photo {
-  width: 104px;
-}
-
-.mi-photo img {
-  width: 104px;
-  height: 78px;
-  object-fit: cover;
-  background: var(--soft);
+  width: var(--nf-photo-w);
 }
 
 .mi-type {
@@ -317,7 +296,6 @@ body {
 .mi-name {
   font-size: 17px;
   font-weight: 800;
-  letter-spacing: -0.3px;
   line-height: 1.35;
   margin-bottom: 5px;
 }
@@ -342,7 +320,6 @@ body {
 
 .mi-tip strong {
   font-weight: 800;
-  letter-spacing: 0.5px;
 }
 
 /* ---------- Sections ---------- */
@@ -373,34 +350,52 @@ body {
   color: var(--ink);
 }
 
-.group-label {
-  font-size: 8.5px;
-  font-weight: 700;
-  color: var(--muted);
-  margin: 12px 0 5px 0;
+/* The allowed and forbidden foods: a row per category, its name in the
+   start column and its items run inline after it — text, not pills,
+   which would fight the typography. */
+.food-groups {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-/* Two text columns instead of pills — chips would fight the typography. */
-.chip-list {
-  column-count: 2;
-  column-gap: 26px;
+.food-groups tr {
+  break-inside: avoid;
+}
+
+.food-groups th,
+.food-groups td {
+  vertical-align: top;
+  text-align: right;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.food-groups .group-label {
+  width: 32mm;
+  padding-left: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .chip {
   position: relative;
-  display: block;
+  display: inline-block;
   font-size: 11.5px;
-  font-weight: 300;
-  padding: 3px 14px 3px 0;
-  border-bottom: 1px solid #f1f3f5;
-  break-inside: avoid;
+  font-weight: 400;
+  line-height: 1.6;
+  padding-right: 12px;
+  margin-left: 16px;
 }
 
+/* A small square before each item: solid in the main colour (allowed),
+   an outline (forbidden). Placed with `right`, never in the flow (see
+   shared.css on RTL decorations). */
 .chip::before {
   content: "";
   position: absolute;
   right: 0;
-  top: 10px;
+  top: 7px;
   width: 5px;
   height: 5px;
 }
@@ -409,12 +404,11 @@ body {
 
 .chip.forbidden::before {
   background: #fff;
-  border: 1px solid #9ca3af;
-  top: 9px;
+  border: 1px solid #6b7280;
 }
 
 .chip.forbidden {
-  color: var(--muted);
+  color: #4b5563;
 }
 
 .simple-table {
@@ -461,7 +455,6 @@ body {
   font-size: 8.5px;
   font-weight: 700;
   color: var(--primary);
-  margin-right: 10px;
 }
 
 .drink-card .mi-ings {
@@ -470,31 +463,27 @@ body {
 
 /* ---------- Closing ---------- */
 .closing {
-  background: var(--primary);
-  border-right: 8mm solid var(--dark);
+  background: linear-gradient(to left, var(--dark) 0, var(--dark) 5mm, var(--primary) 5mm);
   color: #fff;
-  padding: 0;
 }
 
 .closing-inner {
-  padding: 150px 56px 46px 46px;
+  padding-top: 130px;
 }
 
-.closing-kicker {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 4px;
-  opacity: 0.8;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+/* A short white rule over the closing words (no typed app name: the app
+   footer carries the NutriFlow lockup). */
+.closing-rule {
+  width: 120px;
+  height: 5px;
+  background: #fff;
 }
 
 .closing-text {
-  margin-top: 40px;
+  margin-top: 34px;
   font-size: 44px;
   font-weight: 900;
   line-height: 1.28;
-  letter-spacing: -1.2px;
 }
 
 .closing-text .light {
@@ -517,8 +506,8 @@ body {
    bottom, a long name wraps upwards instead. */
 .closing-signature {
   position: absolute;
-  bottom: 46px;
-  right: 56px;
+  bottom: var(--nf-cover-bottom);
+  right: var(--nf-margin);
   left: 105mm;
   text-align: right;
   font-size: 10px;
@@ -532,11 +521,10 @@ body {
 }
 
 .steps-label {
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 700;
   color: var(--primary);
-  letter-spacing: 3px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .steps {
@@ -614,9 +602,8 @@ body {
 
 .sub-for {
   display: block;
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 2px;
   color: var(--primary);
   margin-bottom: 2px;
 }

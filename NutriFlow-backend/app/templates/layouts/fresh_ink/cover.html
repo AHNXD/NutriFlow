@@ -1,7 +1,4 @@
-{% from "brand_mark.html" import brand_mark %}
-{# No logo of their own: the NutriFlow mark (brand_mark.html, generated
-   from brand/) straight on the companion (Forest) band: white mark, green
-   dot, as on the app icon. A clinic logo keeps its white badge. #}
+{% from "partials/page_kit.html" import logo_box %}
 {# Fresh Ink cover: forest sheet, clinic header, the patient in large type,
    a summary block of facts as Latin numerals, and the daily needs ring in
    macro colours when the plan carries calculator targets. #}
@@ -31,10 +28,11 @@
   }
   {# The dietitian's name and contact in every content page's footer.
      This is a CSS string inside <style>, where an HTML entity would print
-     literally: the value is CSS-escaped in pdf_renderer, hence |safe. #}
+     literally: the value is CSS-escaped in pdf_renderer, hence |safe; each
+     contact value is isolated there, so a phone keeps its order. Its box's
+     place (the footer row, inside the margin token) is page_geometry.css's. #}
   @page content {
-    {# The page number: shared.css prints it in a cool blue-grey at
-       2.5:1; here it is the palette's muted ink (green-grey, 5.4:1+). #}
+    {# The page number: the palette's muted ink (green-grey, 5.4:1+). #}
     @bottom-center {
       color: {{ pdf_palette.inkMuted }};
     }
@@ -42,9 +40,15 @@
       content: "{{ page_footer_css|safe }}";
       font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
       font-size: 8.5px;
+      line-height: 1.35;
       color: {{ pdf_palette.inkMuted }};
-      margin-top: -4mm;
-      padding-right: 16mm;
+      {# Two planned lines, the clinic and its contact (pdf_renderer's
+         _page_footer_css ends the first with "\A"); 76mm wide, so each
+         takes one line (a very long clinic name may wrap its own). The
+         page number sits at the centre, the app footer at the left. #}
+      white-space: pre-line;
+      width: 76mm;
+      text-align: right;
     }
     {# @bottom-left is the app footer (shared.css, partials/app_footer.html):
        the lockup, not the name typed in a font. #}
@@ -52,15 +56,16 @@
 </style>
 <div class="page cover">
   <table class="fi-cover-head"><tr>
+    {# The clinic logo on its white tile; without a logo, no box: the
+       clinic's name beside it is the cover's mark (never the app's, which
+       the footer carries). #}
+    {% if nf_logo.url %}
     <td class="fi-clinic">
-      <div class="fi-logo{% if not dietitian.logo_url %} fi-logo-mark{% endif %}">
-        {% if dietitian.logo_url %}
-        <img src="{{ dietitian.logo_url }}" />
-        {% else %}
-        {{ brand_mark(pdf_palette.onCompanion, pdf_palette.accent) }}
-        {% endif %}
+      <div class="fi-logo">
+        {{ logo_box(nf_logo, pdf_palette.onCompanion, pdf_palette.accent, "cover", tile=true) }}
       </div>
     </td>
+    {% endif %}
     <td class="fi-clinic-name">
       <div class="fi-clinic-title">{{ clinic_name }}</div>
       <div class="fi-clinic-sub">أخصائي التغذية العلاجية</div>
@@ -70,25 +75,25 @@
   <div class="fi-cover-kicker">الخطة الغذائية</div>
   <div class="fi-cover-name">{{ plan.patient_name }}</div>
   {% if patient_view and patient_view.facts %}
-  <div class="fi-cover-facts">{{ patient_view.facts|join(" · ") }}</div>
+  <div class="fi-cover-facts">{{ patient_view.facts|nf_join }}</div>
   {% endif %}
 
   <table class="fi-summary"><tr>
     <td>
       <div class="fi-num fi-lime">{{ plan.duration_days }}</div>
-      <div class="fi-num-label">{{ "يوم" if plan.duration_days == 1 else "أيام" if plan.duration_days <= 10 else "يومًا" }}</div>
+      <div class="fi-num-label">{{ plan.duration_days|ar_noun("day") }}</div>
     </td>
     <td>
       <div class="fi-num">{{ stats.meals }}</div>
-      <div class="fi-num-label">وجبة</div>
+      <div class="fi-num-label">{{ stats.meals|ar_noun("meal") }}</div>
     </td>
     <td>
       <div class="fi-num">{{ plan.fasting_hours or "—" }}</div>
-      <div class="fi-num-label">{{ "ساعة صيام" if plan.fasting_hours else "بلا صيام متقطع" }}</div>
+      <div class="fi-num-label">{{ (plan.fasting_hours|ar_noun("hour") ~ " صيام") if plan.fasting_hours else "بلا صيام متقطع" }}</div>
     </td>
     <td>
       <div class="fi-num">{{ stats.supplements }}</div>
-      <div class="fi-num-label">مكمّلات</div>
+      <div class="fi-num-label">{{ stats.supplements|ar_noun("supplement") }}</div>
     </td>
   </tr></table>
 
@@ -114,16 +119,28 @@
     <td class="fi-needs-legend">
       <div class="fi-needs-title">الاحتياج اليومي</div>
       {% if needs.protein is not none %}
-      <div class="fi-legend-row"><span class="fi-dot fi-protein"></span>بروتين <b>{{ needs.protein }} غ</b></div>
-      <div class="fi-legend-row"><span class="fi-dot fi-carb"></span>كارب <b>{{ needs.carb }} غ</b></div>
-      <div class="fi-legend-row"><span class="fi-dot fi-fat"></span>دهون <b>{{ needs.fat }} غ</b></div>
+      <table class="fi-macros"><tr>
+        <td><div class="fi-macro-label"><span class="fi-dot fi-protein"></span>بروتين</div><div class="fi-macro-num">{{ needs.protein }} <small>غ</small></div></td>
+        <td><div class="fi-macro-label"><span class="fi-dot fi-carb"></span>كارب</div><div class="fi-macro-num">{{ needs.carb }} <small>غ</small></div></td>
+        <td><div class="fi-macro-label"><span class="fi-dot fi-fat"></span>دهون</div><div class="fi-macro-num">{{ needs.fat }} <small>غ</small></div></td>
+      </tr></table>
       {% endif %}
     </td>
   </tr></table>
   {% endif %}
 
   <div class="fi-cover-foot">
-    إعداد {{ plan.dietitian_name }}{% if plan.created_at %} · {{ plan.created_at[:10] }}{% endif %}
-    {% if contact %}<div class="fi-contact">{{ contact|join(" · ") }}</div>{% endif %}
+    إعداد {{ plan.dietitian_name }}{% if plan.created_at %} · {{ plan.created_at[:10]|ltr }}{% endif %}
+    {# The contact in the footer's order (phone · email · address), read
+       right to left: the phone and email isolated left to right (so the
+       digit groups keep their order) and never broken; the address in its
+       own isolate. #}
+    {% if contact %}<div class="fi-contact">
+      {%- set items = [("ltr", (dietitian.phone or "")|trim), ("ltr", (dietitian.email or "")|trim), ("", (dietitian.address or "")|trim)] -%}
+      {%- for kind, value in items if value -%}
+      {%- if not loop.first %} · {% endif -%}
+      <span class="{{ 'nf-ltr nf-nowrap' if kind else 'fi-contact-item' }}">{{ value }}</span>
+      {%- endfor -%}
+    </div>{% endif %}
   </div>
 </div>

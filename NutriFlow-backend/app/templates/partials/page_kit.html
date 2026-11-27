@@ -1,0 +1,79 @@
+{% from "brand_mark.html" import brand_mark %}
+{# The pieces every layout shares (item 6), styled by page_geometry.css
+   from app/pdf_tokens.py. A layout imports what it needs:
+
+     {% from "partials/page_kit.html" import logo_box, photo, running_header %}
+
+   and styles only the hooks it is given (nf-logo-box--*, nf-photo--*,
+   nf-run-head), never the boxes' size, crop or margins. #}
+
+{# The clinic logo in its fixed box: centred both ways and fitted
+   (contain) whatever its aspect ratio. [logo] is the view model's
+   nf_logo ({url, ratio, name, name_size}); without a logo the clinic's
+   name is set in the same box, in [mark_main] (the footer already carries
+   the app's mark, so the box never repeats it as if it were the
+   clinic's); with no name either, the NutriFlow mark (brand_mark.html),
+   in [mark_main] / [mark_second].
+   size: "header" (every content page's running header) or "cover".
+   tile: a white backing inset by the tile pad, for a dark band. The fitted
+   size comes from the logo's own ratio (pdf_renderer reads it from the
+   prepared PNG); an image whose ratio is unknown falls back to
+   max-width/max-height in the same box, which also keeps its ratio. #}
+{% macro logo_box(logo, mark_main, mark_second, size="header", tile=false) -%}
+{%- set key = size ~ ("_tile" if tile else "") -%}
+<div class="nf-logo-box nf-logo-box--{{ size }}{% if tile %} nf-logo-box--tile{% endif %}{% if not logo.url %} nf-logo-box--mark{% endif %}"><div class="nf-logo-cell">
+{%- if logo.url -%}
+{%- set dims = nf_fit(logo.ratio, nf.boxes[key]) -%}
+<img class="nf-logo-img" src="{{ logo.url }}"{% if dims %} style="width: {{ dims[0] }}mm; height: {{ dims[1] }}mm;"{% endif %} />
+{%- elif logo.name -%}
+<div class="nf-logo-name nf-logo-name--{{ logo.name_size }}" style="color: {{ mark_main }};">{{ logo.name }}</div>
+{%- else -%}
+{{ brand_mark(mark_main, mark_second) }}
+{%- endif -%}
+</div></div>
+{%- endmacro %}
+
+{# A meal photo: one size, one crop (cover, centred), rounded, with a
+   hairline border, in every layout. A plan with photos gives a meal
+   without one a drawn plate in the same box (pdf_renderer's
+   _photo_placeholder, as its image_url), so the meals line up and the
+   photo column has no hole; a plan without any photo prints none, and
+   its meals read as text cards. A block: put it in a table cell of the
+   layout's own, or use with_photo. #}
+{% macro photo(url) -%}
+{%- if url %}<img class="nf-photo" src="{{ url }}" />{% endif -%}
+{%- endmacro %}
+
+{# A photo beside the caller's content (a meal's name and ingredients), as
+   a two-cell table: the photo cell on the [side] ("start": right, "end":
+   left), the content in the other. Not a float: WeasyPrint can leave a
+   float on one sheet while the box that holds it moves to the next. No
+   photo: the content alone, full width. #}
+{% macro with_photo(url, side="start") -%}
+{%- if url -%}
+<table class="nf-photo-pair nf-photo-pair--{{ side }}"><tr>
+{%- if side == "start" %}<td class="nf-photo-cell">{{ photo(url) }}</td>{% endif -%}
+<td class="nf-photo-text">{{ caller() }}</td>
+{%- if side == "end" %}<td class="nf-photo-cell">{{ photo(url) }}</td>{% endif -%}
+</tr></table>
+{%- else -%}
+{{ caller() }}
+{%- endif -%}
+{%- endmacro %}
+
+{# The running header of a content page: what the caller puts inside
+   repeats at the top of every sheet the page runs to (a running element
+   in the @top-center margin box, page_geometry.css), continuation sheets
+   of a long day included. It must fit the header band (HEADER_HEIGHT_MM)
+   and should carry the logo box, the patient (header_name) and the day
+   or section label. First thing in its .page.numbered. #}
+{% macro running_header(modifier="") -%}
+<div class="nf-run-head{% if modifier %} nf-run-head--{{ modifier }}{% endif %}">{{ caller() }}</div><div class="nf-sec-start"></div>
+{%- endmacro %}
+
+{# "تابع" (continued) after a section's label in the running header, on
+   every sheet a day or a notes page continues onto; nothing on its first
+   sheet (page_geometry.css, nfcont). #}
+{% macro cont_mark() -%}
+<span class="nf-cont"></span>
+{%- endmacro %}

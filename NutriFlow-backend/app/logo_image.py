@@ -89,6 +89,22 @@ def _knock_out_background(img: Image.Image) -> Image.Image:
     return img
 
 
+# Alpha at or under this is empty margin, not artwork.
+_EMPTY_ALPHA = 8
+
+
+def _trim_empty_margins(img: Image.Image) -> Image.Image:
+    """[img] (RGBA) without its fully transparent margins: the logo box fits
+    the artwork itself (contain), so a mark drawn small in a large empty
+    canvas, or a background just knocked out, would otherwise print tiny.
+    Only empty pixels go; nothing of the artwork is cropped."""
+    alpha = img.getchannel("A").point(lambda a: 255 if a > _EMPTY_ALPHA else 0)
+    box = alpha.getbbox()
+    if not box or box == (0, 0, *img.size):
+        return img
+    return img.crop(box)
+
+
 def transparent_logo_uri(logo_url: str) -> str:
     """A PNG data URI of [logo_url] with its flat background removed.
 
@@ -130,7 +146,7 @@ def _fetch_transparent_logo(logo_url: str) -> str:
 
     img = Image.open(io.BytesIO(raw), formats=_FORMATS)
     img.thumbnail((_MAX_EDGE, _MAX_EDGE))
-    img = _knock_out_background(img)
+    img = _trim_empty_margins(_knock_out_background(img))
 
     buffer = io.BytesIO()
     img.save(buffer, format="PNG", optimize=True)

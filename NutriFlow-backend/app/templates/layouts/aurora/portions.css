@@ -5,4 +5,14 @@
 .layout-aurora .pv-badge { background: linear-gradient(140deg, var(--primary), var(--secondary)); }
 .layout-aurora .pv-block { border-bottom-color: var(--tint); }
 .layout-aurora .pv-dish { border-radius: 16px; border-top: 3px solid var(--secondary); }
-.layout-aurora .pv-tip { background: var(--soft); border-right: 3px solid var(--secondary); padding: 4px 8px; border-radius: 6px; }
+/* Compact, so a day's meals keep together on fewer sheets (a meal block
+   never splits). */
+.layout-aurora .pv-totals { padding: 5px 12px 6px 12px; margin-bottom: 10px; }
+.layout-aurora .pv-total-num { font-size: 16px; line-height: 1.15; }
+.layout-aurora .pv-dish { padding: 8px 12px; line-height: 1.5; }
+.layout-aurora .pv-block { margin-bottom: 9px; }
+/* A dish card's photo at its end (left), as on the meal cards. */
+.layout-aurora .pv-dish-row { direction: ltr; }
+.layout-aurora .pv-dish-body { direction: rtl; }
+.layout-aurora .pv-dish-photo { padding-left: 0; padding-right: 3mm; }
+.layout-aurora .pv-steps-label { color: var(--dark); font-size: 10.5px; margin-top: 8px; }

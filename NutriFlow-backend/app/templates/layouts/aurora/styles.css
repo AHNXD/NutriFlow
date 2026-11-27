@@ -7,12 +7,11 @@
    properties, no `transparent` inside gradients — see shared.css.
    ============================================================ */
 
-.page {
-  padding: 0 40px 10px 40px;
-}
-
+/* The light secondary only reaches the bottom corner (behind the app
+   footer's own white backing): white text stays on dark and primary,
+   4.5:1 or more in every offered colour (white on secondary is 1.8-2.9:1). */
 .brand-gradient {
-  background: linear-gradient(140deg, var(--dark) 0%, var(--primary) 48%, var(--secondary) 100%);
+  background: linear-gradient(160deg, var(--dark) 0%, var(--primary) 55%, var(--primary) 80%, var(--secondary) 100%);
   color: #fff;
 }
 
@@ -35,17 +34,31 @@
 
 /* ---------- Cover ---------- */
 .cover {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
   text-align: center;
-  height: 297mm;
-  padding: 0;
+}
+
+/* The cover's and closing's content, centred top to bottom in the page
+   box (its padding is the margin token, page_geometry.css) by a table
+   cell, not flex. */
+.cover-center {
+  position: relative;
+  z-index: 1;
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+.cover-content,
+.closing-content {
+  display: table-cell;
+  height: 100%;
+  vertical-align: middle;
+  text-align: center;
 }
 
 .cover .deco-blob.b1 { width: 340px; height: 340px; top: -130px; right: -110px; }
 .cover .deco-blob.b2 { width: 260px; height: 260px; bottom: -90px; left: -70px; }
-.cover .deco-blob.b3 { width: 150px; height: 150px; bottom: 20%; right: 6%; opacity: 0.5; }
 
 /* Concentric hairline rings, offset off-canvas — a quiet geometric echo
    behind the content block. */
@@ -58,54 +71,20 @@
 .cover .deco-ring.r1 { width: 460px; height: 460px; top: 30px; left: -205px; }
 .cover .deco-ring.r2 { width: 320px; height: 320px; top: 100px; left: -135px; }
 
-.cover-content {
-  position: relative;
-  z-index: 1;
-  padding: 0 42px;
-}
 
+/* The clinic logo (page_kit.logo_box, the cover size, on a white tile). */
 .clinic-badge {
-  width: 88px;
-  height: 88px;
-  margin: 0 auto 20px auto;
-  border-radius: 28px;
-  background: #fff;
-  border: 5px solid rgba(255, 255, 255, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  margin: 0 0 20px 0;
 }
 
-.clinic-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 10px;
+.clinic-badge .nf-logo-box {
+  margin: 0 auto;
 }
 
-.clinic-badge .fallback-mark {
-  font-size: 31px;
-  font-weight: 800;
-  color: var(--primary);
-}
-
-.eyebrow-label {
-  display: inline-block;
-  letter-spacing: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 999px;
-  padding: 5px 18px;
-  margin-bottom: 16px;
-}
-
+/* Arabic is never letter-spaced (it breaks the joining). */
 .cover-title {
   font-size: 36px;
   font-weight: 800;
-  letter-spacing: -0.5px;
   margin-bottom: 2px;
 }
 
@@ -117,58 +96,69 @@
   margin: 14px auto 12px auto;
 }
 
-.cover-sub {
-  font-size: 14px;
-  font-weight: 300;
-  opacity: 0.95;
+.cover-for {
+  font-size: 13px;
+  font-weight: 500;
 }
 
+/* The patient's whole name: it wraps between words, never inside one. */
+.cover-name {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.4;
+  margin: 2px 8mm 0 8mm;
+}
+
+/* Label and value at the two ends of a row: a table, not flex (as a flex
+   row the labels vanished and the box ran off the sheet). */
 .cover-meta {
-  margin: 34px auto 0 auto;
-  background: rgba(255, 255, 255, 0.14);
+  width: 100mm;
+  margin: 26px auto 0 auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  /* 8% white over primary: white text stays 4.6:1 or more (amber, the
+     lowest). */
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 20px;
-  padding: 6px 24px;
-  font-size: 13.5px;
-  max-width: 380px;
-  text-align: start;
+  padding: 4px 22px;
+  font-size: 13px;
 }
 
-.cover-meta .meta-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.cover-meta td {
   padding: 9px 2px;
+  vertical-align: middle;
 }
 
-.cover-meta .meta-row + .meta-row {
+.cover-meta tr + tr td {
   border-top: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .cover-meta .meta-label {
-  opacity: 0.85;
-  font-weight: 300;
+  text-align: right;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .cover-meta .meta-value {
+  text-align: left;
+  padding-right: 12px;
   font-weight: 700;
 }
 
 /* Three-up figure strip. A table, not flex — equal columns without `gap`. */
 .cover-stats {
-  display: table;
   table-layout: fixed;
-  width: 380px;
+  width: 100mm;
   border-collapse: separate;
   border-spacing: 9px 0;
   margin: 18px auto 0 auto;
 }
 
 .cover-stats .stat {
-  display: table-cell;
   width: 33.33%;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 14px;
   padding: 11px 4px 9px 4px;
   text-align: center;
@@ -181,25 +171,28 @@
 }
 
 .cover-stats .stat-label {
-  font-size: 9.5px;
-  font-weight: 300;
-  opacity: 0.9;
-  letter-spacing: 0.5px;
+  font-size: 10px;
+  font-weight: 600;
 }
 
 .cover-signature {
-  margin-top: 30px;
-  font-size: 11.5px;
-  font-weight: 300;
-  opacity: 0.92;
+  margin-top: 26px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 /* ---------- Content page header (scaffold in shared.css) ---------- */
+/* In the running header (page_kit.running_header): the header band is
+   pdf_tokens.HEADER_HEIGHT_MM tall, the logo box 14mm of it. */
 .page-header {
-  padding-bottom: 13px;
-  margin-bottom: 18px;
+  padding-bottom: 1.2mm;
   border-bottom: 1px solid var(--border);
   position: relative;
+}
+
+/* The clinic logo box (page_kit.logo_box) as the header row's last cell. */
+.hdr-logo {
+  padding-right: 4mm;
 }
 
 .page-header::after {
@@ -216,6 +209,7 @@
 .hdr-patient {
   font-size: 10px;
   color: var(--muted);
+  padding-right: 4mm;
 }
 
 .hdr-patient strong {
@@ -240,9 +234,8 @@
 
 .hdr-titles .eyebrow {
   color: var(--primary);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 2.5px;
   line-height: 1.4;
 }
 
@@ -255,8 +248,8 @@
 /* ---------- Day page ---------- */
 .motivational-banner {
   border-radius: 14px;
-  padding: 11px 16px;
-  margin-bottom: 13px;
+  padding: 8px 16px;
+  margin-bottom: 11px;
   background: var(--soft);
   border: 1px solid var(--tint);
   border-right: 4px solid var(--secondary);
@@ -271,7 +264,9 @@
   color: var(--secondary);
   opacity: 0.5;
   margin-left: 5px;
-  vertical-align: -5px;
+  /* No taller line for the large mark: the banner stays one line high. */
+  line-height: 0;
+  vertical-align: -7px;
 }
 
 .meal-card {
@@ -320,17 +315,7 @@
   font-size: 10.5px;
   font-weight: 700;
   color: var(--dark);
-  letter-spacing: 0.8px;
   line-height: 26px;
-}
-
-.meal-photo {
-  width: 100%;
-  height: 74px;
-  object-fit: cover;
-  border-radius: 11px;
-  margin-bottom: 8px;
-  background: var(--soft);
 }
 
 .meal-name {
@@ -348,13 +333,15 @@
   color: #414b48;
 }
 
-.ingredients li {
+.ingredients > li {
   padding-right: 13px;
   position: relative;
   margin-bottom: 1px;
 }
 
-.ingredients li::before {
+/* Direct children only: a sub-recipe's numbered steps sit inside an
+   ingredient and keep their numbers, not a dot over them. */
+.ingredients > li::before {
   content: "";
   position: absolute;
   width: 5px;
@@ -527,21 +514,14 @@
 
 /* ---------- Closing ---------- */
 .closing {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
   text-align: center;
-  height: 297mm;
-  padding: 0;
 }
 
 .closing .deco-blob.b1 { width: 300px; height: 300px; top: -110px; left: -90px; }
 .closing .deco-blob.b2 { width: 240px; height: 240px; bottom: -110px; right: -70px; }
 
 .closing-content {
-  position: relative;
-  z-index: 1;
-  padding: 0 62px;
+  padding: 0 10mm;
 }
 
 .closing-mark {
@@ -549,7 +529,9 @@
   height: 52px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.5);
-  margin: 0 auto 26px auto;
+  /* Inline in the centred text, not a block with auto margins. */
+  display: inline-block;
+  margin: 0 0 26px 0;
   font-size: 20px;
   font-weight: 300;
   line-height: 50px;
@@ -563,15 +545,14 @@
 
 .closing-sub {
   margin-top: 14px;
-  font-size: 12.5px;
-  font-weight: 300;
-  opacity: 0.9;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .closing-signature {
   margin-top: 44px;
-  font-size: 11.5px;
-  opacity: 0.9;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 /* Tighter than the shared default: aurora's cards carry a badge row and a
@@ -589,7 +570,6 @@
   font-size: 10.5px;
   font-weight: 700;
   color: var(--dark);
-  letter-spacing: 0.5px;
   margin-bottom: 5px;
 }
 
@@ -630,20 +610,22 @@
   margin-top: 7px;
 }
 
-/* ---------- Sub-recipe (an ingredient that is itself a preparation) ---------- */
+/* ---------- Sub-recipe (an ingredient that is itself a preparation) ----------
+   On the card's text edge (it cancels its ingredient's bullet indent), with
+   a heading and the card's own numbered step badges. */
 .sub-recipe {
-  margin: 4px 0 6px 0;
+  margin: 4px -13px 6px 0;
   padding: 6px 9px 6px 8px;
   background: var(--soft);
   border-right: 2px solid var(--tint);
   border-radius: 8px;
   font-size: 10px;
   line-height: 1.5;
-  color: #4a5450;
+  color: #3d4643;
 }
 
-.sub-ings {
-  font-weight: 600;
+.sub-title {
+  color: var(--dark);
 }
 
 .sub-steps {
@@ -655,8 +637,8 @@
 
 .sub-steps li {
   position: relative;
-  padding-right: 15px;
-  margin-bottom: 1px;
+  padding-right: 19px;
+  margin-bottom: 2px;
 }
 
 .sub-steps li::before {
@@ -664,7 +646,14 @@
   content: counter(substep);
   position: absolute;
   right: 0;
-  top: 0;
+  top: 1px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--dark);
+  font-size: 8px;
   font-weight: 800;
-  color: var(--primary);
+  text-align: center;
+  line-height: 14px;
 }
